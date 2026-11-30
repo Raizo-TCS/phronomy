@@ -106,6 +106,12 @@ module Phronomy
       true
     end
 
+    def acknowledge_retained_retirement(retirement)
+      @mutex.synchronize do
+        retirement.acceptance if @ownership_state == :retained && @retirement.equal?(retirement)
+      end
+    end
+
     def confirm_retirement(retirement)
       @mutex.synchronize do
         unless @retirement.equal?(retirement)
@@ -201,9 +207,8 @@ module Phronomy
       proof = WorkflowTerminalPersistence.reconcile(@command, @original_error || @last_error)
       case proof.outcome
       when :success
-        value = Phronomy::Values::Immutable.copy(@snapshot)
         Phronomy::StoppedTerminalCustody::Receipt.new(recovery_id: recovery_id, outcome: :confirmed_post,
-          revision: proof.revision, value: value, error: nil)
+          revision: proof.revision, value: @snapshot, error: nil)
       when :known_failure
         Phronomy::StoppedTerminalCustody::Receipt.new(recovery_id: recovery_id, outcome: :confirmed_pre,
           revision: nil, value: nil, error: proof.error)

@@ -65,6 +65,16 @@ module Phronomy
       retirement.acceptance
     end
 
+    def acknowledge_retained_retirement(retirement)
+      assert_event_loop_thread!
+      operation = synchronize do
+        candidate = @terminal_operations.values.find { |item| item.fsm_session_id == retirement.fsm_session_id }
+        admission = @workflow_admissions[candidate.workflow_instance_id] if candidate
+        candidate if admission&.state == :recovery_required && admission.owner_token.equal?(candidate.owner_token)
+      end
+      operation&.acknowledge_retained_retirement(retirement)
+    end
+
     def retain_terminal_operation(operation)
       assert_event_loop_thread!
       synchronize do

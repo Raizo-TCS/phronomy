@@ -646,8 +646,9 @@ module Phronomy
     )
       assert_execution_owner!
       execution = execution.with(result_task: result_task)
+      registry = @environment.registry
       task_execution = unless @task_states.empty?
-        WorkflowTaskExecution.new(definitions: @task_states, registry: @environment.registry,
+        WorkflowTaskExecution.new(definitions: @task_states, registry: registry,
           environment: @environment, owner_token: execution.owner_token, result_task: result_task,
           cancellation_token: execution.cancellation_token)
       end
@@ -659,8 +660,8 @@ module Phronomy
         stable_observer: stable_observer,
         task_execution: task_execution
       )
-      @environment.registry.bind_task_execution(task_execution) if task_execution
-      @environment.registry.bind_workflow_session(
+      registry.bind_task_execution(task_execution) if task_execution
+      registry.bind_workflow_session(
         execution.workflow_instance_id,
         owner_token: execution.owner_token,
         fsm_session_id: session.id
@@ -669,7 +670,7 @@ module Phronomy
       source_task = Phronomy::TaskResult.deferred(name: "workflow-source:#{session.id}")
       source_task.on_complete do |result, error|
         finalize_execution(
-          execution: execution,
+          registry: registry, execution: execution,
           result_task: result_task,
           result: result,
           error: error,
@@ -690,9 +691,9 @@ module Phronomy
 
     # Called from source_task completion on EventLoop, after the FSMSession has
     # accepted the durable terminal result (when a durable barrier is required).
-    def finalize_execution(execution:, result_task:, result:, error:, task_execution: nil)
+    def finalize_execution(registry:, execution:, result_task:, result:, error:, task_execution: nil)
       assert_execution_owner!
-      operation = @environment.registry.terminal_operation(execution.owner_token)
+      operation = registry.terminal_operation(execution.owner_token)
       if operation
         operation.confirm_retirement(result) if result.is_a?(Phronomy::ExecutionRetirement)
         unless operation.normal_finalization?
@@ -701,7 +702,7 @@ module Phronomy
         end
         operation.apply_normal_finalization
       end
-      @environment.registry.release_workflow(
+      registry.release_workflow(
         execution.workflow_instance_id,
         owner_token: execution.owner_token
       )

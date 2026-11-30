@@ -616,6 +616,8 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
       expect(receipt.outcome).to eq(committed ? :confirmed_post : :confirmed_pre)
       if committed
         expect(receipt.value.fetch(:fields).fetch(:value)).to eq(7)
+        expect(receipt.value).to equal(@recovery.send(:operation).instance_variable_get(:@snapshot))
+        expect(receipt.value.fetch(:fields).fetch(:notes)).to be_frozen
         expect(receipt.value).to be_frozen
       else
         expect(receipt.error).to equal(@repository.save_error)
@@ -799,6 +801,49 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     expect(first_result.ownership_state).to eq(:released)
     expect(second_result.ownership_state).to eq(:released)
     expect(@repository.counts).to eq(saves: 1, loads: 3)
+  end
+
+  [true, false].each do |adopted|
+    it "recovers a lost retirement reply only when the original receiver retained the exact retirement (adopted: #{adopted})" do
+      setup_workflow
+      attempts = Queue.new
+      allow(@registry).to receive(:adopt_retirement).and_wrap_original do |adopt, retirement|
+        adopt.call(retirement) if adopted
+        attempts << retirement
+        raise IOError, "retirement response lost"
+      end
+      @original = @workflow.invoke_async({}, config: {workflow_instance_id: @id})
+      session = take(@sessions)
+      eventually { @registry.workflow_admission_fsm_session_id(@id) == session.id }
+      expect(@workflow.signal(workflow_instance_id: @id, event: :finish)).to be(true)
+      retirement = take(attempts)
+      dispatcher = @runtime.event_loop
+      source_waiter = dispatcher.instance_variable_get(:@waiting).fetch(session.id)
+      original = @runtime.shutdown(timeout: 0.02, cancel_grace: 0.2)
+      eventually { !dispatcher.thread_alive? }
+      expect(original.cleanup_complete?).to be(false)
+      expect(source_waiter.done?).to be(adopted)
+      expect(source_waiter.wait_result(timeout: 0.1)).to equal(retirement) if adopted
+      recovery = @workflow.pending_terminal_recovery(workflow_instance_id: @id)
+      expect(recovery).not_to be_nil
+      original_error = begin
+        @original.wait_result(timeout: 0.1)
+      rescue Phronomy::WorkflowTerminalRecoveryError => error
+        error
+      end
+      expect(original_error.recovery).to equal(recovery)
+      recipient = recovery.new_stopped_recipient
+      if adopted
+        expect(recipient.reconcile.outcome).to eq(:confirmed_post)
+        expect(dispatcher.instance_variable_get(:@unaccepted_retirements)).not_to have_key(session.id)
+      else
+        expect { recipient.reconcile }.to raise_error(Phronomy::Error, /missing or busy/)
+        expect(dispatcher.instance_variable_get(:@unaccepted_retirements).fetch(session.id).fetch(:retirement)).to equal(retirement)
+      end
+      expect(@runtime.reconcile_shutdown.cleanup_complete?).to be(adopted)
+      expect { @original.wait_result(timeout: 0.1) }.to raise_error { |error| expect(error).to equal(original_error) }
+      expect(@repository.counts[:saves]).to eq(1)
+    end
   end
 
   it "requires accepted completion custody after an adopter throws following its retention intent" do

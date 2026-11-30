@@ -579,7 +579,24 @@ module Phronomy
       end
     end
 
+    def confirm_retained_retirements
+      @unaccepted_retirements.dup.each do |id, pending|
+        retirement = pending.fetch(:retirement)
+        receiver = pending.fetch(:receiver)
+        waiter = @waiting[id]
+        next unless waiter.is_a?(Phronomy::TaskResult) && !waiter.done?
+        next unless retirement.accepted_by?(receiver.acknowledge_retained_retirement(retirement))
+
+        complete_waiter(waiter, retirement)
+        @waiting.delete(id)
+        release_retirement_custody(id)
+      rescue => error
+        retain_retirement(retirement, receiver, error)
+      end
+    end
+
     def cleanup_abandoned_work(error)
+      confirm_retained_retirements
       queued = drain_queued_items
       @lifecycle_mutex.synchronize do
         @stopped_session_owners = {}

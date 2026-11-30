@@ -788,7 +788,11 @@ shutdown overtakes the initial save, the dispatcher instead records its exact
 started session, registered receiver and retained terminal operation before
 disposing of its transport waiter. Management consumes only that record after
 the source and recipient verify the durable disposition. A different abandoned
-session or queued delivery continues to block Runtime cleanup.
+session or queued delivery continues to block Runtime cleanup. If the original
+retirement acknowledgement was lost after the domain recorded its exact
+retirement, teardown can request a fresh acknowledgement for that same object
+and deliver it to the original transport waiter on the original dispatcher.
+A missing or mismatched domain record keeps the unaccepted retirement.
 
 Existing terminal reconciliation can observe `ownership_state == :transferred`.
 Its `application_state` stays `:pending` because the stopped dispatcher did not

@@ -44,6 +44,11 @@ module Phronomy
     # registered, started session during teardown under the channel lock.
     def stopped_terminal_owner_locked(_session_id) = nil
 
+    # Teardown may request a fresh acknowledgement for a retirement whose
+    # original reply was lost. Only a receiver retaining the identical object
+    # can acknowledge it, before the original dispatcher settles its waiter.
+    def acknowledge_retained_retirement(_retirement) = nil
+
     def idle?
       raise NotImplementedError
     end

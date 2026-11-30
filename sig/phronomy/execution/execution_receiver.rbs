@@ -1,5 +1,8 @@
 module Phronomy
   interface _ExecutionReceiver
+    def stopped_cleanup_ready_locked?: () -> bool
+    def stopped_terminal_owner_locked: (String session_id) -> untyped
+    def acknowledge_retained_retirement: (ExecutionRetirement retirement) -> untyped
     def idle?: () -> bool
     def deliver: (untyped message) -> untyped
     def shutdown: (error: Exception?) -> untyped
@@ -27,6 +30,7 @@ module Phronomy
     def initialize: (channel: _ExecutionChannel) -> void
     def stopped_workers_quiescent?: () -> bool
     def stopped_cleanup_ready_locked?: () -> bool
+    def acknowledge_retained_retirement: (ExecutionRetirement retirement) -> untyped
     def stopped_terminal_owner_locked: (String session_id) -> untyped
     def __bound_to?: (untyped owner) -> bool
     def idle?: () -> bool
