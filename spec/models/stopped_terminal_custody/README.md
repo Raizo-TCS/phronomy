@@ -7,15 +7,17 @@ For example, a standalone Agent commits its final state and its original save ac
 | Domain and observed evidence | Eligible disposition |
 | --- | --- |
 | Standalone Agent, exact actual terminal post-state | Confirm the terminal observation. A pre-state alone keeps the Agent's obligation. |
-| Workflow, exact post-state, original retirement acknowledged | Confirm its terminal snapshot. |
-| Workflow, authoritative exact pre-state under the backend's settlement guarantee | Confirm the original save failed, including absence when a new snapshot had been expected. No terminal snapshot is fabricated. |
+| Workflow, exact post-state with acknowledged retirement or exact stopped-session custody | Confirm its terminal snapshot. |
+| Workflow, exact retirement or stopped-session custody plus authoritative pre-state under the backend's settlement guarantee | Confirm the original save failed, including absence when a new snapshot had been expected. No terminal snapshot is fabricated. |
 | Missing, stale, unreadable or mixed proof, active worker or unsupported continuation | Keep custody. Other Runtime blockers independently prevent global cleanup. |
 
 The [original source](stopped-source.svg) and [designated recipient](recipient.svg) have separate UML state machines. The recipient's acceptance and source removal are ordered inside the protected transfer. A lost reply occurs after this internal transfer and cannot revoke the fact of acceptance.
 
+A late Workflow save can miss its ordinary retirement acknowledgement. Dispatcher teardown can independently retain the exact started session, original receiver, terminal operation and owner token. In this case the source may release only that session after the proved disposition is accepted; another session or a missing association keeps the obligation. The two pieces of evidence have distinct meanings in the model.
+
 The finite model represents the two domains, one original operation and receipt, two recipient names, one possible lost reply, two physical barriers and one unrelated blocker. Exact registration, domain adoption, saved revision and same-subject proof are abstract inputs. The implementation must establish them independently. The offer, recipient acceptance, source confirmation and release split the linearized transfer into proof steps. These internal steps do not imply an application callback or a process-crash protocol. A competing confirmation naming B is deliberately rejected by ExactCustody. Reconciliation may finish global cleanup only when all other requirements hold. An unchanged original shutdown result is independent of that later management outcome.
 
-The 24 settings check conditional progress under fair management, ownership and physical safety, impossible early release rules and reachable positive evidence. In the missing-recipient and unrelated-blocker cases the stronger progress claims intentionally fail. No case claims stopped Agent pre-state or pending Workflow continuation recovery. Backend settlement, transaction ordering and immutable receipt materialization require separate tests.
+The 30 settings check conditional progress under fair management, ownership and physical safety, impossible early release rules and reachable positive evidence. In the missing-recipient and unrelated-blocker cases the stronger progress claims intentionally fail. No case claims stopped Agent pre-state or pending Workflow continuation recovery. Backend settlement, transaction ordering and immutable receipt materialization require separate tests.
 
 ```sh
 python3 spec/models/check_configurations.py spec/models/stopped_terminal_custody \

@@ -1,26 +1,28 @@
 ----------------------- MODULE StoppedTerminalCustody -----------------------
 EXTENDS Naturals
 
-CONSTANTS Domain, Proof, Standalone, Exact, Interested, OtherBlocker, Loss, Bug
+CONSTANTS Domain, Proof, Standalone, Exact, Retirement, Interested, OtherBlocker, Loss, Bug
 VARIABLE s
 vars == <<s>>
 
 Init ==
   s = [phase |-> "held", runtimeQuiet |-> FALSE, operationQuiet |-> FALSE,
        offered |-> "none", received |-> "none", payload |-> "none",
-       lost |-> FALSE, sourceHeld |-> TRUE, acknowledged |-> "none",
+       lost |-> FALSE, sourceHeld |-> TRUE, discardedSession |-> "none", acknowledged |-> "none",
        basis |-> FALSE, closedOriginal |-> TRUE, finalized |-> FALSE]
 
 FinishRuntime == /\ ~s.runtimeQuiet /\ s' = [s EXCEPT !.runtimeQuiet = TRUE]
 FinishOperation == /\ ~s.operationQuiet /\ s' = [s EXCEPT !.operationQuiet = TRUE]
 
 Settlement == Proof = "post" \/ (Domain = "workflow" /\ Proof = "pre")
-SourceEligible == Standalone /\ Exact /\ Settlement /\ s.runtimeQuiet /\ s.operationQuiet
+Retired == Domain # "workflow" \/ Retirement \in {"ack", "trackedSession"}
+SourceEligible == Standalone /\ Exact /\ Settlement /\ Retired /\ s.runtimeQuiet /\ s.operationQuiet
 Result == IF Proof = "pre" THEN "failedBeforeSave" ELSE "provedTerminal"
 CanOffer ==
   /\ Standalone \/ Bug = "nested"
   /\ Exact \/ Bug = "identity"
   /\ Settlement \/ Bug = "guess"
+  /\ Retired \/ Bug = "unmatchedSession"
   /\ s.runtimeQuiet \/ Bug = "runtime"
   /\ s.operationQuiet \/ Bug = "worker"
 
@@ -45,7 +47,10 @@ Confirm ==
 Release ==
   /\ s.phase = "acknowledged" \/ (Bug = "offer" /\ s.phase = "offered")
   /\ s' = [s EXCEPT !.phase = IF Loss THEN "replyLost" ELSE "observed",
-            !.lost = Loss, !.sourceHeld = FALSE]
+            !.lost = Loss, !.sourceHeld = FALSE,
+            !.discardedSession = IF Domain = "workflow" /\ Retirement = "trackedSession"
+                                 THEN IF Bug = "wrongCleanup" THEN "unrelated" ELSE "original"
+                                 ELSE "none"]
 
 Finalize ==
   /\ ~s.finalized /\ ~s.sourceHeld /\ (~OtherBlocker \/ Bug = "other")
@@ -67,6 +72,8 @@ TypeOK == /\ s.phase \in {"held", "offered", "replyLost", "received", "acknowled
 SupportedProof == s.offered # "none" => s.basis
 ExactCustody == ~s.sourceHeld =>
                 (s.offered = "A" /\ s.received = s.offered /\ s.acknowledged = s.received /\ s.payload = Result)
+ExactSessionCleanup == s.discardedSession # "unrelated" /\
+  (~s.sourceHeld /\ Domain = "workflow" /\ Retirement = "trackedSession" => s.discardedSession = "original")
 IndependentRuntime == s.finalized => (~s.sourceHeld /\ ~OtherBlocker)
 ClosedOriginal == s.closedOriginal
 Transferred == <>(~s.sourceHeld)

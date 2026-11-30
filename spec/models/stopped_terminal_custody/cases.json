@@ -17,6 +17,36 @@
       "target": "Transferred"
     },
     {
+      "id": "tracked-late-workflow-post",
+      "kind": "progress",
+      "target": "Transferred"
+    },
+    {
+      "id": "tracked-late-workflow-pre",
+      "kind": "progress",
+      "target": "Transferred"
+    },
+    {
+      "id": "untracked-late-workflow",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "mismatched-session",
+      "kind": "mutation",
+      "target": "SupportedProof"
+    },
+    {
+      "id": "unrelated-session-cleanup",
+      "kind": "mutation",
+      "target": "ExactSessionCleanup"
+    },
+    {
+      "id": "no-retirement-evidence",
+      "kind": "missing_premise",
+      "target": "Transferred"
+    },
+    {
       "id": "lost-observation",
       "kind": "progress",
       "target": "Transferred"

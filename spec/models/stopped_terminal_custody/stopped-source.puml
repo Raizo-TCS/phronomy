@@ -15,7 +15,7 @@ state "Recipient accepted" as Received
 state "Source released" as Released
 [*] --> Held : original shutdown returns
 Held --> Held : unsupported or incomplete proof
-Held --> Proved : matching owner + physical settlement\n[conclusive terminal evidence]
+Held --> Proved : original owner and settled workers\n[terminal and session evidence]
 Proved --> Held : recipient refuses
 Proved --> Received : exact recipient stores result
 Received --> Released : matching acceptance verified
