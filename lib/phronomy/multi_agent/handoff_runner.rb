@@ -184,6 +184,8 @@ module Phronomy
 
       # Explicit history removal releases references before Agent purge is allowed.
       def forget_history!
+        assert_execution_thread!(:forget_history!)
+        main_agent.send(:__assert_live_agent!)
         @persistence.forget_handoff(main_agent.agent_id)
       end
 

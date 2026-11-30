@@ -249,16 +249,24 @@ module Phronomy
       # is then stable until the caller's durable checks commit or roll back.
       def unload_idle_pair(parent, peer_id)
         raise Phronomy::AgentBusyError, "Expected distinct Agent identities" if parent.agent_id == peer_id
+        with_idle_owners(parent, [parent.agent_id, peer_id], unload: true) do |owners|
+          yield owners[peer_id]
+          true
+        end
+      end
+
+      # Reserve every identity across the durable operation, including unloaded
+      # identities. The mutex protects only reservation and restoration.
+      def with_idle_owners(anchor, ids, unload: false)
         transition = Object.new.freeze
-        # A host thread may exit during verification. Keep the short two-owner
-        # registry changes indivisible even in the presence of an async interrupt.
         Thread.handle_interrupt(Object => :never) do
-          owners = reserve_idle_pair!(parent, peer_id, transition)
+          owners = reserve_idle_owners!(anchor, ids, transition)
           begin
-            Thread.handle_interrupt(Object => :immediate) { yield owners[peer_id] }
+            result = Thread.handle_interrupt(Object => :immediate) { yield owners }
             success = true
+            result
           ensure
-            finish_unload_entries(owners, transition, success: success)
+            finish_unload_entries(owners, transition, success: unload && success)
           end
         end
       end
@@ -388,16 +396,16 @@ module Phronomy
 
       private
 
-      def reserve_idle_pair!(parent, peer_id, transition)
+      def reserve_idle_owners!(anchor, ids, transition)
         @mutex.synchronize do
           ensure_running!
-          owners = {parent.agent_id => parent, peer_id => @entries[peer_id]&.agent}
+          owners = ids.to_h { |id| [id, (id == anchor.agent_id) ? anchor : @entries[id]&.agent] }
           owners.each do |id, agent|
             entry = @entries[id]
             raise Phronomy::AgentBusyError, "Agent belongs to a scope" if @scope_owners[id]
             next if entry.nil? && agent.nil?
-            unless entry&.state == :live && entry.agent.equal?(agent)
-              raise Phronomy::AgentBusyError, "Local Agent owner changed"
+            unless entry&.state == :live && entry.agent.equal?(agent) && entry.token.nil?
+              raise Phronomy::AgentBusyError, "Local Agent owner changed or has a pending release"
             end
             assert_no_operations!(agent)
           end

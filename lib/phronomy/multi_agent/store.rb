@@ -129,18 +129,7 @@ module Phronomy
       end
 
       def forget_handoff(main_agent_id)
-        transaction do |records, scope|
-          routing = records.handoff_states.load_locked(main_agent_id)
-          raise Phronomy::Persistence::NotFoundError, "Handoff history is absent" unless routing
-          ids = (Array(routing.metadata["retained_agent_ids"]) + [main_agent_id, routing.active_agent_id]).uniq.sort
-          agent_store.guard_agents(scope, agent_ids: ids)
-          unless routing.phase == "stable" && ids.all? { |id| agent_store.active_executions(agent_id: id, scope: scope).empty? }
-            raise Phronomy::AgentBusyError, "Handoff history retains unfinished work"
-          end
-          records.handoff_states.delete(main_agent_id, expected_revision: routing.handoff_revision)
-          ids.each { |id| agent_store.release_retention(agent_id: id, owner_key: "handoff:#{main_agent_id}", scope: scope) }
-        end
-        true
+        HandoffHistoryRelease.new(self, main_agent_id).call
       end
 
       def result(team_execution_id)

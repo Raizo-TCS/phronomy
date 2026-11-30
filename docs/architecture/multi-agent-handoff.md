@@ -152,3 +152,20 @@ supplies compatible wiring. Source execution identity links each completed
 transfer to its exact reserved Target execution, independently of later turns.
 `Persistence#handoff_result(source_execution_id)` reads that turn without loading
 Agent owners, graph definitions, or listeners.
+
+### Removing retained Handoff history
+
+A terminal result can become readable before its persistence worker returns.
+An independent caller can already read that result through `resume`.
+`forget_history!` checks the entire set of retained Agent identities, including
+earlier Sources. It reserves the main Runner admission and the local Agent
+identities, verifies physical custody, and rechecks the routing record and its
+retentions under the persistence guards before removing them. The operation
+preserves the Agent instances and permits a later retry after the workers settle.
+
+`Store#forget_handoff` applies the same checks. Its caller must have the main
+Agent loaded in the current Runtime using that Store. An absent historical peer
+identity stays reserved during verification, preventing concurrent local
+materialization. An enclosing persistence transaction, stale Runner, or
+competing admitted operation leaves the history available. Across hosts the
+application must hold the exclusive claim for these identities.
