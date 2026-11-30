@@ -570,3 +570,51 @@ The native owner retains each fully encoded plan before constructing its complet
 | A child moved or a durable revision changed | Classify the exact observed state. A different parent state or revoked child authority prevents overwriting it with the captured proposal. |
 
 Earlier stages still have distinct obligations. The native coordinator observes each child Agent and execution pair once under the original transaction guards. Its import, wait and terminal acknowledgement decisions share that observation. Subsequent guarded authority checks take fresh observations. A failure inside that selection can precede any retained plan. The runtime-record encoder's partial bytes, generated call records and identities also live in the current builder until the plan is complete. A genuine conversion or diagnostic failure can therefore leave an admitted operation without enough facts for either safe completion or a factual replacement. The existing owner keeps custody, but there is no supported operation that supplies the missing conversion or atomically disposes of the outstanding external and child obligations. These cases keep U-05 open.
+
+## Supplying the missing final text
+
+A native parent can finish its already selected completion when an application
+independently knows the exact final text that an output object's failed
+conversion was meant to represent. Agent retains the preceding encoded
+records, their timestamps, identities and content, together with the guarded
+parent and child facts. The application owns the accuracy of the supplied
+text. This capability is process-local.
+
+For example, a report filter returns an object whose single-use reader fails
+after a Tool has produced a verified report. An application with its own copy
+of that exact final report can use the original Agent and recovery reference:
+
+```ruby
+def finish_verified_report(agent, recovery, verified_report)
+  return unless recovery.output_text_required?
+  agent.supply_outcome_text(
+    recovery: recovery,
+    expected_revision: verified_report.fetch(:execution_revision),
+    text: verified_report.fetch(:final_text)
+  )
+  current = agent.reconcile_outcome(recovery: recovery)
+  return current unless current.outcome == :confirmed_pre
+  agent.retry_outcome(recovery: recovery)
+end
+```
+
+The example assumes the application has already matched its evidence to
+`recovery.agent_id` and `recovery.execution_id`. Its verified execution
+revision must also equal `recovery.expected_execution_revision`. A Provider's
+raw text alone cannot establish a filtered result. When the application lacks
+the final text, it keeps the original responsibility.
+
+Supply requires the native positive completion path, a failed unstructured
+output conversion, the original recovery capability and a quiescent worker
+lane. It records valid UTF-8 text locally, returns true and performs no I/O.
+Repeated identical submissions are accepted while that owner is retained and
+quiescent. A different value, a different Agent or a mismatched revision is
+rejected. Reconciliation remains read-only. Explicit captured-write retry
+checks the current durable revision and child authority before publication.
+The durable execution carries `outcome_text_source: application`. A new
+terminal observation returns the supplied text. The original failed observer
+retains its failure.
+
+Structured validation, rejected results, approval data, diagnostics and
+failures during earlier runtime-record encoding have different factual subjects.
+An unstructured text fact cannot fill any of those fields.

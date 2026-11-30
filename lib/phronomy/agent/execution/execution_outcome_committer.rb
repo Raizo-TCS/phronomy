@@ -194,8 +194,13 @@ module Phronomy
           raise Phronomy::ConfigurationError, "Control transfer needs a transaction participant" unless receipt
           encode_transfer(tx, operation, receipt)
         else
-          encode_completion(tx, operation)
+          encode_completion(tx, operation, state: state, prepare: prepare)
         end
+        finish_terminal(tx, operation, state, records, execution, error, prepare: prepare)
+      end
+
+      def finish_terminal(tx, operation, state, records, execution, error, prepare:)
+        view = operation.terminal_view
         execution = with_extension(execution, state)
         appended = prepare ? records.each_with_index.map { |record, index| record.with_sequence(operation.root.journal_position + index + 1) } : append_journal(tx, operation.root, records)
         save_execution(tx, operation.execution, execution) unless prepare
@@ -264,13 +269,46 @@ module Phronomy
         )
       end
 
-      def encode_completion(tx, operation)
+      def encode_completion(tx, operation, state:, prepare:)
         current = operation.execution
         view = operation.terminal_view
         encoded_records, call_records = encode_runtime_records(tx, operation, context_candidate: true)
         structured = current.metadata.key?("output_contract") && !view.rejected
-        output_ref = tx.contents.put_text(structured ? JSON.generate(view.output) : view.output.to_s)
+        text = if structured
+          JSON.generate(view.output)
+        else
+          begin
+            view.output.to_s
+          rescue => error
+            raise unless prepare && !view.rejected
+            # Only the failed projection may be supplied. Earlier work already
+            # chose record identities, timestamps and exact content bytes.
+            prefix = OutcomeTextProjection.new(committer: self, operation: operation, state: state,
+              records: encoded_records, calls: call_records, writes: tx.contents.writes)
+            raise OutcomeTextProjection::Required.new(prefix), cause: error
+          end
+        end
+        output_ref = tx.contents.put_text(text)
         output_metadata = structured ? {"result_format" => "json", "raw_output_ref" => tx.contents.put_text(view.response.content)} : {}
+        complete_encoded_records(operation, encoded_records, call_records, output_ref, output_metadata)
+      end
+
+      # Finish the native text suffix from captured records without a transaction,
+      # an application output conversion, a policy callback or an external effect.
+      def finish_supplied_output(prefix, text)
+        contents = OutcomeWritePlan::Contents.new(nil, write_class: TerminalPersistenceEvidence::ContentWrite)
+        view = OutcomeWritePlan::ContentView.new(contents: contents)
+        operation = prefix.operation.with(terminal_view: prefix.operation.terminal_view.with(output: text))
+        records, execution = complete_encoded_records(operation, prefix.records, prefix.calls, contents.put_text(text),
+          {"outcome_text_source" => "application"})
+        outcome = finish_terminal(view, operation, prefix.state, records, execution, nil, prepare: true)
+        OutcomeWritePlan.new(outcome: outcome, writes: prefix.writes + contents.writes,
+          journal_records: operation.journal_records + outcome.appended_records)
+      end
+
+      def complete_encoded_records(operation, encoded_records, call_records, output_ref, output_metadata)
+        current = operation.execution
+        view = operation.terminal_view
         records = current.working_records + encoded_records + completion_records(operation, output_ref)
         completed = current.with(
           status: view.rejected ? :rejected : :completed,

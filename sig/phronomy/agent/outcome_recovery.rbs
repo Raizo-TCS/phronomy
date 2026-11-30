@@ -4,6 +4,8 @@ module Phronomy
       attr_reader agent_id: String
       attr_reader execution_id: String
       attr_reader recovery_id: String
+      attr_reader expected_execution_revision: Integer
+      def output_text_required?: () -> bool
     end
 
     class OutcomeRecoveryError < Phronomy::Error

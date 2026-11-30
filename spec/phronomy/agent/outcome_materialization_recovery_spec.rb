@@ -243,6 +243,127 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     expect(@agent.unload!).to be(true)
   end
 
+  def fail_report_text(child: false)
+    setup_report(fault: :none, child: child)
+    counts = @counts
+    @output.define_singleton_method(:to_s) do
+      counts[:output_conversion] += 1
+      raise IOError, "The external projector consumed its only input"
+    end
+    @prefix_ids = []
+    allow_any_instance_of(Phronomy::Agent::ExecutionOutcomeCommitter).to receive(:encode_runtime_records).and_wrap_original do |original, *args, **options|
+      original.call(*args, **options).tap do |records, _calls|
+        @prefix_ids.concat(records.map(&:record_id)) if args[1].execution.agent_id == @agent.agent_id
+      end
+    end
+    start_report
+    await_retained_failure
+    expect(@failure.cause).to be_a(IOError)
+    expect(@failure.cause.message).to include("only input")
+    expect(@recovery).to be_output_text_required
+    expect(@prefix_ids).not_to be_empty
+  end
+
+  def supply_report_text(text, revision: @recovery.expected_execution_revision, agent: @agent)
+    agent.supply_outcome_text(recovery: @recovery, expected_revision: revision, text: text)
+  end
+
+  it "uses independently known output text without repeating the partial encoding, Provider or Tool" do
+    fail_report_text
+    expect(@agent.reconcile_outcome(recovery: @recovery).outcome).to eq(:unavailable)
+    expect(@agent.retry_outcome(recovery: @recovery).ownership_state).to eq(:retained)
+    expect(@recovery.expected_execution_revision).to eq(saved_execution.execution_revision)
+    text = +"verified application text"
+    expect(supply_report_text(text)).to be(true)
+    text.replace("modified by the caller")
+    expect(supply_report_text("verified application text")).to be(true)
+    expect { supply_report_text("different text") }.to raise_error(ArgumentError)
+    expect(@recovery).not_to be_output_text_required
+    expect(saved_execution.status).to eq(:active)
+    expect_captured_pre(@agent.reconcile_outcome(recovery: @recovery))
+    receipt = @agent.retry_outcome(recovery: @recovery)
+    expect(receipt.execution.result).to eq("verified application text")
+    expect(receipt.ownership_state).to eq(:released)
+    expect(saved_execution.metadata.fetch("outcome_text_source")).to eq("application")
+    ids = stores.agent.journals.read(@agent.agent_id, after: 0, limit: 100).map(&:record_id)
+    expect(ids & @prefix_ids).to match_array(@prefix_ids)
+    expect(@counts).to eq(@prepared_counts)
+    expect(@counts).to include(provider: 2, tool: 1, output_conversion: 1)
+    expect { result_of(@original) }.to raise_error { |error| expect(error).to equal(@failure) }
+    expect { supply_report_text("verified application text") }.to raise_error(Phronomy::Error)
+  end
+
+  it "rejects a foreign Agent, wrong subject revision and invalid supplied data" do
+    fail_report_text
+    other = parent_class.create(**options)
+    expect { supply_report_text("verified", agent: other) }.to raise_error(ArgumentError, /another Agent/)
+    expect { supply_report_text("verified", revision: @recovery.expected_execution_revision + 1) }.to raise_error(ArgumentError, /revision/)
+    expect { supply_report_text(Object.new) }.to raise_error(ArgumentError, /text/)
+    expect { supply_report_text((+"\xFF").force_encoding(Encoding::UTF_8)) }.to raise_error(ArgumentError, /UTF-8/)
+    expect(@recovery).to be_output_text_required
+    expect(saved_execution.status).to eq(:active)
+  end
+
+  it "binds one text fact when two application callers supply competing values" do
+    fail_report_text
+    ready = Queue.new
+    go = Queue.new
+    outcomes = %w[first second].map do |value|
+      Thread.new do
+        ready << true
+        go.pop
+        begin
+          [value, supply_report_text(value)]
+        rescue ArgumentError
+          [value, false]
+        end
+      end
+    end
+    2.times { take(ready) }
+    2.times { go << true }
+    results = outcomes.map(&:value).to_h
+    expect(results.values).to contain_exactly(true, false)
+    receipt = @agent.retry_outcome(recovery: @recovery)
+    expect(receipt.execution.result).to eq(results.key(true))
+    expect(@counts).to eq(@prepared_counts)
+  end
+
+  it "cannot overwrite an execution advanced after the final text projection failed" do
+    fail_report_text
+    initial = saved_execution
+    stores.agent.executions.save(initial.execution_id, expected_revision: initial.execution_revision,
+      execution: initial.with(metadata: initial.metadata.merge("external_revision" => true)))
+    changed = saved_execution
+    supply_report_text("externally verified")
+    receipt = @agent.retry_outcome(recovery: @recovery)
+    expect(receipt.outcome).to eq(:unresolved)
+    expect(receipt.ownership_state).to eq(:retained)
+    expect(saved_execution.to_h).to eq(changed.to_h)
+    expect(@counts).to eq(@prepared_counts)
+  end
+
+  it "still requires the original child's durable hold before retrying supplied text" do
+    fail_report_text(child: true)
+    extension = stores.agent.execution_extension(agent_id: @agent.agent_id, execution_id: @execution_id,
+      binding_key: Phronomy::MultiAgent::DurableSubagentCoordinator::BINDING_KEY)
+    child = stores.multi_agent.contents.fetch_json(extension.state_ref).fetch("children").fetch(0)
+    hold = stores.agent.retained_references(agent_id: child.fetch("agent_id")).find { |entry| entry.owner_key == "subagent:#{@execution_id}" }
+    expect(hold).not_to be_nil
+    stores.agent.coordinator.atomic do |scope|
+      stores.agent.release_retention(agent_id: child.fetch("agent_id"), owner_key: hold.owner_key, scope: scope)
+    end
+    supply_report_text("externally verified")
+    denied = @agent.retry_outcome(recovery: @recovery)
+    expect(denied.ownership_state).to eq(:retained)
+    expect(saved_execution.status).to eq(:active)
+    stores.agent.retain(hold)
+    recovered = @agent.retry_outcome(recovery: @recovery)
+    expect(recovered.execution.result).to eq("externally verified")
+    expect(recovered.ownership_state).to eq(:released)
+    expect(@counts).to eq(@prepared_counts)
+    expect(@counts).to include(provider: 3, output_conversion: 1)
+  end
+
   it "finishes read-only hydration without replaying the encoded report or writing records" do
     setup_report
     start_report

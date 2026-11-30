@@ -128,6 +128,7 @@ module Phronomy
       def retry_terminal_submission_async: (recovery: TerminalRecovery) -> TaskResult[TerminalRecoveryResult]
       def retry_terminal_submission: (recovery: TerminalRecovery) -> TerminalRecoveryResult
       def pending_outcome_recovery: (execution_id: String) -> OutcomeRecovery?
+      def supply_outcome_text: (recovery: OutcomeRecovery, expected_revision: Integer, text: String) -> bool
       def reconcile_outcome_async: (recovery: OutcomeRecovery) -> TaskResult[OutcomeRecoveryResult]
       def reconcile_outcome: (recovery: OutcomeRecovery) -> OutcomeRecoveryResult
       def retry_outcome_async: (recovery: OutcomeRecovery) -> TaskResult[OutcomeRecoveryResult]

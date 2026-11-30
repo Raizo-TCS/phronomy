@@ -21,6 +21,18 @@ module Phronomy
         @_phronomy_runtime_owner&.existing_registry&.pending_agent_outcome_recovery(execution_id, agent: self)
       end
 
+      # Records independently known final text when the native result's original
+      # projection failed. Supplying a fact performs no I/O or write retry.
+      # A repeated identical fact is accepted while the same owner is retained.
+      # @param recovery [OutcomeRecovery] reference from this Agent
+      # @param expected_revision [Integer] durable execution revision bound to the known result
+      # @param text [String] the known unstructured final output
+      # @return [Boolean] true when the original owner holds this fact
+      # @api public
+      def supply_outcome_text(recovery:, expected_revision:, text:)
+        _outcome_recovery_operation(recovery).supply_output_text(expected_revision: expected_revision, text: text)
+      end
+
       # Classifies final or waiting persistence and applies its saved kind on
       # the exact original owner. It never retries writes or business actions.
       # Cancelling the returned observation does not cancel retained work.

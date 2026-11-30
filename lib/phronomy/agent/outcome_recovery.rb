@@ -10,13 +10,19 @@ module Phronomy
     class OutcomeRecovery
       # Diagnostic identities; possession of their strings is not authority.
       # @api public
-      attr_reader :agent_id, :execution_id, :recovery_id
+      attr_reader :agent_id, :execution_id, :recovery_id, :expected_execution_revision
+
+      # The retained native save awaits an independently established plain text result.
+      # @return [Boolean]
+      # @api public
+      def output_text_required? = @operation.output_text_required?
 
       # @api private
       def initialize(operation)
         @operation = operation
         @agent_id = operation.agent_id.to_s.dup.freeze
         @execution_id = operation.execution_id.to_s.dup.freeze
+        @expected_execution_revision = operation.expected_execution_revision
         @recovery_id = operation.recovery_id.to_s.dup.freeze
         freeze
       end

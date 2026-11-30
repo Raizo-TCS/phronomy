@@ -71,6 +71,10 @@ module Phronomy
         after = plan.after(before: before, state_data: state_data, participation: participation)
         values = {before: before, after: after, result: plan.outcome}.freeze
         @on_preparation.call(values, plan).materialize(persistence: @store)
+      rescue OutcomeTextProjection::Required => error
+        @on_partial&.call(error.projection.bind(before: before, state_data: state_data,
+          participation: participation, persistence: @store, participant: @participant))
+        raise error.cause
       end
     end
   end

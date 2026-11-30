@@ -67,6 +67,26 @@ module Phronomy
         @mutex.synchronize { @uncertain && @ownership_state == :retained }
       end
 
+      def output_text_required?
+        @mutex.synchronize { @ownership_state == :retained && @preparation.is_a?(OutcomeTextProjection) && @preparation.missing? }
+      end
+
+      def supply_output_text(expected_revision:, text:)
+        unless Integer === expected_revision && expected_execution_revision == expected_revision
+          raise ArgumentError, "Supplied outcome revision does not identify this retained execution"
+        end
+        raise ArgumentError, "Supplied outcome must be text" unless String === text
+        value = String.new(text).encode(Encoding::UTF_8).freeze
+        raise ArgumentError, "Supplied outcome must be valid UTF-8 text" unless value.valid_encoding?
+        @mutex.synchronize do
+          unless @uncertain && @ownership_state == :retained && @preparation.is_a?(OutcomeTextProjection) &&
+              @attempts.quiescent_locked? && !@attempts.active_snapshot_locked
+            raise Phronomy::Error, "This retained outcome cannot accept a text projection now"
+          end
+          @preparation.supply(value)
+        end
+      end
+
       def applied?
         @mutex.synchronize { @application_state == :applied }
       end
