@@ -95,24 +95,27 @@ RSpec.describe Phronomy::Agent::ExecutionOutcomeCommitter do
   end
 
   [nil, 0].each do |input_count|
-    it "projects provider usage once while encoding an outcome with input count #{input_count.inspect}" do
-      projections = 0
+    it "stores admitted provider usage without reacquiring input count #{input_count.inspect}" do
+      reads = 0
       usage_class = Class.new(Phronomy::LLMAdapter::TokenUsage) do
-        define_method(:to_h) do
-          projections += 1
-          raise "Provider usage was already projected" if projections > 1
+        define_method(:input) do
+          reads += 1
+          raise "Provider input usage was already read" if reads > 1
           super()
         end
+
+        def to_h = raise("Provider subclass must not control persistence encoding")
       end
       response = Phronomy::LLMAdapter::Response.new(content: "answer", finish_reason: :stop,
         usage: usage_class.new(input: input_count))
+      expect(reads).to eq(1)
       call = {llm_call_id: "call-1", response: response, started_at: Time.now.utc.iso8601(6),
               manifest_ref: persistence.contents.put_json({})}
       operation = command(runtime_snapshot: {llm_results: [call], runtime_events: []})
       result = worker.commit_outcome(operation)
 
       expect(result.type).to eq(:completed)
-      expect(projections).to eq(1)
+      expect(reads).to eq(1)
       reference = persistence.executions.load(execution.execution_id).llm_calls.fetch(0).usage_ref
       if input_count.nil?
         expect(reference).to be_nil
