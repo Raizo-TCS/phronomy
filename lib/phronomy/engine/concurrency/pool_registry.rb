@@ -43,6 +43,12 @@ module Phronomy
         @mutex.synchronize { @default }
       end
 
+      # Inspect every original pool without opening admission or joining workers.
+      # @api private
+      def terminated?
+        @mutex.synchronize { @closed && (!@default || @default.terminated?) && @pools.values.all?(&:terminated?) }
+      end
+
       # Returns (or lazily creates) a named pool.
       # @param name      [Symbol, String]
       # @param size      [Integer]

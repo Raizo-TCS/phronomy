@@ -170,6 +170,15 @@ module Phronomy
       end
     end
 
+    # A receiver's drain-idle predicate may allow retained domain recovery.
+    # Only receiver-free dispatchers currently provide independent stopped proof.
+    # @api private
+    def __stopped_cleanup_verified?
+      @lifecycle_mutex.synchronize do
+        !thread_alive? && @execution_receivers.empty? && @receiver_shutdown_error.nil? && runtime_idle_locked?
+      end
+    end
+
     def register(fsm_session, completion: nil, receiver: nil)
       if current? && !completion.is_a?(Phronomy::TaskResult)
         raise Phronomy::Error,

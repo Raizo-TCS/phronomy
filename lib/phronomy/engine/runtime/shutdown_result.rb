@@ -2,6 +2,27 @@
 
 module Phronomy
   class Runtime
+    # One management observation of an original Runtime after shutdown. The
+    # first shutdown result stays available even after deferred cleanup succeeds.
+    # @api public
+    class ShutdownManagementResult
+      attr_reader :original_shutdown, :blockers, :participant_states, :read_errors, :participant_error
+
+      def initialize(original_shutdown, blockers, participant_states, read_errors, participant_error)
+        @original_shutdown = original_shutdown
+        @blockers = blockers.freeze
+        @participant_states = participant_states.freeze
+        @read_errors = read_errors.freeze
+        @participant_error = participant_error
+        freeze
+      end
+
+      # Returns true after the original cleanup or verified deferred finalization.
+      def cleanup_complete?
+        blockers.empty?
+      end
+    end
+
     # Immutable result returned by {Runtime#shutdown}.
     #
     # +runtime_outcome+ records whether execution remained healthy. It is

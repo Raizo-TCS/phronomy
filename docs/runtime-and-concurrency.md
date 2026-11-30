@@ -700,6 +700,39 @@ Once shutdown returns incomplete, future deadline delivery is not guaranteed;
 the application must not treat that result as completed work or a safe handoff.
 Repeated shutdown retains the original result rather than silently upgrading it.
 
+An external management thread can call `runtime.reconcile_shutdown` on the
+original Runtime after shutdown returns. For example, an admitted MultiAgent
+call can miss the shutdown deadline and later release its original admission.
+Until that release, `report.participant_states` identifies the pending
+participant by its registration key. A later check can finish the deferred
+finalizers. Every report retains the original result in `original_shutdown`.
+
+```ruby
+original = runtime.shutdown(timeout: 0)
+report = runtime.reconcile_shutdown
+report.original_shutdown.equal?(original)  # true, including after late cleanup
+report.cleanup_complete?                   # observed cleanup of this Runtime
+report.blockers                            # outstanding conditions
+```
+
+Management verifies physical termination of every original pool before it
+accepts a participant's affirmative `shutdown_cleanup_ready?` observation.
+An opted-in participant must close admission and verify that earlier obligations
+were released or accepted by an identified successor. Its observation must
+acquire its own synchronization, perform no I/O, and remain true after closure.
+An exception is recorded under its registration key in `read_errors`. A later
+observation may try that read again. Missing independent evidence appears as
+`:unsupported`. The ordinary drain predicate can allow retained recovery.
+
+Management runs deferred finalizers together under the original shutdown order
+only after every required condition is satisfied. A failed finalizer is
+reported in `participant_error` and retained for further management. Lost
+timer delivery, an inconclusive dispatcher shutdown and installed execution
+receivers without a stopped-custody proof continue to block finalization.
+Repeated checks preserve the first failure and avoid repeating finalizers.
+This operation keeps the original Runtime stopped and the default binding
+intact. Agent and Workflow recovery or transfer require domain-specific evidence.
+
 Internal subsystems can register one shutdown participant per Runtime-local key
 through `Runtime#__register_shutdown_participant`. This is an internal lifecycle
 contract, not a public extension API or an execution registry. Runtime does not
@@ -724,7 +757,7 @@ short, and perform no I/O; its return value is ignored. A hook exception marks
 cleanup incomplete, retains the first failure, and does not skip later hooks.
 Completed releases are not rolled back; repeated shutdown returns its cached
 result without retrying hooks. A prior closure/wait failure, timeout, or worker
-shutdown failure skips finalization entirely.
+shutdown failure skips finalization during the original shutdown.
 
 `Runtime#__shutdown_participant(key:)` only retrieves an existing participant,
 including during/after shutdown. Registration still requires a running Runtime,

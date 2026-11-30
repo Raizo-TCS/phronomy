@@ -221,18 +221,21 @@ module Phronomy
         event_loop_status, pools_stopped, timers_idle, subsystem_error =
           shutdown_resources(loop_instance, deadline: stop_deadline)
         participant_error = @lifecycle_mutex.synchronize { @shutdown_participant_error }
-        cleanup_complete = participants_idle && participant_error.nil? &&
-          loop_idle &&
+        loop_cleanup_complete = loop_idle &&
           (!loop_instance || !loop_instance.thread_alive?) &&
           event_loop_status != :cancel_timeout &&
-          (!loop_instance || loop_instance.__receiver_cleanup_complete?) &&
-          pools_stopped &&
-          timers_idle &&
-          subsystem_error.nil?
+          (!loop_instance || loop_instance.__receiver_cleanup_complete?)
+        @shutdown_barriers = []
+        @shutdown_barriers << :event_loop_incomplete unless loop_cleanup_complete
+        @shutdown_barriers << :timer_delivery_incomplete unless timers_idle
+        @shutdown_barriers << :subsystem_error if subsystem_error
+        cleanup_complete = participants_idle && participant_error.nil? &&
+          pools_stopped && @shutdown_barriers.empty?
 
         cleanup_complete = finalize_participants(participants) if cleanup_complete
         failure = @lifecycle_mutex.synchronize { @failure } || subsystem_error
         runtime_outcome = if failure || event_loop_status == :failed
+          @shutdown_barriers << :runtime_failure
           :failed
         else
           :terminated
@@ -251,6 +254,53 @@ module Phronomy
           @shutdown_result = result
         end
         result
+      end
+    end
+
+    # Recheck this stopped Runtime on an external management thread. An original
+    # participant opts in with a nonblocking, read-only shutdown_cleanup_ready?
+    # that affirms its closed admission and permanent resolution of prior work.
+    # After positive physical and owner evidence, run deferred finalizers once.
+    # @return [ShutdownManagementResult] a new report for this observation
+    # @api public
+    def reconcile_shutdown
+      if event_loop_current?
+        raise Phronomy::RuntimeShutdownReentrancyError, "shutdown reconciliation requires an external management thread"
+      end
+
+      @shutdown_mutex.synchronize do
+        raise Phronomy::RuntimeShutdownError, "shutdown has not finished" unless @shutdown_result
+
+        if @shutdown_result.cleanup_complete? || @managed_cleanup_complete
+          states = @shutdown_participants.transform_values { :finalized }
+          return ShutdownManagementResult.new(@shutdown_result, [], states, {}, nil)
+        end
+
+        barriers = @shutdown_barriers.dup
+        barriers << :workers_active unless @pool_registry.terminated?
+        if @event_loop && !@event_loop.__stopped_cleanup_verified?
+          barriers << :receiver_custody_unverified
+        end
+        errors = {}
+        participants = {}
+        @shutdown_participants.each do |key, participant|
+          participants[key] = if participant.respond_to?(:shutdown_cleanup_ready?)
+            (participant.shutdown_cleanup_ready? == true) ? :ready : :pending
+          else
+            :unsupported
+          end
+        rescue => error
+          errors[key] = error
+          participants[key] = :error
+        end
+        barriers << :participants_pending unless participants.values.all?(:ready)
+        barriers << :participant_failure if @shutdown_participant_error
+
+        if barriers.empty?
+          @managed_cleanup_complete = finalize_participants(@shutdown_participants.values)
+          barriers << :participant_failure unless @managed_cleanup_complete
+        end
+        ShutdownManagementResult.new(@shutdown_result, barriers, participants, errors, @shutdown_participant_error)
       end
     end
 
