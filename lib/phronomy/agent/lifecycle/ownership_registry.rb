@@ -134,7 +134,7 @@ module Phronomy
       def acquire_operation(agent, read_only: false, wait_on_shutdown: true)
         token = Object.new.freeze
         @mutex.synchronize do
-          ensure_running! unless read_only && @state == :draining
+          ensure_running! unless read_only && @state == :draining && !@stopped_admission_closed
           entry = @entries[agent.agent_id]
           if entry&.agent&.equal?(agent) && entry.state == :unloading
             raise Phronomy::AgentBusyError, "Agent #{agent.agent_id.inspect} is unloading"
@@ -369,6 +369,21 @@ module Phronomy
             @condition.wait(@mutex, remaining)
           end
           true
+        end
+      end
+
+      # Reads admitted during drain may finish. No new read may slip between a
+      # positive stopped observation and a deferred finalizer detaching owners.
+      def close_stopped_admission
+        @mutex.synchronize { @stopped_admission_closed = true }
+      end
+
+      # Independent stopped observation. A retained construction or live scope
+      # needs its own resolution; ordinary quiescent Agent objects may detach.
+      def shutdown_cleanup_ready?
+        @mutex.synchronize do
+          @stopped_admission_closed && @state == :draining && @operations.empty? && @scope_owners.empty? &&
+            @entries.values.all? { |entry| entry.state == :live && entry.token.nil? }
         end
       end
 

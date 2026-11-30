@@ -4,6 +4,7 @@ module Phronomy
   end
 
   class WorkflowTerminalRecovery
+    def new_stopped_recipient: () -> Phronomy::StoppedTerminalCustody
     def workflow_instance_id: () -> String
     def recovery_id: () -> String
   end
@@ -26,7 +27,7 @@ module Phronomy
     attr_reader recovery_id: String
     attr_reader outcome: :confirmed_post | :confirmed_pre | :unresolved | :unavailable
     attr_reader application_state: :pending | :applied
-    attr_reader ownership_state: :retained | :released
+    attr_reader ownership_state: :retained | :released | :transferred
     attr_reader revision: Integer?
     attr_reader context: untyped
     attr_reader error: Exception?
@@ -36,7 +37,7 @@ module Phronomy
     def initialize: (recovery: WorkflowTerminalRecovery,
       outcome: :confirmed_post | :confirmed_pre | :unresolved | :unavailable,
       application_state: :pending | :applied,
-      ownership_state: :retained | :released,
+      ownership_state: :retained | :released | :transferred,
       ?revision: Integer?, ?context: untyped, ?error: Exception?) -> void
   end
 

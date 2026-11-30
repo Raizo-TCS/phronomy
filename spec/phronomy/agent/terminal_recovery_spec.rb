@@ -487,6 +487,76 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
     expect(Phronomy::Runtime.instance).to equal(@runtime)
   end
 
+  it "transfers a stopped standalone terminal observation to the exact recipient and finalizes management" do
+    setup_agent
+    start_unknown
+    recipient = @recovery.new_stopped_recipient
+    rival = @recovery.new_stopped_recipient
+    expect { recipient.reconcile }.to raise_error(Phronomy::RuntimeShutdownError)
+    original = @runtime.shutdown(timeout: 0.02, cancel_grace: 0.2)
+    eventually { !@runtime.__event_loop_if_initialized.thread_alive? }
+    expect(@runtime.reconcile_shutdown.cleanup_complete?).to be(false)
+    before = @counts[:provider]
+
+    gate = block_read
+    @first_stopped_read = Thread.new { recipient.reconcile }
+    take(gate.entered)
+    expect { rival.reconcile }.to raise_error(Phronomy::RuntimeShutdownError, /busy/)
+    expect(@registry.agent_execution_admitted?(@agent.agent_id)).to be(true)
+    gate.release << true
+    receipt = @first_stopped_read.value
+    expect(receipt.value.result).to eq("retained answer")
+    expect(receipt.outcome).to eq(:confirmed_post)
+    expect(receipt.recovery_id).to eq(@recovery.recovery_id)
+    reads = @fault[:recovery_loads]
+    expect(recipient.reconcile).to equal(receipt)
+    expect { rival.reconcile }.to raise_error(Phronomy::Error, /different recipient/)
+    expect(@fault[:recovery_loads]).to eq(reads)
+    expect(reconcile.ownership_state).to eq(:transferred)
+    expect(@registry.agent_execution_admitted?(@agent.agent_id)).to be(false)
+    expect(@counts[:provider]).to eq(before)
+    report = @runtime.reconcile_shutdown
+    expect(report.blockers).to be_empty
+    expect(report.original_shutdown).to equal(original)
+    expect(original.cleanup_complete?).to be(false)
+  end
+
+  it "requires all original workers to exit before a stopped terminal read" do
+    setup_agent
+    start_unknown
+    entered = Queue.new
+    release = Queue.new
+    pool = @runtime.pool(:management_gate, size: 1, queue_size: 1)
+    job = pool.submit do
+      entered << true
+      release.pop(timeout: 5) || raise("missing physical release")
+    end
+    take(entered)
+    recipient = @recovery.new_stopped_recipient
+    @runtime.shutdown(timeout: 0.02, cancel_grace: 0.2)
+    eventually { !@runtime.__event_loop_if_initialized.thread_alive? }
+    reads = @fault[:recovery_loads]
+    expect { recipient.reconcile }.to raise_error(Phronomy::RuntimeShutdownError, /workers must have stopped/)
+    expect(@fault[:recovery_loads]).to eq(reads)
+    release << true
+    result_of(job)
+    eventually { @runtime.__stopped_workers_quiescent? }
+    expect(recipient.reconcile.outcome).to eq(:confirmed_post)
+  ensure
+    release&.push(true)
+  end
+
+  it "keeps a stopped Agent pre-state with its original owner" do
+    setup_agent(mode: :pre)
+    start_unknown
+    recipient = @recovery.new_stopped_recipient
+    @runtime.shutdown(timeout: 0.02, cancel_grace: 0.2)
+    eventually { !@runtime.__event_loop_if_initialized.thread_alive? }
+    expect { recipient.reconcile }.to raise_error(Phronomy::Error, /post-state is unconfirmed/)
+    expect(@agent.pending_terminal_recovery(execution_id: @execution_id)).to equal(@recovery)
+    expect(@runtime.reconcile_shutdown.cleanup_complete?).to be(false)
+  end
+
   it "finishes an accepted recovery during drain before reporting complete shutdown" do
     setup_agent
     start_unknown

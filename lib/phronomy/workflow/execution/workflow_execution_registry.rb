@@ -96,8 +96,42 @@ module Phronomy
       operation.recovery if operation&.belongs_to?(runner_identity) && operation.pending?
     end
 
+    def stopped_cleanup_ready_locked?
+      !@discarded_stopped_custody && @workflow_admissions.empty? && @task_executions.empty? && @terminal_operations.empty?
+    end
+
+    def shutdown_cleanup_ready?
+      synchronize { @draining && stopped_cleanup_ready_locked? }
+    end
+
+    def stopped_terminal_owner_locked(session_id)
+      admission = @workflow_admissions.values.find { |item| item.fsm_session_id == session_id }
+      if admission&.state == :persisting_terminal
+        operation = @terminal_operations[admission.owner_token]
+        operation if operation && operation.fsm_session_id == session_id &&
+          operation.workflow_instance_id == admission.workflow_instance_id
+      end
+    end
+
+    def transfer_stopped_terminal(operation)
+      transfer_stopped_session(operation.fsm_session_id, operation) do |stopped_session|
+        admission = @workflow_admissions[operation.workflow_instance_id]
+        retained = stopped_session ? admission&.state == :persisting_terminal && admission.fsm_session_id == operation.fsm_session_id :
+          admission&.state == :recovery_required && operation.retirement_confirmed?
+        unless retained && admission.owner_token.equal?(operation.owner_token) &&
+            @terminal_operations[operation.owner_token].equal?(operation) && !@task_executions.key?(operation.owner_token)
+          raise Phronomy::Error, "original Workflow terminal authority is missing or busy"
+        end
+        yield
+        @terminal_operations.delete(operation.owner_token)
+        @workflow_admissions.delete(operation.workflow_instance_id)
+      end
+    end
+
     def shutdown(error:)
       executions, operations = synchronize do
+        @discarded_stopped_custody ||= (@workflow_admissions.values.map(&:owner_token) | @task_executions.keys)
+          .any? { |token| !@terminal_operations.key?(token) }
         @workflow_admissions.delete_if { |_key, admission| !@terminal_operations.key?(admission.owner_token) }
         values = @task_executions.values
         @task_executions.clear

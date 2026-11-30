@@ -1,5 +1,7 @@
 # Workflow terminal reconciliation
 
+The later [stopped terminal custody contract](../runtime-and-concurrency.md#transfer-a-stopped-terminal-disposition) adds an explicit same-process recipient after the original Runtime stops. The live-owner procedures below retain their original admission rules.
+
 Workflow owns each accepted execution segment until its terminal persistence and
 required owner-side application are resolved. A failed observation must not erase
 that responsibility. This process-local recovery path uses the captured Workflow

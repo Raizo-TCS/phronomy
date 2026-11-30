@@ -179,14 +179,38 @@ RSpec.describe "Stopped Runtime cleanup management" do
     expect(report.participant_states).to eq(resource: :finalized)
   end
 
-  it "preserves discarded timer and independent receiver custody barriers despite positive participant reads" do
+  it "keeps an abandoned dispatcher delivery after a reported receiver subsequently becomes empty" do
+    registry = Phronomy::Agent::ExecutionRegistry.for(runtime.event_loop)
+    entered = Queue.new
+    release = Queue.new
+    coordinator = Object.new
+    coordinator.define_singleton_method(:deliver_on_event_loop) do |_command|
+      entered << true
+      release.pop(timeout: 3)
+    end
+    command = Struct.new(:coordinator).new(coordinator)
+    expect(registry.post(command)).to be(true)
+    expect(entered.pop(timeout: 2)).to be(true)
+    expect(registry.post(command)).to be(true)
+    original = runtime.shutdown(timeout: 0, cancel_grace: 0)
+    expect(original.cleanup_complete?).to be(false)
+    release << true
+    Timeout.timeout(2) { Thread.pass while runtime.__event_loop_if_initialized.thread_alive? }
+    expect(runtime.reconcile_shutdown.blockers).to include(:event_loop_incomplete, :receiver_custody_unverified)
+  ensure
+    release&.push(true)
+  end
+
+  it "keeps lost timer delivery after a stopped empty Agent receiver confirms its custody" do
     Phronomy::Agent::ExecutionRegistry.for(runtime.event_loop)
     runtime.timer_queue.schedule(seconds: 60) { raise "unexpected deadline delivery" }
     runtime.__register_shutdown_participant(key: :resource, participant: participant)
     expect(participant).not_to receive(:after_runtime_shutdown)
     runtime.shutdown(timeout: 0, cancel_grace: 0)
+    Timeout.timeout(2) { Thread.pass while runtime.__event_loop_if_initialized.thread_alive? }
     report = runtime.reconcile_shutdown
-    expect(report.blockers).to include(:timer_delivery_incomplete, :receiver_custody_unverified)
+    expect(report.blockers).to include(:timer_delivery_incomplete)
+    expect(report.blockers).not_to include(:receiver_custody_unverified)
     expect(report.cleanup_complete?).to be(false)
   end
 end

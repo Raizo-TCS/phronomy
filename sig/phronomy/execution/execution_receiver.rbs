@@ -8,7 +8,9 @@ module Phronomy
   end
 
   interface _ExecutionChannel
+    def transfer_stopped_session: (ExecutionReceiver receiver, String session_id, untyped operation) { (bool retained) -> untyped } -> untyped
     def bound_to?: (untyped owner) -> bool
+    def stopped_workers_quiescent?: () -> bool
     def current?: () -> bool
     def synchronize: [V] () { () -> V } -> V
     def admit: [V] (ExecutionReceiver receiver) { () -> V } -> V
@@ -23,6 +25,9 @@ module Phronomy
     def self.for: (untyped owner) -> instance
     def self.existing_for: (untyped owner) -> instance?
     def initialize: (channel: _ExecutionChannel) -> void
+    def stopped_workers_quiescent?: () -> bool
+    def stopped_cleanup_ready_locked?: () -> bool
+    def stopped_terminal_owner_locked: (String session_id) -> untyped
     def __bound_to?: (untyped owner) -> bool
     def idle?: () -> bool
     def deliver: (untyped message) -> untyped
@@ -32,6 +37,7 @@ module Phronomy
 
     private
 
+    def transfer_stopped_session: (String session_id, untyped operation) { (bool retained) -> untyped } -> untyped
     def synchronize: [V] () { () -> V } -> V
     def admit: [V] () { () -> V } -> V
     def post_message: (untyped message, ?admission: bool, ?completion: TaskResult[untyped]?) -> bool

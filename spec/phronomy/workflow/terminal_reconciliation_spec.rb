@@ -521,6 +521,119 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     expect(@runtime.shutdown(timeout: 0).cleanup_complete?).to be(false)
   end
 
+  [true, false].each do |other_session|
+    it "retires only the original stopped Workflow session when its save outlives delivery (other session: #{other_session})" do
+      setup_workflow
+      if other_session
+        id = "#{@id}-unrelated"
+        @workflow.invoke_async({}, config: {workflow_instance_id: id})
+        unrelated_session = take(@sessions)
+        eventually { @registry.workflow_admission_fsm_session_id(id) == unrelated_session.id }
+      end
+      @original = @workflow.invoke_async({}, config: {workflow_instance_id: @id})
+      session = take(@sessions)
+      eventually { @registry.workflow_admission_fsm_session_id(@id) == session.id }
+
+      entered, release = Queue.new, Queue.new
+      allow(@repository).to receive(:load).and_wrap_original do |load, identity|
+        load.call(identity)
+      rescue IOError
+        entered << true
+        release.pop(timeout: 5) || raise("missing read release")
+        raise
+      end
+      expect(@workflow.signal(workflow_instance_id: @id, event: :finish)).to be(true)
+      take(entered)
+      expect(@stored.load(@id).fetch(:revision)).to eq(1)
+      original = @runtime.shutdown(timeout: 0.01, cancel_grace: 0.01)
+      release << true
+      eventually { !@runtime.__event_loop_if_initialized.thread_alive? && @runtime.__stopped_workers_quiescent? }
+      recovery = @workflow.pending_terminal_recovery(workflow_instance_id: @id)
+      expect(recovery).not_to be_nil
+      expect(recovery.send(:operation).retirement_confirmed?).to be(false)
+      expect(@runtime.reconcile_shutdown.cleanup_complete?).to be(false)
+
+      recipient = recovery.new_stopped_recipient
+      receipt = recipient.reconcile
+      expect(receipt.outcome).to eq(:confirmed_post)
+      expect(receipt.value.fetch(:fields).fetch(:value)).to eq(7)
+      expect(recipient.reconcile).to equal(receipt)
+      expect(@repository.counts[:saves]).to eq(1)
+      expect(@actions.size).to eq(1)
+      expect(@registry.workflow_admission_owner(@id)).to be_nil
+      report = @runtime.reconcile_shutdown
+      expect(report.original_shutdown).to equal(original)
+      expect(report.cleanup_complete?).to be(!other_session)
+      expect(report.blockers).to include(:receiver_custody_unverified) if other_session
+    ensure
+      release&.push(true)
+    end
+  end
+
+  it "keeps a terminal owner after an interrupted stopped read and returns an existing receipt after reply loss" do
+    setup_workflow
+    start_unknown
+    recipient = @recovery.new_stopped_recipient
+    @runtime.shutdown(timeout: 0.02, cancel_grace: 0.2)
+    eventually { !@runtime.__event_loop_if_initialized.thread_alive? }
+    lookalike = Object.new
+    expect(lookalike).not_to receive(:stopped_terminal_source)
+    expect { Phronomy::StoppedTerminalCustody.new(lookalike) }.to raise_error(NoMethodError, /private/)
+    expect { @recovery.dup.new_stopped_recipient }.to raise_error(ArgumentError, /exact original/)
+    expect { recipient.dup }.to raise_error(TypeError)
+    @repository.fail_next_load(Interrupt.new("read interrupted"))
+    expect { recipient.reconcile }.to raise_error(Interrupt, /read interrupted/)
+    expect(@registry.workflow_admission_owner(@id)).to equal(@owner)
+
+    source = @recovery.send(:operation)
+    allow(source).to receive(:reconcile_stopped_terminal).and_wrap_original do |call, target|
+      call.call(target)
+      raise Interrupt, "lost recipient reply"
+    end
+    expect { recipient.reconcile }.to raise_error(Interrupt, /lost recipient reply/)
+    reads = @repository.counts
+    receipt = recipient.reconcile
+    expect(receipt.outcome).to eq(:confirmed_post)
+    expect(@repository.counts).to eq(reads)
+    expect(@registry.workflow_admission_owner(@id)).to be_nil
+  end
+
+  [true, false].each do |committed|
+    it "accepts a stopped Workflow disposition exactly once with committed=#{committed}" do
+      setup_workflow(commit: committed)
+      start_unknown
+      recipient = @recovery.new_stopped_recipient
+      rival = @recovery.new_stopped_recipient
+      expect { recipient.reconcile }.to raise_error(Phronomy::RuntimeShutdownError)
+      original = @runtime.shutdown(timeout: 0.02, cancel_grace: 0.2)
+      eventually { !@runtime.__event_loop_if_initialized.thread_alive? }
+      expect(@runtime.reconcile_shutdown.cleanup_complete?).to be(false)
+      @repository.fail_next_load(IOError.new("read unavailable"))
+      expect { recipient.reconcile }.to raise_error(IOError, /read unavailable/)
+      expect(@registry.workflow_admission_owner(@id)).to equal(@owner)
+
+      receipt = recipient.reconcile
+      expect(receipt.outcome).to eq(committed ? :confirmed_post : :confirmed_pre)
+      if committed
+        expect(receipt.value.fetch(:fields).fetch(:value)).to eq(7)
+        expect(receipt.value).to be_frozen
+      else
+        expect(receipt.error).to equal(@repository.save_error)
+      end
+      expect(receipt.recovery_id).to eq(@recovery.recovery_id)
+      reads = @repository.counts
+      expect(recipient.reconcile).to equal(receipt)
+      expect { rival.reconcile }.to raise_error(Phronomy::Error, /different recipient/)
+      expect(@repository.counts).to eq(reads)
+      expect(reconcile.ownership_state).to eq(:transferred)
+      expect(@registry.workflow_admission_owner(@id)).to be_nil
+      report = @runtime.reconcile_shutdown
+      expect(report.blockers).to be_empty
+      expect(report.original_shutdown).to equal(original)
+      expect(original.cleanup_complete?).to be(false)
+    end
+  end
+
   it "finishes an accepted recovery during drain before reporting complete shutdown" do
     setup_workflow
     start_unknown

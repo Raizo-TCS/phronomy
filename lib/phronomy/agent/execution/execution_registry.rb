@@ -136,6 +136,10 @@ module Phronomy
         pending, retained = synchronize do
           retained_ids = @terminal_operations.keys | @approval_operations.keys | @dispatch_operations.keys |
             @initial_preparations.values.map(&:execution_id)
+          # A cleared directory alone cannot certify a dropped live obligation.
+          @discarded_stopped_custody ||= (@agent_executions.keys | @agent_inflight_work.keys |
+            @agent_deferred_terminals.keys | @agent_completion_waiters.keys).any? { |id| !retained_ids.include?(id) } ||
+            @agent_admissions.any? { |id, entry| !@initial_preparations.key?(id) && !retained_ids.include?(entry.execution_id) }
           waiters = @agent_completion_waiters.dup
           @agent_completion_waiters.clear
           @agent_inflight_work.delete_if { |id, _work| !retained_ids.include?(id) }
@@ -157,6 +161,28 @@ module Phronomy
             diagnostic.is_a?(Exception) ? diagnostic : failure)
         end
         pending.each_value { |waiters| fail_shutdown_waiters(waiters, failure) }
+      end
+
+      def stopped_cleanup_ready_locked?
+        !@discarded_stopped_custody && @agent_admissions.empty? && @agent_executions.empty? &&
+          @agent_completion_waiters.empty? && idle?
+      end
+
+      def transfer_stopped_terminal(operation)
+        synchronize do
+          key = operation.execution_id
+          unless owns_terminal_operation_locked?(operation) && !@initial_preparations.key?(operation.agent_id) &&
+              !@agent_inflight_work.fetch(key, nil)&.any? && !@agent_deferred_terminals.key?(key) &&
+              !@approval_operations.key?(key) && !@dispatch_operations.key?(key) &&
+              !@agent_completion_waiters.fetch(key, nil)&.any?
+            raise Phronomy::Error, "original Agent terminal authority is missing or busy"
+          end
+          yield
+          @terminal_operations.delete(key)
+          @agent_inflight_work.delete(key)
+          @agent_executions.delete(key)
+          @agent_admissions.delete(operation.agent_id)
+        end
       end
 
       # Retain custody before a terminal worker can start. Live Agent mutation

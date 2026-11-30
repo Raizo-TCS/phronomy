@@ -1,6 +1,7 @@
 module Phronomy
   module Agent
     class TerminalRecovery
+      def new_stopped_recipient: () -> Phronomy::StoppedTerminalCustody
       attr_reader agent_id: String
       attr_reader execution_id: String
       attr_reader recovery_id: String
@@ -26,7 +27,7 @@ module Phronomy
       attr_reader recovery_id: String
       attr_reader outcome: :confirmed_post | :confirmed_pre | :unresolved | :unavailable
       attr_reader application_state: :pending | :applied
-      attr_reader ownership_state: :retained | :released
+      attr_reader ownership_state: :retained | :released | :transferred
       attr_reader revision: Integer?
       attr_reader execution: ExecutionObservation?
       attr_reader error: Exception?
@@ -37,7 +38,7 @@ module Phronomy
       def initialize: (recovery: TerminalRecovery,
         outcome: :confirmed_post | :confirmed_pre | :unresolved | :unavailable,
         application_state: :pending | :applied,
-        ownership_state: :retained | :released,
+        ownership_state: :retained | :released | :transferred,
         ?revision: Integer?, ?execution: ExecutionObservation?, ?error: Exception?,
         ?submission_state: :not_admitted | :admitted | :unknown) -> void
     end

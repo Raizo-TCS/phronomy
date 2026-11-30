@@ -8,6 +8,8 @@ module Phronomy
   # Domain application and admission release stay on the captured serial owner.
   # @api private
   class WorkflowTerminalOperation
+    include Phronomy::StoppedTerminalCustody::Source
+
     Observe = Data.define(:operation, :observer)
     Ready = Data.define(:operation, :attempt_id)
 
@@ -113,6 +115,10 @@ module Phronomy
       end
     end
 
+    def retirement_confirmed?
+      @mutex.synchronize { @adopted }
+    end
+
     def normal_finalization?
       @mutex.synchronize do
         !@uncertain && @attempts.snapshot_locked(nil)[:physical] && %i[success known_failure].include?(@session_decision)
@@ -152,6 +158,12 @@ module Phronomy
     end
 
     def observe
+      receipt = @mutex.synchronize { @stopped_receipt }
+      if receipt
+        return TaskResult.completed(WorkflowTerminalRecoveryResult.new(recovery: recovery, outcome: receipt.outcome,
+          revision: receipt.revision, application_state: :pending, ownership_state: :transferred,
+          error: receipt.error))
+      end
       observer = TaskResult.deferred(name: "workflow-reconcile:#{@recovery_id}")
       @attempts.register(observer)
       registry, released = @mutex.synchronize { [@registry, @ownership_state == :released] }
@@ -184,6 +196,21 @@ module Phronomy
     end
 
     private
+
+    def read_stopped_terminal
+      proof = WorkflowTerminalPersistence.reconcile(@command, @original_error || @last_error)
+      case proof.outcome
+      when :success
+        value = Phronomy::Values::Immutable.copy(@snapshot)
+        Phronomy::StoppedTerminalCustody::Receipt.new(recovery_id: recovery_id, outcome: :confirmed_post,
+          revision: proof.revision, value: value, error: nil)
+      when :known_failure
+        Phronomy::StoppedTerminalCustody::Receipt.new(recovery_id: recovery_id, outcome: :confirmed_pre,
+          revision: nil, value: nil, error: proof.error)
+      else
+        raise(proof.error || Phronomy::Error.new("original Workflow terminal disposition is unconfirmed"))
+      end
+    end
 
     def delivery_observer(observer)
       TaskResult.deferred(name: "workflow-reconcile-delivery:#{@recovery_id}").tap do |delivery|

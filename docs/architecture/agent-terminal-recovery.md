@@ -1,5 +1,7 @@
 # Original-owner Agent terminal recovery
 
+The later [stopped terminal custody contract](../runtime-and-concurrency.md#transfer-a-stopped-terminal-disposition) adds an explicit same-process recipient after the original Runtime stops. The live-owner procedures below retain their original admission rules.
+
 Phronomy separates a saved Agent outcome from the original live owner's application of that outcome. The Agent owns terminal interpretation, live state, accepted-job responsibility and observation. Persistence supplies atomic guarded records; a Runtime supplies serial delivery and workers. G3b-2 connects the private G3b-1 proof to the original Agent owner without moving domain decisions into those lower layers.
 
 For example, a research Agent calculates an answer, commits its terminal records, then loses the save response and its first confirmation read. Another `resume` may retrieve that answer while the original invocation remains pending and the Agent stays busy. The new recovery operation addresses the retained original owner instead of treating that separate read as completion.

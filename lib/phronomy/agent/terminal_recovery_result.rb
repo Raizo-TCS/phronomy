@@ -9,7 +9,7 @@ module Phronomy
     class TerminalRecoveryResult
       OUTCOMES = %i[confirmed_post confirmed_pre unresolved unavailable].freeze
       APPLICATION_STATES = %i[pending applied].freeze
-      OWNERSHIP_STATES = %i[retained released].freeze
+      OWNERSHIP_STATES = %i[retained released transferred].freeze
       SUBMISSION_STATES = %i[not_admitted admitted unknown].freeze
       private_constant :OUTCOMES, :APPLICATION_STATES, :OWNERSHIP_STATES, :SUBMISSION_STATES
 
@@ -26,6 +26,9 @@ module Phronomy
         end
         if submission_state == :not_admitted && %i[confirmed_pre confirmed_post].include?(outcome)
           raise ArgumentError, "unadmitted Agent terminal work cannot have a captured persistence disposition"
+        end
+        if ownership_state == :transferred && application_state != :pending
+          raise ArgumentError, "a stopped transfer cannot apply a live owner transition"
         end
         if ownership_state == :released && application_state != :applied
           raise ArgumentError, "Agent ownership cannot be released before application"

@@ -8,7 +8,7 @@ module Phronomy
   class WorkflowTerminalRecoveryResult
     OUTCOMES = %i[confirmed_post confirmed_pre unresolved unavailable].freeze
     APPLICATION_STATES = %i[pending applied].freeze
-    OWNERSHIP_STATES = %i[retained released].freeze
+    OWNERSHIP_STATES = %i[retained released transferred].freeze
     private_constant :OUTCOMES, :APPLICATION_STATES, :OWNERSHIP_STATES
 
     # @api public
@@ -22,6 +22,9 @@ module Phronomy
       unless OUTCOMES.include?(outcome) && APPLICATION_STATES.include?(application_state) &&
           OWNERSHIP_STATES.include?(ownership_state)
         raise ArgumentError, "unsupported Workflow terminal recovery state"
+      end
+      if ownership_state == :transferred && application_state != :pending
+        raise ArgumentError, "a stopped transfer cannot apply a live owner transition"
       end
       if ownership_state == :released && application_state != :applied
         raise ArgumentError, "Workflow ownership cannot be released before application"

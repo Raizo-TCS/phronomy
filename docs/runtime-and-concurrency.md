@@ -735,15 +735,69 @@ observation may try that read again. Missing independent evidence appears as
 Management runs deferred finalizers together under the original shutdown order
 only after every required condition is satisfied. A failed finalizer is
 reported in `participant_error` and retained for further management. Lost
-timer delivery, an inconclusive dispatcher shutdown and installed execution
-receivers without a stopped-custody proof continue to block finalization.
+timer delivery, discarded transport or domain custody, an inconclusive dispatcher
+shutdown, and receivers without a positive stopped-custody observation block
+finalization. Agent and Workflow registries check their remaining local authority
+after their shutdown hooks finish. Agent ownership closes new read-only admission
+at the end of shutdown before a later observation can permit detachment.
 Repeated checks preserve the first failure and avoid repeating finalizers.
 If the finalizer sequence unwinds through an interrupt or another nonlocal
 exit, management retains the unconfirmed release and lets the interrupt or exit
 reach its caller. Loss of the management reply after confirmed finalization
 can be observed again without running the release hooks a second time.
 This operation keeps the original Runtime stopped and the default binding
-intact. Agent and Workflow recovery or transfer require domain-specific evidence.
+intact. A separate terminal management operation can transfer a verified
+standalone Agent or Workflow disposition to a designated in-process recipient.
+
+### Transfer a stopped terminal disposition
+
+A host retaining the exact terminal recovery capability can give one management
+recipient responsibility for the confirmed terminal fact. For example, a report
+Workflow may have committed its final snapshot while losing the save reply and
+the first readback. After shutdown, the recipient can read the original Workflow
+repository, accept the exact revision and snapshot, and let the old registry
+retire the corresponding segment. The original execution observation stays
+settled with its earlier diagnostic.
+
+```ruby
+# A serial host management service keeps this table through a lost reply.
+recipients = {}
+recipients[recovery.recovery_id] = recovery.new_stopped_recipient
+receipt = recipients.fetch(recovery.recovery_id).reconcile
+receipt.outcome  # :confirmed_post or, for a definitive Workflow save failure, :confirmed_pre
+```
+
+A service that can lose its reply should retain the recipient in its own
+per-operation state **before** calling `reconcile`. On the same recipient a
+second call retrieves the accepted receipt without using the source or backend.
+A separate recipient is refused after acceptance. A read error, busy read,
+active original dispatcher, pool or domain attempt, or a changed owner leaves
+the source responsible. Each call must run on an external management thread.
+The operation performs a read on the original backend and assumes authoritative
+reads ordered after prior transactions. It never writes business records.
+
+| Domain | Transferable evidence | Recipient value |
+| --- | --- | --- |
+| Standalone Agent terminal | Complete captured proof of the committed target, with matching execution and no child reservation or participant | Immutable `ExecutionObservation` and execution revision |
+| Workflow terminal | Exact intended snapshot at the expected next revision and original session custody | Immutable snapshot and revision |
+| Workflow terminal save definitively failed | Exact authoritative pre-revision, including absence for initial creation | Original failure and `confirmed_pre` |
+| Agent pre-state, conflicting or unreadable records, and active continuations | Original retains custody | No transfer |
+
+Workflow can establish session custody by an acknowledged live retirement. When
+shutdown overtakes the initial save, the dispatcher instead records its exact
+started session, registered receiver and retained terminal operation before
+disposing of its transport waiter. Management consumes only that record after
+the source and recipient verify the durable disposition. A different abandoned
+session or queued delivery continues to block Runtime cleanup.
+
+Existing terminal reconciliation can observe `ownership_state == :transferred`.
+Its `application_state` stays `:pending` because the stopped dispatcher did not
+apply the fact to its former live object. The independent recipient retains the
+durable observation. An Agent confirmed pre-state still calls for an execution
+decision, while Workflow already treats a confirmed pre-state as a failed
+terminal save. This procedure needs the original process, capability, and
+persisted evidence. It cannot recreate lost process state, re-run callbacks,
+bind the default Runtime, or transfer approval, dispatch, or native parent work.
 
 Internal subsystems can register one shutdown participant per Runtime-local key
 through `Runtime#__register_shutdown_participant`. This is an internal lifecycle
@@ -756,6 +810,7 @@ Each participant implements two required operations:
   must be idempotent, short and nonblocking, and must not call back into Runtime.
   Runtime invokes it under its lifecycle lock when shutdown starts or EventLoop
   fails, so no participant can be registered after closure begins.
+- Optional `close_stopped_admission` seals any diagnostic admissions allowed during drain. Runtime invokes it once after stopping resources, under its lifecycle lock. Like `begin_draining`, this hook must be short, nonblocking and free of callbacks into Runtime.
 - `wait_until_idle(deadline)` returns whether admitted calls have finished before
   the shared absolute monotonic deadline. Runtime closes every participant before
   waiting, and waits without holding its lifecycle lock. A timeout or failed hook

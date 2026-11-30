@@ -57,7 +57,8 @@ module Phronomy
     # Observes a retained terminal operation through its original Workflow owner.
     # Reads persistence only while its disposition remains unknown; never saves
     # again or resumes graph actions. The capability is local to this process.
-    # A stopped owner remains retained and reports unavailable recovery.
+    # Live reconciliation reports unavailable on a stopped retained owner. A
+    # terminal receipt transferred to StoppedTerminalCustody reports transferred.
     # @param recovery [WorkflowTerminalRecovery] capability from a recovery error
     # @return [TaskResult<WorkflowTerminalRecoveryResult>] a fresh observation
     # @api public

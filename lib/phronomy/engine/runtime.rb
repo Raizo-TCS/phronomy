@@ -100,6 +100,11 @@ module Phronomy
 
     # Lookup only; retained pools remain observable during and after shutdown.
     # @api private
+    def __stopped_workers_quiescent?
+      @lifecycle_mutex.synchronize { !@shutdown_result.nil? } && @pool_registry.terminated?
+    end
+
+    # @api private
     def __offload_if_initialized
       @pool_registry.default_pool_if_initialized
     end
@@ -220,6 +225,13 @@ module Phronomy
         stop_deadline = monotonic_now + [cancel_grace.to_f, 0.2].max
         event_loop_status, pools_stopped, timers_idle, subsystem_error =
           shutdown_resources(loop_instance, deadline: stop_deadline)
+        @lifecycle_mutex.synchronize do
+          participants.each do |participant|
+            participant.close_stopped_admission if participant.respond_to?(:close_stopped_admission)
+          rescue => error
+            record_participant_failure(error)
+          end
+        end
         participant_error = @lifecycle_mutex.synchronize { @shutdown_participant_error }
         loop_cleanup_complete = loop_idle &&
           (!loop_instance || !loop_instance.thread_alive?) &&
@@ -278,8 +290,12 @@ module Phronomy
 
         barriers = @shutdown_barriers.dup
         barriers << :workers_active unless @pool_registry.terminated?
-        if @event_loop && !@event_loop.__stopped_cleanup_verified?
-          barriers << :receiver_custody_unverified
+        if @event_loop
+          if @event_loop.__stopped_cleanup_verified?
+            barriers.delete(:event_loop_incomplete)
+          else
+            barriers << :receiver_custody_unverified
+          end
         end
         errors = {}
         participants = {}

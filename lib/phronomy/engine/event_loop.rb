@@ -170,12 +170,36 @@ module Phronomy
       end
     end
 
-    # A receiver's drain-idle predicate may allow retained domain recovery.
-    # Only receiver-free dispatchers currently provide independent stopped proof.
+    # A joined original dispatcher cannot deliver more commands. Pool shutdown
+    # and domain-specific attempt completion are independent requirements.
+    # @api private
+    def __stopped_workers_quiescent?
+      !thread_alive? && @lifecycle_mutex.synchronize { @receivers_stopped == true } &&
+        @runtime.__stopped_workers_quiescent?
+    end
+
+    # Dispose only the stopped session retained for this exact receiver and
+    # operation. Its owner accepts the independent durable disposition before
+    # the dispatcher drops its matching record. The block performs no I/O.
+    # @api private
+    def __transfer_stopped_session(receiver, session_id, operation)
+      @lifecycle_mutex.synchronize do
+        entry = @stopped_session_owners&.fetch(session_id, nil)
+        if entry && (!entry.first.equal?(receiver) || !entry.last.equal?(operation))
+          raise Phronomy::Error, "stopped session belongs to another terminal operation"
+        end
+        yield !entry.nil?
+        @stopped_session_owners.delete(session_id) if entry
+      end
+    end
+
+    # Receivers affirm their stopped custody under this same lifecycle lock.
     # @api private
     def __stopped_cleanup_verified?
       @lifecycle_mutex.synchronize do
-        !thread_alive? && @execution_receivers.empty? && @receiver_shutdown_error.nil? && runtime_idle_locked?
+        !thread_alive? && @receivers_stopped && @receiver_shutdown_error.nil? && !@abandoned_transport &&
+          !@stopped_session_owners&.any? && runtime_idle_locked? &&
+          @execution_receivers.values.all?(&:stopped_cleanup_ready_locked?)
       end
     end
 
@@ -556,7 +580,19 @@ module Phronomy
     end
 
     def cleanup_abandoned_work(error)
-      drain_queued_items.each do |item|
+      queued = drain_queued_items
+      @lifecycle_mutex.synchronize do
+        @stopped_session_owners = {}
+        @fsms.each_key do |id|
+          next unless @waiting.key?(id)
+          receiver = @session_receivers[id]
+          operation = receiver&.stopped_terminal_owner_locked(id)
+          @stopped_session_owners[id] = [receiver, operation].freeze if operation
+        end
+        @abandoned_transport ||= @outstanding_sessions != @stopped_session_owners.size || !@execution_deliveries.empty? ||
+          !@unaccepted_retirements.empty? || queued.any? { |item| !item.equal?(STOP) && !item.equal?(WAKE) }
+      end
+      queued.each do |item|
         next if item.equal?(STOP) || item.equal?(WAKE)
 
         event, = item
@@ -661,6 +697,7 @@ module Phronomy
       rescue => caught
         @receiver_shutdown_error ||= caught
       end
+      @lifecycle_mutex.synchronize { @receivers_stopped = @receiver_shutdown_error.nil? }
       @runtime.__event_loop_failed(@receiver_shutdown_error) if @receiver_shutdown_error
     end
 
