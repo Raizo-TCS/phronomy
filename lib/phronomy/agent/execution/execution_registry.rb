@@ -486,6 +486,28 @@ module Phronomy
         synchronize { @agent_admissions.key?(agent_id.to_s) }
       end
 
+      # Close only this failed installation, before continuation dispatch.
+      # An unrelated owner's admission and state survive a rejected attempt.
+      def rollback_recovery_installation(agent, execution_id:, owner_token:)
+        assert_event_loop_thread!
+        synchronize do
+          admission = @agent_admissions[agent.agent_id]
+          state = @agent_executions[execution_id]
+          owns_state = state&.agent&.equal?(agent)
+          next !owns_state unless admission&.owner_token&.equal?(owner_token)
+          next false if admission.execution_id && admission.execution_id != execution_id
+          next false if owns_state && state.fsm_session_id
+          next false if @initial_preparations.key?(agent.agent_id) || @terminal_operations.key?(execution_id) ||
+            @approval_operations.key?(execution_id) || @dispatch_operations.key?(execution_id) ||
+            @agent_inflight_work.fetch(execution_id, nil)&.any? || @agent_deferred_terminals.key?(execution_id) ||
+            @agent_completion_waiters.fetch(execution_id, nil)&.any?
+
+          @agent_executions.delete(execution_id) if owns_state
+          @agent_admissions.delete(agent.agent_id)
+          true
+        end
+      end
+
       # Reserves the one top-level logical execution slot for agent_id before any
       # Persistence execution admission is attempted.
       # @api private

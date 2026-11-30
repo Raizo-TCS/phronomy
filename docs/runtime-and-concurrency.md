@@ -133,7 +133,11 @@ This includes exceptions and nonlocal exits. A load interrupted during its
 initial reads releases the reservation and may be retried. Once a recovery
 installation may have reached the dispatcher, an interrupted load keeps the
 identity reserved. An explicit dispatch refusal releases it. Quarantine is a
-local fact about ownership and cannot establish whether the database committed.
+local fact about ownership and cannot establish whether the database committed. An original receiver that
+rejects admission or rolls back the exact installation before dispatching a
+continuation acknowledges its rejection. A waiting load raises the original
+error and releases that construction for another explicit load. A failed or
+missing rollback acknowledgement keeps the original identity reserved.
 
 Live Agent ownership and top-level Execution admission are separate lifetimes.
 For one live Agent, `Agent::ExecutionRegistry` admits at most one nonterminal
