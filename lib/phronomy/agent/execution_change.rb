@@ -35,8 +35,9 @@ module Phronomy
         end.freeze
         @participant = config[:phronomy_execution_participant]
         ref = current.metadata["durable_context_ref"]
-        # Only the participant consumes the context of an execution change.
-        @durable_context = Phronomy::Values::Immutable.copy(@store.contents.fetch_json(ref)) if @participant && ref
+        # The public participant receives its durable context. Native terminal
+        # planning never allocates a new child, so it consumes no dispatch context.
+        @durable_context = Phronomy::Values::Immutable.copy(@store.contents.fetch_json(ref)) if @participant && ref && !@prepare_outcome
         @thread = Thread.current
         validate_binding!
       end
@@ -184,7 +185,7 @@ module Phronomy
 
       # Capture the validated native subject before the first guard/read. The
       # recovery lane retains neither this thread-bound change nor its scope.
-      def prepared_outcome_planning
+      def prepared_outcome_planning(read_facts:, select_plan:)
         assert_active_context!
         unless @prepare_outcome && kind == :terminal && !@used
           raise Phronomy::ConfigurationError, "Expected one native terminal preparation"
@@ -193,7 +194,7 @@ module Phronomy
         subject = OutcomePlanning::Subject.new(agent_id: agent_id, execution_id: execution_id,
           extension: extension, cancel_requested: cancel_requested, recovery_required: recovery_required, finishing: finishing?)
         planning = OutcomePlanning.new(subject, root: @root, current: @current, store: @store,
-          participant: @participant, prepare_outcome: @prepare_outcome, on_preparation: @on_preparation, on_partial: @on_partial)
+          participant: @participant, prepare_outcome: @prepare_outcome, on_preparation: @on_preparation, on_partial: @on_partial, read_facts: read_facts, select_plan: select_plan)
         @on_planning&.call(planning)
         planning
       end

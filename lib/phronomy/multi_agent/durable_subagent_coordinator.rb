@@ -89,7 +89,7 @@ module Phronomy
       # Only native outcome recovery opts into this preparation protocol. The
       # full Agent/native intended save is retained before the first write.
       private def commit_prepared_outcome(change)
-        planning = change.__send__(:prepared_outcome_planning)
+        planning = change.__send__(:prepared_outcome_planning, read_facts: method(:read_change_facts), select_plan: method(:terminal_outcome_plan))
         persistence.coordinator.atomic do |scope|
           input = planning.materialize_in(scope)
           change.__send__(:apply_prepared_outcome_in, scope, input)

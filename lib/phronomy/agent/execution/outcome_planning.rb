@@ -12,21 +12,57 @@ module Phronomy
         def finishing? = finishing
       end
 
-      def initialize(subject, root:, current:, store:, participant:, prepare_outcome:, on_preparation:, on_partial:)
+      def initialize(subject, root:, current:, store:, participant:, prepare_outcome:, on_preparation:, on_partial:, read_facts:, select_plan:)
         @subject, @root, @current, @store = subject, root, current, store
         @participant, @prepare_outcome, @on_preparation = participant, prepare_outcome, on_preparation
+        @read_facts, @select_plan = read_facts, select_plan
         @on_partial = on_partial
         @decision_started = false
       end
 
-      def materialize(persistence:)
-        unless persistence.equal?(@store)
-          raise Phronomy::Persistence::StateConflictError, "Agent outcome planning belongs to another Store"
+      def reconcile(persistence:)
+        require_store!(persistence)
+        @store.coordinator.atomic do |scope|
+          with_guarded_source(scope) do
+            # A read fault precedes all writes. Positive source observations
+            # prove this attempt did not commit; they grant no right to encode.
+            Phronomy::Persistence::SaveOutcome.new(disposition: :not_committed, original_error: nil, read_error: nil)
+          end
         end
+      end
+
+      def materialize(persistence:)
+        require_store!(persistence)
         @store.coordinator.atomic { |scope| materialize_in(scope) }
       end
 
       def materialize_in(scope)
+        with_guarded_source(scope) do |records, before, subject, facts|
+          # A fresh transaction may discard incomplete reads. Once selection
+          # starts, even an exception or a nonlocal exit cannot reopen it.
+          @decision_started = true
+          state, pending, state_data, participation = @select_plan.call(subject, scope, facts, before.fetch(1))
+          if state && (!subject.extension || state.binding_key != subject.extension.binding_key || state.binding_version != subject.extension.binding_version)
+            raise Phronomy::ConfigurationError, "Execution extension identity cannot change"
+          end
+          if pending && !(subject.cancel_requested || subject.recovery_required)
+            raise ArgumentError, "pending work requires cancellation or recovery"
+          end
+          build_preparation(records, before, state, pending, state_data, participation, subject.cancel_requested)
+        end
+      rescue Exception => error # rubocop:disable Lint/RescueException
+        @decision_error ||= error if @decision_started
+        raise
+      end
+
+      private
+
+      def require_store!(persistence)
+        return if persistence.equal?(@store)
+        raise Phronomy::Persistence::StateConflictError, "Agent outcome planning belongs to another Store"
+      end
+
+      def with_guarded_source(scope)
         raise @decision_error if @decision_error
         raise Phronomy::Error, "Agent outcome selection cannot be repeated" if @decision_started
         unless scope.outermost?
@@ -46,25 +82,9 @@ module Phronomy
               execution.dig("metadata", "execution_extension") == @current.metadata["execution_extension"]
             raise Phronomy::Persistence::StateConflictError, "Execution changed before outcome preparation"
           end
-          facts = @participant.__send__(:read_change_facts, subject, scope)
-          # A fresh transaction may discard incomplete reads. Once selection
-          # starts, even an exception or a nonlocal exit cannot reopen it.
-          @decision_started = true
-          state, pending, state_data, participation = @participant.__send__(:terminal_outcome_plan, subject, scope, facts, retentions)
-          if state && (!subject.extension || state.binding_key != subject.extension.binding_key || state.binding_version != subject.extension.binding_version)
-            raise Phronomy::ConfigurationError, "Execution extension identity cannot change"
-          end
-          if pending && !(subject.cancel_requested || subject.recovery_required)
-            raise ArgumentError, "pending work requires cancellation or recovery"
-          end
-          build_preparation(records, before, state, pending, state_data, participation, subject.cancel_requested)
+          yield records, before, subject, @read_facts.call(subject, scope)
         end
-      rescue Exception => error # rubocop:disable Lint/RescueException
-        @decision_error ||= error if @decision_started
-        raise
       end
-
-      private
 
       def build_preparation(records, before, state, pending, state_data, participation, cancelled)
         plan = @prepare_outcome.call(records, state, pending, cancelled)

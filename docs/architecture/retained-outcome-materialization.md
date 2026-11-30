@@ -618,3 +618,19 @@ retains its failure.
 Structured validation, rejected results, approval data, diagnostics and
 failures during earlier runtime-record encoding have different factual subjects.
 An unstructured text fact cannot fill any of those fields.
+
+## Recover a native read before the first outcome decision
+
+The original Agent retains the validated terminal subject and its expected parent and execution revisions. The native coordinator supplies the operations that observe child facts and select a terminal plan. Both use the original Store. An incomplete set of child observations expires with its transaction. The original failed caller keeps its original error.
+
+For example, a hosted reviewer has completed its work and the parent has accepted a filtered report. Reading the parent's extension or the reviewer's execution fails before the first native decision. Once the original worker has physically settled, the application can reconcile that same recovery capability. The worker takes fresh guards, verifies the original revision and extension, and observes the reserved children. A matching source and a decision that never began establish `confirmed_pre`. The parent remains active, the original owner retains custody, and this observation invokes neither business conversion nor native selection.
+
+| Operation | Expected behavior before any decision has begun |
+| --- | --- |
+| Reconcile | Prove the guarded pre-state without starting the decision, encoding a result, generating records or writing storage. A failed read or stale binding leaves the owner retained. |
+| Retry outcome | Follow the same guarded reads, then start the first native decision and its preparation once. Save only after the complete proposal and existing current-authority checks permit it. |
+| Retry original submission | The original worker was admitted. A missing observation provides no new permission to submit that worker. |
+
+The framework preserves the bytes of an ordinary String before the fallible read while keeping its original identity for ordinary delivery. Structured validation already returns immutable JSON data. An application-specific output conversion has no known bytes until it first succeeds. Explicit outcome retry can run that conversion once on the retained object; applications that require a historical byte value must supply a stable output representation. Earlier Provider, Tool, filter and schema operations are never re-run.
+
+A cancellation request that arrives while reads are unavailable is observed in the fresh transaction. A completed business result can therefore retain a true cancellation-requested fact. A changed parent revision prevents even the first selection. Later disappearance of a child hold prevents a captured write under the existing native retry authority rules. A stopped Runtime or loss of the process is outside this in-memory recovery capability.

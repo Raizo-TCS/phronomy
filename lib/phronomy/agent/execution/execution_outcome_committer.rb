@@ -13,10 +13,10 @@ module Phronomy
       TerminalView = Data.define(
         :phase, :output, :usage, :approval_request, :rejected,
         :input_blocked, :output_blocked, :block_error,
-        :invocation_error, :handoff, :callback_failure, :source_error, :cancel_requested, :response, :output_contract
+        :invocation_error, :handoff, :callback_failure, :source_error, :cancel_requested, :response, :output_contract, :captured_text
       ) do
-        def initialize(response: nil, output_contract: nil, **values)
-          super(**values, response: response, output_contract: output_contract)
+        def initialize(response: nil, output_contract: nil, captured_text: nil, **values)
+          super(**values, response: response, output_contract: output_contract, captured_text: captured_text)
         end
       end
       Command = Data.define(
@@ -106,7 +106,23 @@ module Phronomy
       # Keep retained preparation independent of the synchronous transaction's
       # call frame, including the original thread-bound ExecutionChange.
       def terminal_plan_builder(operation, error)
+        view = operation.terminal_view
+        if !error && !view.handoff && view.phase != :suspended && String === view.output
+          # A plain text value has known bytes already, even when its caller
+          # later mutates it. Opaque conversion keeps its original method and
+          # identity until an authorized first attempt. Keep ordinary output
+          # identity separate from the value supplied to persistence.
+          text = built_in_text(view.output)
+          operation = operation.with(terminal_view: view.with(captured_text: text)) if text
+        end
         ->(records, state, pending, cancelled) { prepare_terminal_outcome(records, operation, state, pending, error, cancelled) }
+      end
+
+      def built_in_text(value)
+        method = Kernel.instance_method(:public_method).bind_call(value, :to_s)
+        String.new(value).freeze if method.owner == String
+      rescue NameError
+        nil
       end
 
       def preparation_collector(participant, collector)
@@ -278,7 +294,7 @@ module Phronomy
           JSON.generate(view.output)
         else
           begin
-            view.output.to_s
+            view.captured_text || view.output.to_s
           rescue => error
             raise unless prepare && !view.rejected
             # Only the failed projection may be supplied. Earlier work already

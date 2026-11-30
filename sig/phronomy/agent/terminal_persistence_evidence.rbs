@@ -67,8 +67,15 @@ module Phronomy
       def materialize: (persistence: Store) -> TerminalPersistenceEvidence::CapturedInput
     end
 
+    # Exact retained record prefix awaiting an independently supplied text fact.
+    class OutcomeTextProjection
+      def missing?: () -> bool
+      def materialize: (persistence: Store) -> TerminalPersistenceEvidence::CapturedInput
+    end
+
     # Private original-owner lane for a validated native terminal subject.
     class OutcomePlanning
+      def reconcile: (persistence: Store) -> ::Phronomy::Persistence::SaveOutcome
       def materialize: (persistence: Store) -> TerminalPersistenceEvidence::CapturedInput
       def materialize_in: (::Phronomy::Persistence::Transaction scope) -> TerminalPersistenceEvidence::CapturedInput
     end
@@ -98,7 +105,7 @@ module Phronomy
       end
 
       def initialize: (agent: Base, persistence: Store) -> void
-      def commit_outcome: (Command, ?on_evidence: (^(TerminalPersistenceEvidence) -> untyped)?, ?on_outcome: (^(Outcome) -> untyped)?, ?on_prepared: (^(TerminalPersistenceEvidence::CapturedInput) -> untyped)?, ?on_preparation: (^(OutcomePreparation) -> untyped)?, ?on_planning: (^(OutcomePlanning) -> untyped)?, ?on_observation: untyped) -> Outcome
+      def commit_outcome: (Command, ?on_evidence: (^(TerminalPersistenceEvidence) -> untyped)?, ?on_outcome: (^(Outcome) -> untyped)?, ?on_prepared: (^(TerminalPersistenceEvidence::CapturedInput) -> untyped)?, ?on_preparation: (^(OutcomePreparation | OutcomeTextProjection) -> untyped)?, ?on_planning: (^(OutcomePlanning) -> untyped)?, ?on_observation: (^(ExecutionObservation?, cancellation_requested: bool) -> untyped)?) -> Outcome
     end
   end
 end

@@ -260,6 +260,7 @@ module Phronomy
             raise Phronomy::Error, "Agent outcome cannot replace its staged preparation"
           end
           @preparation = value
+          @planning = nil
         end
       end
 
@@ -408,8 +409,10 @@ module Phronomy
       end
 
       def begin_recovery_attempt(observer, kind)
-        evidence, prepared_input, preparation, persistence = @mutex.synchronize { [@evidence, @prepared_input, @preparation || @planning, @persistence] }
-        unless evidence || prepared_input || preparation
+        evidence, prepared_input, preparation, planning, persistence = @mutex.synchronize do
+          [@evidence, @prepared_input, @preparation, @planning, @persistence]
+        end
+        unless evidence || prepared_input || preparation || planning
           message = if @command.wiring[:phronomy_execution_participant]
             "Synchronous participant has no supported retained outcome proof; callback replay is unavailable"
           else
@@ -422,9 +425,12 @@ module Phronomy
           @attempts.reserve_locked(id, kind: kind, observer: observer)
         end
         task = submit_recovery_worker(id) do
+          # The prefix has no encoded proposal. Reconciliation may inspect its
+          # guarded source; only an explicit retry may start the first decision.
+          next planning.reconcile(persistence: persistence) if planning && kind == :reconcile
           unless evidence
             unless prepared_input
-              prepared_input = preparation.materialize(persistence: persistence)
+              prepared_input = (preparation || planning).materialize(persistence: persistence)
               capture_prepared_input(prepared_input)
             end
             evidence = prepared_input.materialize(persistence: persistence)
