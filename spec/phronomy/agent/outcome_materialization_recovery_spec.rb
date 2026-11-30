@@ -273,7 +273,12 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     expect(@agent.reconcile_outcome(recovery: @recovery).outcome).to eq(:unavailable)
     expect(@agent.retry_outcome(recovery: @recovery).ownership_state).to eq(:retained)
     expect(@recovery.expected_execution_revision).to eq(saved_execution.execution_revision)
-    text = +"verified application text"
+    reported_text = Class.new(String) do
+      def encode(*) = raise("Extension text must not control encoding")
+      def to_str = raise("Extension text must not control conversion")
+      def initialize_copy(*) = raise("Extension text must not control copying")
+    end
+    text = reported_text.new("verified application text")
     expect(supply_report_text(text)).to be(true)
     text.replace("modified by the caller")
     expect(supply_report_text("verified application text")).to be(true)
@@ -327,7 +332,12 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     expect(@failure.cause).to equal(initial_fault)
     expect(@recovery).not_to be_output_text_required
     expect(conversions).to eq(0)
-    second = @agent.reconcile_outcome(recovery: @recovery)
+    readback = @agent.reconcile_outcome(recovery: @recovery)
+    expect(readback.outcome).to eq(:confirmed_pre)
+    expect(readback.ownership_state).to eq(:retained)
+    expect(conversions).to eq(0)
+    expect(@recovery).not_to be_output_text_required
+    second = @agent.retry_outcome(recovery: @recovery)
     expect(second.outcome).to eq(:unavailable)
     expect(second.error.cause.message).to eq("Single-use text projection failed")
     expect(@recovery).to be_output_text_required
@@ -728,6 +738,8 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     setup_approval_conversion_failure(stage: :encoding)
     start_report
     await_retained_failure
+    expect(@recovery).not_to be_output_text_required
+    expect { supply_report_text("unrelated final text") }.to raise_error(Phronomy::Error)
     expect(@failure.cause).to be_a(IOError)
     expect(@counts).to include(provider: 1, approval_conversion: 1)
     assert_no_record_writes
