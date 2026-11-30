@@ -13,11 +13,12 @@ module Phronomy
 
       # Agent execution constructs changes; applications implement participants.
       # @api private
-      def initialize(agent:, current:, root:, kind:, updated: nil, terminal: nil, config: {}, prepare_outcome: nil, on_preparation: nil, on_prepared: nil, &write)
+      def initialize(agent:, current:, root:, kind:, updated: nil, terminal: nil, config: {}, prepare_outcome: nil, on_preparation: nil, on_prepared: nil, on_planning: nil, on_partial: nil, &write)
         @agent, @store, @current, @root = agent, agent.persistence, current, root
         @coordinator = @store.coordinator
         @kind, @updated, @write = kind, updated, write
         @prepare_outcome, @on_preparation, @on_prepared = prepare_outcome, on_preparation, on_prepared
+        @on_planning, @on_partial = on_planning, on_partial
         @agent_id, @execution_id = current.agent_id, current.execution_id
         @extension = current.metadata["execution_extension"] && ExecutionExtensionState.from_h(current.metadata["execution_extension"])
         @correlation = Phronomy::Values::Immutable.copy(current.metadata["reservation"])
@@ -88,7 +89,7 @@ module Phronomy
       ensure
         # A completed synchronous change may remain on a worker's native stack.
         # Release live execution wiring only after commit/readback has finished.
-        @agent = @write = @participant = @prepare_outcome = @on_preparation = @on_prepared = nil
+        @agent = @write = @participant = @prepare_outcome = @on_preparation = @on_prepared = @on_planning = @on_partial = nil
       end
 
       private :perform_once
@@ -181,40 +182,32 @@ module Phronomy
         end
       end
 
-      # Internal opt-in for native outcome preparation. The participant supplies
-      # opaque planned facts; Agent owns its records and the complete save proof.
-      def commit_prepared_outcome_in(scope, state:, pending:, state_data:, participation:)
+      # Capture the validated native subject before the first guard/read. The
+      # recovery lane retains neither this thread-bound change nor its scope.
+      def prepared_outcome_planning
         assert_active_context!
-        unless @scope.equal?(scope) && !@used && @prepare_outcome && kind == :terminal
-          raise Phronomy::ConfigurationError, "Prepared outcome must use its original scope exactly once"
+        unless @prepare_outcome && kind == :terminal && !@used
+          raise Phronomy::ConfigurationError, "Expected one native terminal preparation"
         end
         @used = true
-        if state && (!extension || state.binding_key != extension.binding_key || state.binding_version != extension.binding_version)
-          raise Phronomy::ConfigurationError, "Execution extension identity cannot change"
-        end
-        raise ArgumentError, "pending work requires cancellation or recovery" if pending && !(cancel_requested || recovery_required)
-        @store.participate(scope) do |records|
-          records.assert_agent_watermark!(agent_id: agent_id, agent_revision: @root.agent_revision, journal_position: @root.journal_position)
-          observed = records.executions.load(execution_id)
-          unless observed.agent_id == agent_id && observed.execution_revision == @current.execution_revision
-            raise Phronomy::Persistence::StateConflictError, "Execution changed before outcome preparation"
-          end
-          plan = @prepare_outcome.call(records, state, pending)
-          @after = plan.after(before: @before, state_data: state_data, participation: participation)
-          values = {before: @before, after: @after, result: plan.outcome}.freeze
-          preparation = @on_preparation.call(values, plan)
-          input = preparation.materialize(persistence: @store)
-          @result = input.values.fetch(:result)
-          evidence = @on_prepared.call(input)
-          unless evidence
-            raise Phronomy::Persistence::StateConflictError, "Prepared Agent outcome has no retained proof"
-          end
-          evidence.__send__(:apply_prepared_in, persistence: @store, scope: scope)
-        end
-        nil
+        subject = OutcomePlanning::Subject.new(agent_id: agent_id, execution_id: execution_id,
+          extension: extension, cancel_requested: cancel_requested, recovery_required: recovery_required, finishing: finishing?)
+        planning = OutcomePlanning.new(subject, root: @root, current: @current, store: @store,
+          participant: @participant, prepare_outcome: @prepare_outcome, on_preparation: @on_preparation, on_partial: @on_partial)
+        @on_planning&.call(planning)
+        planning
       end
 
-      def prepared_participation = @before.fetch(1)
+      def apply_prepared_outcome_in(scope, input)
+        assert_active_context!
+        @scope = scope
+        @before, @after, @result = input.values.fetch_values(:before, :after, :result)
+        evidence = @on_prepared.call(input)
+        unless evidence
+          raise Phronomy::Persistence::StateConflictError, "Prepared Agent outcome has no retained proof"
+        end
+        evidence.__send__(:apply_prepared_in, persistence: @store, scope: scope)
+      end
 
       def validate_binding!
         return unless extension

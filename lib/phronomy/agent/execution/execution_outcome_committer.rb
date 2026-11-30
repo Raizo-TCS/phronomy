@@ -36,7 +36,7 @@ module Phronomy
       end
 
       # @api private
-      def commit_outcome(operation, on_evidence: nil, on_outcome: nil, on_prepared: nil, on_preparation: nil, on_observation: nil)
+      def commit_outcome(operation, on_evidence: nil, on_outcome: nil, on_prepared: nil, on_preparation: nil, on_planning: nil, on_observation: nil)
         view = operation.terminal_view
         error = view.callback_failure&.to_stream_callback_error || view.source_error ||
           view.block_error || view.invocation_error
@@ -61,19 +61,8 @@ module Phronomy
         prepared = capture && participant&.respond_to?(:commit_prepared_outcome, true)
         writes = [] if capture || on_observation
         change = nil
-        prepare = if prepared
-          ->(records, state, pending) { prepare_terminal_outcome(records, operation, state, pending, error, change.cancel_requested) }
-        end
-        capture_preparation = if prepared
-          lambda do |values, plan|
-            preparation = OutcomePreparation.new(values, plan.writes, journal_records: plan.journal_records,
-              persistence: @agent.persistence, participant: participant)
-            # Every plan now contains its one-time conversions. Only completed
-            # outcomes need transcript hydration before single-use input construction.
-            on_preparation&.call(preparation)
-            preparation
-          end
-        end
+        prepare = terminal_plan_builder(operation, error) if prepared
+        capture_preparation = preparation_collector(participant, on_preparation) if prepared
         publish = if prepared
           lambda do |input|
             on_prepared&.call(input)
@@ -85,7 +74,8 @@ module Phronomy
         end
         change = ExecutionChange.new(agent: @agent, current: operation.execution,
           root: operation.root, kind: :terminal, terminal: view, config: operation.wiring,
-          prepare_outcome: prepare, on_preparation: capture_preparation, on_prepared: publish) do |tx, state, receipt, pending|
+          prepare_outcome: prepare, on_preparation: capture_preparation, on_prepared: publish,
+          on_planning: on_planning, on_partial: on_preparation) do |tx, state, receipt, pending|
           outcome = if pending
             waiting = operation.execution.with(metadata: extension_metadata(operation.execution, state).merge(
               "cancellation_requested" => change.cancel_requested || operation.execution.metadata["cancellation_requested"] == true
@@ -112,6 +102,21 @@ module Phronomy
       end
 
       private
+
+      # Keep retained preparation independent of the synchronous transaction's
+      # call frame, including the original thread-bound ExecutionChange.
+      def terminal_plan_builder(operation, error)
+        ->(records, state, pending, cancelled) { prepare_terminal_outcome(records, operation, state, pending, error, cancelled) }
+      end
+
+      def preparation_collector(participant, collector)
+        lambda do |values, plan|
+          preparation = OutcomePreparation.new(values, plan.writes, journal_records: plan.journal_records,
+            persistence: @persistence, participant: participant)
+          collector&.call(preparation)
+          preparation
+        end
+      end
 
       def outcome_evidence_eligible?(operation, error, participant)
         return false unless operation.state_required && !operation.terminal_view.handoff

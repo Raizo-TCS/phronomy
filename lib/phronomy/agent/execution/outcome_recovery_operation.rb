@@ -32,7 +32,7 @@ module Phronomy
         @mutex = Mutex.new
         @attempts = Phronomy::RetainedAttempts.new(mutex: @mutex)
         @original_waiters = [delivery.result_task]
-        @evidence = @preparation = @prepared_input = @intended = @confirmation = @execution_observation = @captured_observation = nil
+        @evidence = @planning = @preparation = @prepared_input = @intended = @confirmation = @execution_observation = @captured_observation = nil
         @saved_outcome = @approval_request = @suspension_task = nil
         @original_error = @last_error = nil
         @uncertain = @initial_delivered = @captured_cancellation_requested = false
@@ -93,7 +93,7 @@ module Phronomy
         @mutex.synchronize do
           @ownership_state = :released
           @agent = @coordinator = @environment = @registry = @persistence = @committer = nil
-          @command = @delivery = @intended = @evidence = @preparation = @prepared_input = @suspension_task = @live_execution_before = @admission_token = @captured_observation = nil
+          @command = @delivery = @intended = @evidence = @planning = @preparation = @prepared_input = @suspension_task = @live_execution_before = @admission_token = @captured_observation = nil
           @attempts.release_references_locked(nil)
           @original_waiters = []
           @original_error = @last_error = nil
@@ -190,6 +190,7 @@ module Phronomy
           result = @committer.commit_outcome(@command,
             on_evidence: method(:capture_evidence), on_outcome: method(:capture_outcome),
             on_prepared: method(:capture_prepared_input), on_preparation: method(:capture_preparation),
+            on_planning: method(:capture_planning),
             on_observation: method(:capture_observation))
           capture_worker(id, result, nil)
           result
@@ -227,6 +228,10 @@ module Phronomy
           @prepared_input = value
           @intended = value.values.fetch(:result)
         end
+      end
+
+      def capture_planning(value)
+        @mutex.synchronize { @planning = value }
       end
 
       def capture_preparation(value)
@@ -383,7 +388,7 @@ module Phronomy
       end
 
       def begin_recovery_attempt(observer, kind)
-        evidence, prepared_input, preparation, persistence = @mutex.synchronize { [@evidence, @prepared_input, @preparation, @persistence] }
+        evidence, prepared_input, preparation, persistence = @mutex.synchronize { [@evidence, @prepared_input, @preparation || @planning, @persistence] }
         unless evidence || prepared_input || preparation
           message = if @command.wiring[:phronomy_execution_participant]
             "Synchronous participant has no supported retained outcome proof; callback replay is unavailable"

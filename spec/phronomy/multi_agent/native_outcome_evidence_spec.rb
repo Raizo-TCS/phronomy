@@ -144,7 +144,7 @@ RSpec.describe "Captured native parent outcome persistence" do
       current = reserve_child(status: child_status)
       reads = 0
       selecting = false
-      allow(participant).to receive(:prepare_native_change).and_wrap_original do |original, *args|
+      allow(participant).to receive(:read_change_facts).and_wrap_original do |original, *args|
         selecting = true
         original.call(*args)
       ensure
