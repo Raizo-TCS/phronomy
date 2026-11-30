@@ -12,6 +12,16 @@ Release history for 0.14.0 and earlier is archived in
 
 ## [Unreleased]
 
+### Added
+
+- Recover a transient native child or extension read without repeating completed
+  Agent or Tool work. An explicit retry can finish the first outcome selection.
+  After a failed plain-text conversion, the original owner can accept verified
+  text for the same execution revision and reuse its encoded records.
+- Transfer a confirmed terminal disposition from a stopped standalone Agent
+  or Workflow to an in-process recipient. A read failure, active worker or
+  competing recipient leaves the operation with its existing owner.
+
 ### Changed
 
 - Reserved Agent starts expose `Agent::ExecutionRejectedError`, with the reserved
@@ -20,6 +30,10 @@ Release history for 0.14.0 and earlier is archived in
   admission, recovery and observation failures keep their existing contracts.
 
 ### Fixed
+
+- Settle Agent creation, hydration and purge reservations when the caller is
+  interrupted. Retry a hydration interrupted during its initial reads, and keep
+  the identity reserved when recovery submission may already have occurred.
 
 - Retain explicit Team cancellation requests and wake the existing synchronous
   Team host while it waits for a child. Record cancellation before signalling
