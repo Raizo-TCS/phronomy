@@ -14,7 +14,8 @@ module Phronomy
         tx:,
         snapshot:,
         context_candidate:,
-        agent_root:
+        agent_root:,
+        &diagnostic
       )
         root = agent_root
         records = []
@@ -29,7 +30,8 @@ module Phronomy
           output_ref = assistant_output_ref(tx, outcome)
           assistant_ref = assistant_message_ref(tx, outcome)
           error_ref = if call_error
-            tx.contents.put_json(Phronomy::Error.diagnostic(call_error))
+            value = diagnostic ? diagnostic.call(call_error) : Phronomy::Error.diagnostic(call_error)
+            tx.contents.put_json(value)
           end
           usage = outcome&.usage&.to_h
           usage_ref = if usage&.any? { |_name, value| !value.nil? }

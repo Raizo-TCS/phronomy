@@ -368,9 +368,17 @@ module Phronomy
 
       def encode_failure(tx, operation, error)
         current = operation.execution
-        encoded_records, call_records = encode_runtime_records(tx, operation, context_candidate: false)
-        error_ref = tx.contents.put_json(error.is_a?(OutputError) ? error.diagnostic : Phronomy::Error.diagnostic(error))
         terminal_status = ExecutionFailure.status_for(error)
+        diagnostic_for = confirmed_failure_diagnostic(error) if terminal_status == :failed && !error.is_a?(OutputError)
+        encoded_records, call_records = encode_runtime_records(tx, operation, context_candidate: false, &diagnostic_for)
+        diagnostic = if diagnostic_for
+          diagnostic_for.call(error)
+        elsif error.is_a?(OutputError)
+          error.diagnostic
+        else
+          Phronomy::Error.diagnostic(error)
+        end
+        error_ref = tx.contents.put_json(diagnostic)
         records = failure_records(operation, encoded_records, terminal_status, error_ref)
         failed = current.with(
           status: terminal_status,
@@ -381,6 +389,25 @@ module Phronomy
           terminal_reason: error.class.name
         )
         [records, failed]
+      end
+
+      def confirmed_failure_diagnostic(error)
+        diagnostic = nil
+        lambda do |call_error|
+          if error.equal?(call_error)
+            diagnostic ||= failure_diagnostic(error)
+          else
+            Phronomy::Error.diagnostic(call_error)
+          end
+        end
+      end
+
+      def failure_diagnostic(error)
+        Phronomy::Error.diagnostic(error)
+      rescue
+        # Failure is already established. Persist the known class and the
+        # absence of its report without asking the original exception again.
+        {"class" => error.class.name, "diagnostic_status" => "unavailable"}
       end
 
       def failure_records(operation, encoded_records, status, error_ref)
@@ -398,10 +425,10 @@ module Phronomy
         )
       end
 
-      def encode_runtime_records(tx, operation, context_candidate:)
+      def encode_runtime_records(tx, operation, context_candidate:, &diagnostic)
         RuntimeRecordEncoder.encode(operation.execution,
           agent_id: @agent.agent_id, tx: tx, snapshot: operation.runtime_snapshot,
-          context_candidate: context_candidate, agent_root: operation.root)
+          context_candidate: context_candidate, agent_root: operation.root, &diagnostic)
       end
 
       def append_journal(tx, root, records)
