@@ -183,7 +183,12 @@ credentials. Use trusted endpoint configuration for any external reconciliation.
 The adapter never issues a second SDK close against a failed generation. In the
 pinned MCP 1.11.0 HTTP profile, a failed session DELETE clears the SDK's local
 session identifier. A second close could return immediately while the server
-still owns that session. For stdio, a failed close can occur after partial
+still owns that session. The same SDK absorbs HTTP 405 from DELETE and returns
+normally. A server that declines client-initiated termination can keep its
+session after the adapter releases the local transport. A host that requires
+proof of remote termination must obtain confirmation from its server or verify
+its session-expiration policy. The adapter exposes the failed-close transfer
+only when the SDK actually reports a failure. For stdio, a failed close can occur after partial
 pipe or process cleanup. Resolving those cases requires transport-specific
 evidence. An accepted transfer records custody and leaves the actual cleanup
 to the recipient. Neither cleanup nor transfer replays a Tool invocation.
