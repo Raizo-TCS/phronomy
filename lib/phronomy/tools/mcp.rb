@@ -52,24 +52,24 @@ module Phronomy
         attr_reader :server_origin
 
         # @api private
-        def initialize(registry, server_origin:)
+        def initialize(registry, registry_mutex, server_origin:)
           @server_origin = server_origin.dup.freeze
           @registry = registry
-          @mutex = Mutex.new
+          @registry_mutex = registry_mutex
         end
 
         # Close through the original Tool's serialized call boundary, even if
         # the host only retained the Runtime. A factory can also own failures.
         # @api public
         def close
-          tool = @mutex.synchronize { @tool }
+          tool = @registry_mutex.synchronize { @tool }
           return tool.close if tool
           Mcp.send(:raise_incomplete!, self)
         end
 
         # @api private
         def attach(tool)
-          @mutex.synchronize do
+          @registry_mutex.synchronize do
             raise Phronomy::ToolError, "MCP cleanup scope already has a Tool" if @tool
             @tool = tool
           end
@@ -103,10 +103,10 @@ module Phronomy
       # the original SDK object and both errors available after acceptance.
       class CleanupTransfer
         # @api private
-        def initialize(receiver, &accept)
+        def initialize(receiver, registry_mutex, &accept)
           @receiver = receiver
           @accept = accept
-          @mutex = Mutex.new
+          @registry_mutex = registry_mutex
         end
 
         # @api private
@@ -115,10 +115,13 @@ module Phronomy
         # @api public
         def accept!(receiver:)
           raise Phronomy::ToolError, "Incorrect MCP transfer receiver" unless receiver?(receiver)
-          @mutex.synchronize do
-            @receipt ||= @accept.call
-            @accept = nil
-            @receipt
+          @registry_mutex.synchronize do
+            # Removing the obligation and publishing its receipt form one change.
+            Thread.handle_interrupt(Object => :never) do
+              @receipt ||= @accept.call
+              @accept = nil
+              @receipt
+            end
           end
         end
       end
@@ -180,7 +183,7 @@ module Phronomy
         private
 
         def cleanup_scope(server_uri)
-          CleanupHandle.new(McpTransportRegistry.provider.call, server_origin: origin_metadata(server_uri).fetch(:server_origin))
+          McpTransportRegistry.provider.call.cleanup_handle(server_origin: origin_metadata(server_uri).fetch(:server_origin))
         end
 
         def origin_metadata(server_uri)

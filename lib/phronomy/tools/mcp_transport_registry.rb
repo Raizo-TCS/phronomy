@@ -28,6 +28,10 @@ module Phronomy
         @mutex.synchronize { ensure_accepting! }
       end
 
+      def cleanup_handle(server_origin:)
+        Mcp::CleanupHandle.new(self, @mutex, server_origin: server_origin)
+      end
+
       def acquire(scope, purpose)
         # SDK construction allocates a handle; connect starts the transport.
         # Defer asynchronous exceptions until its generation can own that handle.
@@ -82,11 +86,12 @@ module Phronomy
       end
 
       def pending(scope)
+        origin = scope.server_origin
         @mutex.synchronize do
           @entries.values.filter_map do |entry|
             next unless entry.scope.equal?(scope)
             {generation: entry.generation, purpose: entry.purpose, state: entry.state,
-             server_origin: scope.server_origin, transport_id: entry.transport&.object_id, primary_error: entry.primary_error,
+             server_origin: origin, transport_id: entry.transport&.object_id, primary_error: entry.primary_error,
              cleanup_error: entry.cleanup_error}.freeze
           end.freeze
         end
@@ -98,26 +103,23 @@ module Phronomy
 
       def offer(scope, generation, receiver)
         raise ArgumentError, "a transfer receiver is required" unless receiver
-        @mutex.synchronize do
+        origin = scope.server_origin
+        transfer = @mutex.synchronize do
           entry = @entries[generation]
           unless entry&.scope.equal?(scope) && entry.state == :failed
             raise Phronomy::ToolError, "Only a finished, failed transport close can transfer"
           end
-          if entry.transfer
-            raise Phronomy::ToolError, "A different receiver owns this offer" unless entry.transfer.receiver?(receiver)
-            return entry.transfer
-          end
-          entry.transfer = Mcp::CleanupTransfer.new(receiver) do
-            @mutex.synchronize do
-              payload = {transport: entry.transport, generation: entry.generation,
-                         server_origin: entry.scope.server_origin, session_id: entry.session_id,
-                         primary_error: entry.primary_error, cleanup_error: entry.cleanup_error}.freeze
-              @entries.delete(entry.generation)
-              @changed.broadcast
-              payload
-            end
+          entry.transfer ||= Mcp::CleanupTransfer.new(receiver, @mutex) do
+            payload = {transport: entry.transport, generation: entry.generation,
+                       server_origin: origin, session_id: entry.session_id,
+                       primary_error: entry.primary_error, cleanup_error: entry.cleanup_error}.freeze
+            @entries.delete(entry.generation)
+            @changed.broadcast
+            payload
           end
         end
+        raise Phronomy::ToolError, "A different receiver owns this offer" unless transfer.receiver?(receiver)
+        transfer
       end
 
       def begin_draining

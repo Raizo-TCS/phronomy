@@ -190,7 +190,20 @@ RSpec.describe Phronomy::Tools::Mcp, "transport ownership" do
     expect(runtime.shutdown(timeout: 0).cleanup_complete?).to be(false)
     expect(registry.shutdown_cleanup_ready?).to be(false)
     expect { tool.close }.to raise_error(described_class::CleanupError)
-    receipt = transfer.accept!(receiver: receiver)
+    start = Queue.new
+    accepting = Array.new(4) do
+      Thread.new do
+        start.pop
+        transfer.accept!(receiver: receiver)
+      end
+    end
+    accepting.size.times { start << true }
+    receipts = accepting.map do |thread|
+      raise "transfer acceptance blocked" unless thread.join(2)
+      thread.value
+    end
+    receipt = receipts.first
+    expect(receipts).to all(equal(receipt))
     expect(receipt.fetch(:transport)).to equal(transport)
     expect(receipt.fetch(:primary_error)).to equal(primary)
     expect(receipt.fetch(:cleanup_error)).to equal(close_error)
