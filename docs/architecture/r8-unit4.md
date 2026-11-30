@@ -37,13 +37,22 @@ inputs only. In one outer `Persistence#atomic` scope the participant:
 3. Changes its own records and calls `change.commit_in(scope, state:, transfer_receipt:, pending:)` once.
 4. Returns after the outer commit. Agent publishes the captured result only then.
 
-The change is bound to the original thread, coordinator and prepared scope. It
+The change is usable only during the original active synchronous `perform` call,
+on its original thread, coordinator and prepared scope. It
 checks its Agent watermark and expected execution revision. A nested savepoint
 cannot authorize publication. Reconciliation compares Root, execution payload,
 appended journal, extension content, cancellation intent, and participant evidence
-in a consistent scope. Exact post-state proves commit; exact pre-state proves no
+in a consistent scope. Participant evidence is a detached JSON snapshot at each
+capture, so reusing its buffer cannot rewrite an earlier comparison value.
+Exact post-state proves commit; exact pre-state proves no
 commit; different state or failed reads require recovery. There is no write retry.
 An updated record at the expected revision alone is insufficient evidence.
+
+The later [synchronous participant custody contract](synchronous-participant-contract.md)
+retains uncertain dispatch and outcome operations through the existing Agent
+owners. Ordinary public participation grants no callback replay or fresh domain
+continuation authority. Unsupported retained proofs produce explicit unavailable
+observations while preserving responsibility.
 
 Subagent cancellation retains unresolved active work. Known business errors may
 follow `on_error: :skip`; unknown external outcomes cannot be skipped into success.

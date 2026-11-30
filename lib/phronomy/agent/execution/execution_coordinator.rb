@@ -780,6 +780,8 @@ module Phronomy
           root: result.root,
           appended_records: result.appended_records
         )
+        admission_token = environment.registry.agent_execution_admission_token(ready.execution_id,
+          agent: @agent, coordinator: self)
         environment.registry.release_agent_execution(ready.execution_id)
         mode = (
           result.execution.metadata[ExecutionMetadata::INVOCATION_MODE_KEY] ||
@@ -794,7 +796,7 @@ module Phronomy
           approval_listener: nil,
           on_event: @agent.send(:_phronomy_event_listener),
           result_task: ready.result_task,
-          admission_token: Object.new.freeze,
+          admission_token: admission_token,
           controls: nil
         )
         begin
@@ -1002,12 +1004,7 @@ module Phronomy
       end
 
       def retained_dispatch_eligible?(command)
-        participant = command.invocation_config[:phronomy_execution_participant]
-        return !command.execution.metadata["execution_extension"] unless participant
-
-        participant.respond_to?(:dispatch_recovery_supported?, true) &&
-          participant.__send__(:dispatch_recovery_supported?,
-            execution: command.execution, persistence: @agent.persistence)
+        command.invocation_config[:phronomy_execution_participant] || !command.execution.metadata["execution_extension"]
       end
 
       def retain_dispatch_preparation(command, kind)
@@ -1728,7 +1725,8 @@ module Phronomy
           invocation: nil,
           source_error: error,
           fsm_session_id: nil,
-          state_required: false
+          state_required: false,
+          wiring: prepared.config
         )
         delivery = TerminalDelivery.new(
           result_task: request.result_task,
@@ -1737,7 +1735,7 @@ module Phronomy
           handoff_request: nil,
           handoff_manifest: nil
         )
-        submit_terminal_operation(operation, delivery)
+        submit_terminal_operation(operation, delivery, admission_token: request.admission_token)
       end
 
       def build_terminal_operation(
@@ -1747,7 +1745,8 @@ module Phronomy
         invocation:,
         source_error:,
         fsm_session_id:,
-        state_required:
+        state_required:,
+        wiring: nil
       )
         TerminalCommitCommand.new(
           execution_id: execution.execution_id.to_s.freeze,
@@ -1759,7 +1758,7 @@ module Phronomy
           runtime_snapshot: invocation ? invocation.runtime_snapshot : empty_runtime_snapshot,
           terminal_view: terminal_view(invocation, source_error),
           state_required: state_required,
-          wiring: (invocation ? invocation.config : @agent.__execution_wiring).dup.freeze
+          wiring: (wiring || (invocation ? invocation.config : @agent.__execution_wiring)).dup.freeze
         )
       end
 
@@ -1767,7 +1766,7 @@ module Phronomy
         ExecutionOutcomeCommitter.new(agent: @agent, persistence: @agent.persistence)
       end
 
-      def submit_terminal_operation(operation, delivery)
+      def submit_terminal_operation(operation, delivery, admission_token: nil)
         environment = @agent.__execution_environment
         terminal_transition_started = false
         environment.registry.mark_agent_execution_admission(
@@ -1790,7 +1789,7 @@ module Phronomy
         if recovery_owner
           retained = recovery_owner.new(agent: @agent, coordinator: self,
             environment: environment, command: operation, delivery: delivery,
-            committer: @outcome_committer).start
+            committer: @outcome_committer, admission_token: admission_token).start
           return TerminalCustody.new(coordinator: self, operation: operation,
             task: nil, retained_owner: retained, error: nil)
         end
@@ -1843,13 +1842,10 @@ module Phronomy
           !operation.wiring[:phronomy_execution_participant]
       end
 
-      # This private native opt-in is a pure binding/store check. Arbitrary
-      # participant callbacks and Handoff retain their existing protocol.
+      # Accepted custody is independent of a participant's private replay
+      # capability. The committer alone decides whether proof can be captured.
       def outcome_recovery_eligible?(operation)
-        participant = operation.wiring[:phronomy_execution_participant]
-        operation.state_required && %i[active suspended].include?(operation.execution.status) &&
-          !operation.terminal_view.handoff && participant&.respond_to?(:outcome_recovery_supported?, true) &&
-          participant.send(:outcome_recovery_supported?, execution: operation.execution, persistence: @agent.persistence)
+        !!operation.wiring[:phronomy_execution_participant]
       end
 
       # Observation completion is distinct from releasing the retained job.
@@ -1863,7 +1859,7 @@ module Phronomy
           state = environment.registry.agent_execution_state(owner.execution_id)
           state.invocation.event_listener = nil if state&.invocation
         end
-        waiters = terminal_waiters(environment, owner.execution_id, owner.delivery.result_task, registered: true)
+        waiters = terminal_waiters(environment, owner.execution_id, owner.delivery.result_task, registered: owner.command.state_required)
         owner.retain_original_waiters(waiters)
         waiters.each { |task| task.fail(failure) }
         begin
@@ -1891,23 +1887,29 @@ module Phronomy
           raise Phronomy::Error, "Agent terminal recovery ownership could not be released"
         end
         clear_suspended_cancellation if @suspended_cancellation&.first == command.execution_id
-        if ordinary_delivery
-          event_type = (outcome.type == :failed) ? terminal_event_type(outcome.error) : :done
-          payload = (outcome.type == :failed) ? {error: outcome.error} : outcome.result
-          callback_error = deliver_terminal(delivery.application_listener, event_type, payload)
-          settle_execution_waiters(environment, command.execution_id, delivery.result_task,
-            callback_error, event_type, outcome.result, outcome.error, registered: true)
-        else
-          # The old invocation is already closed. A later recovery is a fresh
-          # observation and must not call its old stream/event listener again.
-          settle_execution_waiters(environment, command.execution_id, delivery.result_task,
-            nil, (outcome.type == :failed) ? terminal_event_type(outcome.error) : :done,
-            outcome.result, outcome.error, registered: true)
+        event_type, result = retained_terminal_delivery(outcome, delivery)
+        callback_error = if ordinary_delivery
+          payload = (outcome.type == :failed) ? {error: outcome.error} : result
+          deliver_terminal(delivery.application_listener, event_type, payload)
+        end
+        # A closed observer is never reopened; only ordinary delivery invokes
+        # its application listener, including the original Handoff payload.
+        settle_execution_waiters(environment, command.execution_id, delivery.result_task,
+          callback_error, event_type, result, outcome.error, registered: command.state_required)
+      end
+
+      def retained_terminal_delivery(outcome, delivery)
+        case outcome.type
+        when :failed then [terminal_event_type(outcome.error), nil]
+        when :handed_off
+          [:handoff, outcome.result.merge(handoff_request: delivery.handoff_request,
+            _phronomy_handoff_manifest: delivery.handoff_manifest).freeze]
+        else [:done, outcome.result]
         end
       end
 
       def apply_retained_outcome_on_event_loop(owner, outcome)
-        return apply_retained_terminal_on_event_loop(owner, outcome) if %i[completed failed].include?(outcome.type)
+        return apply_retained_terminal_on_event_loop(owner, outcome) if %i[completed failed handed_off].include?(outcome.type)
         unless %i[coordination_wait suspended].include?(outcome.type)
           raise Phronomy::Error, "Unsupported retained Agent outcome: #{outcome.type.inspect}"
         end
@@ -1972,6 +1974,11 @@ module Phronomy
         end
         command = owner.command
         state = registry.agent_execution_state(owner.execution_id)
+        unless command.state_required
+          raise Phronomy::Error, "Sessionless outcome acquired a different live session" if state
+          apply_retained_sessionless_outcome(owner, outcome)
+          return nil
+        end
         unless state && state.agent.equal?(@agent) && state.coordinator.equal?(self) &&
             state.fsm_session_id.to_s == owner.fsm_session_id.to_s
           raise Phronomy::Error, "Agent #{owner.recovery_kind} recovery no longer owns the original session"
@@ -1987,6 +1994,26 @@ module Phronomy
           owner.application_applied!
         end
         state
+      end
+
+      def apply_retained_sessionless_outcome(owner, outcome)
+        command = owner.command
+        current_root = @agent.send(:__root_for_operation)
+        current_records = @agent.send(:_journal_records_snapshot)
+        after_records = command.journal_records + outcome.appended_records
+        valid = if owner.applied?
+          current_root.to_h == outcome.root.to_h && current_records == after_records
+        else
+          [command.root.to_h, outcome.root.to_h].include?(current_root.to_h) &&
+            [command.journal_records, after_records].include?(current_records)
+        end
+        unless valid
+          raise Phronomy::Persistence::StateConflictError, "Sessionless Agent root or journal changed before outcome apply"
+        end
+        return if owner.applied?
+        apply_agent_live_state(root: outcome.root,
+          appended_records: (current_records == command.journal_records) ? outcome.appended_records : [])
+        owner.application_applied!
       end
 
       def apply_retained_terminal_state(owner, outcome, state, environment)

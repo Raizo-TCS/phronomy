@@ -23,7 +23,7 @@ For example, a Tool prerequisite creates an exact child slot and the parent's re
 | Retry policy and unresolved capability lifetime | Application | Whether and when to request a persistence-only retry; retention of the original parent and capability |
 | Result delivery and physical completion | Original Runtime and existing retained-operation machinery | Independent observations, worker completion and one-time continuation handoff |
 
-The optional participant capability is private and limited to the native coordinator. Generic Agent code treats its plan as opaque and does not interpret native child slots or Handoff routing. Custom participants and Handoff participants do not acquire retained recovery merely by providing the ordinary synchronous participant callbacks.
+The optional participant capability is private and limited to the native coordinator. Generic Agent code treats its plan as opaque and does not interpret native child slots or Handoff routing. Ordinary synchronous callbacks alone grant neither persistence replay nor fresh domain continuation. The later [synchronous participant custody contract](synchronous-participant-contract.md) retains uncertain custom-participant and Handoff operations through the existing owners even when supported replay proof is unavailable; custody and replay permission are separate.
 
 For example, a Handoff Source transfer has routing, holds and a transfer receipt beyond a native child reservation. It requires its own domain proof and current-routing authority; the native plan cannot certify that transfer.
 

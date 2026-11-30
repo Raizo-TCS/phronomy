@@ -36,7 +36,7 @@ module Phronomy
       end
 
       # @api private
-      def commit_outcome(operation, on_evidence: nil, on_outcome: nil, on_prepared: nil, on_preparation: nil)
+      def commit_outcome(operation, on_evidence: nil, on_outcome: nil, on_prepared: nil, on_preparation: nil, on_observation: nil)
         view = operation.terminal_view
         error = view.callback_failure&.to_stream_callback_error || view.source_error ||
           view.block_error || view.invocation_error
@@ -55,7 +55,7 @@ module Phronomy
         participant = operation.wiring[:phronomy_execution_participant]
         capture = on_evidence && outcome_evidence_eligible?(operation, error, participant)
         prepared = capture && participant&.respond_to?(:commit_prepared_outcome, true)
-        writes = [] if capture
+        writes = [] if capture || on_observation
         change = nil
         prepare = if prepared
           ->(records, state, pending) { prepare_terminal_outcome(records, operation, state, pending, error, change.cancel_requested) }
@@ -82,7 +82,7 @@ module Phronomy
         change = ExecutionChange.new(agent: @agent, current: operation.execution,
           root: operation.root, kind: :terminal, terminal: view, config: operation.wiring,
           prepare_outcome: prepare, on_preparation: capture_preparation, on_prepared: publish) do |tx, state, receipt, pending|
-          if pending
+          outcome = if pending
             waiting = operation.execution.with(metadata: extension_metadata(operation.execution, state).merge(
               "cancellation_requested" => change.cancel_requested || operation.execution.metadata["cancellation_requested"] == true
             ))
@@ -92,9 +92,17 @@ module Phronomy
               error: error || Phronomy::ExecutionRehydrationRequiredError.new("Execution retains unfinished participant work"), approval_request: nil)
           else
             raise error if error.is_a?(Phronomy::ExecutionRehydrationRequiredError)
-            records = capture ? TerminalPersistenceEvidence.recording_scope(tx, writes) : tx
+            records = writes ? TerminalPersistenceEvidence.recording_scope(tx, writes) : tx
             commit_terminal(records, operation, state, receipt, error)
           end
+          if on_observation
+            # Retain computed facts before later participant evidence/readback
+            # can fail. These facts alone never establish a committed result.
+            on_outcome&.call(outcome)
+            on_observation.call(TerminalPersistenceEvidence.execution_observation(outcome, writes,
+              cancellation_requested: change.cancel_requested), cancellation_requested: change.cancel_requested)
+          end
+          outcome
         end
         (capture && !prepared) ? perform_with_evidence(change, writes, on_evidence, on_outcome, participant) : change.perform
       end

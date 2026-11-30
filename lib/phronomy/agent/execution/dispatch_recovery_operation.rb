@@ -327,17 +327,19 @@ module Phronomy
         if @mutex.synchronize { @confirmation == :not_prepared || not_prepared_locked? }
           return observer.complete(apply_preparation_failure)
         end
-        # Both a reserved child and an opted-in parent need current authority
-        # before new admission. A historical saved barrier alone cannot prove
-        # that the same child relationships still permit its continuation.
+        # A participant or reserved child needs current authority before new
+        # admission, including participants with no persisted extension. A
+        # historical save cannot prove their current continuation permission.
         fresh_proof = @mutex.synchronize do
-          (@command.execution.metadata["reservation"] || @evidence&.participation?) && !@continuation_authorized
+          (@command.invocation_config[:phronomy_execution_participant] ||
+            @command.execution.metadata["reservation"] || @command.execution.metadata["execution_extension"] ||
+            @evidence&.participation?) && !@continuation_authorized
         end
         if !fresh_proof && @mutex.synchronize { @confirmation == :confirmed_post }
           return observer.complete(apply_confirmation)
         end
         outcome = @mutex.synchronize { @attempts.snapshot_locked(nil)[:result] }
-        if outcome
+        if outcome && (!fresh_proof || @mutex.synchronize { @evidence })
           remember_post(outcome)
           return observer.complete(apply_confirmation) unless fresh_proof
         end
@@ -367,7 +369,12 @@ module Phronomy
       def begin_recovery_attempt(observer, kind)
         evidence, persistence, preparer = @mutex.synchronize { [@evidence, @persistence, @preparer] }
         unless evidence
-          return observer.complete(unavailable_result(Phronomy::Error.new("Dispatch preparation has no complete captured proposal")))
+          message = if @command.invocation_config[:phronomy_execution_participant] || @command.execution.metadata["execution_extension"]
+            "Synchronous participant has no supported retained dispatch proof; callback replay is unavailable"
+          else
+            "Dispatch preparation has no complete captured proposal"
+          end
+          return observer.complete(unavailable_result(Phronomy::Error.new(message)))
         end
         id = Object.new.freeze
         evidence_action = @mutex.synchronize do

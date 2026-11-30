@@ -213,4 +213,50 @@ RSpec.describe "Agent terminal recovery custody" do
     expect(registry).not_to be_idle
     expect(registry.terminal_operation(operation.execution_id)).to equal(operation)
   end
+  context "accepted terminal custody before session installation" do
+    let(:token) { Object.new.freeze }
+
+    before do
+      operation.define_singleton_method(:admission_token) { token_value }
+      operation.define_singleton_method(:token_value) { @token_value }
+      operation.instance_variable_set(:@token_value, token)
+      operation.define_singleton_method(:command) { Struct.new(:state_required).new(false) }
+      registry.admit_agent_execution(agent.agent_id, owner_token: token)
+      registry.bind_agent_execution_admission(agent.agent_id, owner_token: token,
+        execution_id: operation.execution_id)
+    end
+
+    it "requires the original admission token and positive absence of a session" do
+      operation.instance_variable_set(:@token_value, Object.new)
+      expect { registry.retain_terminal_operation(operation) }.to raise_error(Phronomy::Error, /unique matching owner/)
+      operation.instance_variable_set(:@token_value, token)
+      registry.retain_terminal_operation(operation)
+      expect(registry.owns_terminal_operation?(operation)).to be(true)
+      expect(registry.agent_execution_state(operation.execution_id)).to be_nil
+      expect(registry.pending_agent_terminal_recovery(operation.execution_id, agent: agent)).to equal(operation.recovery)
+      expect(registry.release_agent_execution_admission(agent.agent_id, owner_token: token)).to be(false)
+    end
+
+    it "refuses application custody and release if a session appeared" do
+      registry.retain_terminal_operation(operation)
+      operation.permitted = true
+      registry.install_agent_execution(execution_id: operation.execution_id,
+        agent: agent, coordinator: coordinator, execution: execution,
+        runtime_projection: nil, base_manifest: nil, invocation: nil, fsm_session_id: "replacement")
+      expect(registry.owns_terminal_operation?(operation)).to be(false)
+      expect(registry.release_terminal_operation(operation)).to be(false)
+      expect(registry.agent_execution_admitted?(agent.agent_id)).to be(true)
+      expect(operation.release_count).to eq(0)
+    end
+
+    it "releases only the exact physically complete sessionless operation" do
+      registry.retain_terminal_operation(operation)
+      expect(registry.release_terminal_operation(operation)).to be(false)
+      operation.permitted = true
+      expect(registry.release_terminal_operation(operation)).to be(true)
+      expect(operation.release_count).to eq(1)
+      expect(registry.agent_execution_admitted?(agent.agent_id)).to be(false)
+      expect(registry.agent_execution_state(operation.execution_id)).to be_nil
+    end
+  end
 end

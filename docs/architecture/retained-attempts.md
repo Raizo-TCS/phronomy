@@ -53,6 +53,12 @@ Native-parent and Handoff connections continue to supply their own exact
 authority, routing and persistence proof to the existing Agent owners. Sharing
 attempt management does not establish missing adapter applicability.
 
+The later [synchronous participant custody contract](synchronous-participant-contract.md)
+connects more dispatch and outcome phases to those same Agent owners, including
+ordinary participants without private replay proof. The common classes and their
+mutex construction sites do not change, but additional owner instances allocate
+their existing mutexes. That cost is distinct from this extraction's code reduction.
+
 ## Management commands and evidence views
 
 The common manager exposes explicit operations on the recovery lane and returns

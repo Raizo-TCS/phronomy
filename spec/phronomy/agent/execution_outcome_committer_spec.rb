@@ -229,6 +229,38 @@ RSpec.describe Phronomy::Agent::ExecutionOutcomeCommitter do
       {phronomy_execution_participant: participant}
     end
 
+    it "captures a generic participant's encoded observation without granting replay proof" do
+      output = +"original encoded output"
+      observations, outcomes, proofs = [], [], []
+      result = worker.commit_outcome(command(terminal_view: view.with(output: output)),
+        on_outcome: ->(value) { outcomes << value }, on_observation: ->(value, **) { observations << value },
+        on_evidence: ->(value) { proofs << value })
+      output.replace("changed after save")
+      expect(result.type).to eq(:completed)
+      expect(outcomes).to eq([result])
+      expect(observations.fetch(0).result).to eq("original encoded output")
+      expect(observations.fetch(0)).to eq(persistence.observe_execution(agent_id: agent.agent_id, execution_id: execution.execution_id))
+      expect(proofs).to be_empty
+    end
+
+    it "retains proposed output while a rollback remains an unconfirmed failure" do
+      observations, outcomes, proofs = [], [], []
+      allow(stores.coordinator).to receive(:atomic).and_wrap_original do |original, &work|
+        original.call do |scope|
+          work.call(scope)
+          raise IOError, "participant transaction rolled back"
+        end
+      end
+      expect do
+        worker.commit_outcome(command, on_outcome: ->(value) { outcomes << value },
+          on_observation: ->(value, **) { observations << value }, on_evidence: ->(value) { proofs << value })
+      end.to raise_error(Phronomy::ExecutionRehydrationRequiredError)
+      expect(outcomes.fetch(0).type).to eq(:completed)
+      expect(observations.fetch(0).result).to eq("answer")
+      expect(persistence.executions.load(execution.execution_id).status).to eq(:active)
+      expect(proofs).to be_empty
+    end
+
     it "retains an active child and cancellation intent in a nonterminal wait" do
       operation = command(terminal_view: view.with(cancel_requested: true))
       result = worker.commit_outcome(operation)
@@ -334,6 +366,17 @@ RSpec.describe Phronomy::Agent::ExecutionOutcomeCommitter do
       expect(persistence.contents.fetch_json(transfer.active_handoff_context_ref)["responsibility"]).to eq("Continue")
       expect { persistence.executions.load(target_id) }.to raise_error(Phronomy::Persistence::NotFoundError)
       expect(agent.agent_root).to equal(operation.root)
+    end
+
+    it "captures the actual Source transfer receipt independently of retained replay" do
+      observation, proof = nil, nil
+      result = worker.commit_outcome(command,
+        on_observation: ->(value, **) { observation = value }, on_evidence: ->(value) { proof = value })
+      expect(result.type).to eq(:handed_off)
+      expect(observation.status).to eq(:handed_off)
+      expect(observation.transfer_receipt).to eq(result.execution.metadata.fetch("transfer_receipt"))
+      expect(observation).to eq(persistence.observe_execution(agent_id: agent.agent_id, execution_id: execution.execution_id))
+      expect(proof).to be_nil
     end
 
     it "reuses Source transfer after F1 without rebuilding Context or advancing routing twice" do

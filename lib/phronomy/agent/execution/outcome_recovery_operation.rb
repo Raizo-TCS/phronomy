@@ -5,7 +5,7 @@ require "weakref"
 
 module Phronomy
   module Agent
-    # Owns one installed Agent's captured outcome save and recovery observations.
+    # Owns one accepted Agent outcome save and its recovery observations.
     # Workers publish facts into mailboxes; only the captured EventLoop may apply
     # them. A closed observer never relinquishes the accepted Agent execution.
     # @api private
@@ -14,14 +14,14 @@ module Phronomy
       Ready = Data.define(:operation, :attempt_id)
 
       attr_reader :agent, :coordinator, :environment, :agent_id, :execution_id, :fsm_session_id,
-        :expected_execution_revision, :recovery_id, :recovery, :command, :delivery, :live_execution_before
+        :expected_execution_revision, :recovery_id, :recovery, :command, :delivery, :live_execution_before, :admission_token
 
-      def initialize(agent:, coordinator:, environment:, command:, delivery:, committer:)
+      def initialize(agent:, coordinator:, environment:, command:, delivery:, committer:, admission_token: nil)
         @agent = agent
         @agent_reference = WeakRef.new(agent)
         @coordinator, @environment, @registry = coordinator, environment, environment.registry
         @persistence, @committer = agent.persistence, committer
-        @command, @delivery = command, delivery
+        @command, @delivery, @admission_token = command, delivery, admission_token
         @agent_id, @execution_id = agent.agent_id.to_s.freeze, command.execution_id
         # Suspension adds the completed Tool batch to the durable command. Its
         # exact local pre-state is the still-installed execution, before staging.
@@ -32,10 +32,10 @@ module Phronomy
         @mutex = Mutex.new
         @attempts = Phronomy::RetainedAttempts.new(mutex: @mutex)
         @original_waiters = [delivery.result_task]
-        @evidence = @preparation = @prepared_input = @intended = @confirmation = @execution_observation = nil
+        @evidence = @preparation = @prepared_input = @intended = @confirmation = @execution_observation = @captured_observation = nil
         @saved_outcome = @approval_request = @suspension_task = nil
         @original_error = @last_error = nil
-        @uncertain = @initial_delivered = false
+        @uncertain = @initial_delivered = @captured_cancellation_requested = false
         @submission_state = :unknown
         @application_state, @ownership_state = :pending, :retained
       end
@@ -44,7 +44,7 @@ module Phronomy
 
       def captured_cancellation_requested?
         @mutex.synchronize do
-          @evidence&.after&.fetch(0)&.fetch(4) == true ||
+          @evidence&.after&.fetch(0)&.fetch(4) == true || @captured_cancellation_requested ||
             @intended&.execution&.metadata&.fetch("cancellation_requested", false) == true
         end
       end
@@ -93,7 +93,7 @@ module Phronomy
         @mutex.synchronize do
           @ownership_state = :released
           @agent = @coordinator = @environment = @registry = @persistence = @committer = nil
-          @command = @delivery = @intended = @evidence = @preparation = @prepared_input = @suspension_task = @live_execution_before = nil
+          @command = @delivery = @intended = @evidence = @preparation = @prepared_input = @suspension_task = @live_execution_before = @admission_token = @captured_observation = nil
           @attempts.release_references_locked(nil)
           @original_waiters = []
           @original_error = @last_error = nil
@@ -189,7 +189,8 @@ module Phronomy
           end
           result = @committer.commit_outcome(@command,
             on_evidence: method(:capture_evidence), on_outcome: method(:capture_outcome),
-            on_prepared: method(:capture_prepared_input), on_preparation: method(:capture_preparation))
+            on_prepared: method(:capture_prepared_input), on_preparation: method(:capture_preparation),
+            on_observation: method(:capture_observation))
           capture_worker(id, result, nil)
           result
         rescue Exception => error # rubocop:disable Lint/RescueException
@@ -244,6 +245,13 @@ module Phronomy
       def submit_recovery_worker(id, &work)
         @attempts.submit(id, submitter: @environment,
           missing_handle_message: "Agent #{recovery_kind} recovery submission returned no task handle", &work)
+      end
+
+      def capture_observation(value, cancellation_requested:)
+        @mutex.synchronize do
+          @captured_observation = value
+          @captured_cancellation_requested = cancellation_requested == true
+        end
       end
 
       def capture_outcome(value)
@@ -377,7 +385,12 @@ module Phronomy
       def begin_recovery_attempt(observer, kind)
         evidence, prepared_input, preparation, persistence = @mutex.synchronize { [@evidence, @prepared_input, @preparation, @persistence] }
         unless evidence || prepared_input || preparation
-          return observer.complete(unavailable_result(Phronomy::Error.new("Agent #{recovery_kind} save has no complete captured proposal")))
+          message = if @command.wiring[:phronomy_execution_participant]
+            "Synchronous participant has no supported retained outcome proof; callback replay is unavailable"
+          else
+            "Agent #{recovery_kind} save has no complete captured proposal"
+          end
+          return observer.complete(unavailable_result(Phronomy::Error.new(message)))
         end
         id = Object.new.freeze
         @mutex.synchronize do
@@ -465,7 +478,7 @@ module Phronomy
         observation = if execution.terminal?
           # The worker already decoded this observation from the exact captured
           # content. Publication must not revisit mutable output or exception code.
-          @mutex.synchronize { @evidence&.outcome&.execution_observation } ||
+          @mutex.synchronize { @evidence&.outcome&.execution_observation || @captured_observation } ||
             raise(Phronomy::Error, "Agent #{recovery_kind} save has no captured execution observation")
         end
         @mutex.synchronize do
@@ -474,7 +487,7 @@ module Phronomy
           @revision = execution.execution_revision
           @execution_observation = observation
           @saved_outcome = case outcome.type
-          when :completed, :failed then :terminal
+          when :completed, :failed, :handed_off then :terminal
           when :coordination_wait then :coordination_wait
           when :suspended then :approval_wait
           else raise Phronomy::Error, "Unsupported captured outcome: #{outcome.type.inspect}"

@@ -189,7 +189,11 @@ participant joins its own domain changes to the same scope. MultiAgent owns
 subagent reservations and Handoff routing; it passes extension state and transfer
 receipts, never Agent records or arbitrary update blocks. The EventLoop owner
 continues to apply confirmed results and deliver callbacks. See
-[r8 unit 4](architecture/r8-unit4.md).
+[r8 unit 4](architecture/r8-unit4.md) and the current
+[synchronous participant contract](architecture/synchronous-participant-contract.md).
+That contract limits each change to its active synchronous call and detaches
+comparison evidence. Existing dispatch/outcome owners retain uncertain public
+participant operations independently of their private persistence replay capability.
 
 The remaining execution owner expresses result handling as validation, committed
 state installation, and continuation or delivery. Private methods keep these
@@ -204,14 +208,17 @@ the same methods as their cleanup decisions.
 | Approval resume result | Validate suspended revision; install committed state and waiter; observe the task; resume the FSM |
 | Terminal result | Validate revision/session; handle commit uncertainty; apply state and acknowledge the snapshot; deliver the selected outcome |
 
-Terminal delivery releases ownership before notifying completed/failed/Handoff
-observers, then settles Tasks. Suspension keeps ordinary Tasks pending. Ordinary
-commit uncertainty keeps recovery admission and pending waiters; coordination
-errors retain their separate release-and-fail behavior. Session registration
-failure during preparation recovery still terminalizes without a live session;
-trace/resume failure still uses the newly installed execution revision.
-This is an internal readability refinement of ADR-024/047/051, not a change to
-persistence, recovery guarantees or public interfaces.
+Confirmed terminal delivery releases the local operation's ownership before
+notifying completed/failed/Handoff observers, then settles Tasks. Suspension keeps
+the logical job active. Supported retained owners close an uncertain caller with
+a typed recovery error while preserving admission and unresolved responsibility;
+later recovery is a separate observation. Public synchronous participants without
+supported replay proof remain explicitly unavailable rather than replaying their
+callback. Session registration failure can terminalize without a live session,
+using the original admission token; trace/resume failure uses the newly installed
+execution revision. The result-entry decomposition originated as the internal
+readability refinement of ADR-024/047/051; the linked recovery contracts define
+the subsequent behavioral guarantees and their limits.
 
 Selected nested Zeitwerk roots retain existing top-level Phronomy constants
 without changing the enclosing feature's existing nested constants. For

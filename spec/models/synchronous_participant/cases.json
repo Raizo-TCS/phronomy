@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "module": "SynchronousParticipant",
+  "cases": [
+    {
+      "id": "safety-provider",
+      "kind": "property",
+      "description": "One public Provider-dispatch callback completes in its original scope.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"provider\"\n  TerminalKind = \"final\"\n  Fault = \"none\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "safety-tool",
+      "kind": "property",
+      "description": "One public Tool-dispatch callback completes in its original scope.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"tool\"\n  TerminalKind = \"final\"\n  Fault = \"none\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "safety-terminal",
+      "kind": "property",
+      "description": "One public terminal callback covers final, wait and Handoff outcomes, including exact-token sessionless setup custody.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"any\"\n  Fault = \"none\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = TRUE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "progress-dispatch-post",
+      "kind": "property",
+      "description": "Complete immediate post-state proof plus normal delivery and authority stability permits one dispatch continuation; this does not promise fresh unsupported late continuation.",
+      "target": "EventuallyApplied",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION ProgressSpec\nCONSTANTS\n  Operation = \"provider\"\n  TerminalKind = \"final\"\n  Fault = \"post\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nPROPERTY EventuallyApplied\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "progress-terminal-post",
+      "kind": "property",
+      "description": "Complete immediate post-state proof confirms one terminal result after reply loss; a late physically returned confirmed result may apply under exact current custody.",
+      "target": "EventuallyApplied",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION ProgressSpec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"any\"\n  Fault = \"post\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = TRUE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nPROPERTY EventuallyApplied\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "safety-dispatch-pre",
+      "kind": "property",
+      "description": "Known pre-state after a failed dispatch callback does not authorize arbitrary callback replay.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"tool\"\n  TerminalKind = \"final\"\n  Fault = \"pre\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = TRUE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "safety-terminal-pre",
+      "kind": "property",
+      "description": "Known pre-state after a failed terminal callback preserves the computed result and owner.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"pre\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = TRUE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = TRUE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "safety-divergent-footprint",
+      "kind": "property",
+      "description": "A later domain-hold change defeats a stale complete post-state proof.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"post\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = TRUE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = TRUE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "safety-unreadable-proof",
+      "kind": "property",
+      "description": "Unavailable readback cannot confirm the result or release custody.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"post\"\n  Readable = FALSE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = TRUE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "safety-invalid-context",
+      "kind": "property",
+      "description": "Foreign thread, wrong or nested scope, and wrong Agent/coordinator/token or newly appeared session cannot authorize a write or result application.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"none\"\n  Readable = TRUE\n  ScopeMode = \"any\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = TRUE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = TRUE\n  Sessionless = TRUE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "safety-late-use",
+      "kind": "property",
+      "description": "A retained change cannot write after its original synchronous call has ended.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"refuse\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "safety-physical-lag-cancellation",
+      "kind": "property",
+      "description": "Late positively confirmed terminal success may apply under exact custody. A fresh generic dispatch continuation requires current domain proof or its previously authorized right; semantic capture alone is not confirmation.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"any\"\n  TerminalKind = \"any\"\n  Fault = \"none\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = TRUE\n  FreshAction = \"reconcile\"\n  CancelObserver = TRUE\n  ParentCancellation = TRUE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = TRUE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "safety-submission-delivery",
+      "kind": "property",
+      "description": "Dispatch positive refusal transfers to terminal through not_prepared; only positively unadmitted outcome submission permits first callback execution once. Uncertain admission and entered callbacks forbid replay. Lost current custody prevents first-submission retry or no-entry transfer.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"any\"\n  TerminalKind = \"final\"\n  Fault = \"none\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"any\"\n  Notification = \"refused\"\n  ReturnWorker = TRUE\n  FreshObserver = TRUE\n  FreshAction = \"retry_submission\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = TRUE\n  Sessionless = TRUE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "progress-unsupported-observation",
+      "kind": "property",
+      "description": "A physically settled unsupported entered-callback failure closes the original observer while retaining its owner; positive no-entry preparation failure may transfer custody.",
+      "target": "EventuallyObservationClosed",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION ProgressSpec\nCONSTANTS\n  Operation = \"provider\"\n  TerminalKind = \"final\"\n  Fault = \"post\"\n  Readable = FALSE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = TRUE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT Safety\nPROPERTY EventuallyObservationClosed\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-late-use",
+      "kind": "mutation",
+      "description": "A closed original change accepts a late same-thread write.",
+      "target": "ActiveCallWrites",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"refuse\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"late_use\"\nINVARIANT TypeOK\nINVARIANT ActiveCallWrites\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-aliased-snapshot",
+      "kind": "mutation",
+      "description": "A reused domain evidence buffer changes captured proof and falsely confirms a missing hold.",
+      "target": "ExactConfirmation",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"post\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = TRUE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"aliased_snapshot\"\nINVARIANT TypeOK\nINVARIANT ExactConfirmation\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-observer-never-settled",
+      "kind": "mutation_liveness",
+      "description": "An unsupported dispatch failure leaves the original observer pending.",
+      "target": "EventuallyObservationClosed",
+      "expected_result": "temporal_counterexample",
+      "configuration": "SPECIFICATION ProgressSpec\nCONSTANTS\n  Operation = \"provider\"\n  TerminalKind = \"final\"\n  Fault = \"post\"\n  Readable = FALSE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"observer_never_settled\"\nINVARIANT TypeOK\nPROPERTY EventuallyObservationClosed\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-drop-extension-custody",
+      "kind": "mutation",
+      "description": "A terminal failure with extension or reservation drops its accepted responsibility.",
+      "target": "AcceptedCustody",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"pre\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"drop_custody\"\nINVARIANT TypeOK\nINVARIANT AcceptedCustody\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-participant-replay",
+      "kind": "mutation",
+      "description": "A fresh recovery request repeats an entered terminal participant callback after the original transaction is confirmed not committed.",
+      "target": "NoParticipantReplay",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"pre\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = TRUE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"participant_replay\"\nINVARIANT TypeOK\nINVARIANT NoParticipantReplay\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-early-physical-release",
+      "kind": "mutation",
+      "description": "An owner releases its execution before the accepted worker physically finishes.",
+      "target": "PhysicalCustody",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"none\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"early_physical_release\"\nINVARIANT TypeOK\nINVARIANT PhysicalCustody\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-observer-releases-owner",
+      "kind": "mutation",
+      "description": "Cancelling one observation also releases the job owner.",
+      "target": "AcceptedCustody",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"none\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = TRUE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"observer_release\"\nINVARIANT TypeOK\nINVARIANT AcceptedCustody\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-partial-footprint",
+      "kind": "mutation",
+      "description": "Readback compares only Agent revision and ignores the participant hold.",
+      "target": "ExactConfirmation",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"post\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = TRUE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"partial_footprint\"\nINVARIANT TypeOK\nINVARIANT ExactConfirmation\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-unknown-as-post",
+      "kind": "mutation",
+      "description": "Unreadable evidence is treated as a confirmed post-state.",
+      "target": "ExactConfirmation",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"pre\"\n  Readable = FALSE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"unknown_as_post\"\nINVARIANT TypeOK\nINVARIANT ExactConfirmation\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-cross-context-write",
+      "kind": "mutation",
+      "description": "A participant change invoked from a foreign thread is incorrectly permitted to write.",
+      "target": "OriginalContext",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"none\"\n  Readable = TRUE\n  ScopeMode = \"foreign_thread\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"cross_context\"\nINVARIANT TypeOK\nINVARIANT OriginalContext\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-twice-commit",
+      "kind": "mutation",
+      "description": "One synchronous change can commit twice.",
+      "target": "OneCommit",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"none\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"twice_commit\"\nINVARIANT TypeOK\nINVARIANT OneCommit\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-close-controls",
+      "kind": "mutation",
+      "description": "Observation failure discards original controls, captured semantic result or Handoff transfer receipt.",
+      "target": "OriginalControls",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"pre\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"close_controls\"\nINVARIANT TypeOK\nINVARIANT OriginalControls\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "missing-truthful-evidence",
+      "kind": "missing_assumption",
+      "description": "A dishonest participant reports exact post-state despite changed domain facts.",
+      "target": "ExactConfirmation",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"post\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = TRUE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = FALSE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT ExactConfirmation\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "missing-atomic-transaction",
+      "kind": "missing_assumption",
+      "description": "A purported transaction exposes partial Agent/domain publication.",
+      "target": "AtomicPublication",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"pre\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = FALSE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT AtomicPublication\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "missing-physical-return",
+      "kind": "missing_assumption",
+      "description": "Without physical return, completion cannot be promised.",
+      "target": "EventuallyObservationClosed",
+      "expected_result": "temporal_counterexample",
+      "configuration": "SPECIFICATION ProgressSpec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"none\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = FALSE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nPROPERTY EventuallyObservationClosed\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "missing-delivery",
+      "kind": "missing_assumption",
+      "description": "Without eventual completion delivery or positive refusal, observation closure cannot be promised.",
+      "target": "EventuallyObservationClosed",
+      "expected_result": "temporal_counterexample",
+      "configuration": "SPECIFICATION ProgressSpec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"none\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"silent\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nPROPERTY EventuallyObservationClosed\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "witness-retained-failed-caller",
+      "kind": "witness",
+      "description": "A failed original caller coexists with retained job custody.",
+      "target": "NeverRetainedFailure",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"pre\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT NeverRetainedFailure\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "witness-saved-unconfirmed",
+      "kind": "witness",
+      "description": "Storage is post-state while the original caller cannot confirm it.",
+      "target": "NeverSavedUnconfirmed",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"post\"\n  Readable = FALSE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT NeverSavedUnconfirmed\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "witness-late-rejected",
+      "kind": "witness",
+      "description": "A late same-thread write attempt is rejected without mutation.",
+      "target": "NeverLateRejected",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"refuse\"\n  Readable = TRUE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = FALSE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT NeverLateRejected\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "witness-unsupported-observer",
+      "kind": "witness",
+      "description": "A fresh observer receives unavailable/unsupported while the original callback count stays one.",
+      "target": "NeverUnsupportedObservation",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Operation = \"terminal\"\n  TerminalKind = \"final\"\n  Fault = \"post\"\n  Readable = FALSE\n  ScopeMode = \"none\"\n  Submission = \"accepted\"\n  Notification = \"delivered\"\n  ReturnWorker = TRUE\n  FreshObserver = TRUE\n  FreshAction = \"reconcile\"\n  CancelObserver = FALSE\n  ParentCancellation = FALSE\n  DomainDrift = FALSE\n  AuthorityDrift = FALSE\n  Sessionless = FALSE\n  TruthfulEvidence = TRUE\n  AtomicStore = TRUE\n  Bug = \"none\"\nINVARIANT TypeOK\nINVARIANT NeverUnsupportedObservation\nCHECK_DEADLOCK FALSE\n"
+    }
+  ]
+}

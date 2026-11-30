@@ -40,8 +40,12 @@ module Phronomy
       # ID, so an old recovery reference cannot release a replacement owner.
       TerminalOperationEntry = Data.define(
         :operation, :agent, :coordinator, :owner_token, :agent_id,
-        :execution_id, :fsm_session_id
-      )
+        :execution_id, :fsm_session_id, :sessionless
+      ) do
+        def initialize(sessionless: false, **values)
+          super
+        end
+      end
       private_constant :TerminalOperationEntry
 
       UNSET = Object.new.freeze
@@ -164,17 +168,23 @@ module Phronomy
         synchronize do
           state = @agent_executions[key]
           admission = @agent_admissions[operation.agent_id.to_s]
-          unless state && state.agent.equal?(operation.agent) &&
+          token = operation.admission_token if operation.respond_to?(:admission_token)
+          sessionless = !token.nil?
+          matches = if sessionless
+            !state && !operation.command.state_required && admission&.owner_token&.equal?(token)
+          else
+            state && state.agent.equal?(operation.agent) &&
               state.coordinator.equal?(operation.coordinator) &&
               state.execution.execution_revision == operation.expected_execution_revision &&
-              state.fsm_session_id.to_s == operation.fsm_session_id.to_s &&
-              admission&.execution_id == key && !@terminal_operations.key?(key)
+              state.fsm_session_id.to_s == operation.fsm_session_id.to_s
+          end
+          unless matches && admission&.execution_id == key && !@terminal_operations.key?(key)
             raise Phronomy::Error, "Agent terminal operation has no unique matching owner"
           end
           @terminal_operations[key] = TerminalOperationEntry.new(
-            operation: operation, agent: state.agent, coordinator: state.coordinator,
+            operation: operation, agent: operation.agent, coordinator: operation.coordinator,
             owner_token: admission.owner_token, agent_id: admission.agent_id,
-            execution_id: key.freeze, fsm_session_id: state.fsm_session_id
+            execution_id: key.freeze, fsm_session_id: state&.fsm_session_id, sessionless: sessionless
           )
         end
         operation
@@ -602,6 +612,22 @@ module Phronomy
         @agent_executions[execution_id.to_s]
       end
 
+      # Preserve the existing admission across a recovered preparing session's
+      # replacement. The token stays on EventLoop and never enters worker input.
+      def agent_execution_admission_token(execution_id, agent:, coordinator:)
+        assert_event_loop_thread!
+        key = execution_id.to_s
+        synchronize do
+          state = @agent_executions[key]
+          admission = @agent_admissions[agent.agent_id.to_s]
+          unless state&.agent&.equal?(agent) && state.coordinator.equal?(coordinator) &&
+              admission&.execution_id == key
+            raise Phronomy::Error, "Recovered Agent execution has no matching admission"
+          end
+          admission.owner_token
+        end
+      end
+
       # @api private
       def install_agent_execution(
         execution_id:,
@@ -830,10 +856,15 @@ module Phronomy
         return false unless entry&.operation&.equal?(operation)
         admission = @agent_admissions[entry.agent_id]
         state = @agent_executions[entry.execution_id]
-        admission&.owner_token&.equal?(entry.owner_token) &&
-          admission.execution_id == entry.execution_id &&
+        return false unless admission&.owner_token&.equal?(entry.owner_token) &&
+          admission.execution_id == entry.execution_id
+        if entry.sessionless
+          !state && operation.agent.equal?(entry.agent) && operation.coordinator.equal?(entry.coordinator) &&
+            operation.admission_token.equal?(entry.owner_token)
+        else
           state&.agent&.equal?(entry.agent) && state.coordinator.equal?(entry.coordinator) &&
-          state.fsm_session_id.to_s == entry.fsm_session_id.to_s
+            state.fsm_session_id.to_s == entry.fsm_session_id.to_s
+        end
       end
 
       # Stopped observation delivery is not domain-operation completion. Only a

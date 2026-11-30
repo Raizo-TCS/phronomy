@@ -109,23 +109,29 @@ module Phronomy
 
       def self.detached_outcome(values, writes)
         intended = values.fetch(:result)
-        execution = intended.execution
-        observation = if execution.terminal?
-          contents = CapturedContents.new(writes)
-          result = if execution.result_ref
-            (execution.metadata["result_format"] == "json") ? contents.fetch_json(execution.result_ref) : contents.fetch_text(execution.result_ref)
-          end
-          ExecutionObservation.new(agent_id: execution.agent_id, execution_id: execution.execution_id,
-            status: execution.status, result: result,
-            raw_output: execution.metadata["raw_output_ref"] && contents.fetch_text(execution.metadata.fetch("raw_output_ref")),
-            error: execution.error_ref && contents.fetch_json(execution.error_ref),
-            reservation: execution.metadata["reservation"] && ReservedExecution.new(agent_id: execution.agent_id,
-              execution_id: execution.execution_id, correlation: execution.metadata["reservation"]),
-            transfer_receipt: nil, cancellation_requested: execution.metadata["cancellation_requested"] == true || values.fetch(:after).fetch(0).fetch(4) == true)
-        end
         Outcome.new(type: intended.type, execution: intended.execution,
           root: intended.root, appended_records: intended.appended_records.dup.freeze,
-          execution_observation: observation)
+          execution_observation: execution_observation(intended, writes,
+            cancellation_requested: values.fetch(:after).fetch(0).fetch(4)))
+      end
+
+      # An observation describes encoded values, not whether their transaction
+      # committed. Retained owners publish it only after positive confirmation.
+      def self.execution_observation(intended, writes, cancellation_requested: false)
+        execution = intended.execution
+        return unless execution.terminal?
+        contents = CapturedContents.new(writes)
+        result = if execution.result_ref
+          (execution.metadata["result_format"] == "json") ? contents.fetch_json(execution.result_ref) : contents.fetch_text(execution.result_ref)
+        end
+        ExecutionObservation.new(agent_id: execution.agent_id, execution_id: execution.execution_id,
+          status: execution.status, result: result,
+          raw_output: execution.metadata["raw_output_ref"] && contents.fetch_text(execution.metadata.fetch("raw_output_ref")),
+          error: execution.error_ref && contents.fetch_json(execution.error_ref),
+          reservation: execution.metadata["reservation"] && ReservedExecution.new(agent_id: execution.agent_id,
+            execution_id: execution.execution_id, correlation: execution.metadata["reservation"]),
+          transfer_receipt: execution.metadata["transfer_receipt"],
+          cancellation_requested: execution.metadata["cancellation_requested"] == true || cancellation_requested == true)
       end
 
       def initialize(values, writes, persistence_identity, participation, outcome: nil)

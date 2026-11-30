@@ -46,8 +46,14 @@ module Phronomy
       # @api private
       def perform
         raise Phronomy::ConfigurationError, "Execution change is single-use" if @performed
+        assert_original_thread!
         @performed = true
-        perform_once
+        @performing = true
+        begin
+          perform_once
+        ensure
+          @performing = false
+        end
       end
 
       # @api private
@@ -112,7 +118,7 @@ module Phronomy
       # Capture the complete pre-state after the participant has acquired its
       # ordered guards, before it changes its own records.
       def prepare_in(scope)
-        raise Phronomy::Persistence::TransactionError, "Execution change belongs to another thread" unless @thread.equal?(Thread.current)
+        assert_active_context!
         raise Phronomy::ConfigurationError, "Execution change is single-use" if @scope
         @store.guard_agents(scope, agent_ids: [agent_id])
         @before = snapshot(scope)
@@ -124,7 +130,7 @@ module Phronomy
       # Must be called once in the participant's original synchronous context.
       # No arbitrary execution setter or callback is exposed to the participant.
       def commit_in(scope, state: extension, transfer_receipt: nil, pending: false)
-        raise Phronomy::Persistence::TransactionError, "Execution change belongs to another thread" unless @thread.equal?(Thread.current)
+        assert_active_context!
         raise Phronomy::ConfigurationError, "Execution change must use its prepared scope exactly once" unless @scope.equal?(scope) && !@used
         @used = true
         if state && (!extension || state.binding_key != extension.binding_key || state.binding_version != extension.binding_version)
@@ -153,6 +159,7 @@ module Phronomy
 
       # Finalized input material; policies are interpreted by the participant.
       def transfer_context(scope)
+        assert_active_context!
         raise ArgumentError, "there is no control request" unless control_request
         @store.participate(scope) do |records|
           manifest = SavedContextReader.manifest_from_ref(@agent, @current.metadata.fetch("manifest_ref"))
@@ -162,10 +169,21 @@ module Phronomy
 
       private
 
+      def assert_original_thread!
+        raise Phronomy::Persistence::TransactionError, "Execution change belongs to another thread" unless @thread.equal?(Thread.current)
+      end
+
+      def assert_active_context!
+        assert_original_thread!
+        unless @performing
+          raise Phronomy::ConfigurationError, "Execution change is outside its active synchronous call"
+        end
+      end
+
       # Internal opt-in for native outcome preparation. The participant supplies
       # opaque planned facts; Agent owns its records and the complete save proof.
       def commit_prepared_outcome_in(scope, state:, pending:, state_data:, participation:)
-        raise Phronomy::Persistence::TransactionError, "Execution change belongs to another thread" unless @thread.equal?(Thread.current)
+        assert_active_context!
         unless @scope.equal?(scope) && !@used && @prepare_outcome && kind == :terminal
           raise Phronomy::ConfigurationError, "Prepared outcome must use its original scope exactly once"
         end
@@ -213,7 +231,10 @@ module Phronomy
       def snapshot(scope)
         agent_state = self.class.read_agent_evidence(store: @store, agent_id: agent_id,
           execution_id: execution_id, journal_position: @root.journal_position, scope: scope)
-        [agent_state, @participant&.change_evidence(self, scope)]
+        # A participant may reuse its JSON buffer. Each proof must keep the value
+        # observed under these guards, independently of all later reads.
+        participation = Phronomy::Values::Immutable.json(@participant&.change_evidence(self, scope))
+        [Phronomy::Values::Immutable.copy(agent_state), participation].freeze
       end
     end
   end

@@ -1,0 +1,24 @@
+digraph ParticipantCaller {
+  graph [rankdir=TB, bgcolor="transparent", pad="0.2", nodesep="0.35", ranksep="0.45", fontname="DejaVu Sans", label="Caller observation and phase progress", labelloc=t, fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#eef4ff", color="#526b8a", fontname="DejaVu Sans", fontsize=12, margin="0.15,0.10"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#506580", arrowsize=0.75];
+  start [shape=circle, label="", width=0.15, fillcolor="#273c58"];
+  waiting [label="Original observation waiting"];
+  continuing [label="Same execution continues\nDispatch or wait phase progressed", fillcolor="#e7f4eb"];
+  confirmed [label="Terminal result observed\nOriginal result preserved", fillcolor="#e7f4eb"];
+  failed [label="Unconfirmed observation failed\nTyped recovery diagnostic", fillcolor="#fff2dc"];
+  cancelled [label="Observation cancelled\nJob custody remains independent", fillcolor="#fff2dc"];
+  closed [shape=doublecircle, label="", width=0.19, fillcolor="#273c58"];
+  start -> waiting;
+  waiting -> continuing [label="confirmed phase progress"];
+  waiting -> confirmed [label="confirmed final / Source handoff"];
+  waiting -> failed [label="unsupported or unknown save\n[result delivered or refused]"];
+  waiting -> cancelled [label="observer cancellation"];
+  confirmed -> closed;
+  failed -> closed;
+  cancelled -> closed;
+  fresh [shape=note, fillcolor="#ffffff", color="#9aa6b4", fontsize=10, label="A later recovery request is a new observation.\nIt may report unavailable while the owner stays retained.\nLate success cannot reopen this closed call or repeat its listener."];
+  closed -> fresh [style=dashed, arrowhead=none, label="separate lifetime"];
+  continued [shape=note, fillcolor="#ffffff", color="#9aa6b4", fontsize=10, label="Continuation does not imply invoke completed,\nTarget completed, or the whole job succeeded."];
+  continuing -> continued [style=dashed, arrowhead=none];
+}

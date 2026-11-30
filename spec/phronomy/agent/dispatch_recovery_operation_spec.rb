@@ -7,8 +7,8 @@ RSpec.describe Phronomy::Agent::DispatchRecoveryOperation do
   let(:agent) { double("agent", agent_id: "dispatch-agent", persistence: persistence) }
   let(:command) do
     execution = Struct.new(:metadata).new({}.freeze)
-    Struct.new(:execution_id, :fsm_session_id, :expected_execution_revision, :execution)
-      .new("execution-1", "session-1", 3, execution)
+    Struct.new(:execution_id, :fsm_session_id, :expected_execution_revision, :execution, :invocation_config)
+      .new("execution-1", "session-1", 3, execution, {})
   end
   let(:invocation) { Object.new }
   let(:registry) do
@@ -295,6 +295,36 @@ RSpec.describe Phronomy::Agent::DispatchRecoveryOperation do
     expect(observation.wait_result.resolved?).to be(true)
     expect(@submitted.size).to eq(1)
     expect(@applied).to eq([outcome])
+  end
+
+  [true, false].each do |extension|
+    it "keeps a late participant save unavailable without current authority, extension=#{extension}" do
+      command.invocation_config = {phronomy_execution_participant: Object.new}
+      if extension
+        command.execution.metadata = {"execution_extension" => {"binding_key" => "ordinary", "binding_version" => 1}}
+      end
+      registry.reject_ready = true
+      allow(preparer).to receive(:prepare_provider).and_return(outcome)
+      operation.start
+      complete_worker(0)
+      original_error = original.__snapshot.last
+      expect(original_error).to be_a(Phronomy::Agent::DispatchRecoveryError)
+      registry.reject_ready = false
+
+      %i[reconcile retry].each do |kind|
+        observation = operation.observe(kind)
+        drain
+        receipt = observation.wait_result
+        expect(receipt.outcome).to eq(:unavailable)
+        expect(receipt.application_state).to eq(:pending)
+        expect(receipt.error.cause.message).to include("no supported retained dispatch proof")
+        expect(receipt).not_to be_resolved
+      end
+      expect(@submitted.size).to eq(1)
+      expect(@applied).to be_empty
+      expect(registry.owner).to equal(operation)
+      expect(original.__snapshot.last).to equal(original_error)
+    end
   end
 
   it "polls a retained handle after completion-subscription failure without starting another worker" do
