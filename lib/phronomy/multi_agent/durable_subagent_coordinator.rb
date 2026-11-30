@@ -114,8 +114,15 @@ module Phronomy
         children = snapshot.fetch("children").map(&:dup)
         cancelled = snapshot["cancel_requested"] || change.cancel_requested ||
           persistence.agent_store.cancellation_requested?(agent_id: change.agent_id, execution_id: change.execution_id, scope: scope)
+        observations = {}
+        observe = lambda do |child|
+          identity = child.fetch_values("agent_id", "execution_id")
+          observations[identity] ||= persistence.agent_store.observe_execution(
+            agent_id: identity.first, execution_id: identity.last, scope: scope
+          )
+        end
         children.each do |child|
-          observed = persistence.agent_store.observe_execution(agent_id: child.fetch("agent_id"), execution_id: child.fetch("execution_id"), scope: scope)
+          observed = observe.call(child)
           # This is import progress, not a replicated child execution state.
           child["imported"] = true if observed.terminal? && change.kind == :dispatch && change.operations.empty?
         end
@@ -136,7 +143,7 @@ module Phronomy
                        "on_error" => settings.fetch(:on_error).to_s, "imported" => false}
         end
         unresolved = children.any? do |child|
-          observed = persistence.agent_store.observe_execution(agent_id: child.fetch("agent_id"), execution_id: child.fetch("execution_id"), scope: scope)
+          observed = observe.call(child)
           observed.active? || (observed.absent? && !cancelled)
         end
         pending = change.kind == :terminal && unresolved && (change.cancel_requested || change.recovery_required)
@@ -147,7 +154,7 @@ module Phronomy
             # A final parent can adopt an exact durable child outcome even
             # when its Tool callback did not reach the ordinary import path.
             # Keep that custody acknowledgement distinct from business import.
-            observed = persistence.agent_store.observe_execution(agent_id: child.fetch("agent_id"), execution_id: child.fetch("execution_id"), scope: scope)
+            observed = observe.call(child)
             receipt = terminal_acknowledgement(change.agent_id, change.execution_id, child, observed)
             child["terminal_acknowledgement"] = receipt if receipt
           end

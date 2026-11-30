@@ -139,6 +139,36 @@ RSpec.describe "Captured native parent outcome persistence" do
     end
   end
 
+  {active: :coordination_wait, completed: :failed}.each do |child_status, kind|
+    it "selects the #{kind} outcome from one guarded observation of the #{child_status} child" do
+      current = reserve_child(status: child_status)
+      reads = 0
+      selecting = false
+      allow(participant).to receive(:prepare_native_change).and_wrap_original do |original, *args|
+        selecting = true
+        original.call(*args)
+      ensure
+        selecting = false
+      end
+      allow(persistence).to receive(:observe_execution).and_wrap_original do |original, **options|
+        if selecting && options.fetch(:execution_id) == @slot.fetch("execution_id")
+          reads += 1
+          raise IOError, "The same child observation is no longer available" if reads > 1
+        end
+        original.call(**options)
+      end
+      proof = capture(command(kind, current: current))
+      expect(reads).to eq(1)
+      expect(proof.outcome.type).to eq(kind)
+      child = proof.after.fetch(0).fetch(3).fetch("children").fetch(0)
+      if child_status == :completed
+        expect(child.fetch("terminal_acknowledgement")).to include("execution_id" => @slot.fetch("execution_id"))
+      else
+        expect(child).not_to have_key("terminal_acknowledgement")
+      end
+    end
+  end
+
   it "retries a captured coordination wait after the child finishes without rewriting root or journal" do
     current = reserve_child
     operation = command(:coordination_wait, current: current)
