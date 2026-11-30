@@ -54,9 +54,9 @@ module Phronomy
         reconcile_outcome_async(recovery: recovery).wait_result
       end
 
-      # Explicitly retries only captured outcome persistence writes. The full
-      # pre-state is rechecked under the original Store guard and transaction.
-      # Provider, Tool, parser, encoder and business callbacks are not replayed.
+      # Under the original Store guard, retries a captured write or starts the
+      # first native outcome selection after a pre-selection read failed.
+      # Existing conversions, Provider calls and Tool effects are never replayed.
       # @param recovery [OutcomeRecovery] reference from this Agent
       # @return [TaskResult<OutcomeRecoveryResult>] a fresh observation
       # @api public
@@ -64,7 +64,7 @@ module Phronomy
         _outcome_recovery_operation(recovery).observe(:retry)
       end
 
-      # Waits for the explicit persistence-only retry on a host thread.
+      # Waits for the explicitly authorized outcome retry on a host thread.
       # @param recovery [OutcomeRecovery] reference from this Agent
       # @return [OutcomeRecoveryResult]
       # @raise [EventLoopReentrancyError] when called on EventLoop
