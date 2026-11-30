@@ -268,8 +268,10 @@ module Phronomy
       def encode_suspension(tx, operation)
         current = operation.execution
         request = operation.terminal_view.approval_request
+        payload = Phronomy::Values::Serializable.convert(request.persistence_payload,
+          unsupported_message: "unsupported approval request value", reject_duplicate_keys: true)
+        approval_bytes = Phronomy::CanonicalJSON.dump(payload)
         encoded_records, call_records = encode_runtime_records(tx, operation, context_candidate: true)
-        approval_bytes = Phronomy::CanonicalJSON.dump(RuntimeRecordEncoder.json_value(request.persistence_payload))
         request_ref = tx.contents.put(approval_bytes, canonicalization_version: Phronomy::CanonicalJSON::VERSION)
         approval_record = JournalRecord.new(
           agent_id: @agent.agent_id,

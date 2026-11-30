@@ -146,7 +146,7 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     end
   end
 
-  def setup_approval_conversion_failure(stage:)
+  def setup_approval_conversion_failure(stage:, display: nil)
     worker, protected_tool = child_class, approval_tool
     klass = Class.new(Phronomy::MultiAgent::Orchestrator) do
       agent_definition id: "materialization-approval-scope", version: 1
@@ -168,6 +168,9 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     end.new
     Phronomy.configure { |configuration| configuration.llm_adapter = adapter }
     allow_any_instance_of(protected_tool).to receive(:execute) { raise "An approval was not granted" }
+    if display
+      allow_any_instance_of(protected_tool).to receive(:approval_display).and_return(display)
+    end
     target = if stage == :proof
       allow(Phronomy::Agent::TerminalPersistenceEvidence).to receive(:detached_outcome)
     else
@@ -759,6 +762,20 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     expect(@counts).to include(provider: 1)
     expect(@counts[:approval_conversion]).to eq(0)
     expect(@agent.unload!).to be(true)
+  end
+
+  it "retains the original execution when approval display keys would overwrite one another" do
+    setup_approval_conversion_failure(stage: :display, display: {
+      arguments: {}, facts: {destinations: [{:region => "east", "region" => "west"}]}
+    })
+    start_report
+    await_retained_failure
+    expect(@failure.cause).to be_a(ArgumentError)
+    expect(@failure.cause.message).to include("duplicate JSON object key")
+    expect(saved_execution.status).to eq(:active)
+    expect(saved_execution.approval_request).to be_nil
+    expect(saved_execution.working_records.none? { |record| record.kind == :approval_required }).to be(true)
+    expect(@counts[:provider]).to eq(1)
   end
 
   it "retains custody when the original approval request cannot be encoded" do
