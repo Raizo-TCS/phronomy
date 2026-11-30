@@ -59,8 +59,9 @@ reopens the old caller nor acquires additional business authority.
 For example, an ordinary audit participant can leave an outcome in an unknown
 state. `pending_outcome_recovery` finds the exact retained owner; a subsequent
 `reconcile_outcome` or `retry_outcome` returns `unavailable` with an unsupported
-proof explanation if no complete supported proof exists. The participant callback
-and the report Tool are not executed again, and the job remains retained.
+proof explanation if neither complete supported proof nor a successful original
+worker result is available. The participant callback and the report Tool are not
+executed again, and the job remains retained.
 
 | Boundary | Retained behavior | Permission that is not inferred |
 | --- | --- | --- |

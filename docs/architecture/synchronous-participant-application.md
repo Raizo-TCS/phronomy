@@ -157,15 +157,26 @@ end
 The normal result and a host-side wait timeout keep their existing meanings.
 The changed failure path reports a typed recovery diagnostic and retains the
 original recovery capability. An explicit later observation uses that capability;
-it does not re-run the participant, Provider or Tool. This example's ordinary
-participant has no private retained-write proof, so its fresh reconciliation
-returns `unavailable` and keeps the exact session and responsibility.
+it does not re-run the participant, Provider or Tool. In the injected save-failure
+cases, the original worker returned an unconfirmed save and no complete retained
+proof is available. Fresh reconciliation therefore returns `unavailable` and
+keeps the exact session and responsibility. A positive late terminal-worker
+result can confirm the saved outcome when the original custody and physical
+completion conditions hold; a private replay proof is not required for that
+confirmation. Fresh dispatch still requires current participant authority.
 
 For example, the archive transaction may have committed but its response and
 immediate guarded readback are lost. The Before application can only retain its
 failed or unfinished observation. The After application can distinguish the
 retained save responsibility and report the reason a later reconciliation cannot
 resolve it. It cannot declare successful cleanup or an absent business effect.
+
+The shown After helper records the reconciliation receipt and deliberately keeps
+the application session held. It does not automatically turn a confirmed late
+terminal receipt into successful application cleanup. Deciding when to consume
+that result and release archive history remains application policy. The separate
+late-worker integration case exercises that additional confirmation path through
+the public recovery API; the example keeps its unresolved-save decision simple.
 
 <table>
 <thead><tr><th>Before</th><th>After</th></tr></thead>
@@ -358,7 +369,7 @@ Provider, Tool or participant calls.
 | --- | --- |
 | Normal Before and After | Same report, two Provider calls, one Tool call, two dispatch participation calls and one terminal participation call; explicit history release and unload succeed. |
 | Save rolled back or committed, immediate proof unreadable | Original observation closes with the existing typed diagnostic; exact capability, session and admission remain. |
-| Public participant without retained replay proof | Reconciliation and retry return unavailable with a reason; no callback, Provider or Tool replay and no successful cleanup claim. |
+| Original worker returned an unconfirmed save, with no complete retained proof | Reconciliation and retry return unavailable with a reason; no callback, Provider or Tool replay and no successful cleanup claim. A positive late terminal-worker result is a separate confirmation path, subject to current custody and physical completion. |
 | Complete immediate post proof | Adopt the saved outcome once and retain normal execution behavior. |
 | Host wait timeout | Task and physical work remain distinct; a later normal observation can complete. |
 | Cancelled observer and refused late result delivery | The cancelled observer stays closed; fresh dispatch needs current domain proof, including a participant with no extension metadata; confirmed terminal work can be applied without replaying the old observer. |
