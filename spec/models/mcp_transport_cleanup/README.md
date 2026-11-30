@@ -8,7 +8,7 @@ A Runtime reserves capacity before a factory constructs a transport. An open gen
 
 ## Implementation correspondence
 
-The reference implementation is commit `e313046e46dd6b5a8fce9f1d9e44da0d6ce1a6a7`. The model tracks at most two fresh generations, two eligible recipient identities, one business invocation per generation and capacity one or two. The Ruby registry admits up to 100 generations. The bound permits a second generation to compete for capacity while a prior generation still needs attention.
+The original registry implementation is commit `e313046e46dd6b5a8fce9f1d9e44da0d6ce1a6a7`. The integrated transport changes at `c6a2a1740` refine its close decision. The model tracks at most two fresh generations, two eligible recipient identities, one business invocation per generation and capacity one or two. The Ruby registry admits up to 100 generations. The bound permits a second generation to compete for capacity while a prior generation still needs attention.
 
 | Model transition | Implementation behavior |
 | --- | --- |
@@ -19,7 +19,7 @@ The reference implementation is commit `e313046e46dd6b5a8fce9f1d9e44da0d6ce1a6a7
 | Offer and accept | Only an entry with a finished failure can be offered. The named recipient accepts the exact generation, receives its primary and cleanup error facts, and takes custody. Wrong-recipient rejection and repeated matching acceptance leave the registry and cached receipt unchanged. |
 | Drain | Closing admission prevents new reservations and calls. Resource cleanup can continue. |
 
-The model represents the transport by its generation, error presence by Boolean values and the public receipt by generation, recipient and error facts. Repeated matching acceptance checks the previously issued receipt. Repeated observation, identical offers and rejected calls are stuttering steps. It omits arbitrary SDK behavior, physical pipe or server cleanup after transfer, waiter timeouts, process loss, secret redaction, registry identity across Runtimes and multiple sequential business calls on the same generation. Ruby tests cover concrete identities and I/O. SDK close success confirms the adapter-level return.
+The model represents the transport by its generation, error presence by Boolean values and the public receipt by generation, recipient and error facts. Repeated matching acceptance checks the previously issued receipt. Repeated observation, identical offers and rejected calls are stuttering steps. It omits arbitrary SDK behavior, physical pipe or server cleanup after transfer, waiter timeouts, process loss, secret redaction, registry identity across Runtimes and multiple sequential business calls on the same generation. Ruby tests cover concrete identities and I/O. The model assumes an accurate success signal at the physical-return transition. For an HTTP transport with an exposed session ID, the integrated adapter requires a matching DELETE response with status 200, 204 or 404. A 202 or 405 response, or missing confirmation, follows the failure branch even if the SDK returned normally. Interrupted operations and the HTTP status classifier are additional Ruby test obligations.
 
 ## Checks
 
