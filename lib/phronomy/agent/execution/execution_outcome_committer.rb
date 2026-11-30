@@ -269,7 +269,7 @@ module Phronomy
         current = operation.execution
         request = operation.terminal_view.approval_request
         encoded_records, call_records = encode_runtime_records(tx, operation, context_candidate: true)
-        approval_bytes = Phronomy::CanonicalJSON.dump(RuntimeRecordEncoder.json_value(request.to_h))
+        approval_bytes = Phronomy::CanonicalJSON.dump(RuntimeRecordEncoder.json_value(request.persistence_payload))
         request_ref = tx.contents.put(approval_bytes, canonicalization_version: Phronomy::CanonicalJSON::VERSION)
         approval_record = JournalRecord.new(
           agent_id: @agent.agent_id,

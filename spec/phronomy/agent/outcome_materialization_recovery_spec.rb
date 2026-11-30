@@ -180,11 +180,15 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
       Thread.current[:materialization_approval_conversion] = nil
     end
     @approval_trace = TracePoint.new(:call) do |trace|
-      if Thread.current[:materialization_approval_conversion] &&
-          trace.defined_class == Phronomy::Agent::ToolApprovalRequest && trace.method_id == :to_h
+      next unless Thread.current[:materialization_approval_conversion] &&
+        trace.defined_class == Phronomy::Agent::ToolApprovalRequest
+
+      if trace.method_id == :to_h
         counts[:approval_conversion] += 1
-        next if stage == :second_encoding && counts[:approval_conversion] == 1
-        raise IOError, "Approval conversion is unavailable at the selected boundary"
+        raise IOError, "Public notification export is unavailable at this boundary"
+      elsif stage == :encoding && trace.method_id == :persistence_payload
+        counts[:approval_conversion] += 1
+        raise IOError, "The approval persistence subject is unavailable"
       end
     end
     @approval_trace.enable
@@ -712,7 +716,7 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     expect(@agent.unload_with_completed_child!(@execution_id, execution_id: child.fetch("execution_id"))).to be(true)
   end
 
-  it "keeps a valid approval wait without converting its request again for a private proof" do
+  it "keeps a valid approval wait without exporting the public notification for a private proof" do
     setup_approval_conversion_failure(stage: :proof)
     start_report
     @original.on_complete { |_value, error| events << error if error }
@@ -733,8 +737,8 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     expect(@agent.unload!).to be(true)
   end
 
-  it "publishes a native approval wait when its captured request can be encoded only once" do
-    setup_approval_conversion_failure(stage: :second_encoding)
+  it "publishes a native approval wait even if public notification export would fail during persistence" do
+    setup_approval_conversion_failure(stage: :public_export)
     start_report
     @original.on_complete { |_value, error| events << error if error }
     request = take(events)
@@ -743,11 +747,17 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     record = saved_execution.working_records.find { |entry| entry.kind == :approval_required }
     expect(stores.agent.contents.fetch_json(record.content_ref)).to eq(saved_execution.approval_request)
     expect(saved_execution.status).to eq(:suspended)
-    expect(@counts).to include(provider: 1, approval_conversion: 1)
+    expect(saved_execution.approval_request).to include("id" => request.id, "execution_id" => request.execution_id)
+    expect(saved_execution.approval_request.fetch("items").fetch(0)).to include(
+      "tool_invocation_id" => request.items.fetch(0).tool_invocation_id, "tool_call_id" => "approval-call"
+    )
+    expect(@counts).to include(provider: 1)
+    expect(@counts[:approval_conversion]).to eq(0)
     expect(@original.done?).to be(false)
     expect(result_of(@agent.approve_async(@execution_id, approval_request_id: request.id, approved: false))).to include(rejected: true)
     expect(result_of(@original)).to include(rejected: true)
-    expect(@counts).to include(provider: 1, approval_conversion: 1)
+    expect(@counts).to include(provider: 1)
+    expect(@counts[:approval_conversion]).to eq(0)
     expect(@agent.unload!).to be(true)
   end
 

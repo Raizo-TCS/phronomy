@@ -129,6 +129,20 @@ module Phronomy
       end
 
       def to_h
+        request_fields
+      end
+
+      # Project the framework-owned subject for durable approval and its journal.
+      # Exact requests built by the Agent bypass public notification export.
+      # Extension subclasses retain their existing serialization behavior.
+      # @api private
+      def persistence_payload
+        instance_of?(ToolApprovalRequest) ? request_fields : to_h
+      end
+
+      private
+
+      def request_fields
         {
           id: @id,
           execution_id: @execution_id,

@@ -63,6 +63,7 @@ module Phronomy
       def initialize: (execution_id: String, items: Array[Item], ?id: String, ?created_at: untyped) -> void
       def self.from_h: (Hash[untyped, untyped]) -> ToolApprovalRequest
       def to_h: () -> Hash[Symbol, untyped]
+      def persistence_payload: () -> Hash[Symbol, untyped]
     end
 
     class ApprovalEvaluationRequest
