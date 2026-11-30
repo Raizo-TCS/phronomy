@@ -151,6 +151,65 @@ RSpec.describe "Native parent terminal-result custody policy acceptance" do
       end
     end
   end
+  context "while terminal data is visible before physical completion" do
+    let(:policy) { :raise }
+    let(:ending) { :success }
+
+    it "keeps the imported child and both holds for either policy until the parent worker returns" do
+      entered, release = Queue.new, Queue.new
+      allow_any_instance_of(Phronomy::Agent::ExecutionOutcomeCommitter).to receive(:commit_outcome)
+        .and_wrap_original do |original, operation, **options|
+        outcome = original.call(operation, **options)
+        if operation.execution.agent_id == parent.agent_id && operation.execution_id == root_id
+          entered << true
+          release.pop
+        end
+        outcome
+      end
+      reservation = Phronomy::Agent::ReservedExecution.new(agent_id: parent.agent_id, execution_id: root_id)
+      task = parent.start_hosted(reservation: reservation, input: "run", config: {cancellation_token: token})
+      Timeout.timeout(8) { entered.pop }
+      expect(stores.agent.executions.load(root_id)).to be_terminal
+      expect(parent.send(:__execution_custody_pending?, root_id)).to be(true)
+      ext = stores.agent.execution_extension(agent_id: parent.agent_id, execution_id: root_id, binding_key: "phronomy.subagent")
+      expect(stores.multi_agent.contents.fetch_json(ext.state_ref).fetch("children").first.fetch("imported")).to be(true)
+      [true, false].each do |profile|
+        expect { stores.multi_agent.forget_subagents(agent_id: parent.agent_id, execution_id: root_id, require_import: profile) }
+          .to raise_error(Phronomy::AgentBusyError)
+      end
+      expect([parent.agent_id, @child_agent_id].map { |id| stores.agent.retained_references(agent_id: id).size }).to eq([1, 1])
+      release << true
+      expect(result_of(task)).to include(output: "parent completed")
+      expect(stores.multi_agent.forget_subagents(agent_id: parent.agent_id, execution_id: root_id, require_import: true)).to be(true)
+      expect(effects).to eq(["once"])
+    ensure
+      release << true
+    end
+
+    it "reserves unloaded identities through deletion and allows materialization afterwards" do
+      reservation = Phronomy::Agent::ReservedExecution.new(agent_id: parent.agent_id, execution_id: root_id)
+      expect(result_of(parent.start_hosted(reservation: reservation, input: "run", config: {cancellation_token: token})))
+        .to include(output: "parent completed")
+      parent_id = parent.agent_id
+      expect(parent.unload_with_completed_child!(root_id, execution_id: @child_execution_id)).to be(true)
+      entered, release = Queue.new, Queue.new
+      allow(stores.agent).to receive(:remove_execution_extension).and_wrap_original do |original, **args|
+        entered << true
+        release.pop
+        original.call(**args)
+      end
+      worker = Thread.new { stores.multi_agent.forget_subagents(agent_id: parent_id, execution_id: root_id, require_import: true) }
+      Timeout.timeout(8) { entered.pop }
+      expect { child_class.load(@child_agent_id, persistence: stores.agent) }.to raise_error(Phronomy::AgentBusyError)
+      release << true
+      expect(Timeout.timeout(8) { worker.value }).to be(true)
+      expect(child_class.load(@child_agent_id, persistence: stores.agent).agent_id).to eq(@child_agent_id)
+    ensure
+      release << true if release
+      worker&.join(8)
+    end
+  end
+
   context "when the parent terminal save loses its response" do
     let(:policy) { :raise }
     let(:ending) { :failure }

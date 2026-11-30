@@ -19,6 +19,34 @@ module Phronomy
         end
       end
 
+      # Coordinated history removal must exclude both new admissions and
+      # accepted work, including when all identified Agents have been unloaded.
+      # The caller supplies the exact executions and validates durable authority
+      # in a separate transaction while these identity reservations remain held.
+      # @api private
+      def with_idle_history_owners(persistence:, executions:, anchor: nil)
+        if Phronomy::WaitPolicy.blocking_forbidden?
+          raise Phronomy::EventLoopReentrancyError, "History release requires a host thread"
+        end
+        assert_custody_query_available!
+        ownership.with_idle_owners(anchor, executions.keys) do |owners|
+          registry = existing_registry
+          owners.each do |id, owner|
+            if owner && !owner.persistence.equal?(persistence)
+              raise Phronomy::Persistence::StateConflictError, "History Agent belongs to another Store"
+            end
+            next unless registry
+            if registry.agent_execution_admitted?(id) || executions.fetch(id).any? { |execution_id|
+              registry.observe_execution_custody(agent_id: id, execution_id: execution_id, environment: self).wait_result
+            }
+              raise Phronomy::AgentBusyError, "Agent #{id.inspect} retains local execution custody"
+            end
+          end
+          assert_custody_query_available!
+          yield
+        end
+      end
+
       def registry = raise(NotImplementedError)
       def existing_registry = raise(NotImplementedError)
       def ownership = raise(NotImplementedError)

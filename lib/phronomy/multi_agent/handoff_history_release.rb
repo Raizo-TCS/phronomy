@@ -31,7 +31,10 @@ module Phronomy
           end
           begin
             Thread.handle_interrupt(Object => :immediate) do
-              main.send(:__with_idle_history_owners!, references) { remove(route, references) }
+              executions = references.transform_values { |holds| holds.filter_map(&:execution_id) }
+              main.__execution_environment.with_idle_history_owners(persistence: @agent_store, executions: executions, anchor: main) do
+                remove(route, references)
+              end
             end
           ensure
             admissions.release!(main)

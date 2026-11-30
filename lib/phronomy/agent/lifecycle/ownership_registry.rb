@@ -399,7 +399,7 @@ module Phronomy
       def reserve_idle_owners!(anchor, ids, transition)
         @mutex.synchronize do
           ensure_running!
-          owners = ids.to_h { |id| [id, (id == anchor.agent_id) ? anchor : @entries[id]&.agent] }
+          owners = ids.to_h { |id| [id, (anchor && id == anchor.agent_id) ? anchor : @entries[id]&.agent] }
           owners.each do |id, agent|
             entry = @entries[id]
             raise Phronomy::AgentBusyError, "Agent belongs to a scope" if @scope_owners[id]

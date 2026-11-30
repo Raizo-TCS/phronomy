@@ -57,31 +57,6 @@ module Phronomy
         end
       end
 
-      # Keep the entire local owner set idle for coordinated history removal.
-      # These reservations span the caller's short durable check; no mutex or
-      # persistence transaction is held while observing the execution registry.
-      def __with_idle_history_owners!(references)
-        environment = __execution_environment
-        environment.assert_custody_query_available!
-        environment.ownership.with_idle_owners(self, references.keys) do |owners|
-          registry = environment.existing_registry
-          owners.each do |id, owner|
-            if owner && !owner.persistence.equal?(persistence)
-              raise Phronomy::Persistence::StateConflictError, "History Agent belongs to another Store"
-            end
-            next unless registry
-            if registry.agent_execution_admitted?(id) || references.fetch(id).any? { |hold|
-              hold.execution_id && registry.observe_execution_custody(agent_id: id, execution_id: hold.execution_id,
-                environment: environment).wait_result
-            }
-              raise Phronomy::AgentBusyError, "Agent #{id.inspect} retains local execution custody"
-            end
-          end
-          environment.assert_custody_query_available!
-          yield
-        end
-      end
-
       # The participant proves which durable retentions are finished history;
       # Agent controls admission, idleness and release of the local owners.
       def __unload_with_peer_execution!(execution_id, reserved_by:)

@@ -945,8 +945,12 @@ coordination history. A host that requires business import calls
 child must have a matching terminal reservation and an imported slot. A
 terminal acknowledgement alone keeps the history and raises `AgentBusyError`.
 The default is the existing explicit history removal policy, which the host
-can select once it no longer needs the coordination records. Once a host no longer needs an unloaded Agent, it can
-drop its own references to that instance and its operation handles.
+can select once it no longer needs the coordination records. Both policies
+retain the extension and its holds while an identified local Agent has unfinished
+physical work. Retry after that work settles. Coordinated pair unload can precede
+history removal. During removal the current Runtime reserves absent owners
+against fresh materialization and rechecks the stored evidence under the guards.
+The host can then drop its references to the unloaded Agent and its handles.
 
 ## Delivering an event to a saved Workflow wait
 
