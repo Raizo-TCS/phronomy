@@ -132,6 +132,26 @@
       "target": "ExactCustody"
     },
     {
+      "id": "early-default-reset",
+      "kind": "mutation",
+      "target": "DefaultResetAuthority"
+    },
+    {
+      "id": "implicit-default-reset",
+      "kind": "mutation",
+      "target": "DefaultResetAuthority"
+    },
+    {
+      "id": "foreign-default-reset",
+      "kind": "mutation",
+      "target": "DefaultResetAuthority"
+    },
+    {
+      "id": "explicit-default-reset",
+      "kind": "witness",
+      "target": "NoResetWitness"
+    },
+    {
       "id": "forgotten-blocker",
       "kind": "mutation",
       "target": "IndependentRuntime"

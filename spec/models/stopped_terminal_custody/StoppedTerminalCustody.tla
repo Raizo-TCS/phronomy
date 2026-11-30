@@ -9,7 +9,8 @@ Init ==
   s = [phase |-> "held", runtimeQuiet |-> FALSE, operationQuiet |-> FALSE, refreshedAck |-> FALSE,
        offered |-> "none", received |-> "none", payload |-> "none",
        lost |-> FALSE, sourceHeld |-> TRUE, discardedSession |-> "none", acknowledged |-> "none",
-       basis |-> FALSE, closedOriginal |-> TRUE, finalized |-> FALSE]
+       basis |-> FALSE, closedOriginal |-> TRUE, finalized |-> FALSE,
+       resetRequested |-> FALSE, defaultGeneration |-> "original", resetBasis |-> FALSE, resetDone |-> FALSE]
 
 RefreshAck ==
   /\ Domain = "workflow" /\ ~s.runtimeQuiet /\ ~s.refreshedAck
@@ -63,12 +64,27 @@ Finalize ==
   /\ ~s.finalized /\ ~s.sourceHeld /\ (~OtherBlocker \/ Bug = "other")
   /\ s' = [s EXCEPT !.finalized = TRUE]
 
+RequestReset == /\ ~s.resetRequested /\ s.defaultGeneration = "original"
+                /\ s' = [s EXCEPT !.resetRequested = TRUE]
+
+OtherResetInstalls ==
+  /\ s.resetRequested /\ s.finalized /\ s.defaultGeneration = "original"
+  /\ s' = [s EXCEPT !.defaultGeneration = "other"]
+
+ExplicitReset ==
+  /\ ~s.resetDone
+  /\ s.resetRequested \/ Bug = "implicitReset"
+  /\ s.finalized \/ Bug = "earlyReset"
+  /\ s.defaultGeneration = "original" \/ Bug = "foreignReset"
+  /\ s' = [s EXCEPT !.resetDone = TRUE, !.defaultGeneration = "cleared",
+            !.resetBasis = (s.resetRequested /\ s.finalized /\ s.defaultGeneration = "original")]
+
 Reopen ==
   /\ Bug = "reopen" /\ ~s.sourceHeld /\ s.closedOriginal
   /\ s' = [s EXCEPT !.closedOriginal = FALSE]
 
 Next == RefreshAck \/ FinishRuntime \/ FinishOperation \/ Offer \/ Accept \/ RecoverReply
-        \/ Confirm \/ Release \/ Finalize \/ Reopen
+        \/ Confirm \/ Release \/ Finalize \/ RequestReset \/ OtherResetInstalls \/ ExplicitReset \/ Reopen
 Spec == Init /\ [][Next]_vars /\ WF_vars(RefreshAck) /\ WF_vars(FinishRuntime) /\ WF_vars(FinishOperation)
         /\ WF_vars(Offer) /\ WF_vars(Accept) /\ WF_vars(RecoverReply)
         /\ WF_vars(Confirm) /\ WF_vars(Release) /\ WF_vars(Finalize)
@@ -83,6 +99,8 @@ ExactRetirement == s.refreshedAck => Retirement = "pendingExact"
 ExactSessionCleanup == s.discardedSession # "unrelated" /\
   (~s.sourceHeld /\ Domain = "workflow" /\ Retirement = "trackedSession" => s.discardedSession = "original")
 IndependentRuntime == s.finalized => (~s.sourceHeld /\ ~OtherBlocker)
+DefaultResetAuthority == s.resetDone => s.resetBasis
+NoResetWitness == ~s.resetDone
 ClosedOriginal == s.closedOriginal
 Transferred == <>(~s.sourceHeld)
 Finalized == <>(s.finalized)
