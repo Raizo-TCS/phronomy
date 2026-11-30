@@ -271,7 +271,7 @@ module Phronomy
       @shutdown_mutex.synchronize do
         raise Phronomy::RuntimeShutdownError, "shutdown has not finished" unless @shutdown_result
 
-        if @shutdown_result.cleanup_complete? || @managed_cleanup_complete
+        if @shutdown_result.cleanup_complete? || @participant_finalization_complete
           states = @shutdown_participants.transform_values { :finalized }
           return ShutdownManagementResult.new(@shutdown_result, [], states, {}, nil)
         end
@@ -297,8 +297,7 @@ module Phronomy
         barriers << :participant_failure if @shutdown_participant_error
 
         if barriers.empty?
-          @managed_cleanup_complete = finalize_participants(@shutdown_participants.values)
-          barriers << :participant_failure unless @managed_cleanup_complete
+          barriers << :participant_failure unless finalize_participants(@shutdown_participants.values)
         end
         ShutdownManagementResult.new(@shutdown_result, barriers, participants, errors, @shutdown_participant_error)
       end
@@ -329,13 +328,31 @@ module Phronomy
     # Finalize every participant even if one fails. Earlier releases are not
     # rolled back, and a failure prevents replacement of the default Runtime.
     def finalize_participants(participants)
-      participants.map do |participant|
-        participant.after_runtime_shutdown if participant.respond_to?(:after_runtime_shutdown)
-        true
-      rescue => error
-        @lifecycle_mutex.synchronize { record_participant_failure(error) }
-        false
-      end.all?
+      return @participant_finalization_complete unless @participant_finalization_complete.nil?
+
+      # Both shutdown and later management hold the same shutdown mutex. Publish
+      # the one-shot result before delivering an asynchronous interrupt to the
+      # caller. A hook may already have released resources when it unwinds.
+      Thread.handle_interrupt(Object => :never) do
+        @participant_finalization_complete = Thread.handle_interrupt(Object => :immediate) do
+          participants.map do |participant|
+            participant.after_runtime_shutdown if participant.respond_to?(:after_runtime_shutdown)
+            true
+          rescue => error
+            @lifecycle_mutex.synchronize { record_participant_failure(error) }
+            false
+          end.all?
+        end
+      rescue Exception => error # rubocop:disable Lint/RescueException
+        interrupted = error
+        raise
+      ensure
+        if @participant_finalization_complete.nil?
+          @participant_finalization_complete = false
+          failure = interrupted || Phronomy::RuntimeShutdownError.new("Runtime finalization exited without confirmation")
+          @lifecycle_mutex.synchronize { record_participant_failure(failure) }
+        end
+      end
     end
 
     # Called with the lifecycle lock held. Failed hooks make cleanup uncertain.

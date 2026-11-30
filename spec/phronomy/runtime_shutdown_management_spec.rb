@@ -137,6 +137,48 @@ RSpec.describe "Stopped Runtime cleanup management" do
     expect(runtime.shutdown).to equal(original)
   end
 
+  it "propagates a finalizer Interrupt and retains its uncertain outcome across observations" do
+    failure = Interrupt.new("final release interrupted")
+    runtime.__register_shutdown_participant(key: :resource, participant: participant)
+    expect(participant).to receive(:after_runtime_shutdown).once.and_raise(failure)
+    original = runtime.shutdown(timeout: 0)
+    expect { runtime.reconcile_shutdown }.to raise_error(Interrupt) { |error| expect(error).to equal(failure) }
+    report = runtime.reconcile_shutdown
+    expect(report.original_shutdown).to equal(original)
+    expect(original.error).to be_nil
+    expect(report.blockers).to include(:participant_failure)
+    expect(report.participant_error).to equal(failure)
+  end
+
+  it "keeps a nonlocal exit from running an earlier finalizer again" do
+    earlier = double(begin_draining: nil, wait_until_idle: false, shutdown_cleanup_ready?: true)
+    runtime.__register_shutdown_participant(key: :earlier, participant: earlier)
+    runtime.__register_shutdown_participant(key: :resource, participant: participant)
+    expect(earlier).to receive(:after_runtime_shutdown).once
+    expect(participant).to receive(:after_runtime_shutdown).once { throw :left_finalizer, :interrupted }
+    original = runtime.shutdown(timeout: 0)
+    expect(catch(:left_finalizer) { runtime.reconcile_shutdown }).to eq(:interrupted)
+    report = runtime.reconcile_shutdown
+    expect(report.original_shutdown).to equal(original)
+    expect(report.blockers).to include(:participant_failure)
+    expect(report.participant_error.message).to include("without confirmation")
+  end
+
+  it "remembers confirmed finalization if a management observer loses its reply" do
+    runtime.__register_shutdown_participant(key: :resource, participant: participant)
+    expect(participant).to receive(:after_runtime_shutdown).once
+    allow(runtime).to receive(:finalize_participants).and_wrap_original do |original, owners|
+      original.call(owners)
+      raise Interrupt, "management reply lost"
+    end
+    original = runtime.shutdown(timeout: 0)
+    expect { runtime.reconcile_shutdown }.to raise_error(Interrupt, /reply lost/)
+    report = runtime.reconcile_shutdown
+    expect(report.cleanup_complete?).to be(true)
+    expect(report.original_shutdown).to equal(original)
+    expect(report.participant_states).to eq(resource: :finalized)
+  end
+
   it "preserves discarded timer and independent receiver custody barriers despite positive participant reads" do
     Phronomy::Agent::ExecutionRegistry.for(runtime.event_loop)
     runtime.timer_queue.schedule(seconds: 60) { raise "unexpected deadline delivery" }

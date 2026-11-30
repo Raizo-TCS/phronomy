@@ -730,6 +730,10 @@ reported in `participant_error` and retained for further management. Lost
 timer delivery, an inconclusive dispatcher shutdown and installed execution
 receivers without a stopped-custody proof continue to block finalization.
 Repeated checks preserve the first failure and avoid repeating finalizers.
+If the finalizer sequence unwinds through an interrupt or another nonlocal
+exit, management retains the unconfirmed release and lets the interrupt or exit
+reach its caller. Loss of the management reply after confirmed finalization
+can be observed again without running the release hooks a second time.
 This operation keeps the original Runtime stopped and the default binding
 intact. Agent and Workflow recovery or transfer require domain-specific evidence.
 
