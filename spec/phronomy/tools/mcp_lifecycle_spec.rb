@@ -175,7 +175,9 @@ RSpec.describe Phronomy::Tools::Mcp, "connection lifecycle" do
       error
     end
     await_signal(entered)
-    expect(runtime.shutdown(timeout: 0, cancel_grace: 0).cleanup_complete?).to be(true)
+    shutdown = runtime.shutdown(timeout: 0, cancel_grace: 0)
+    expect(shutdown.cleanup_complete?).to be(false)
+    expect(described_class.cleanup_handles(runtime: runtime)).to include(instance.cleanup_handle)
     release << true
     expect(calling.join(2)).not_to be_nil
     expect(calling.value).to be_a(Phronomy::CancellationError)
@@ -183,6 +185,8 @@ RSpec.describe Phronomy::Tools::Mcp, "connection lifecycle" do
     expect(transport).to have_received(:close).once
     expect(registrations(token)).to eq(0)
     instance.close
+    expect(described_class.cleanup_handles(runtime: runtime)).to be_empty
+    expect(runtime.shutdown).to equal(shutdown)
     expect(transport).to have_received(:close).once
   ensure
     release << true
@@ -201,7 +205,12 @@ RSpec.describe Phronomy::Tools::Mcp, "connection lifecycle" do
     expect { instance.execute(cancellation_token: token) }.to raise_error(Phronomy::CancellationError, /accepted-cleanup/)
     await_signal(closing)
     expect(registrations(token)).to eq(0)
-    instance.close
+    expect { instance.close }.to raise_error(described_class::CleanupError) do |error|
+      expect(error.pending.map { |item| item[:state] }).to eq([:closing])
+      generation = error.pending.first.fetch(:generation)
+      expect(error.cleanup_handle.finish_queued(generation)).to be(false)
+      expect { error.cleanup_handle.offer_failed(generation, receiver: self) }.to raise_error(Phronomy::ToolError)
+    end
     release << true
     expect(Phronomy::Runtime.instance.shutdown.cleanup_complete?).to be(true)
     expect(transport).to have_received(:close).once

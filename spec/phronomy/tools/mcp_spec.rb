@@ -30,14 +30,14 @@ RSpec.describe Phronomy::Tools::Mcp do
   # for tool discovery and instance_client for the live instance.
   def stub_stdio(discovery_client:, instance_client:)
     transport_dbl = instance_double(MCP::Client::Stdio, close: nil)
-    allow(MCP::Client::Stdio).to receive(:new).and_return(transport_dbl)
+    allow(MCP::Client::Stdio).to receive(:new).and_return(transport_dbl, instance_client.transport)
     allow(MCP::Client).to receive(:new).and_return(discovery_client, instance_client)
   end
 
   # Stub MCP::Client::HTTP and MCP::Client similarly.
   def stub_http(discovery_client:, instance_client:)
     transport_dbl = instance_double(MCP::Client::HTTP, close: nil)
-    allow(MCP::Client::HTTP).to receive(:new).and_return(transport_dbl)
+    allow(MCP::Client::HTTP).to receive(:new).and_return(transport_dbl, instance_client.transport)
     allow(MCP::Client).to receive(:new).and_return(discovery_client, instance_client)
   end
 
