@@ -123,6 +123,35 @@ RSpec.describe "Native terminal planning after a failed guarded read" do
     expect(@counts).to eq(filter: 1, commit: 1, decisions: 1)
   end
 
+  it "does not introspect a dynamic text converter while pinning plain bytes or observing" do
+    effects = []
+    type = Class.new(String) do
+      undef_method :to_s
+      define_method(:respond_to_missing?) do |name, include_private = false|
+        effects << :lookup if name == :to_s
+        name == :to_s || super(name, include_private)
+      end
+      define_method(:method_missing) do |name, *arguments|
+        if name == :to_s
+          effects << :conversion
+          "dynamic text"
+        else
+          super(name, *arguments)
+        end
+      end
+    end
+    output = type.new("original")
+    parent.add_output_filter(->(_text) { output })
+    fail_initial_read(:child)
+    start_retained_parent
+    expect(effects).to be_empty
+    expect(parent.reconcile_outcome(recovery: @recovery).outcome).to eq(:confirmed_pre)
+    expect(effects).to be_empty
+    receipt = parent.retry_outcome(recovery: @recovery)
+    expect(receipt.execution.result).to eq("dynamic text")
+    expect(effects).to eq([:conversion])
+  end
+
   it "preserves the validated plain text if its application mutates it after a failed read" do
     text = +"admitted text"
     parent.add_output_filter(->(_output) { text })

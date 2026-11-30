@@ -119,7 +119,11 @@ module Phronomy
       end
 
       def built_in_text(value)
-        method = Kernel.instance_method(:public_method).bind_call(value, :to_s)
+        return if Kernel.instance_method(:frozen?).bind_call(value)
+        # Class lookup cannot invoke an application's respond_to_missing? before
+        # native selection. Frozen strings already preserve their original bytes.
+        lookup = Kernel.instance_method(:singleton_class).bind_call(value)
+        method = Module.instance_method(:public_instance_method).bind_call(lookup, :to_s)
         String.new(value).freeze if method.owner == String
       rescue NameError
         nil
