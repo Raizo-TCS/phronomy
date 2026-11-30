@@ -243,11 +243,12 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     expect(@agent.unload!).to be(true)
   end
 
-  def fail_report_text(child: false)
+  def fail_report_text(child: false, &on_failure)
     setup_report(fault: :none, child: child)
     counts = @counts
     @output.define_singleton_method(:to_s) do
       counts[:output_conversion] += 1
+      on_failure&.call
       raise IOError, "The external projector consumed its only input"
     end
     @prefix_ids = []
@@ -296,6 +297,22 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     expect(@counts).to include(provider: 2, tool: 1, output_conversion: 1)
     expect { result_of(@original) }.to raise_error { |error| expect(error).to equal(@failure) }
     expect { supply_report_text("verified application text") }.to raise_error(Phronomy::Error)
+  end
+
+  it "retains a failed text projection while the backend identity is unavailable" do
+    identity_unavailable = false
+    allow(stores.agent).to receive(:execution_evidence_identity).and_wrap_original do |lookup|
+      raise IOError, "Backend identity temporarily unavailable" if identity_unavailable
+      lookup.call
+    end
+    fail_report_text { identity_unavailable = true }
+    expect { stores.agent.execution_evidence_identity }.to raise_error(IOError, /identity temporarily unavailable/)
+    expect(supply_report_text("known text")).to be(true)
+    identity_unavailable = false
+    receipt = @agent.retry_outcome(recovery: @recovery)
+    expect(receipt.execution.result).to eq("known text")
+    expect(receipt.ownership_state).to eq(:released)
+    expect(@counts).to eq(@prepared_counts)
   end
 
   it "rejects a foreign Agent, wrong subject revision and invalid supplied data" do

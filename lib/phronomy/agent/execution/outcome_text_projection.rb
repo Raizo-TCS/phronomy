@@ -26,7 +26,9 @@ module Phronomy
 
       def bind(before:, state_data:, participation:, persistence:, participant:)
         raise Phronomy::Error, "Outcome text preparation is already bound" if @before
-        @identity = persistence.execution_evidence_identity
+        # Binding the failed field must not consult a failing backend. Only
+        # the original retained owner can later materialize this local prefix.
+        @store = persistence
         @participant = participant
         @before = Phronomy::Values::Immutable.copy(before)
         @state_data = Phronomy::Values::Immutable.copy(state_data)
@@ -46,7 +48,7 @@ module Phronomy
       # Called only by the retained owner's serialized recovery worker. Fixed
       # IDs and encoded content remain in the prefix and the completed suffix.
       def materialize(persistence:)
-        unless persistence.execution_evidence_identity.equal?(@identity)
+        unless persistence.equal?(@store)
           raise Phronomy::Persistence::StateConflictError, "Outcome text belongs to another Store"
         end
         raise Phronomy::Error, "Native outcome requires its independently known text" unless @text
