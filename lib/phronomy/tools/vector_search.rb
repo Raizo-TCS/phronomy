@@ -2,7 +2,7 @@
 
 module Phronomy
   module Tools
-    # A Capability::Base subclass that wraps a {Phronomy::VectorStore::Base} and
+    # A Tool::Base subclass that wraps a {Phronomy::VectorStore::Base} and
     # a {Phronomy::Embeddings::Base} adapter so that an agent can
     # perform semantic search as a tool call.
     #
@@ -44,9 +44,18 @@ module Phronomy
             @k = k
           end
 
-          klass.define_method(:execute) do |query:|
-            embedding = @embeddings.embed(query)
-            results = @store.search(query_embedding: embedding, k: @k)
+          klass.define_method(:execute) do |query:, cancellation_token: nil|
+            cancellation_token&.raise_if_cancelled!
+            embedding = if cancellation_token && embed_accepts_token?
+              @embeddings.embed(query, cancellation_token)
+            else
+              @embeddings.embed(query)
+            end
+
+            cancellation_token&.raise_if_cancelled!
+            search_args = {query_embedding: embedding, k: @k}
+            search_args[:cancellation_token] = cancellation_token if cancellation_token && search_accepts_token?
+            results = @store.search(**search_args)
             return "No results found." if results.empty?
 
             results.map.with_index(1) do |r, i|
@@ -62,8 +71,22 @@ module Phronomy
       end
 
       # @api public
-      def execute(query:)
+      def execute(query:, cancellation_token: nil)
         raise NotImplementedError, "Use VectorSearch.from_store to create a configured instance"
+      end
+
+      private
+
+      def embed_accepts_token?
+        parameters = @embeddings.method(:embed).parameters
+        parameters.any? { |kind, _| kind == :rest } ||
+          parameters.count { |kind, _| %i[req opt].include?(kind) } >= 2
+      end
+
+      def search_accepts_token?
+        @store.method(:search).parameters.any? do |kind, name|
+          kind == :keyrest || (%i[key keyreq].include?(kind) && name == :cancellation_token)
+        end
       end
     end
   end
