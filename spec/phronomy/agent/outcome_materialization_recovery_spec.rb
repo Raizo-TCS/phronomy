@@ -304,6 +304,42 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     expect(saved_execution.status).to eq(:active)
   end
 
+  it "keeps a later text request on the same recovery after an earlier native read failed" do
+    setup_report(fault: :none, child: true)
+    conversions = 0
+    @output.define_singleton_method(:to_s) do
+      conversions += 1
+      raise IOError, "Single-use text projection failed"
+    end
+    initial_fault = IOError.new("First child observation is unavailable")
+    planned_parent = parent.agent_id
+    first = true
+    allow_any_instance_of(Phronomy::MultiAgent::DurableSubagentCoordinator).to receive(:read_change_facts)
+      .and_wrap_original do |work, change, scope|
+        if first && change.kind == :terminal && change.agent_id == planned_parent
+          first = false
+          raise initial_fault
+        end
+        work.call(change, scope)
+      end
+    start_report
+    await_retained_failure
+    expect(@failure.cause).to equal(initial_fault)
+    expect(@recovery).not_to be_output_text_required
+    expect(conversions).to eq(0)
+    second = @agent.reconcile_outcome(recovery: @recovery)
+    expect(second.outcome).to eq(:unavailable)
+    expect(second.error.cause.message).to eq("Single-use text projection failed")
+    expect(@recovery).to be_output_text_required
+    supply_report_text("verified report")
+    receipt = @agent.retry_outcome(recovery: @recovery)
+    expect(receipt.execution.result).to eq("verified report")
+    expect(receipt.ownership_state).to eq(:released)
+    expect(conversions).to eq(1)
+    expect(@counts[:provider]).to eq(3)
+    expect { result_of(@original) }.to raise_error { |error| expect(error).to equal(@failure) }
+  end
+
   it "binds one text fact when two application callers supply competing values" do
     fail_report_text
     ready = Queue.new
