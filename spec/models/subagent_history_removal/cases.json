@@ -25,6 +25,12 @@
       "configuration": "SPECIFICATION Spec\nCONSTANTS Mode = \"import\" Bug = \"none\"\nINVARIANTS SafeRemoval RefusalHolds\nPROPERTY Answer\nCHECK_DEADLOCK FALSE\n"
     },
     {
+      "id": "physical",
+      "kind": "mutation",
+      "target": "SafeRemoval",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS Mode = \"import\" Bug = \"physical\"\nINVARIANTS SafeRemoval RefusalHolds\nPROPERTY Answer\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
       "id": "reachable",
       "kind": "witness",
       "target": "Witness",

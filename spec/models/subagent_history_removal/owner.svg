@@ -33,7 +33,7 @@
 <title>held&#45;&gt;removed</title>
 <path fill="none" stroke="black" d="M91,-82.82C91,-72.19 91,-58.31 91,-46.2"/>
 <polygon fill="black" stroke="black" points="94.5,-46.15 91,-36.15 87.5,-46.15 94.5,-46.15"/>
-<text text-anchor="middle" x="187.5" y="-57" font-family="sans-serif" font-size="10.00">Current guarded revision and eligible child</text>
+<text text-anchor="middle" x="173.5" y="-57" font-family="sans-serif" font-size="10.00">Local owners quiet and child eligible</text>
 </g>
 </g>
 </svg>
