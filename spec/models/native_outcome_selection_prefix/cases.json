@@ -2,14 +2,14 @@
   "model": "NativeOutcomeSelectionPrefix",
   "cases": [
     {
-      "id": "extension-read-to-plan",
+      "id": "extension-read-to-pre",
       "kind": "progress",
-      "target": "PlanReady"
+      "target": "PreObserved"
     },
     {
-      "id": "first-child-read-to-plan",
+      "id": "first-child-read-to-pre",
       "kind": "progress",
-      "target": "PlanReady"
+      "target": "PreObserved"
     },
     {
       "id": "second-child-read-to-save",
@@ -75,6 +75,16 @@
       "id": "implicit-write",
       "kind": "mutation",
       "target": "WriteAuthority"
+    },
+    {
+      "id": "observation-starts-selection",
+      "kind": "mutation",
+      "target": "DecisionAuthority"
+    },
+    {
+      "id": "readonly-cannot-plan",
+      "kind": "missing_premise",
+      "target": "PlanReady"
     },
     {
       "id": "revoked-child-authority",

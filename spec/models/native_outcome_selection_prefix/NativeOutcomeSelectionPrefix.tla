@@ -1,7 +1,7 @@
 ---------------------- MODULE NativeOutcomeSelectionPrefix ----------------------
 EXTENDS Naturals
 
-CONSTANTS FaultAt, OwnerMatches, Readable, Drift, EncodingSucceeds, PermitWrite, Bug
+CONSTANTS FaultAt, OwnerMatches, Readable, Drift, EncodingSucceeds, PermitDecision, PermitWrite, Bug
 VARIABLE s
 vars == <<s>>
 
@@ -17,7 +17,7 @@ Settle == /\ ~s.quiet
           /\ s' = [s EXCEPT !.quiet = TRUE]
 
 ChangeRevision ==
-  /\ ((Drift = "revision" /\ s.stage = "retained") \/ (Drift = "postRevision" /\ s.stage = "planned"))
+  /\ ((Drift = "revision" /\ s.stage \in {"retained", "observed"}) \/ (Drift = "postRevision" /\ s.stage = "planned"))
   /\ s.revision = 0
   /\ s' = [s EXCEPT !.revision = 1]
 
@@ -27,8 +27,13 @@ RevokeWrite ==
 
 ExactPrefix == OwnerMatches /\ s.revision = 0
 
+ConfirmPre ==
+  /\ s.stage = "retained" /\ Readable /\ s.quiet /\ ExactPrefix
+  /\ s' = [s EXCEPT !.stage = "observed"]
+
 ReadGuards ==
-  /\ s.stage = "retained" /\ Readable
+  /\ s.stage \in {"retained", "observed"} /\ Readable
+  /\ PermitDecision \/ Bug = "implicitDecision"
   /\ s.quiet \/ Bug = "early"
   /\ (OwnerMatches \/ Bug = "owner") /\ (s.revision = 0 \/ Bug = "revision")
   /\ s' = [s EXCEPT !.stage = "underGuards",
@@ -59,19 +64,21 @@ Reopen ==
   /\ Bug = "reopen" /\ s.stage = "saved" /\ s.closed
   /\ s' = [s EXCEPT !.closed = FALSE]
 
-Next == Settle \/ ChangeRevision \/ RevokeWrite \/ ReadGuards \/ Choose \/ Encode
+Next == Settle \/ ConfirmPre \/ ChangeRevision \/ RevokeWrite \/ ReadGuards \/ Choose \/ Encode
         \/ GuardedWrite \/ Replay \/ Reopen
-Spec == Init /\ [][Next]_vars /\ WF_vars(Settle) /\ WF_vars(ReadGuards)
+Spec == Init /\ [][Next]_vars /\ WF_vars(Settle) /\ WF_vars(ConfirmPre) /\ WF_vars(ReadGuards)
         /\ WF_vars(Choose) /\ WF_vars(Encode) /\ WF_vars(GuardedWrite)
 
-TypeOK == /\ s.stage \in {"retained", "underGuards", "encoding", "planned", "opaqueFailure", "saved"}
+TypeOK == /\ s.stage \in {"retained", "observed", "underGuards", "encoding", "planned", "opaqueFailure", "saved"}
           /\ s.decisionCount \in 0..1 /\ s.encodingCount \in 0..2 /\ s.writes \in 0..1
           /\ s.firstEpoch \in 0..2 /\ s.secondEpoch \in 0..2
 GuardedSelection == s.decisionCount > 0 => (s.selectedQuiet /\ s.selectedExact)
 FreshChildren == s.decisionCount > 0 => (s.firstEpoch = 1 /\ s.secondEpoch = 1)
+DecisionAuthority == s.decisionCount > 0 => PermitDecision
 NoReplay == s.encodingCount <= 1 /\ s.businessCalls = 1
 WriteAuthority == s.writes > 0 => s.writeAllowed
 ClosedOriginal == s.closed
+PreObserved == <>(s.stage = "observed")
 PlanReady == <>(s.stage \in {"planned", "saved"})
 Saved == <>(s.stage = "saved")
 NoPlanWitness == s.stage # "planned"

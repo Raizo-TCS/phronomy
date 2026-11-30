@@ -16,8 +16,8 @@ state "Complete plan" as Planned
 state "Opaque failure" as Opaque
 state "Captured save" as Saved
 [*] --> Held : original read failed
-Held --> Held : unavailable or stale
-Held --> Fresh : same owner + store + revision\n[original worker settled]
+Held --> Held : reconcile / observe pre-state or conflict
+Held --> Fresh : explicit retry / same owner + revision\n[original worker settled]
 Fresh --> Held : child read failed / discard snapshot
 Fresh --> Choose : all children observed in this transaction
 Choose --> Opaque : decision or encoding fails
