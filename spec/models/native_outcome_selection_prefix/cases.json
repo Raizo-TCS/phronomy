@@ -87,6 +87,26 @@
       "target": "PlanReady"
     },
     {
+      "id": "revoked-before-first-decision",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "prestate-without-child-hold",
+      "kind": "mutation",
+      "target": "ObservedBefore"
+    },
+    {
+      "id": "conversion-without-child-hold",
+      "kind": "mutation",
+      "target": "DecisionAuthority"
+    },
+    {
+      "id": "restored-child-hold",
+      "kind": "progress",
+      "target": "Saved"
+    },
+    {
       "id": "revoked-child-authority",
       "kind": "mutation",
       "target": "WriteAuthority"

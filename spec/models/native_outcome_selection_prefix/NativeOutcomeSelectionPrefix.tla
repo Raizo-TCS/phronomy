@@ -6,11 +6,11 @@ VARIABLE s
 vars == <<s>>
 
 Init ==
-  s = [stage |-> "retained", quiet |-> FALSE, closed |-> TRUE,
+  s = [stage |-> "retained", observedAuthority |-> FALSE, quiet |-> FALSE, closed |-> TRUE,
        firstEpoch |-> IF FaultAt = "secondChild" THEN 0 ELSE 2,
-       secondEpoch |-> 2, revision |-> 0, authorized |-> TRUE,
+       secondEpoch |-> 2, revision |-> 0, authorized |-> Drift \notin {"revokedPrefix", "restorable"},
        decisionCount |-> 0, encodingCount |-> 0, businessCalls |-> 1,
-       selectedQuiet |-> FALSE, selectedExact |-> FALSE,
+       selectedQuiet |-> FALSE, selectedExact |-> FALSE, selectedAuthority |-> FALSE,
        writes |-> 0, writeAllowed |-> FALSE]
 
 Settle == /\ ~s.quiet
@@ -21,6 +21,10 @@ ChangeRevision ==
   /\ s.revision = 0
   /\ s' = [s EXCEPT !.revision = 1]
 
+RestoreHold ==
+  /\ Drift = "restorable" /\ ~s.authorized /\ s.stage \in {"retained","observed"}
+  /\ s' = [s EXCEPT !.authorized = TRUE]
+
 RevokeWrite ==
   /\ Drift = "authority" /\ s.stage = "planned" /\ s.authorized
   /\ s' = [s EXCEPT !.authorized = FALSE]
@@ -29,16 +33,18 @@ ExactPrefix == OwnerMatches /\ s.revision = 0
 
 ConfirmPre ==
   /\ s.stage = "retained" /\ Readable /\ s.quiet /\ ExactPrefix
-  /\ s' = [s EXCEPT !.stage = "observed"]
+  /\ s.authorized \/ Bug = "readRevokedHold"
+  /\ s' = [s EXCEPT !.stage = "observed", !.observedAuthority = s.authorized]
 
 ReadGuards ==
   /\ s.stage \in {"retained", "observed"} /\ Readable
   /\ PermitDecision \/ Bug = "implicitDecision"
+  /\ s.authorized \/ Bug = "missingPrefixHold"
   /\ s.quiet \/ Bug = "early"
   /\ (OwnerMatches \/ Bug = "owner") /\ (s.revision = 0 \/ Bug = "revision")
   /\ s' = [s EXCEPT !.stage = "underGuards",
            !.firstEpoch = IF Bug = "cached" /\ s.firstEpoch = 0 THEN 0 ELSE 1,
-           !.secondEpoch = 1, !.selectedQuiet = s.quiet, !.selectedExact = ExactPrefix]
+           !.secondEpoch = 1, !.selectedAuthority = s.authorized, !.selectedQuiet = s.quiet, !.selectedExact = ExactPrefix]
 
 Choose ==
   /\ s.stage = "underGuards"
@@ -64,9 +70,9 @@ Reopen ==
   /\ Bug = "reopen" /\ s.stage = "saved" /\ s.closed
   /\ s' = [s EXCEPT !.closed = FALSE]
 
-Next == Settle \/ ConfirmPre \/ ChangeRevision \/ RevokeWrite \/ ReadGuards \/ Choose \/ Encode
+Next == Settle \/ ConfirmPre \/ RestoreHold \/ ChangeRevision \/ RevokeWrite \/ ReadGuards \/ Choose \/ Encode
         \/ GuardedWrite \/ Replay \/ Reopen
-Spec == Init /\ [][Next]_vars /\ WF_vars(Settle) /\ WF_vars(ConfirmPre) /\ WF_vars(ReadGuards)
+Spec == Init /\ [][Next]_vars /\ WF_vars(Settle) /\ WF_vars(ConfirmPre) /\ WF_vars(RestoreHold) /\ WF_vars(ReadGuards)
         /\ WF_vars(Choose) /\ WF_vars(Encode) /\ WF_vars(GuardedWrite)
 
 TypeOK == /\ s.stage \in {"retained", "observed", "underGuards", "encoding", "planned", "opaqueFailure", "saved"}
@@ -74,7 +80,8 @@ TypeOK == /\ s.stage \in {"retained", "observed", "underGuards", "encoding", "pl
           /\ s.firstEpoch \in 0..2 /\ s.secondEpoch \in 0..2
 GuardedSelection == s.decisionCount > 0 => (s.selectedQuiet /\ s.selectedExact)
 FreshChildren == s.decisionCount > 0 => (s.firstEpoch = 1 /\ s.secondEpoch = 1)
-DecisionAuthority == s.decisionCount > 0 => PermitDecision
+DecisionAuthority == s.decisionCount > 0 => (PermitDecision /\ s.selectedAuthority)
+ObservedBefore == s.stage = "observed" => s.observedAuthority
 NoReplay == s.encodingCount <= 1 /\ s.businessCalls = 1
 WriteAuthority == s.writes > 0 => s.writeAllowed
 ClosedOriginal == s.closed

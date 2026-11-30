@@ -17,6 +17,21 @@
       "target": "Transferred"
     },
     {
+      "id": "renewed-retirement-ack",
+      "kind": "progress",
+      "target": "Transferred"
+    },
+    {
+      "id": "different-retirement-ack",
+      "kind": "mutation",
+      "target": "ExactRetirement"
+    },
+    {
+      "id": "never-adopted-retirement",
+      "kind": "safety",
+      "target": null
+    },
+    {
       "id": "tracked-late-workflow-post",
       "kind": "progress",
       "target": "Transferred"

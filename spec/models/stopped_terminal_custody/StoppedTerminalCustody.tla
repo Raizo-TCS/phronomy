@@ -6,16 +6,23 @@ VARIABLE s
 vars == <<s>>
 
 Init ==
-  s = [phase |-> "held", runtimeQuiet |-> FALSE, operationQuiet |-> FALSE,
+  s = [phase |-> "held", runtimeQuiet |-> FALSE, operationQuiet |-> FALSE, refreshedAck |-> FALSE,
        offered |-> "none", received |-> "none", payload |-> "none",
        lost |-> FALSE, sourceHeld |-> TRUE, discardedSession |-> "none", acknowledged |-> "none",
        basis |-> FALSE, closedOriginal |-> TRUE, finalized |-> FALSE]
 
-FinishRuntime == /\ ~s.runtimeQuiet /\ s' = [s EXCEPT !.runtimeQuiet = TRUE]
+RefreshAck ==
+  /\ Domain = "workflow" /\ ~s.runtimeQuiet /\ ~s.refreshedAck
+  /\ Retirement = "pendingExact" \/ (Retirement = "pendingOther" /\ Bug = "wrongRetirement")
+  /\ s' = [s EXCEPT !.refreshedAck = TRUE]
+
+FinishRuntime == /\ ~s.runtimeQuiet
+                 /\ (Domain # "workflow" \/ Retirement # "pendingExact" \/ s.refreshedAck)
+                 /\ s' = [s EXCEPT !.runtimeQuiet = TRUE]
 FinishOperation == /\ ~s.operationQuiet /\ s' = [s EXCEPT !.operationQuiet = TRUE]
 
 Settlement == Proof = "post" \/ (Domain = "workflow" /\ Proof = "pre")
-Retired == Domain # "workflow" \/ Retirement \in {"ack", "trackedSession"}
+Retired == Domain # "workflow" \/ Retirement \in {"ack", "trackedSession"} \/ s.refreshedAck
 SourceEligible == Standalone /\ Exact /\ Settlement /\ Retired /\ s.runtimeQuiet /\ s.operationQuiet
 Result == IF Proof = "pre" THEN "failedBeforeSave" ELSE "provedTerminal"
 CanOffer ==
@@ -60,9 +67,9 @@ Reopen ==
   /\ Bug = "reopen" /\ ~s.sourceHeld /\ s.closedOriginal
   /\ s' = [s EXCEPT !.closedOriginal = FALSE]
 
-Next == FinishRuntime \/ FinishOperation \/ Offer \/ Accept \/ RecoverReply
+Next == RefreshAck \/ FinishRuntime \/ FinishOperation \/ Offer \/ Accept \/ RecoverReply
         \/ Confirm \/ Release \/ Finalize \/ Reopen
-Spec == Init /\ [][Next]_vars /\ WF_vars(FinishRuntime) /\ WF_vars(FinishOperation)
+Spec == Init /\ [][Next]_vars /\ WF_vars(RefreshAck) /\ WF_vars(FinishRuntime) /\ WF_vars(FinishOperation)
         /\ WF_vars(Offer) /\ WF_vars(Accept) /\ WF_vars(RecoverReply)
         /\ WF_vars(Confirm) /\ WF_vars(Release) /\ WF_vars(Finalize)
 
@@ -72,6 +79,7 @@ TypeOK == /\ s.phase \in {"held", "offered", "replyLost", "received", "acknowled
 SupportedProof == s.offered # "none" => s.basis
 ExactCustody == ~s.sourceHeld =>
                 (s.offered = "A" /\ s.received = s.offered /\ s.acknowledged = s.received /\ s.payload = Result)
+ExactRetirement == s.refreshedAck => Retirement = "pendingExact"
 ExactSessionCleanup == s.discardedSession # "unrelated" /\
   (~s.sourceHeld /\ Domain = "workflow" /\ Retirement = "trackedSession" => s.discardedSession = "original")
 IndependentRuntime == s.finalized => (~s.sourceHeld /\ ~OtherBlocker)
