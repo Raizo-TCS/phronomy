@@ -136,6 +136,16 @@ RSpec.describe "Native parent terminal-result custody policy acceptance" do
             expected_failure ? 2 : 3
           end
           expect(@recorder.calls.size).to eq(expected_calls)
+          forget_imported = -> { stores.multi_agent.forget_subagents(agent_id: parent.agent_id, execution_id: root_id, require_import: true) }
+          if expected_imported
+            expect(forget_imported.call).to be(true)
+          else
+            expect(&forget_imported).to raise_error(Phronomy::AgentBusyError, /not been imported/)
+            holds.each do |id, before|
+              expect(stores.agent.retained_references(agent_id: id).map(&:to_h)).to eq(before)
+            end
+            expect(stores.multi_agent.forget_subagents(agent_id: parent.agent_id, execution_id: root_id)).to be(true)
+          end
           expect(effects).to eq(["once"])
         end
       end

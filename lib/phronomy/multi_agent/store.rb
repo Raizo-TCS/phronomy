@@ -88,19 +88,35 @@ module Phronomy
         end
       end
 
-      def forget_subagents(agent_id:, execution_id:)
+      # Applications that require business import can condition the deletion on
+      # the durable slot receipt in the same transaction that removes the holds.
+      def forget_subagents(agent_id:, execution_id:, require_import: false)
+        unless [true, false].include?(require_import)
+          raise ArgumentError, "require_import must be true or false"
+        end
         transaction do |records, scope|
-          extension = agent_store.execution_extension(agent_id: agent_id, execution_id: execution_id,
-            binding_key: DurableSubagentCoordinator::BINDING_KEY, scope: scope)
+          extension = subagent_extension(agent_id, execution_id, scope)
           raise Phronomy::Persistence::NotFoundError, "Subagent history is absent" unless extension&.state_ref
           snapshot = records.contents.fetch_json(extension.state_ref)
           children = snapshot.fetch("children")
           ids = ([agent_id] + children.map { |child| child.fetch("agent_id") }).uniq.sort.select { |id| agent_store.exist?(id) }
           agent_store.guard_agents(scope, agent_ids: ids)
+          unless subagent_extension(agent_id, execution_id, scope) == extension
+            raise Phronomy::Persistence::StateConflictError, "Subagent history changed before removal"
+          end
+          if require_import && extension.binding_version != 1
+            raise Phronomy::ConfigurationError, "Unsupported native subagent history version"
+          end
           parent = agent_store.observe_execution(agent_id: agent_id, execution_id: execution_id, scope: scope)
           raise Phronomy::AgentBusyError, "Subagent history retains unfinished parent" unless parent.terminal?
           children.each do |child|
             observed = agent_store.observe_execution(agent_id: child.fetch("agent_id"), execution_id: child.fetch("execution_id"), scope: scope)
+            if require_import
+              correlation = NativeChildAuthority.correlation(agent_id, execution_id, child)
+              unless observed.terminal? && observed.reservation&.correlation == correlation && child["imported"] == true
+                raise Phronomy::AgentBusyError, "Subagent result has not been imported by the parent"
+              end
+            end
             if !observed.terminal? && !(observed.absent? && snapshot["cancel_requested"])
               raise Phronomy::AgentBusyError, "Subagent history retains unfinished child"
             end
@@ -145,6 +161,11 @@ module Phronomy
       end
 
       private
+
+      def subagent_extension(agent_id, execution_id, scope)
+        agent_store.execution_extension(agent_id: agent_id, execution_id: execution_id,
+          binding_key: DurableSubagentCoordinator::BINDING_KEY, scope: scope)
+      end
 
       def assert_observation_thread!
         if Phronomy::WaitPolicy.blocking_forbidden?

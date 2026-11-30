@@ -903,7 +903,12 @@ backfilled by `resume` or unload.
 
 Generic `unload!` and durable deletion continue to honor retention. Use
 `forget_subagents` only when the application intends to remove the stored
-coordination history. Once a host no longer needs an unloaded Agent, it can
+coordination history. A host that requires business import calls
+`forget_subagents(agent_id:, execution_id:, require_import: true)`. Every
+child must have a matching terminal reservation and an imported slot. A
+terminal acknowledgement alone keeps the history and raises `AgentBusyError`.
+The default is the existing explicit history removal policy, which the host
+can select once it no longer needs the coordination records. Once a host no longer needs an unloaded Agent, it can
 drop its own references to that instance and its operation handles.
 
 ## Delivering an event to a saved Workflow wait
