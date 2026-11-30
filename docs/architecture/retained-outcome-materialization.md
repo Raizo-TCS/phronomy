@@ -551,3 +551,22 @@ For example, a Tool's external effect may already have occurred when its result 
 | Handoff/custom participants | Establish their own supported preparation and ownership contracts. |
 
 These remain in completion group 1. They are not relabeled as failed-Runtime or backend work to make the group appear complete. The next semantic resolution decision must preserve facts already accepted and define stable subject identity, revision binding, data-only replacement/abandonment rules and atomic responsibility transfer before implementation.
+
+## Preparing approval and coordination waits
+
+An approval wait carries one request identity and one description of the batch. The outcome committer converts the request once, writes the canonical bytes as the approval journal content and derives the execution's approval field from those bytes. The original request still goes to the waiting caller. A protected Tool starts only after its existing approval operation succeeds. This applies to standalone approval persistence and to native parent preparation.
+
+For example, if a request's display data can be converted once and a later conversion would raise, the original conversion supplies both stored representations. A failure of the first required conversion leaves the accepted native execution with its original owner. The coordinator has no encoded request to publish in that case.
+
+Provider token usage follows the same one-time conversion rule during record encoding. The encoder reads the usage projection once to decide whether to save it and to obtain the values to write. A reported zero produces a usage record. An entirely absent measurement leaves the usage reference empty.
+
+The native owner retains each fully encoded plan before constructing its complete proof input. An approval plan includes the encoded records and the original request. A coordination wait includes the selected parent state, child relationships, cancellation fact and original cause. Neither needs transcript hydration. The retained plan also covers encoded failure outcomes.
+
+| Last established fact | What the original owner can do |
+| --- | --- |
+| Store identity could not be verified before input construction | On a fresh observation after physical settlement, verify the Store identity again and construct the input once. Reconciliation reads the guarded state. An explicit retry may write after the existing pre-state and native authority checks succeed. |
+| Input construction began and failed | Return the same construction failure on reconciliation or captured-write retry. Retain the plan and custody. A partial input cannot establish a saved outcome or authorize another constructor attempt. |
+| Complete input exists and proof construction failed | Rebuild the persistence proof from the retained input. Native selection, application conversion and Tool execution have already finished for this plan. |
+| A child moved or a durable revision changed | Classify the exact observed state. A different parent state or revoked child authority prevents overwriting it with the captured proposal. |
+
+Earlier stages still have distinct obligations. The native coordinator chooses child acknowledgements and whether to wait under its original guards. A failure inside that selection can precede any retained plan. The runtime-record encoder's partial bytes, generated call records and identities also live in the current builder until the plan is complete. A genuine conversion or diagnostic failure can therefore leave an admitted operation without enough facts for either safe completion or a factual replacement. The existing owner keeps custody, but there is no supported operation that supplies the missing conversion or atomically disposes of the outstanding external and child obligations. These cases keep U-05 open.

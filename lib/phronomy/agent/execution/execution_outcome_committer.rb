@@ -64,9 +64,9 @@ module Phronomy
           lambda do |values, plan|
             preparation = OutcomePreparation.new(values, plan.writes, journal_records: plan.journal_records,
               persistence: @agent.persistence, participant: participant)
-            # Only the completed transcript suffix is safe to materialize again.
-            # Wait diagnostics and approval conversion retain their old boundary.
-            on_preparation&.call(preparation) if plan.journal_records
+            # Every plan now contains its one-time conversions. Only completed
+            # outcomes need transcript hydration before single-use input construction.
+            on_preparation&.call(preparation)
             preparation
           end
         end
@@ -235,7 +235,8 @@ module Phronomy
         current = operation.execution
         request = operation.terminal_view.approval_request
         encoded_records, call_records = encode_runtime_records(tx, operation, context_candidate: true)
-        request_ref = tx.contents.put_json(RuntimeRecordEncoder.json_value(request.to_h))
+        approval_bytes = Phronomy::CanonicalJSON.dump(RuntimeRecordEncoder.json_value(request.to_h))
+        request_ref = tx.contents.put(approval_bytes, canonicalization_version: Phronomy::CanonicalJSON::VERSION)
         approval_record = JournalRecord.new(
           agent_id: @agent.agent_id,
           execution_id: current.execution_id,
@@ -250,7 +251,7 @@ module Phronomy
           phase: :approval,
           working_records: current.working_records + encoded_records + [approval_record],
           llm_calls: current.llm_calls + call_records,
-          approval_request: RuntimeRecordEncoder.json_value(request.to_h)
+          approval_request: Phronomy::CanonicalJSON.load(approval_bytes)
         )
       end
 

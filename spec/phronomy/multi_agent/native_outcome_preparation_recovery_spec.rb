@@ -191,6 +191,61 @@ RSpec.describe "Native outcome preparation recovery through the original Runtime
     end
   end
 
+  %i[approval_wait coordination_wait].each do |kind|
+    it "resumes the encoded #{kind} plan when the original Store becomes available before input construction" do
+      other_identity = Phronomy::PersistenceComposition.in_memory.agent.execution_evidence_identity
+      fault = :waiting_for_plan
+      allow(Phronomy::Agent::OutcomePreparation).to receive(:new).and_wrap_original do |original, values, *args, **options|
+        prepared = original.call(values, *args, **options)
+        fault = :armed if fault == :waiting_for_plan && values.fetch(:result).execution.execution_id == root_id
+        prepared
+      end
+      allow(stores.agent).to receive(:execution_evidence_identity).and_wrap_original do |original|
+        if fault == :armed && Thread.current[:native_preparation_runtime]
+          fault = :injected
+          other_identity
+        else
+          original.call
+        end
+      end
+      start_parent(kind)
+      await_retained_failure
+      expect(@failure.cause).to be_a(Phronomy::Persistence::StateConflictError)
+      expect(@failure.cause.message).to include("another Store")
+      before = parent.reconcile_outcome(recovery: @recovery)
+      expect(before.outcome).to eq(:confirmed_pre), before.error&.cause&.full_message
+      expect(before.saved_outcome).to be_nil
+      expect_prepared_work_unchanged
+      expect_recovered(parent.retry_outcome(recovery: @recovery), kind)
+    end
+
+    it "retains the original #{kind} input construction failure without reselecting the wait" do
+      failure = IOError.new("Complete wait input construction failed")
+      constructions = 0
+      allow(Phronomy::Agent::TerminalPersistenceEvidence::CapturedInput).to receive(:new).and_wrap_original do |original, values, *args, **options|
+        if values.fetch(:result).execution.execution_id == root_id
+          constructions += 1
+          raise failure
+        end
+        original.call(values, *args, **options)
+      end
+      start_parent(kind)
+      await_retained_failure
+      expect(@failure.cause).to equal(failure)
+      saved = stores.agent.executions.load(root_id)
+      %i[reconcile_outcome retry_outcome].each do |action|
+        receipt = parent.public_send(action, recovery: @recovery)
+        expect(receipt.error.cause).to equal(failure)
+        expect(receipt.outcome).to eq(:unavailable)
+        expect(receipt.ownership_state).to eq(:retained)
+        expect(receipt.saved_outcome).to be_nil
+      end
+      expect(constructions).to eq(1)
+      expect(stores.agent.executions.load(root_id).to_h).to eq(saved.to_h)
+      expect_prepared_work_unchanged
+    end
+  end
+
   it "validates a real output schema once before retrying its exact native save" do
     schema = {type: "object", properties: {answer: {type: "string"}}, required: ["answer"], additionalProperties: false}
     @recorder = LLMStub.activate(responses: ['{"answer":"parent completed"}'])

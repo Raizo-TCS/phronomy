@@ -183,6 +183,7 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
       if Thread.current[:materialization_approval_conversion] &&
           trace.defined_class == Phronomy::Agent::ToolApprovalRequest && trace.method_id == :to_h
         counts[:approval_conversion] += 1
+        next if stage == :second_encoding && counts[:approval_conversion] == 1
         raise IOError, "Approval conversion is unavailable at the selected boundary"
       end
     end
@@ -545,6 +546,24 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     expect(result_of(@original).fetch(:rejected)).to be(true)
     expect(@counts[:approval_conversion]).to eq(0)
     expect(@counts[:provider]).to eq(1)
+    expect(@agent.unload!).to be(true)
+  end
+
+  it "publishes a native approval wait when its captured request can be encoded only once" do
+    setup_approval_conversion_failure(stage: :second_encoding)
+    start_report
+    @original.on_complete { |_value, error| events << error if error }
+    request = take(events)
+    expect(request).to be_a(Phronomy::Agent::ToolApprovalRequest)
+    @execution_id = request.execution_id
+    record = saved_execution.working_records.find { |entry| entry.kind == :approval_required }
+    expect(stores.agent.contents.fetch_json(record.content_ref)).to eq(saved_execution.approval_request)
+    expect(saved_execution.status).to eq(:suspended)
+    expect(@counts).to include(provider: 1, approval_conversion: 1)
+    expect(@original.done?).to be(false)
+    expect(result_of(@agent.approve_async(@execution_id, approval_request_id: request.id, approved: false))).to include(rejected: true)
+    expect(result_of(@original)).to include(rejected: true)
+    expect(@counts).to include(provider: 1, approval_conversion: 1)
     expect(@agent.unload!).to be(true)
   end
 

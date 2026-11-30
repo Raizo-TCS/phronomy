@@ -31,8 +31,9 @@ module Phronomy
           error_ref = if call_error
             tx.contents.put_json(Phronomy::Error.diagnostic(call_error))
           end
-          usage_ref = if outcome && outcome.usage.to_h.values.any? { |value| !value.nil? }
-            tx.contents.put_json(json_value(outcome.usage.to_h))
+          usage = outcome&.usage&.to_h
+          usage_ref = if usage&.any? { |_name, value| !value.nil? }
+            tx.contents.put_json(json_value(usage))
           end
           call = LLMCallRecord.new(
             llm_call_id: llm_call_id,

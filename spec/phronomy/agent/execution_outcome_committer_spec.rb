@@ -94,6 +94,34 @@ RSpec.describe Phronomy::Agent::ExecutionOutcomeCommitter do
     end
   end
 
+  [nil, 0].each do |input_count|
+    it "projects provider usage once while encoding an outcome with input count #{input_count.inspect}" do
+      projections = 0
+      usage_class = Class.new(Phronomy::LLMAdapter::TokenUsage) do
+        define_method(:to_h) do
+          projections += 1
+          raise "Provider usage was already projected" if projections > 1
+          super()
+        end
+      end
+      response = Phronomy::LLMAdapter::Response.new(content: "answer", finish_reason: :stop,
+        usage: usage_class.new(input: input_count))
+      call = {llm_call_id: "call-1", response: response, started_at: Time.now.utc.iso8601(6),
+              manifest_ref: persistence.contents.put_json({})}
+      operation = command(runtime_snapshot: {llm_results: [call], runtime_events: []})
+      result = worker.commit_outcome(operation)
+
+      expect(result.type).to eq(:completed)
+      expect(projections).to eq(1)
+      reference = persistence.executions.load(execution.execution_id).llm_calls.fetch(0).usage_ref
+      if input_count.nil?
+        expect(reference).to be_nil
+      else
+        expect(persistence.contents.fetch_json(reference)).to eq("input" => 0, "output" => nil, "cached" => nil, "cache_creation" => nil)
+      end
+    end
+  end
+
   {Phronomy::Error => :failed, Phronomy::CancellationError => :cancelled,
    Phronomy::FilterBlockError => :blocked, Phronomy::TimeoutError => :failed}.each do |error_class, status|
     it "saves #{error_class} as #{status} with audit-only records" do
@@ -125,6 +153,27 @@ RSpec.describe Phronomy::Agent::ExecutionOutcomeCommitter do
     expect(result.root.journal_position).to eq(operation.root.journal_position)
     expect(result.approval_request).to equal(request)
     expect(result.appended_records).to be_empty
+  end
+
+  it "uses one approval request projection for both the journal entry and the suspended execution" do
+    projections = 0
+    request_class = Class.new(Phronomy::Agent::ToolApprovalRequest) do
+      define_method(:to_h) do
+        projections += 1
+        super().merge(items: items.map { |item| item.to_h.merge(reason: "review #{projections}") })
+      end
+    end
+    request = request_class.new(execution_id: execution.execution_id, items: approval_request.items)
+    result = worker.commit_outcome(command(terminal_view: view.with(phase: :suspended, approval_request: request)))
+    saved = persistence.executions.load(execution.execution_id)
+    record = saved.working_records.find { |entry| entry.kind == :approval_required }
+    encoded = persistence.contents.fetch_json(record.content_ref)
+
+    expect(encoded.fetch("id")).to eq(request.id)
+    expect(encoded.fetch("items").first.fetch("reason")).to eq("review 1")
+    expect(saved.approval_request).to eq(encoded)
+    expect(projections).to eq(1)
+    expect(result.approval_request).to equal(request)
   end
 
   [nil, Phronomy::CancellationError.new("cancelled")].each do |error|
