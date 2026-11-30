@@ -33,9 +33,12 @@ reference this error or interpret recovery. Generic errors retain their original
 backtrace when wrapped; ToolError and CancellationError remain unchanged.
 Suppression logging uses C06's existing RuntimeSettings logger capability.
 
-An ordinary asynchronous subagent call still checks cancellation before schema
-validation, starts the child without occupying a waiting offload worker, maps
-its output and applies Tool policy. The subagent on_error option continues to
+The unit 12 candidate described below allowed standalone generated Tool calls.
+The subsequent ownership change requires a reserved parent slot. [Current contract and migration](../migrations/orchestrator-subagent-dispatch.md)
+
+In the unit 12 candidate, an ordinary asynchronous subagent call checked cancellation before schema
+validation, started the child without occupying a waiting offload worker, mapped
+its output and applied Tool policy. The subagent on_error option continues to
 control child failure (raise or skip); it is distinct from Tool on_error policy.
 
 An admitted durable child follows the existing reconciliation path directly.

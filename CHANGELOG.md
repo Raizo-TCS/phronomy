@@ -62,6 +62,10 @@ Release history for 0.14.0 and earlier is archived in
   contract. Call signatures and saved record formats are unchanged. No child
   execution is fabricated, and no new execution or coordination layer is added.
   See [Team admission rejection](docs/architecture/team-admission-rejection.md).
+- Calling an Orchestrator-generated subagent Tool without a reserved parent
+  invocation now fails before child creation. Standalone callers can use
+  `Tools::Agent.from_agent` for output or `Orchestrator#subagent` for an
+  identity-bearing result. [Migration examples](docs/migrations/orchestrator-subagent-dispatch.md)
 
 ## [0.37.0] - 2026-11-21
 
