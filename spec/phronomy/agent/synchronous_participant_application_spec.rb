@@ -112,14 +112,19 @@ RSpec.describe "Synchronous participant application through the original Runtime
     end
   end
 
-  def gate_participant(stage)
+  def gate_participant(stage, occurrence: 1, clear_extension: false)
     gate = {entered: Queue.new, release: Queue.new}
     @gates << gate
-    selected = false
+    calls = 0
     allow(@participant).to receive(:commit).and_wrap_original do |original, change|
+      calls += 1 if change.kind == stage
+      if clear_extension && change.kind == stage && calls == 1
+        allow(change).to receive(:commit_in).and_wrap_original do |commit, scope, **options|
+          commit.call(scope, **options, state: nil)
+        end
+      end
       value = original.call(change)
-      if change.kind == stage && !selected
-        selected = true
+      if change.kind == stage && calls == occurrence
         gate.fetch(:entered) << true
         gate.fetch(:release).pop
       end
@@ -246,12 +251,15 @@ RSpec.describe "Synchronous participant application through the original Runtime
   [[:dispatch, true], [:dispatch, false], [:terminal, true]].each do |stage, extension|
     it "uses a fresh observation after cancellation and refused late #{stage} delivery with extension #{extension}" do
       open_case
-      allow(@participant).to receive(:binding).and_return(nil) unless extension
-      gate = gate_participant(stage)
+      gate = gate_participant(stage, occurrence: extension ? 1 : 2, clear_extension: !extension)
       start_work
       Timeout.timeout(8) { gate.fetch(:entered).pop }
       stored = @session.fetch(:stores).agent.executions.load(@participant.execution_id)
-      expect(stored.metadata["execution_extension"]).to be_nil unless extension
+      unless extension
+        expect(@participant.binding).to be_a(Phronomy::Agent::ExecutionExtensionState)
+        expect(stored.metadata["execution_extension"]).to be_nil
+        expect(count_snapshot).to eq(provider: 1, tool: 1, participant: {dispatch: 2})
+      end
       registry = @agent.__execution_environment.registry
       ready_type = (stage == :dispatch) ? Phronomy::Agent::DispatchRecoveryOperation::Ready : Phronomy::Agent::OutcomeRecoveryOperation::Ready
       reject_ready = true
