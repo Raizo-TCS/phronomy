@@ -179,6 +179,42 @@ RSpec.describe "Native terminal planning after a failed guarded read" do
     expect(@counts).to eq(filter: 1, commit: 1, decisions: 1)
   end
 
+  %i[parent child].each do |owner|
+    it "requires the original #{owner} hold before any first output conversion" do
+      conversions = []
+      output = Object.new
+      output.define_singleton_method(:to_s) do
+        conversions << :first
+        "report"
+      end
+      parent.add_output_filter(->(_text) { output })
+      fail_initial_read(:child)
+      start_retained_parent
+      extension = stores.agent.executions.load(root_id).metadata.fetch("execution_extension")
+      slot = stores.multi_agent.contents.fetch_json(extension.fetch("state_ref")).fetch("children").fetch(0)
+      id = (owner == :parent) ? parent.agent_id : slot.fetch("agent_id")
+      hold = stores.agent.retained_references(agent_id: id).find { |entry| entry.owner_key == "subagent:#{root_id}" }
+      expect(hold).not_to be_nil
+      stores.agent.coordinator.atomic { |scope| stores.agent.release_retention(agent_id: id, owner_key: hold.owner_key, scope: scope) }
+
+      %i[reconcile_outcome retry_outcome].each do |action|
+        receipt = parent.public_send(action, recovery: @recovery)
+        expect(receipt.outcome).to eq(:unavailable)
+        expect(receipt.error.cause).to be_a(Phronomy::Persistence::StateConflictError)
+        expect(receipt.ownership_state).to eq(:retained)
+        expect(stores.agent.executions.load(root_id).status).to eq(:active)
+        expect(stores.agent.retained_references(agent_id: id)).not_to include(hold)
+        expect(conversions).to be_empty
+        expect(@counts).to eq(filter: 1, commit: 1)
+      end
+      stores.agent.retain(hold)
+      receipt = parent.retry_outcome(recovery: @recovery)
+      expect(receipt.outcome).to eq(:confirmed_post), receipt.error&.cause&.full_message
+      expect(conversions).to eq([:first])
+      expect(@counts).to eq(filter: 1, commit: 1, decisions: 1)
+    end
+  end
+
   it "requires the admitted parent revision before the first native decision" do
     fail_initial_read(:child)
     start_retained_parent

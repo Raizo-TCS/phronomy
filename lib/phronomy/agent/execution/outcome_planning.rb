@@ -23,7 +23,7 @@ module Phronomy
       def reconcile(persistence:)
         require_store!(persistence)
         @store.coordinator.atomic do |scope|
-          with_guarded_source(scope) do
+          with_guarded_source(scope, recovering: true) do
             # A read fault precedes all writes. Positive source observations
             # prove this attempt did not commit; they grant no right to encode.
             Phronomy::Persistence::SaveOutcome.new(disposition: :not_committed, original_error: nil, read_error: nil)
@@ -33,11 +33,11 @@ module Phronomy
 
       def materialize(persistence:)
         require_store!(persistence)
-        @store.coordinator.atomic { |scope| materialize_in(scope) }
+        @store.coordinator.atomic { |scope| materialize_in(scope, recovering: true) }
       end
 
-      def materialize_in(scope)
-        with_guarded_source(scope) do |records, before, subject, facts|
+      def materialize_in(scope, recovering: false)
+        with_guarded_source(scope, recovering: recovering) do |records, before, subject, facts|
           # A fresh transaction may discard incomplete reads. Once selection
           # starts, even an exception or a nonlocal exit cannot reopen it.
           @decision_started = true
@@ -62,7 +62,7 @@ module Phronomy
         raise Phronomy::Persistence::StateConflictError, "Agent outcome planning belongs to another Store"
       end
 
-      def with_guarded_source(scope)
+      def with_guarded_source(scope, recovering:)
         raise @decision_error if @decision_error
         raise Phronomy::Error, "Agent outcome selection cannot be repeated" if @decision_started
         unless scope.outermost?
@@ -82,7 +82,7 @@ module Phronomy
               execution.dig("metadata", "execution_extension") == @current.metadata["execution_extension"]
             raise Phronomy::Persistence::StateConflictError, "Execution changed before outcome preparation"
           end
-          yield records, before, subject, @read_facts.call(subject, scope)
+          yield records, before, subject, @read_facts.call(subject, scope, retentions, recovering: recovering)
         end
       end
 

@@ -77,7 +77,7 @@ module Phronomy
     class OutcomePlanning
       def reconcile: (persistence: Store) -> ::Phronomy::Persistence::SaveOutcome
       def materialize: (persistence: Store) -> TerminalPersistenceEvidence::CapturedInput
-      def materialize_in: (::Phronomy::Persistence::Transaction scope) -> TerminalPersistenceEvidence::CapturedInput
+      def materialize_in: (::Phronomy::Persistence::Transaction scope, ?recovering: bool) -> TerminalPersistenceEvidence::CapturedInput
     end
 
     class ExecutionOutcomeCommitter

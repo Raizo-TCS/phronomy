@@ -89,11 +89,31 @@ module Phronomy
       # Only native outcome recovery opts into this preparation protocol. The
       # full Agent/native intended save is retained before the first write.
       private def commit_prepared_outcome(change)
-        planning = change.__send__(:prepared_outcome_planning, read_facts: method(:read_change_facts), select_plan: method(:terminal_outcome_plan))
+        planning = change.__send__(:prepared_outcome_planning, read_facts: method(:read_terminal_facts), select_plan: method(:terminal_outcome_plan))
         persistence.coordinator.atomic do |scope|
           input = planning.materialize_in(scope)
           change.__send__(:apply_prepared_outcome_in, scope, input)
         end
+      end
+
+      private def read_terminal_facts(change, scope, retentions, recovering:)
+        facts = read_change_facts(change, scope)
+        children = facts.fetch(0).fetch("children")
+        if recovering && !children.empty?
+          unless retentions.include?(parent_retention(change).to_h)
+            raise Phronomy::Persistence::StateConflictError, "Native parent custody changed before outcome preparation"
+          end
+          # A resumed first decision may run the application's first conversion.
+          # Check current custody before that boundary, under the same guards
+          # and with the same observations used for selection.
+          authority = NativeChildAuthority.new(agent_id: change.agent_id, execution_id: change.execution_id,
+            children: children, prior_slots: children.map { |child| child.fetch("slot") }, persistence: persistence.agent_store)
+          observations = facts.fetch(2)
+          authority.assert_current!(persistence: persistence.agent_store, scope: scope, outcome: true) do |id, execution_id|
+            observations.fetch([id, execution_id])
+          end
+        end
+        facts
       end
 
       private def terminal_outcome_plan(change, scope, facts, retentions)

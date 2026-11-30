@@ -33,7 +33,13 @@ module Phronomy
         @children.each do |child|
           id, execution_id = child.fetch("agent_id"), child.fetch("execution_id")
           root = read_root(persistence, scope, id)
-          observed = persistence.observe_execution(agent_id: id, execution_id: execution_id, scope: scope)
+          # A coordinating reader can supply this transaction's previously
+          # observed child. Independent guarded retries always read afresh.
+          observed = if block_given?
+            yield(id, execution_id)
+          else
+            persistence.observe_execution(agent_id: id, execution_id: execution_id, scope: scope)
+          end
           if !@prior_slots.include?(child.fetch("slot"))
             unless root.nil? && observed.absent?
               raise Phronomy::Persistence::StateConflictError, "Reserved native child appeared before continuation"
