@@ -1,0 +1,22 @@
+@startuml
+title Retained plain-text outcome owner
+hide empty description
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam backgroundColor white
+skinparam state {
+  BackgroundColor #EEF5FA
+  BorderColor #365B71
+  FontColor #173548
+}
+state "Awaiting known text" as Missing
+state "Bound text" as Bound
+state "Complete plan" as Planned
+state "Saved outcome" as Saved
+[*] --> Missing : conversion failed / retain exact prefix
+Missing --> Bound : matching supply [lane settled]
+Bound --> Bound : same fact / keep original
+Bound --> Planned : complete suffix once
+Planned --> Planned : reconciliation / classify current state
+Planned --> Saved : explicit retry [current authority]
+@enduml

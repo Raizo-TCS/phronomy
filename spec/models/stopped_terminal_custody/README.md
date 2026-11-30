@@ -1,0 +1,25 @@
+# Custody of a terminal result after its Runtime stops
+
+An external manager can give a conclusive terminal disposition to one specific in-process recipient. The original stopped owner keeps the obligation until it can prove a supported result and the same recipient holds that result. Historical observations and unrelated Runtime obligations keep their own lifetimes.
+
+For example, a standalone Agent commits its final state and its original save acknowledgement is lost. After its dispatcher and physical workers stop, its recipient obtains the conclusive terminal observation from the original Store. The source records the recipient and result before releasing its registration. A later call on the same recipient can recover a lost management reply.
+
+| Domain and observed evidence | Eligible disposition |
+| --- | --- |
+| Standalone Agent, exact actual terminal post-state | Confirm the terminal observation. A pre-state alone keeps the Agent's obligation. |
+| Workflow, exact post-state, original retirement acknowledged | Confirm its terminal snapshot. |
+| Workflow, authoritative exact pre-state under the backend's settlement guarantee | Confirm the original save failed, including absence when a new snapshot had been expected. No terminal snapshot is fabricated. |
+| Missing, stale, unreadable or mixed proof, active worker or unsupported continuation | Keep custody. Other Runtime blockers independently prevent global cleanup. |
+
+The [original source](stopped-source.svg) and [designated recipient](recipient.svg) have separate UML state machines. The recipient's acceptance and source removal are ordered inside the protected transfer. A lost reply occurs after this internal transfer and cannot revoke the fact of acceptance.
+
+The finite model represents the two domains, one original operation and receipt, two recipient names, one possible lost reply, two physical barriers and one unrelated blocker. Exact registration, domain adoption, saved revision and same-subject proof are abstract inputs. The implementation must establish them independently. The offer, recipient acceptance, source confirmation and release split the linearized transfer into proof steps. These internal steps do not imply an application callback or a process-crash protocol. A competing confirmation naming B is deliberately rejected by ExactCustody. Reconciliation may finish global cleanup only when all other requirements hold. An unchanged original shutdown result is independent of that later management outcome.
+
+The 24 settings check conditional progress under fair management, ownership and physical safety, impossible early release rules and reachable positive evidence. In the missing-recipient and unrelated-blocker cases the stronger progress claims intentionally fail. No case claims stopped Agent pre-state or pending Workflow continuation recovery. Backend settlement, transaction ordering and immutable receipt materialization require separate tests.
+
+```sh
+python3 spec/models/check_configurations.py spec/models/stopped_terminal_custody \
+  --jar /path/to/tla2tools-1.7.4.jar --output /tmp/stopped-terminal-custody
+```
+
+Each configuration has its own .cfg and declared expected result in cases.json. A deliberate invariant mutation must yield its named violation. Syntax errors and unexpected temporal counterexamples fail validation.

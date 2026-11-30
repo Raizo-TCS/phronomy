@@ -1,0 +1,77 @@
+----------------------- MODULE StoppedTerminalCustody -----------------------
+EXTENDS Naturals
+
+CONSTANTS Domain, Proof, Standalone, Exact, Interested, OtherBlocker, Loss, Bug
+VARIABLE s
+vars == <<s>>
+
+Init ==
+  s = [phase |-> "held", runtimeQuiet |-> FALSE, operationQuiet |-> FALSE,
+       offered |-> "none", received |-> "none", payload |-> "none",
+       lost |-> FALSE, sourceHeld |-> TRUE, acknowledged |-> "none",
+       basis |-> FALSE, closedOriginal |-> TRUE, finalized |-> FALSE]
+
+FinishRuntime == /\ ~s.runtimeQuiet /\ s' = [s EXCEPT !.runtimeQuiet = TRUE]
+FinishOperation == /\ ~s.operationQuiet /\ s' = [s EXCEPT !.operationQuiet = TRUE]
+
+Settlement == Proof = "post" \/ (Domain = "workflow" /\ Proof = "pre")
+SourceEligible == Standalone /\ Exact /\ Settlement /\ s.runtimeQuiet /\ s.operationQuiet
+Result == IF Proof = "pre" THEN "failedBeforeSave" ELSE "provedTerminal"
+CanOffer ==
+  /\ Standalone \/ Bug = "nested"
+  /\ Exact \/ Bug = "identity"
+  /\ Settlement \/ Bug = "guess"
+  /\ s.runtimeQuiet \/ Bug = "runtime"
+  /\ s.operationQuiet \/ Bug = "worker"
+
+Offer ==
+  /\ s.phase = "held" /\ Interested /\ CanOffer
+  /\ s' = [s EXCEPT !.phase = "offered", !.offered = "A", !.basis = SourceEligible]
+
+Accept ==
+  /\ s.phase = "offered"
+  /\ s' = [s EXCEPT !.received = s.offered, !.payload = Result,
+            !.phase = "received"]
+
+RecoverReply ==
+  /\ s.phase = "replyLost" /\ Interested
+  /\ s' = [s EXCEPT !.phase = "observed"]
+
+Confirm ==
+  /\ s.phase = "received"
+  /\ s' = [s EXCEPT !.acknowledged = IF Bug = "foreign" THEN "B" ELSE s.received,
+            !.phase = "acknowledged"]
+
+Release ==
+  /\ s.phase = "acknowledged" \/ (Bug = "offer" /\ s.phase = "offered")
+  /\ s' = [s EXCEPT !.phase = IF Loss THEN "replyLost" ELSE "observed",
+            !.lost = Loss, !.sourceHeld = FALSE]
+
+Finalize ==
+  /\ ~s.finalized /\ ~s.sourceHeld /\ (~OtherBlocker \/ Bug = "other")
+  /\ s' = [s EXCEPT !.finalized = TRUE]
+
+Reopen ==
+  /\ Bug = "reopen" /\ ~s.sourceHeld /\ s.closedOriginal
+  /\ s' = [s EXCEPT !.closedOriginal = FALSE]
+
+Next == FinishRuntime \/ FinishOperation \/ Offer \/ Accept \/ RecoverReply
+        \/ Confirm \/ Release \/ Finalize \/ Reopen
+Spec == Init /\ [][Next]_vars /\ WF_vars(FinishRuntime) /\ WF_vars(FinishOperation)
+        /\ WF_vars(Offer) /\ WF_vars(Accept) /\ WF_vars(RecoverReply)
+        /\ WF_vars(Confirm) /\ WF_vars(Release) /\ WF_vars(Finalize)
+
+TypeOK == /\ s.phase \in {"held", "offered", "replyLost", "received", "acknowledged", "observed"}
+          /\ s.payload \in {"none", "failedBeforeSave", "provedTerminal"}
+          /\ s.offered \in {"none", "A"} /\ s.acknowledged \in {"none", "A", "B"}
+SupportedProof == s.offered # "none" => s.basis
+ExactCustody == ~s.sourceHeld =>
+                (s.offered = "A" /\ s.received = s.offered /\ s.acknowledged = s.received /\ s.payload = Result)
+IndependentRuntime == s.finalized => (~s.sourceHeld /\ ~OtherBlocker)
+ClosedOriginal == s.closedOriginal
+Transferred == <>(~s.sourceHeld)
+Finalized == <>(s.finalized)
+NoLostWitness == ~s.lost
+NoFailedTransferWitness == s.sourceHeld \/ s.payload # "failedBeforeSave"
+NoPostTransferWitness == s.sourceHeld \/ s.payload # "provedTerminal"
+=============================================================================

@@ -1,0 +1,21 @@
+@startuml
+title Application supplying known final text
+hide empty description
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam backgroundColor white
+skinparam state {
+  BackgroundColor #EEF5FA
+  BorderColor #365B71
+  FontColor #173548
+}
+state "Closed failed observation" as Failed
+state "Known text and revision" as Known
+state "Fact accepted" as Accepted
+state "Fresh recovery observation" as Observed
+[*] --> Failed : initial wait raises
+Failed --> Known : obtain independent fact
+Known --> Known : supply refused / retain application fact
+Known --> Accepted : matching owner accepts text
+Accepted --> Observed : reconcile or explicitly retry
+@enduml

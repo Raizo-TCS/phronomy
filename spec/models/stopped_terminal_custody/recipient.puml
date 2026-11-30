@@ -1,0 +1,20 @@
+@startuml
+title Named terminal result recipient
+hide empty description
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam backgroundColor white
+skinparam state {
+  BackgroundColor #EEF5FA
+  BorderColor #365B71
+  FontColor #173548
+}
+state "Empty" as Empty
+state "Retained exact result" as Retained
+state "Acceptance observed" as Observed
+[*] --> Empty
+Empty --> Retained : accept exact subject and result
+Retained --> Retained : response lost / keep receipt
+Retained --> Observed : receipt read for same subject
+Observed --> Observed : repeated observation
+@enduml
