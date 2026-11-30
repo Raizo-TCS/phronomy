@@ -159,6 +159,20 @@ RSpec.describe Phronomy::Tools::Mcp, "transport ownership" do
     expect(transport).to have_received(:close).once
   end
 
+  it "retains a known HTTP session when the SDK returns without observable DELETE evidence" do
+    http = instance_double(MCP::Client::HTTP, close: nil, session_id: "opaque-session")
+    allow(MCP::Client::HTTP).to receive(:new).and_return(http)
+    expect {
+      described_class.from_server("https://user:password@example.test/private?token=secret", tool_name: "search")
+    }.to raise_error(described_class::CleanupError) do |error|
+      expect(error.pending).to contain_exactly(include(server_origin: "https://example.test", state: :failed, http_status: nil))
+      cause = error.pending.first.fetch(:cleanup_error)
+      expect(cause.code).to eq("mcp.session_termination_unconfirmed")
+      expect(cause.message).to include("no matching DELETE response")
+    end
+    expect(http).to have_received(:close).once
+  end
+
   it "reserves bounded capacity before SDK construction and never evicts a failed transport" do
     stub_const("Phronomy::Tools::McpTransportRegistry::CAPACITY", 1)
     allow(discovery_transport).to receive(:close).and_raise(close_error)

@@ -95,8 +95,10 @@ array snapshots the affected generations and their primary and close errors.
 A discovery, connect or reconnect failure accompanied by a close failure
 raises the same error with the primary cause. An SDK cancellation still raises
 `Phronomy::CancellationError`; its cleanup outcome remains accessible through
-the Tool's handle. The SDK returning from close confirms adapter-level cleanup.
-The server or operating system may require independent verification.
+the Tool's handle. For a session-bearing HTTP transport, the adapter also checks
+the response to the SDK's DELETE. For stdio, the SDK owns process and pipe
+shutdown. Verifying an external process or server beyond these observations
+requires separate evidence.
 
 ### Handling a Tool result and cleanup separately
 
@@ -180,18 +182,24 @@ process-local capabilities and session identifiers out of logs and persistent
 error reports. Routine snapshots omit the session identifier, headers and URL
 credentials. Use trusted endpoint configuration for any external reconciliation.
 
-The adapter never issues a second SDK close against a failed generation. In the
-pinned MCP 1.11.0 HTTP profile, a failed session DELETE clears the SDK's local
-session identifier. A second close could return immediately while the server
-still owns that session. The same SDK absorbs HTTP 405 from DELETE and returns
-normally. A server that declines client-initiated termination can keep its
-session after the adapter releases the local transport. A host that requires
-proof of remote termination must obtain confirmation from its server or verify
-its session-expiration policy. The adapter exposes the failed-close transfer
-only when the SDK actually reports a failure. For stdio, a failed close can occur after partial
-pipe or process cleanup. Resolving those cases requires transport-specific
-evidence. An accepted transfer records custody and leaves the actual cleanup
-to the recipient. Neither cleanup nor transfer replays a Tool invocation.
+The adapter never issues a second SDK close against a failed generation. For
+session-bearing HTTP, a Faraday response observer installed through the SDK's
+HTTP constructor records the numeric result of the original DELETE when its
+session ID matches. HTTP 200 and 204 acknowledge termination. HTTP 404 reports
+the session already absent. These are server protocol statements. HTTP 202
+accepts work for later completion, and 405 refuses client-initiated termination.
+Either response, or a known session without a matching response, raises
+`CleanupError` with the retained cause code `mcp.session_termination_unconfirmed`.
+An SDK error such as HTTP 503 preserves its original exception. No additional
+probe or DELETE is sent by the adapter. Routine snapshots record `http_status`,
+with `nil` for missing observations, and the accepted recipient receives the
+original session identifier even when the SDK already cleared its local copy.
+
+For HTTP without an assigned session, the adapter relies on local SDK closure.
+For stdio, a failed close can occur after partial pipe or process cleanup.
+Resolving either kind of failure requires transport-specific evidence. An
+accepted transfer records custody and leaves the actual cleanup to the
+recipient. Neither cleanup nor transfer replays a Tool invocation.
 
 An interrupt during an SDK handshake or close still reaches the calling thread.
 The registry keeps the exact transport and the close error if the physical close

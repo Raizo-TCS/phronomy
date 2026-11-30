@@ -153,7 +153,9 @@ module Phronomy
         def from_server(server_uri, tool_name:, headers: {})
           scope = cleanup_scope(server_uri)
           tool_def = Thread.handle_interrupt(Object => :never) do
-            entry = scope.acquire(:discovery) { acquire_transport(server_uri, headers: headers) }
+            entry = scope.acquire(:discovery) do |reservation|
+              acquire_transport(server_uri, headers: headers, reservation: reservation)
+            end
             primary = nil
             begin
               Thread.handle_interrupt(Object => :immediate) do
@@ -205,15 +207,15 @@ module Phronomy
           {transport: :unknown, server_origin: "unknown"}
         end
 
-        def acquire_transport(uri, headers:)
-          build_transport(uri, headers: headers)
+        def acquire_transport(uri, headers:, reservation:)
+          build_transport(uri, headers: headers, reservation: reservation)
         rescue ArgumentError, Phronomy::ToolError
           raise
         rescue => error
           raise Phronomy::ToolError, "MCP connection failed: #{error.message}"
         end
 
-        def build_transport(uri, headers: {})
+        def build_transport(uri, headers:, reservation:)
           scheme, path = uri.split("://", 2)
           case scheme
           when "stdio"
@@ -224,7 +226,9 @@ module Phronomy
 
             MCP::Client::Stdio.new(command: argv[0], args: argv[1..])
           when "http", "https"
-            MCP::Client::HTTP.new(url: uri, headers: headers)
+            MCP::Client::HTTP.new(url: uri, headers: headers) do |connection|
+              connection.use(McpHttpCloseResponse, reservation)
+            end
           else
             raise ArgumentError,
               "Unsupported MCP transport scheme: #{scheme.inspect}. " \
@@ -583,7 +587,9 @@ module Phronomy
         uri = self.class.instance_variable_get(:@mcp_server_uri)
         headers = self.class.instance_variable_get(:@mcp_headers) || {}
         Thread.handle_interrupt(Object => :never) do
-          entry = @cleanup_handle.acquire(:connection) { self.class.send(:acquire_transport, uri, headers: headers) }
+          entry = @cleanup_handle.acquire(:connection) do |reservation|
+            self.class.send(:acquire_transport, uri, headers: headers, reservation: reservation)
+          end
           primary = nil
           begin
             client = Thread.handle_interrupt(Object => :immediate) do

@@ -8,7 +8,7 @@ module Phronomy
     class McpTransportRegistry
       CAPACITY = 100
       Entry = Struct.new(:scope, :generation, :purpose, :state, :transport,
-        :primary_error, :cleanup_error, :session_id, :transfer)
+        :primary_error, :cleanup_error, :session_id, :http_status, :transfer)
       private_constant :Entry
 
       class << self
@@ -47,7 +47,7 @@ module Phronomy
           end
           published = false
           begin
-            transport = yield
+            transport = yield(entry)
             @mutex.synchronize do
               entry.transport = transport
               entry.state = :open
@@ -92,7 +92,7 @@ module Phronomy
             next unless entry.scope.equal?(scope)
             {generation: entry.generation, purpose: entry.purpose, state: entry.state,
              server_origin: origin, transport_id: entry.transport&.object_id, primary_error: entry.primary_error,
-             cleanup_error: entry.cleanup_error}.freeze
+             cleanup_error: entry.cleanup_error, http_status: (entry.http_status if entry.state == :failed)}.freeze
           end.freeze
         end
       end
@@ -112,7 +112,7 @@ module Phronomy
           entry.transfer ||= Mcp::CleanupTransfer.new(receiver, @mutex) do
             payload = {transport: entry.transport, generation: entry.generation,
                        server_origin: origin, session_id: entry.session_id,
-                       primary_error: entry.primary_error, cleanup_error: entry.cleanup_error}.freeze
+                       primary_error: entry.primary_error, cleanup_error: entry.cleanup_error, http_status: entry.http_status}.freeze
             @entries.delete(entry.generation)
             @changed.broadcast
             payload
@@ -191,6 +191,11 @@ module Phronomy
           entry.session_id = entry.transport.session_id&.dup&.freeze
         end
         entry.transport.close
+        if entry.session_id && ![200, 204, 404].include?(entry.http_status)
+          status = entry.http_status ? "HTTP #{entry.http_status}" : "no matching DELETE response"
+          raise Phronomy::ToolError.new("MCP session termination is unconfirmed (#{status})",
+            code: "mcp.session_termination_unconfirmed")
+        end
       end
 
       def forget(entry)
