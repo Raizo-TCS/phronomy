@@ -229,7 +229,7 @@ module Phronomy
           listener_supplied = !on_event.nil? || !event_block.nil?
           materialized = false
 
-          agent = OwnershipRegistry.current.load(key, expected_class: self) do |owner_runtime|
+          agent = OwnershipRegistry.current.load(key, expected_class: self) do |owner_runtime, before_install|
             materialized = true
             instance = __construct_owned_agent(
               owner_runtime,
@@ -241,7 +241,7 @@ module Phronomy
               on_event: on_event,
               &event_block
             )
-            Phronomy::Agent::RecoveryCoordinator.new(instance).recover_on_load!
+            Phronomy::Agent::RecoveryCoordinator.new(instance).recover_on_load!(&before_install)
             instance
           end
 
@@ -540,46 +540,48 @@ module Phronomy
         __assert_live_agent!
         runtime = @_phronomy_runtime_owner
         registry = OwnershipRegistry.for(runtime)
-        token = registry.begin_purge(self)
-        if runtime.existing_registry&.agent_execution_admitted?(agent_id)
-          registry.abort_purge(self, token)
-          raise Phronomy::AgentBusyError,
-            "Agent #{agent_id.inspect} has a nonterminal top-level execution"
-        end
-
-        begin
-          persistence.transaction do |tx|
-            tx.executions.assert_idle!(agent_id)
-            tx.guard_agent!(agent_id)
-            unless tx.retentions.list(agent_id).empty?
-              raise Phronomy::AgentBusyError, "Agent #{agent_id} is retained by durable coordination history"
+        Thread.handle_interrupt(Object => :never) do
+          token = registry.begin_purge(self)
+          disposition = :abort_purge
+          begin
+            if runtime.existing_registry&.agent_execution_admitted?(agent_id)
+              raise Phronomy::AgentBusyError,
+                "Agent #{agent_id.inspect} has a nonterminal top-level execution"
             end
-            tx.cancellations.delete_for_agent(agent_id)
-            tx.journals.delete(agent_id)
-            tx.executions.delete_for_agent(agent_id)
-            tx.agents.delete(agent_id)
+            disposition = :leave_purge_uncertain
+            Thread.handle_interrupt(Object => :immediate) { purge_durable_records! }
+            disposition = :complete_purge
+          rescue Phronomy::AgentBusyError,
+            Phronomy::Persistence::ConflictError,
+            Phronomy::Persistence::NotFoundError,
+            Phronomy::Persistence::SerializationError,
+            ArgumentError
+            disposition = :abort_purge
+            raise
+          ensure
+            registry.public_send(disposition, self, token)
           end
-        rescue Phronomy::AgentBusyError,
-          Phronomy::Persistence::ConflictError,
-          Phronomy::Persistence::NotFoundError,
-          Phronomy::Persistence::SerializationError,
-          ArgumentError
-          registry.abort_purge(self, token)
-          raise
-        rescue
-          # Without F1 reconciliation support we cannot infer that a failed
-          # durable delete did not commit. Keep the identity fail-closed.
-          registry.leave_purge_uncertain(self, token)
-          raise
         end
-
-        registry.complete_purge(self, token)
         true
       end
 
       # Runtime ownership lifecycle hooks. These are internal coordination
       # methods; application code must use new/create/load/get/purge!.
       private
+
+      def purge_durable_records!
+        persistence.transaction do |tx|
+          tx.executions.assert_idle!(agent_id)
+          tx.guard_agent!(agent_id)
+          unless tx.retentions.list(agent_id).empty?
+            raise Phronomy::AgentBusyError, "Agent #{agent_id} is retained by durable coordination history"
+          end
+          tx.cancellations.delete_for_agent(agent_id)
+          tx.journals.delete(agent_id)
+          tx.executions.delete_for_agent(agent_id)
+          tx.agents.delete(agent_id)
+        end
+      end
 
       # @api private
       def __prepare_runtime_owner!(runtime, reserved_agent_id)

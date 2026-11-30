@@ -105,7 +105,9 @@ module Phronomy
           completion: completion,
           owner_token: Object.new.freeze
         )
+        yield(agent) if block_given?
         unless post_control(command)
+          yield(nil) if block_given?
           completion.fail(
             Phronomy::RuntimeShutdownError.new(
               "EventLoop rejected Agent Recovery installation"

@@ -241,6 +241,45 @@ RSpec.describe "Agent same-process live ownership" do
     }.to raise_error(Phronomy::Error, /requires durable recovery\/reconciliation/)
   end
 
+  it "quarantines a creation that leaves the caller after the durable commit" do
+    allow(persistence).to receive(:transaction).and_wrap_original do |transaction, &block|
+      transaction.call(&block)
+      throw :caller_left, :interrupted
+    end
+
+    result = catch(:caller_left) { agent_class.create(agent_id: "interrupted-create", persistence: persistence) }
+
+    expect(result).to eq(:interrupted)
+    expect { agent_class.get("interrupted-create") }.to raise_error(Phronomy::Error, /requires durable recovery/)
+  end
+
+  it "allows a fresh hydration after an interrupted read before recovery dispatch" do
+    agent = agent_class.create(agent_id: "interrupted-load", persistence: persistence)
+    agent.unload!
+    interrupted = Interrupt.new("host stopped hydration")
+    backend = persistence.coordinator.backend
+    allow(backend).to receive(:read_record).and_raise(interrupted)
+    expect { agent_class.load("interrupted-load", persistence: persistence) }.to raise_error(interrupted)
+    expect(agent_class.get("interrupted-load")).to be_nil
+    registry = Phronomy::Agent::OwnershipRegistry.current
+    expect(registry.wait_until_idle(Process.clock_gettime(Process::CLOCK_MONOTONIC))).to be(true)
+    allow(backend).to receive(:read_record).and_call_original
+    loaded = agent_class.load("interrupted-load", persistence: persistence)
+    expect(agent_class.get("interrupted-load")).to equal(loaded)
+  end
+
+  it "quarantines a purge when control leaves after the durable deletion" do
+    agent = agent_class.create(agent_id: "interrupted-purge", persistence: persistence)
+    allow(persistence).to receive(:transaction).and_wrap_original do |transaction, &block|
+      transaction.call(&block)
+      throw :caller_left, :interrupted
+    end
+
+    expect(catch(:caller_left) { agent.purge! }).to eq(:interrupted)
+    expect { agent_class.get("interrupted-purge") }.to raise_error(Phronomy::Error, /requires durable recovery/)
+    expect { agent.transcript }.to raise_error(Phronomy::Error, /requires durable recovery/)
+  end
+
   it "purges explicitly, releases the identity, and never lets the old object affect its replacement" do
     old_agent = agent_class.create(agent_id: "agent-a", persistence: persistence)
     old_agent.add_knowledge("old")

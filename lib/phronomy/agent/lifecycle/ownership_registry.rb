@@ -32,38 +32,31 @@ module Phronomy
 
       def create(agent_id, expected_class:, scope_owner: nil)
         key = normalize_agent_id(agent_id)
-        token = reserve_create!(key, scope_owner: scope_owner)
-
-        begin
-          agent = yield(@environment)
-        rescue Phronomy::AgentAlreadyExistsError,
-          Phronomy::Persistence::ConflictError,
-          Phronomy::Persistence::NotFoundError,
-          Phronomy::Persistence::SerializationError,
-          ArgumentError,
-          Phronomy::ConfigurationError
-          release_construction!(key, token)
-          raise
-        rescue
-          # A generic backend/transport failure can be an indeterminate commit.
-          # Do not make the same identity creatable again until recovery proves
-          # which durable lineage exists.
-          fail_construction_closed!(key, token)
-          raise
+        Thread.handle_interrupt(Object => :never) do
+          token = reserve_create!(key, scope_owner: scope_owner)
+          begin
+            agent = Thread.handle_interrupt(Object => :immediate) { yield(@environment) }
+          rescue Phronomy::AgentAlreadyExistsError,
+            Phronomy::Persistence::ConflictError,
+            Phronomy::Persistence::NotFoundError,
+            Phronomy::Persistence::SerializationError,
+            ArgumentError,
+            Phronomy::ConfigurationError
+            release_construction!(key, token)
+            raise
+          else
+            published = publish_constructed!(key, token, agent, expected_class)
+          ensure
+            # A successful publication or a known rejection already consumed this token.
+            fail_construction_closed!(key, token, agent: agent) unless published
+          end
         end
-
-        publish_constructed!(
-          key,
-          token,
-          agent,
-          expected_class,
-          fail_closed: true
-        )
       end
 
       def load(agent_id, expected_class:, scope_owner: nil)
         key = normalize_agent_id(agent_id)
         token = nil
+        installing = nil
 
         loop do
           existing = @mutex.synchronize do
@@ -100,20 +93,19 @@ module Phronomy
           break
         end
 
-        begin
-          agent = yield(@environment)
-          publish_constructed!(
-            key,
-            token,
-            agent,
-            expected_class,
-            fail_closed: false
-          )
-        rescue
-          # Hydration is read-only. A failed load does not establish a new
-          # durable Agent lineage, so the reservation can safely be released.
-          release_construction!(key, token)
-          raise
+        agent = yield(@environment, ->(owner) { installing = owner })
+        published = Thread.handle_interrupt(Object => :never) { publish_constructed!(key, token, agent, expected_class) }
+      ensure
+        if token && !published
+          Thread.handle_interrupt(Object => :never) do
+            # Pure hydration has no pending command. Once recovery may have
+            # reached the dispatcher, only its exact incarnation owns that work.
+            if installing
+              fail_construction_closed!(key, token, agent: installing)
+            else
+              release_construction!(key, token)
+            end
+          end
         end
       end
 
@@ -456,7 +448,7 @@ module Phronomy
         token
       end
 
-      def publish_constructed!(key, token, agent, expected_class, fail_closed:)
+      def publish_constructed!(key, token, agent, expected_class)
         validate_expected_class!(agent, expected_class, key)
         unless agent.agent_id.to_s == key
           raise Phronomy::Error,
@@ -474,16 +466,6 @@ module Phronomy
           @condition.broadcast
         end
         agent
-      rescue
-        # :nocov:
-        if fail_closed
-          fail_construction_closed!(key, token, agent: agent)
-          agent&.send(:__mark_ownership_recovery_required!, @environment)
-        else
-          release_construction!(key, token)
-        end
-        # :cover:
-        raise
       end
 
       def release_construction!(key, token)
@@ -512,6 +494,7 @@ module Phronomy
             token: nil
           )
           @condition.broadcast
+          agent&.send(:__mark_ownership_recovery_required!, @environment)
         end
       end
 

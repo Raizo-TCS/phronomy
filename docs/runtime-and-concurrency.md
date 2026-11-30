@@ -127,6 +127,14 @@ An exhausted shutdown budget leaves cleanup incomplete and retains the default
 Runtime. New mutations remain rejected during draining; immutable local reads
 remain available under their existing read-only admission rule.
 
+If a caller leaves a create or purge operation while the commit outcome is
+unknown, the original registry keeps the identity in recovery-required state.
+This includes exceptions and nonlocal exits. A load interrupted during its
+initial reads releases the reservation and may be retried. Once a recovery
+installation may have reached the dispatcher, an interrupted load keeps the
+identity reserved. An explicit dispatch refusal releases it. Quarantine is a
+local fact about ownership and cannot establish whether the database committed.
+
 Live Agent ownership and top-level Execution admission are separate lifetimes.
 For one live Agent, `Agent::ExecutionRegistry` admits at most one nonterminal
 top-level Execution on EventLoop.

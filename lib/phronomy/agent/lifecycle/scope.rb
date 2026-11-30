@@ -162,11 +162,11 @@ module Phronomy
 
       def acquire(kind, agent_class, key, options, listener)
         materialized = false
-        agent = @ownership.public_send(kind, key, expected_class: agent_class, scope_owner: @owner_token) do |environment|
+        agent = @ownership.public_send(kind, key, expected_class: agent_class, scope_owner: @owner_token) do |environment, before_install|
           materialized = true
           instance = agent_class.send(:__construct_owned_agent, environment, key,
             **options, load_existing: kind == :load, &listener)
-          RecoveryCoordinator.new(instance).recover_on_load! if kind == :load
+          RecoveryCoordinator.new(instance).recover_on_load!(&before_install) if kind == :load
           instance
         end
         # Register before any result or post-materialization check reaches the
