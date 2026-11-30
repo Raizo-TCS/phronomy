@@ -13,10 +13,10 @@ module Phronomy
       TerminalView = Data.define(
         :phase, :output, :usage, :approval_request, :rejected,
         :input_blocked, :output_blocked, :block_error,
-        :invocation_error, :handoff, :callback_failure, :source_error, :cancel_requested, :response
+        :invocation_error, :handoff, :callback_failure, :source_error, :cancel_requested, :response, :output_contract
       ) do
-        def initialize(response: nil, **values)
-          super(**values, response: response)
+        def initialize(response: nil, output_contract: nil, **values)
+          super(**values, response: response, output_contract: output_contract)
         end
       end
       Command = Data.define(
@@ -41,15 +41,19 @@ module Phronomy
         error = view.callback_failure&.to_stream_callback_error || view.source_error ||
           view.block_error || view.invocation_error
         if !error && !view.rejected && !view.handoff && view.phase != :suspended
-          begin
-            contract = OutputContract.restore(operation.execution, @persistence.contents)
-            if contract
+          contract = if view.output_contract
+            view.output_contract.for_execution(operation.execution)
+          elsif operation.execution.metadata["output_contract"]
+            OutputContract.restore(operation.execution, @persistence.contents)
+          end
+          if contract
+            begin
               output = contract.validate(view.output, response: view.response, execution_id: operation.execution_id)
               view = view.with(output: output)
               operation = operation.with(terminal_view: view)
+            rescue OutputError => validation_error
+              error = validation_error
             end
-          rescue => validation_error
-            error = validation_error
           end
         end
         participant = operation.wiring[:phronomy_execution_participant]

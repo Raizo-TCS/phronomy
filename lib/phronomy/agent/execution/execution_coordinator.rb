@@ -2041,6 +2041,7 @@ module Phronomy
           phase: invocation&.phase,
           output: invocation&.output,
           response: invocation&.final_response,
+          output_contract: invocation&.output_contract,
           usage: invocation&.usage,
           approval_request: invocation&.approval_request,
           rejected: invocation ? !!invocation.rejected : false,

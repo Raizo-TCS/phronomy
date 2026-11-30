@@ -167,7 +167,8 @@ module Phronomy
           if execution.status == :suspended || execution.phase.to_sym == :resuming
             invocation = InvocationRestorer.build_invocation_for_suspended(
               agent, execution, plan.projection, main, agent.send(:_phronomy_event_listener),
-              assistant_message: plan.material.assistant_message, cancellation_requested: plan.material.cancellation_requested
+              assistant_message: plan.material.assistant_message, output_contract: plan.material.output_contract,
+              cancellation_requested: plan.material.cancellation_requested
             )
           end
 

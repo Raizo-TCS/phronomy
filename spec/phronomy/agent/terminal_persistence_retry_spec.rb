@@ -87,6 +87,28 @@ RSpec.describe "Standalone Agent terminal persistence evidence and explicit save
     persistence.transaction { |records| records.executions.create_active(execution) }
   end
 
+  it "keeps a failed schema restoration out of the durable business outcome" do
+    operation = command
+    initial = stored_state
+    ref = execution.metadata.fetch("output_contract").fetch("schema_ref")
+    allow(persistence.contents).to receive(:fetch).with(ref).and_raise(IOError, "schema unavailable")
+    expect_no_persistence_writes
+    expect { worker.commit_outcome(operation) }.to raise_error(IOError, "schema unavailable")
+    expect(stored_state).to eq(initial)
+  end
+
+  %w[schema_digest schema_ref schema_delivery].each do |field|
+    it "requires the pinned #{field} before validating the original output" do
+      pinned = Phronomy::Agent::OutputContract.new(schema)
+      stored = execution.metadata.fetch("output_contract").merge(field => ((field == "schema_delivery") ? "none" : "changed"))
+      changed = execution.with(metadata: execution.metadata.merge("output_contract" => stored))
+      operation = command.with(execution: changed, terminal_view: command.terminal_view.with(output_contract: pinned))
+      expect_no_persistence_writes
+      expect { worker.commit_outcome(operation) }.to raise_error(Phronomy::ContentStore::IntegrityError)
+      expect(stored_state.fetch(:execution)).to eq(execution.to_h)
+    end
+  end
+
   it "restores rolled-back bytes and exactly the captured outcome without reparsing or reencoding" do
     counts = Hash.new(0)
     parser_trace = TracePoint.new(:call) do |event|

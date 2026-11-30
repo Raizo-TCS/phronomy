@@ -15,7 +15,7 @@ module Phronomy
         FACTORIES.replace(parser: factory).freeze
       end
 
-      def initialize(schema, schema_delivery: :native)
+      def initialize(schema, schema_delivery: :native, schema_ref: nil)
         unless %i[native none].include?(schema_delivery)
           raise ArgumentError, "schema_delivery must be :native or :none"
         end
@@ -23,6 +23,7 @@ module Phronomy
         @parser = FACTORIES.fetch(:parser).call(schema)
         @schema = @parser.json_schema
         @digest = Digest::SHA256.hexdigest(JSON.generate(@schema, sort_keys: true)).freeze
+        @schema_ref = (schema_ref || "sha256:#{@digest}").dup.freeze
         freeze
       end
 
@@ -33,12 +34,21 @@ module Phronomy
 
       def self.restore(execution, contents)
         stored = execution.metadata["output_contract"]
-        return nil unless stored
-        contract = new(contents.fetch_json(stored.fetch("schema_ref")), schema_delivery: delivery(stored))
-        unless contract.digest == stored.fetch("schema_digest")
-          raise Phronomy::ContentStore::IntegrityError, "Agent output schema digest mismatch"
+        return unless stored
+        reference = stored.fetch("schema_ref")
+        contract = new(contents.fetch_json(reference), schema_delivery: delivery(stored), schema_ref: reference)
+        contract.for_execution(execution)
+      end
+
+      # The admitted or restored immutable schema can validate this execution
+      # only while its content reference, digest and delivery policy match.
+      def for_execution(execution)
+        stored = execution.metadata["output_contract"]
+        unless stored && stored.fetch("schema_ref") == @schema_ref && stored.fetch("schema_digest") == digest &&
+            self.class.delivery(stored) == schema_delivery
+          raise Phronomy::ContentStore::IntegrityError, "Agent output contract differs from its saved schema"
         end
-        contract
+        self
       end
 
       # The schema stays durable even when the provider receives no schema.

@@ -8,7 +8,7 @@ module Phronomy
     module InvocationRestorer
       module_function
 
-      def build_invocation_for_suspended(agent, execution, projection, main_coordinator, listener, assistant_message:, cancellation_requested: false)
+      def build_invocation_for_suspended(agent, execution, projection, main_coordinator, listener, assistant_message:, output_contract: nil, cancellation_requested: false)
         request = execution.approval_request && Phronomy::Agent::ToolApprovalRequest.from_h(
           execution.approval_request
         )
@@ -18,7 +18,8 @@ module Phronomy
             "suspended execution #{execution.execution_id} has no durable assistant Tool Call message"
         end
 
-        invocation, config = prepare_invocation(agent, execution, projection, main_coordinator, listener, cancellation_requested: cancellation_requested)
+        invocation, config = prepare_invocation(agent, execution, projection, main_coordinator, listener,
+          output_contract: output_contract, cancellation_requested: cancellation_requested)
         invocation.messages << assistant_message
 
         invocation.user_message_sent = true
@@ -82,8 +83,9 @@ module Phronomy
         invocation
       end
 
-      def build_input_for_recovery(agent, execution, projection, main_coordinator, listener, messages:, cancellation_requested: false)
-        invocation, = prepare_invocation(agent, execution, projection, main_coordinator, listener, cancellation_requested: cancellation_requested)
+      def build_input_for_recovery(agent, execution, projection, main_coordinator, listener, messages:, output_contract: nil, cancellation_requested: false)
+        invocation, = prepare_invocation(agent, execution, projection, main_coordinator, listener,
+          output_contract: output_contract, cancellation_requested: cancellation_requested)
 
         messages.each { |message| invocation.messages << message }
 
@@ -91,7 +93,7 @@ module Phronomy
         invocation
       end
 
-      def prepare_invocation(agent, execution, projection, main_coordinator, listener, cancellation_requested:)
+      def prepare_invocation(agent, execution, projection, main_coordinator, listener, output_contract:, cancellation_requested:)
         config = {
           execution_id: execution.execution_id,
           phronomy_execution_coordinator: main_coordinator,
@@ -105,6 +107,7 @@ module Phronomy
           agent: agent,
           input: projection.ask_message,
           config: config,
+          output_contract: output_contract,
           event_listener: listener,
           mode: (execution.metadata[ExecutionMetadata::INVOCATION_MODE_KEY] || "invoke").to_sym,
           execution_id: execution.execution_id

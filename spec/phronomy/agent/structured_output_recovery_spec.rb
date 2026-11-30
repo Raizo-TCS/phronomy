@@ -7,7 +7,58 @@ RSpec.describe "Structured output saved continuation (F4; no replay of confirmed
   include_context "durable coordination runtime"
   let(:schema) { {type: "object", properties: {answer: {type: "string"}}, required: ["answer"], additionalProperties: false} }
 
+  # Arm the storage failure only after the complete Provider/Tool history. All
+  # ordinary reads and writes, including final transcript hydration, stay real.
+  def lose_read_after_output(agent, contents, content_ref)
+    armed = false
+    agent.add_output_filter(->(value) {
+      armed = true
+      value
+    })
+    allow(contents).to receive(:fetch).and_wrap_original do |original, reference|
+      raise IOError, "fixed content unavailable after output" if armed && reference == content_ref
+      original.call(reference)
+    end
+  end
+
+  it "completes a standalone Agent without fetching context used only by participants" do
+    agent = worker.create(persistence: store.agent)
+    context = {"account" => "research"}
+    context_ref = store.agent.contents.put_json(context)
+    lose_read_after_output(agent, store.agent.contents, context_ref)
+    llm = LLMStub.activate(responses: ["finished"])
+    result = agent.invoke("input", config: {durable_context: context})
+    saved = store.agent.executions.load(result.fetch(:execution_id))
+    expect(saved.status).to eq(:completed)
+    expect(saved.metadata.fetch("durable_context_ref")).to eq(context_ref)
+    expect(result.fetch(:output)).to eq("finished")
+    expect(llm.calls.length).to eq(1)
+  end
+
   %i[native none].each do |delivery|
+    it "uses the admitted #{delivery} contract after the Tool and final Provider have run" do
+      executed = 0
+      tool = Class.new(Phronomy::Tool::Base) do
+        tool_name "schema_probe"
+        description "Count Tool work"
+        define_method(:execute) {
+          executed += 1
+          "done"
+        }
+      end
+      worker.tools tool => nil
+      agent = worker.create(persistence: store.agent)
+      schema_ref = Phronomy::Agent::OutputContract.new(schema).metadata(store.agent.contents)
+        .fetch("output_contract").fetch("schema_ref")
+      lose_read_after_output(agent, store.agent.contents, schema_ref)
+      llm = LLMStub.activate(responses: [LLMStub.tool_call_response("schema_probe", {}), '{"answer":"saved"}'])
+      result = agent.invoke("input", output_schema: schema, schema_delivery: delivery)
+      expect(result.fetch(:output)).to eq("answer" => "saved")
+      expect(store.agent.executions.load(result.fetch(:execution_id)).status).to eq(:completed)
+      expect(llm.calls.size).to eq(2)
+      expect(executed).to eq(1)
+    end
+
     it "pins the schema and #{delivery} through approval, reconstruction and the final model turn" do
       calls = 0
       tool = Class.new(Phronomy::Tool::Base) do
@@ -32,6 +83,7 @@ RSpec.describe "Structured output saved continuation (F4; no replay of confirmed
       recovered = reboot(store.snapshot)
       llm = LLMStub.activate(responses: ['{"answer":"approved"}'])
       loaded = worker.load(original.agent_id, persistence: recovered.agent, on_event: listener)
+      lose_read_after_output(loaded, recovered.agent.contents, pinned.fetch("schema_ref"))
       restored = Timeout.timeout(3) { approvals.pop }
       result = loaded.approve(request.execution_id, approval_request_id: restored.id, approved: true)
       expect(result[:output]).to eq("answer" => "approved")

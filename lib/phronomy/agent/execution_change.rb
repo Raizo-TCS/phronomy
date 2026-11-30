@@ -32,9 +32,10 @@ module Phronomy
           Store::AuthorizedOperation.new(invocation_id: entry.fetch("tool_invocation_id"), name: entry.fetch("tool_name"),
             arguments: Phronomy::Values::Immutable.copy(entry.fetch("arguments").compact))
         end.freeze
-        ref = current.metadata["durable_context_ref"]
-        @durable_context = ref && Phronomy::Values::Immutable.copy(@store.contents.fetch_json(ref))
         @participant = config[:phronomy_execution_participant]
+        ref = current.metadata["durable_context_ref"]
+        # Only the participant consumes the context of an execution change.
+        @durable_context = Phronomy::Values::Immutable.copy(@store.contents.fetch_json(ref)) if @participant && ref
         @thread = Thread.current
         validate_binding!
       end
