@@ -862,7 +862,13 @@ do not by themselves keep Runtime shutdown waiting. Runtime/process loss does no
 imply durable Agent continuation reconstruction.
 
 `Phronomy.reset_runtime!` exists primarily for test isolation and performs a real
-Runtime shutdown before resetting configuration.
+Runtime shutdown before resetting configuration. When the first shutdown was
+incomplete, explicitly reconcile that original Runtime before calling reset.
+A successful deferred finalization permits the explicit reset to detach that
+same default. Reset checks the recorded finalization without running participant
+hooks again. Its return value is the original shutdown report, including its
+historical cleanup status. The separate management report records the subsequent
+confirmation. A new default is created by its next user.
 
 ## Hosting a standalone Agent through approval
 

@@ -1,6 +1,7 @@
 # Resource observation and shutdown management on the original Runtime.
 module Phronomy
   class Runtime
+    def __deferred_cleanup_finalized?: () -> bool
     class ShutdownManagementResult
       attr_reader original_shutdown: Runtime::ShutdownResult
       attr_reader blockers: Array[Symbol]

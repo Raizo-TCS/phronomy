@@ -570,6 +570,47 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     end
   end
 
+  it "restores the exact transferred wait using an explicitly reset default Runtime" do
+    setup_workflow
+    transitions = []
+    define_wait = ->(store) do
+      Phronomy::Workflow.define(@context_class, persistence: store) do
+        initial :prepare
+        state :prepare, action: ->(state) {
+          transitions << :prepare
+          state
+        }
+        wait_state :awaiting_result
+        state :finished, action: ->(state) {
+          transitions << :finished
+          state
+        }
+        transition from: :prepare, to: :awaiting_result
+        transition from: :awaiting_result, on: :finish, to: :finished
+        transition from: :finished, to: :__finish__
+      end
+    end
+    task = define_wait.call(@repository).invoke_async({}, config: {workflow_instance_id: @id})
+    error = nil
+    expect { result_of(task) }.to raise_error(Phronomy::WorkflowTerminalRecoveryError) { |failure| error = failure }
+    original = @runtime.shutdown(timeout: 0.02, cancel_grace: 0.2)
+    eventually { !@runtime.__event_loop_if_initialized.thread_alive? }
+    receipt = error.recovery.new_stopped_recipient.reconcile
+    expect(receipt.outcome).to eq(:confirmed_post)
+    expect(receipt.value.fetch(:phase)).to eq("awaiting_result")
+    expect { Phronomy.reset_runtime! }.to raise_error(Phronomy::RuntimeShutdownError)
+    expect(@runtime.reconcile_shutdown.cleanup_complete?).to be(true)
+    expect(Phronomy.reset_runtime!).to equal(original)
+    expect(Phronomy::Runtime.instance).not_to equal(@runtime)
+    result = define_wait.call(@stored).send_saved_event(workflow_instance_id: @id,
+      expected_revision: receipt.revision, event: :finish)
+    expect(result).not_to be_halted
+    expect(transitions).to eq(%i[prepare finished])
+    expect { result_of(task) }.to raise_error { |again| expect(again).to equal(error) }
+    expect(@runtime.shutdown).to equal(original)
+    expect(original.cleanup_complete?).to be(false)
+  end
+
   it "keeps a terminal owner after an interrupted stopped read and returns an existing receipt after reply loss" do
     setup_workflow
     start_unknown

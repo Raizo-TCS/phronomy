@@ -9,6 +9,43 @@ RSpec.describe "Stopped Runtime cleanup management" do
 
   after { runtime.shutdown(timeout: 0) }
 
+  it "resets only the explicitly finalized original default when two resets race" do
+    old = Phronomy::Runtime.instance
+    old.__register_shutdown_participant(key: :resource, participant: participant)
+    expect(participant).to receive(:shutdown_cleanup_ready?).once.and_return(true)
+    expect(participant).to receive(:after_runtime_shutdown).once
+    original = old.shutdown(timeout: 0)
+    expect { Phronomy::Runtime.reset_default! }.to raise_error(Phronomy::RuntimeShutdownError)
+    expect(Phronomy::Runtime.instance).to equal(old)
+    expect(old.reconcile_shutdown.cleanup_complete?).to be(true)
+
+    entered = Queue.new
+    resume = Queue.new
+    allow(old).to receive(:shutdown).and_wrap_original do |call, **options|
+      result = call.call(**options)
+      if Thread.current[:late_default_reset]
+        entered << true
+        resume.pop
+      end
+      result
+    end
+    late_reset = Thread.new do
+      Thread.current[:late_default_reset] = true
+      Phronomy::Runtime.reset_default!
+    end
+    Timeout.timeout(2) { entered.pop }
+    expect(Phronomy::Runtime.reset_default!).to equal(original)
+    successor = Phronomy::Runtime.instance
+    expect(successor).not_to equal(old)
+    resume << true
+    expect(Timeout.timeout(2) { late_reset.value }).to equal(original)
+    expect(Phronomy::Runtime.instance).to equal(successor)
+    expect(original.cleanup_complete?).to be(false)
+  ensure
+    resume&.push(true)
+    late_reset&.join(2)
+  end
+
   it "requires an original shutdown and never creates a dispatcher" do
     expect { runtime.reconcile_shutdown }.to raise_error(Phronomy::RuntimeShutdownError, /has not finished/)
     original = runtime.shutdown

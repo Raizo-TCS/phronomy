@@ -44,7 +44,7 @@ module Phronomy
         return ShutdownResult.not_started unless runtime
 
         result = runtime.shutdown(timeout: timeout)
-        unless result.cleanup_complete?
+        unless result.cleanup_complete? || runtime.__deferred_cleanup_finalized?
           raise Phronomy::RuntimeShutdownError,
             "Runtime cleanup is incomplete; default Runtime was retained"
         end
@@ -267,6 +267,13 @@ module Phronomy
         end
         result
       end
+    end
+
+    # Explicit default reset may use a finalization already confirmed by
+    # management. This read cannot initiate cleanup or call participants.
+    # @api private
+    def __deferred_cleanup_finalized?
+      @shutdown_mutex.synchronize { @participant_finalization_complete == true }
     end
 
     # Recheck this stopped Runtime on an external management thread. An original
