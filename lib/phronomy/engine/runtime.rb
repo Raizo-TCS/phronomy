@@ -225,13 +225,6 @@ module Phronomy
         stop_deadline = monotonic_now + [cancel_grace.to_f, 0.2].max
         event_loop_status, pools_stopped, timers_idle, subsystem_error =
           shutdown_resources(loop_instance, deadline: stop_deadline)
-        @lifecycle_mutex.synchronize do
-          participants.each do |participant|
-            participant.close_stopped_admission if participant.respond_to?(:close_stopped_admission)
-          rescue => error
-            record_participant_failure(error)
-          end
-        end
         participant_error = @lifecycle_mutex.synchronize { @shutdown_participant_error }
         loop_cleanup_complete = loop_idle &&
           (!loop_instance || !loop_instance.thread_alive?) &&
@@ -244,7 +237,9 @@ module Phronomy
         cleanup_complete = participants_idle && participant_error.nil? &&
           pools_stopped && @shutdown_barriers.empty?
 
-        cleanup_complete = finalize_participants(participants) if cleanup_complete
+        if cleanup_complete
+          cleanup_complete = close_stopped_admissions && finalize_participants(participants)
+        end
         failure = @lifecycle_mutex.synchronize { @failure } || subsystem_error
         runtime_outcome = if failure || event_loop_status == :failed
           @shutdown_barriers << :runtime_failure
@@ -320,7 +315,11 @@ module Phronomy
         barriers << :participant_failure if @shutdown_participant_error
 
         if barriers.empty?
-          barriers << :participant_failure unless finalize_participants(@shutdown_participants.values)
+          if !close_stopped_admissions(participants)
+            barriers << :participants_pending
+          elsif !finalize_participants(@shutdown_participants.values)
+            barriers << :participant_failure
+          end
         end
         ShutdownManagementResult.new(@shutdown_result, barriers, participants, errors, @shutdown_participant_error)
       end
@@ -346,6 +345,21 @@ module Phronomy
         @lifecycle_mutex.synchronize { record_participant_failure(error) }
         false
       end.all?
+    end
+
+    # Close diagnostic admission only as part of an otherwise eligible final
+    # release. The participant rechecks its leases under the admission lock;
+    # an intervening reader keeps its owner and a later observation can retry.
+    def close_stopped_admissions(states = nil)
+      @shutdown_participants.all? do |key, participant|
+        next true unless participant.respond_to?(:close_stopped_admission)
+        next true if participant.close_stopped_admission == true
+        states[key] = :pending if states
+        false
+      rescue => error
+        @lifecycle_mutex.synchronize { record_participant_failure(error) }
+        false
+      end
     end
 
     # Finalize every participant even if one fails. Earlier releases are not
