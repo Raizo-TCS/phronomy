@@ -149,21 +149,23 @@ module Phronomy
         # @api public
         def from_server(server_uri, tool_name:, headers: {})
           scope = cleanup_scope(server_uri)
-          primary = nil
-          entry = scope.acquire(:discovery) { acquire_transport(server_uri, headers: headers) }
-          begin
-            client = MCP::Client.new(transport: entry.transport)
-            client.connect
-            tool_def = extract_tool_def(client, tool_name.to_s, server_uri)
-          rescue ArgumentError, Phronomy::ToolError => error
-            primary = error
-            raise
-          rescue => error
-            primary = error
-            raise Phronomy::ToolError, "MCP connection failed: #{error.message}"
-          ensure
-            scope.close_entry(entry, primary_error: primary)
-            raise_incomplete!(scope, primary)
+          tool_def = Thread.handle_interrupt(Object => :never) do
+            entry = scope.acquire(:discovery) { acquire_transport(server_uri, headers: headers) }
+            primary = nil
+            begin
+              Thread.handle_interrupt(Object => :immediate) do
+                client = MCP::Client.new(transport: entry.transport)
+                client.connect
+                extract_tool_def(client, tool_name.to_s, server_uri)
+              end
+            rescue Exception => error # rubocop:disable Lint/RescueException
+              primary = error
+              raise if !error.is_a?(StandardError) || error.is_a?(ArgumentError) || error.is_a?(Phronomy::ToolError)
+              raise Phronomy::ToolError, "MCP connection failed: #{error.message}"
+            ensure
+              scope.close_entry(entry, primary_error: primary)
+              raise_incomplete!(scope, primary) if !primary || primary.is_a?(StandardError)
+            end
           end
 
           build_tool_class(tool_name, server_uri, tool_def, headers: headers).new(cleanup_handle: scope)
@@ -577,23 +579,34 @@ module Phronomy
       def build_and_connect_client!
         uri = self.class.instance_variable_get(:@mcp_server_uri)
         headers = self.class.instance_variable_get(:@mcp_headers) || {}
-        entry = @cleanup_handle.acquire(:connection) { self.class.send(:acquire_transport, uri, headers: headers) }
-        begin
-          client = MCP::Client.new(transport: entry.transport)
-          client.connect
-        rescue => error
-          @cleanup_handle.close_entry(entry, primary_error: error)
-          self.class.send(:raise_incomplete!, @cleanup_handle, error)
-          raise Phronomy::ToolError, "MCP connection failed: #{error.message}"
+        Thread.handle_interrupt(Object => :never) do
+          entry = @cleanup_handle.acquire(:connection) { self.class.send(:acquire_transport, uri, headers: headers) }
+          primary = nil
+          begin
+            client = Thread.handle_interrupt(Object => :immediate) do
+              MCP::Client.new(transport: entry.transport).tap(&:connect)
+            end
+            @mcp_entry = entry
+            @mcp_client = client
+          rescue Exception => error # rubocop:disable Lint/RescueException
+            primary = error
+            raise unless error.is_a?(StandardError)
+            raise Phronomy::ToolError, "MCP connection failed: #{error.message}"
+          ensure
+            unless @mcp_entry.equal?(entry)
+              @cleanup_handle.close_entry(entry, primary_error: primary)
+              self.class.send(:raise_incomplete!, @cleanup_handle, primary) if !primary || primary.is_a?(StandardError)
+            end
+          end
         end
-        @mcp_entry = entry
-        @mcp_client = client
       end
 
       def detach_mcp_client!(primary_error:, async: false)
-        entry = @mcp_entry
-        @mcp_entry = @mcp_client = nil
-        @cleanup_handle.close_entry(entry, primary_error: primary_error, async: async) if entry
+        Thread.handle_interrupt(Object => :never) do
+          entry = @mcp_entry
+          @mcp_entry = @mcp_client = nil
+          @cleanup_handle.close_entry(entry, primary_error: primary_error, async: async) if entry
+        end
       end
     end
   end

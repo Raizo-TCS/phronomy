@@ -192,3 +192,11 @@ only when the SDK actually reports a failure. For stdio, a failed close can occu
 pipe or process cleanup. Resolving those cases requires transport-specific
 evidence. An accepted transfer records custody and leaves the actual cleanup
 to the recipient. Neither cleanup nor transfer replays a Tool invocation.
+
+An interrupt during an SDK handshake or close still reaches the calling thread.
+The registry keeps the exact transport and the close error if the physical close
+unwinds without confirming release. Management can then offer that finished
+attempt to a receiver. The SDK constructors used here allocate a handle before
+connecting. The allocation and local ownership update finish together before an
+asynchronous interrupt is delivered, so the corresponding handshaking or
+cleanup path can find the handle.

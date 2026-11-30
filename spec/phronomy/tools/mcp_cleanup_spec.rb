@@ -72,6 +72,93 @@ RSpec.describe Phronomy::Tools::Mcp, "transport ownership" do
     expect(described_class.cleanup_handles).to be_empty
   end
 
+  it "propagates an interrupted SDK constructor and returns its unused reservation" do
+    failure = Interrupt.new("SDK construction interrupted")
+    allow(MCP::Client::Stdio).to receive(:new).and_raise(failure)
+    expect { build_tool }.to raise_error(Interrupt) { |error| expect(error).to equal(failure) }
+    expect(described_class.cleanup_handles).to be_empty
+  end
+
+  it "owns and closes the returned SDK handle when interrupted during its allocation" do
+    entered, release = Queue.new, Queue.new
+    handle = discovery_transport
+    allow(MCP::Client::Stdio).to receive(:new) do
+      entered << true
+      release.pop
+      handle
+    end
+    failure = Interrupt.new("caller interrupted")
+    caller = Thread.new do
+      build_tool
+    rescue Interrupt => error
+      error
+    end
+    Timeout.timeout(3) { entered.pop }
+    caller.raise(failure)
+    release << true
+    expect(Timeout.timeout(3) { caller.value }).to equal(failure)
+    expect(handle).to have_received(:close).once
+    expect(described_class.cleanup_handles).to be_empty
+  ensure
+    release << true
+  end
+
+  %i[discovery connection].each do |purpose|
+    it "preserves an interrupted #{purpose} handshake and its failed close" do
+      target, resource = (purpose == :discovery) ? [discovery, discovery_transport] : [client, transport]
+      failure = Interrupt.new("handshake interrupted")
+      allow(target).to receive(:connect).and_raise(failure)
+      allow(resource).to receive(:close).and_raise(close_error)
+      expect { build_tool }.to raise_error(Interrupt) { |error| expect(error).to equal(failure) }
+      handle = described_class.cleanup_handles.fetch(0)
+      entry = handle.pending.fetch(0)
+      expect(entry).to include(purpose: purpose, state: :failed, primary_error: failure, cleanup_error: close_error)
+      receiver = Object.new
+      receipt = handle.offer_failed(entry.fetch(:generation), receiver: receiver).accept!(receiver: receiver)
+      expect(receipt.fetch(:transport)).to equal(resource)
+      expect(resource).to have_received(:close).once
+    end
+  end
+
+  it "allows transfer after an interrupted physical close has unwound" do
+    tool = build_tool
+    entered, release = Queue.new, Queue.new
+    failure = Interrupt.new("physical close interrupted")
+    allow(transport).to receive(:close) do
+      entered << true
+      release.pop
+    end
+    caller = Thread.new do
+      tool.close
+    rescue Interrupt => error
+      error
+    end
+    Timeout.timeout(3) { entered.pop }
+    entry = tool.cleanup_handle.pending.fetch(0)
+    expect(entry.fetch(:state)).to eq(:closing)
+    caller.raise(failure)
+    expect(Timeout.timeout(3) { caller.value }).to equal(failure)
+    handle = tool.cleanup_handle
+    expect(handle.pending.fetch(0)).to include(state: :failed, cleanup_error: failure)
+    expect(handle.finish_queued(entry.fetch(:generation))).to be(false)
+    receiver = Object.new
+    receipt = handle.offer_failed(entry.fetch(:generation), receiver: receiver).accept!(receiver: receiver)
+    expect(receipt.fetch(:transport)).to equal(transport)
+    expect(transport).to have_received(:close).once
+  ensure
+    release << true
+  end
+
+  it "records an unconfirmed release when the SDK leaves close without returning or raising" do
+    tool = build_tool
+    allow(transport).to receive(:close) { throw :left_sdk, :interrupted }
+    expect(catch(:left_sdk) { tool.close }).to eq(:interrupted)
+    entry = tool.cleanup_handle.pending.fetch(0)
+    expect(entry).to include(state: :failed, transport_id: transport.object_id)
+    expect(entry.fetch(:cleanup_error).message).to include("without confirmation")
+    expect(transport).to have_received(:close).once
+  end
+
   it "reserves bounded capacity before SDK construction and never evicts a failed transport" do
     stub_const("Phronomy::Tools::McpTransportRegistry::CAPACITY", 1)
     allow(discovery_transport).to receive(:close).and_raise(close_error)

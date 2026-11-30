@@ -29,26 +29,31 @@ module Phronomy
       end
 
       def acquire(scope, purpose)
-        entry = @mutex.synchronize do
-          ensure_accepting!
-          if @entries.size >= CAPACITY
-            raise Phronomy::BackpressureError, "MCP transport capacity is exhausted"
+        # SDK construction allocates a handle; connect starts the transport.
+        # Defer asynchronous exceptions until its generation can own that handle.
+        Thread.handle_interrupt(Object => :never) do
+          entry = @mutex.synchronize do
+            ensure_accepting!
+            if @entries.size >= CAPACITY
+              raise Phronomy::BackpressureError, "MCP transport capacity is exhausted"
+            end
+            @generation += 1
+            @entries[@generation] = Entry.new(scope: scope, generation: @generation,
+              purpose: purpose, state: :reserved)
           end
-          @generation += 1
-          @entries[@generation] = Entry.new(scope: scope, generation: @generation,
-            purpose: purpose, state: :reserved)
+          published = false
+          begin
+            transport = yield
+            @mutex.synchronize do
+              entry.transport = transport
+              entry.state = :open
+            end
+            published = true
+            entry
+          ensure
+            forget(entry) unless published
+          end
         end
-        begin
-          transport = yield
-        rescue
-          forget(entry)
-          raise
-        end
-        @mutex.synchronize do
-          entry.transport = transport
-          entry.state = :open
-        end
-        entry
       end
 
       def close(entry, primary_error:, async: false)
@@ -146,29 +151,44 @@ module Phronomy
       end
 
       def run_close(entry)
-        claimed = @mutex.synchronize do
-          next false unless entry.state == :queued
-          entry.state = :closing
-          true
-        end
-        return false unless claimed
-        begin
-          # The HTTP SDK can clear its local session ID even when DELETE fails.
-          # Keep it solely for the explicitly accepting management recipient.
-          if entry.transport.respond_to?(:session_id)
-            entry.session_id = entry.transport.session_id&.dup&.freeze
+        Thread.handle_interrupt(Object => :never) do
+          claimed = @mutex.synchronize do
+            next false unless entry.state == :queued
+            entry.state = :closing
+            true
           end
-          entry.transport.close
-        rescue => error
-          @mutex.synchronize do
-            entry.cleanup_error = error
-            entry.state = :failed
-            @changed.broadcast
+          return false unless claimed
+          completed = false
+          begin
+            Thread.handle_interrupt(Object => :immediate) { close_transport(entry) }
+            completed = true
+          rescue Exception => error # rubocop:disable Lint/RescueException
+            failure = error
+            raise unless error.is_a?(StandardError)
+          ensure
+            if completed
+              forget(entry)
+            else
+              # A throw or thread exit can unwind the SDK without an exception
+              # object. Only the returned close proves its release condition.
+              @mutex.synchronize do
+                entry.cleanup_error = failure || Phronomy::ToolError.new("MCP transport close ended without confirmation")
+                entry.state = :failed
+                @changed.broadcast
+              end
+            end
           end
-        else
-          forget(entry)
         end
         true
+      end
+
+      def close_transport(entry)
+        # The HTTP SDK can clear its local session ID even when DELETE fails.
+        # Keep it solely for the explicitly accepting management recipient.
+        if entry.transport.respond_to?(:session_id)
+          entry.session_id = entry.transport.session_id&.dup&.freeze
+        end
+        entry.transport.close
       end
 
       def forget(entry)
