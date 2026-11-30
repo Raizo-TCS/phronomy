@@ -353,7 +353,7 @@ module Phronomy
     def close_stopped_admissions(states = nil)
       @shutdown_participants.all? do |key, participant|
         next true unless participant.respond_to?(:close_stopped_admission)
-        next true if participant.close_stopped_admission == true
+        next true if participant.close_stopped_admission(deferred: !states.nil?) == true
         states[key] = :pending if states
         false
       rescue => error

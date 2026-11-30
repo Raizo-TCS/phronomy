@@ -746,6 +746,11 @@ after their shutdown hooks finish. Retained Agents permit read-only inspection
 after a timeout. Just before an eligible finalization, Agent ownership checks
 its outstanding leases and closes diagnostic admission under the same lock.
 A racing read delays detachment until its lease finishes and management retries.
+During an ordinary successful drain, passive execution observers may still hold
+their completion leases for a durably suspended approval after physical work and
+receiver shutdown have settled. Read leases continue to guard access. Deferred
+finalization after an incomplete shutdown additionally requires every original
+operation lease, including passive observers, to have settled.
 Repeated checks preserve the first failure and avoid repeating finalizers.
 If the finalizer sequence unwinds through an interrupt or another nonlocal
 exit, management retains the unconfirmed release and lets the interrupt or exit
@@ -820,7 +825,7 @@ Each participant implements two required operations:
   must be idempotent, short and nonblocking, and must not call back into Runtime.
   Runtime invokes it under its lifecycle lock when shutdown starts or EventLoop
   fails, so no participant can be registered after closure begins.
-- Optional `close_stopped_admission` atomically rechecks outstanding leases and seals diagnostic admission immediately before an eligible finalization. It returns true after closure or false when a racing read keeps the gate open. It must be short, idempotent, nonblocking and free of callbacks into Runtime.
+- Optional `close_stopped_admission(deferred:)` atomically rechecks outstanding leases and seals diagnostic admission immediately before an eligible finalization. It returns true after closure or false when a racing read keeps the gate open. It must be short, idempotent, nonblocking and free of callbacks into Runtime.
 - `wait_until_idle(deadline)` returns whether admitted calls have finished before
   the shared absolute monotonic deadline. Runtime closes every participant before
   waiting, and waits without holding its lifecycle lock. A timeout or failed hook

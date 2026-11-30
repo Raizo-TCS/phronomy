@@ -213,10 +213,10 @@ RSpec.describe "Feature-owned identity and Runtime shutdown" do
 
     allow(gate).to receive(:shutdown_cleanup_ready?).and_return(true)
     entered, proceed = Queue.new, Queue.new
-    allow(registry).to receive(:close_stopped_admission).and_wrap_original do |close|
+    allow(registry).to receive(:close_stopped_admission).and_wrap_original do |close, **options|
       entered << true
       proceed.pop(timeout: 3) || raise("missing finalization release")
-      close.call
+      close.call(**options)
     end
     reader = nil
     management = Thread.new { runtime.reconcile_shutdown }

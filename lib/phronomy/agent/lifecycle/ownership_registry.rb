@@ -142,7 +142,7 @@ module Phronomy
           unless entry&.state == :live && entry.agent.equal?(agent)
             raise Phronomy::RuntimeShutdownError, "Agent is no longer the live Runtime owner"
           end
-          (@operations[agent] ||= {})[token] = wait_on_shutdown
+          (@operations[agent] ||= {})[token] = wait_on_shutdown || read_only
         end
         OperationLease.new(self, agent, token)
       end
@@ -374,9 +374,13 @@ module Phronomy
 
       # Reads admitted during drain may finish. No new read may slip between a
       # positive stopped observation and a deferred finalizer detaching owners.
-      def close_stopped_admission
+      def close_stopped_admission(deferred:)
         @mutex.synchronize do
-          return false unless @state == :draining && @operations.empty?
+          return false unless @state == :draining
+          # Normal drain already verified the execution receiver, pools and
+          # timers. A passive observer of a durable wait carries no local write.
+          busy = deferred ? !@operations.empty? : @operations.values.any? { |leases| leases.value?(true) }
+          return false if busy
           @stopped_admission_closed = true
         end
       end
