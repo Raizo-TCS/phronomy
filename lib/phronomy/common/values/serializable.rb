@@ -9,6 +9,28 @@ module Phronomy
     module Serializable
       module_function
 
+      # Inspect copied containers without calling custom key or value projections.
+      # Only duplicate names already known from ordinary Strings and Symbols
+      # constitute a positive observation at this boundary.
+      # @api private
+      def known_duplicate_keys?(value)
+        if value.instance_of?(Hash)
+          seen = {}
+          value.any? do |key, child|
+            if key.instance_of?(String) || key.instance_of?(Symbol)
+              name = key.to_s
+              return true if seen.key?(name)
+              seen[name] = true
+            end
+            known_duplicate_keys?(child)
+          end
+        elsif value.instance_of?(Array)
+          value.any? { |child| known_duplicate_keys?(child) }
+        else
+          false
+        end
+      end
+
       def convert(value, unsupported_message:, reject_duplicate_keys: false)
         case value
         when Hash

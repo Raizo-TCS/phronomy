@@ -102,7 +102,7 @@ module Phronomy
 
       def self.build_item(invocation)
         display = invocation.approval_display
-        Item.new(
+        item = Item.new(
           tool_invocation_id: invocation.id,
           tool_call_id: invocation.tool_call_id,
           tool_name: invocation.tool_name,
@@ -112,6 +112,11 @@ module Phronomy
           origin: invocation.origin,
           metadata: invocation.metadata
         )
+        if Phronomy::Values::Serializable.known_duplicate_keys?([item.arguments, item.facts, item.metadata])
+          raise Phronomy::ConfigurationError.new("Approval display has duplicate JSON object names",
+            code: "agent.approval_display_duplicate_key")
+        end
+        item
       end
       private_class_method :build_item
 

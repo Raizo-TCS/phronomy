@@ -146,14 +146,18 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     end
   end
 
-  def setup_approval_conversion_failure(stage:, display: nil)
+  def setup_approval_conversion_failure(stage:, display: nil, native: true)
     worker, protected_tool = child_class, approval_tool
-    klass = Class.new(Phronomy::MultiAgent::Orchestrator) do
-      agent_definition id: "materialization-approval-scope", version: 1
-      tools protected_tool => nil
-      subagent :worker, worker
+    klass = if native
+      Class.new(Phronomy::MultiAgent::Orchestrator) do
+        agent_definition id: "materialization-approval-scope", version: 1
+        tools protected_tool => nil
+        subagent :worker, worker
+      end
+    else
+      worker
     end
-    @agent = klass.create(**options)
+    @agent = klass.create(**(native ? options : options.except(:coordination_store)))
     counts = @counts
     response = Phronomy::LLMAdapter::Response.new(finish_reason: :tool_calls, tool_calls: [
       Phronomy::Tool::CallRequest.new(id: "approval-call", name: "approval_required_tool", arguments: {query: "check once"})
@@ -764,9 +768,36 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     expect(@agent.unload!).to be(true)
   end
 
-  it "retains the original execution when approval display keys would overwrite one another" do
+  [true, false].each do |native|
+    it "finishes a known-invalid approval display without publishing it (native: #{native})" do
+      setup_approval_conversion_failure(stage: :display, native: native, display: {
+        arguments: {}, facts: {destinations: [{:region => "east", "region" => "west"}]}
+      })
+      start_report
+      expect { result_of(@original) }.to raise_error(Phronomy::ConfigurationError) do |error|
+        expect(error.code).to eq("agent.approval_display_duplicate_key")
+      end
+      @execution_id = stores.agent.executions.list(@agent.agent_id).first.execution_id
+      expect(saved_execution.status).to eq(:failed)
+      expect(saved_execution.approval_request).to be_nil
+      expect(stores.agent.contents.fetch_json(saved_execution.error_ref).fetch("code"))
+        .to eq("agent.approval_display_duplicate_key")
+      expect(events).to be_empty
+      expect(@agent.pending_outcome_recovery(execution_id: @execution_id)).to be_nil
+      expect(@counts[:provider]).to eq(1)
+      expect(@agent.unload!).to be(true)
+    end
+  end
+
+  it "retains the execution when a worker-only display projection reveals duplicate keys" do
+    projection = Object.new
+    counts = @counts
+    projection.define_singleton_method(:to_h) do
+      counts[:display_projection] += 1
+      {:region => "east", "region" => "west"}
+    end
     setup_approval_conversion_failure(stage: :display, display: {
-      arguments: {}, facts: {destinations: [{:region => "east", "region" => "west"}]}
+      arguments: {}, facts: {destinations: [projection]}
     })
     start_report
     await_retained_failure
@@ -775,7 +806,7 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     expect(saved_execution.status).to eq(:active)
     expect(saved_execution.approval_request).to be_nil
     expect(saved_execution.working_records.none? { |record| record.kind == :approval_required }).to be(true)
-    expect(@counts[:provider]).to eq(1)
+    expect(@counts).to include(provider: 1, display_projection: 1)
   end
 
   it "retains custody when the original approval request cannot be encoded" do
