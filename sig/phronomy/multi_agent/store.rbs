@@ -46,7 +46,7 @@ module Phronomy
       def handoff_leaf: (String execution_id, main_agent_id: String, ?scope: ::Phronomy::Persistence::Transaction?) -> Agent::ExecutionObservation
       def handoff_result: (String execution_id, main_agent_id: String) -> Agent::execution_result
       def forget_handoff: (String main_agent_id) -> bool
-      def forget_subagents: (agent_id: String, execution_id: String) -> bool
+      def forget_subagents: (agent_id: String, execution_id: String, ?require_import: bool) -> bool
       def result: (String execution_id) -> Hash[Symbol, untyped]
       def runs: (String owner_id, ?after: String?, ?limit: Integer) -> Array[untyped]
     end

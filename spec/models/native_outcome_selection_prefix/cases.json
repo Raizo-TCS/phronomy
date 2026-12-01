@@ -1,0 +1,155 @@
+{
+  "model": "NativeOutcomeSelectionPrefix",
+  "cases": [
+    {
+      "id": "extension-read-to-pre",
+      "kind": "progress",
+      "target": "PreObserved"
+    },
+    {
+      "id": "first-child-read-to-pre",
+      "kind": "progress",
+      "target": "PreObserved"
+    },
+    {
+      "id": "second-child-read-to-save",
+      "kind": "progress",
+      "target": "Saved"
+    },
+    {
+      "id": "read-only-and-authority-drift",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "post-selection-revision",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "read-after-revision-change",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "unsupported-identity",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "opaque-first-attempt",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "early-selection",
+      "kind": "mutation",
+      "target": "GuardedSelection"
+    },
+    {
+      "id": "foreign-owner",
+      "kind": "mutation",
+      "target": "GuardedSelection"
+    },
+    {
+      "id": "stale-extension",
+      "kind": "mutation",
+      "target": "GuardedSelection"
+    },
+    {
+      "id": "partial-snapshot",
+      "kind": "mutation",
+      "target": "FreshChildren"
+    },
+    {
+      "id": "repeat-business",
+      "kind": "mutation",
+      "target": "NoReplay"
+    },
+    {
+      "id": "repeat-conversion",
+      "kind": "mutation",
+      "target": "NoReplay"
+    },
+    {
+      "id": "implicit-write",
+      "kind": "mutation",
+      "target": "WriteAuthority"
+    },
+    {
+      "id": "observation-starts-selection",
+      "kind": "mutation",
+      "target": "DecisionAuthority"
+    },
+    {
+      "id": "readonly-cannot-plan",
+      "kind": "missing_premise",
+      "target": "PlanReady"
+    },
+    {
+      "id": "revoked-before-first-decision",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "prestate-without-child-hold",
+      "kind": "mutation",
+      "target": "ObservedBefore"
+    },
+    {
+      "id": "conversion-without-child-hold",
+      "kind": "mutation",
+      "target": "DecisionAuthority"
+    },
+    {
+      "id": "restored-child-hold",
+      "kind": "progress",
+      "target": "Saved"
+    },
+    {
+      "id": "revoked-child-authority",
+      "kind": "mutation",
+      "target": "WriteAuthority"
+    },
+    {
+      "id": "stale-write-revision",
+      "kind": "mutation",
+      "target": "WriteAuthority"
+    },
+    {
+      "id": "reopened-original",
+      "kind": "mutation",
+      "target": "ClosedOriginal"
+    },
+    {
+      "id": "reachable-plan",
+      "kind": "witness",
+      "target": "NoPlanWitness"
+    },
+    {
+      "id": "reachable-opaque",
+      "kind": "witness",
+      "target": "NoHeldFailureWitness"
+    },
+    {
+      "id": "reachable-write",
+      "kind": "witness",
+      "target": "NoSavedWitness"
+    },
+    {
+      "id": "unavailable-read",
+      "kind": "missing_premise",
+      "target": "PlanReady"
+    },
+    {
+      "id": "conversion-failure",
+      "kind": "missing_premise",
+      "target": "PlanReady"
+    },
+    {
+      "id": "read-only-stored",
+      "kind": "missing_premise",
+      "target": "Saved"
+    }
+  ]
+}

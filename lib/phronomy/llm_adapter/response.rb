@@ -10,16 +10,22 @@ module Phronomy
     class Response < Message
       attr_reader :usage, :finish_reason, :refusal
 
+      # Captures usage counts at response construction, including values from
+      # TokenUsage subclasses, before later serialization or aggregation.
       # @api public
       def initialize(content: nil, tool_calls: [], usage: Phronomy::LLMAdapter::TokenUsage.new, metadata: {}, role: :assistant,
         finish_reason: :unknown, refusal: nil)
         raise ArgumentError, "LLM response must be an assistant message" unless role == :assistant || role == "assistant"
         raise ArgumentError, "LLM usage must be LLMAdapter::TokenUsage" unless usage.is_a?(Phronomy::LLMAdapter::TokenUsage)
-        @usage = usage
         unless %w[stop tool_calls length content_filter refusal unknown].include?(finish_reason.to_s)
           raise ArgumentError, "invalid LLM finish reason"
         end
         raise ArgumentError, "refusal must be a String or nil" unless refusal.nil? || refusal.is_a?(String)
+        @usage = if usage.instance_of?(TokenUsage)
+          usage
+        else
+          TokenUsage.new(input: usage.input, output: usage.output, cached: usage.cached, cache_creation: usage.cache_creation)
+        end
         @finish_reason = finish_reason.to_sym
         @refusal = refusal&.dup&.freeze
         super(role: :assistant, content: content, tool_calls: tool_calls, metadata: metadata)

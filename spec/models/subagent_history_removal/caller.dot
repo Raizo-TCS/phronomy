@@ -1,0 +1,6 @@
+digraph History {
+ graph [rankdir=TB, pad=0.25, bgcolor="white"]; node [shape=box, style="rounded,filled", fillcolor="#eaf1f8", fontname="sans-serif",fontsize=12]; edge [fontname="sans-serif",fontsize=10];
+ idle [label="Ready to remove history"]; read [label="Extension reference captured"];
+ success [label="Removal confirmed",fillcolor="#dbf0df"]; refused [label="Removal refused",fillcolor="#f9ead5"];
+ idle -> read [label="Request removal"]; read -> success [label="Store commits removal"]; read -> refused [label="Guard or policy fails"];
+}

@@ -47,6 +47,7 @@ module Phronomy
         :error
 
       attr_reader :final_response,
+        :output_contract,
         :execution_id,
         :agent,
         :config,
@@ -69,13 +70,15 @@ module Phronomy
         approval_listener: nil,
         event_listener: nil,
         mode: nil,
-        execution_id: nil
+        execution_id: nil,
+        output_contract: config[:phronomy_output_contract]
       )
         @agent = agent
         @input = input
         # The caller's Hash must not become a shared mutable Runtime object.
-        # OutputContract is admission-only; the durable Manifest owns subsequent
-        # schema projection. Never forward the parent promise to an Agent Tool.
+        # Keep the final-output promise on its owner. The Manifest supplies
+        # provider schemas, and child Tools receive only the ordinary config.
+        @output_contract = output_contract
         @config = config.except(:phronomy_output_contract)
         resolved_execution_id = execution_id || @config[:execution_id]
         @execution_id = resolved_execution_id&.to_s&.freeze
@@ -168,6 +171,11 @@ module Phronomy
       end
 
       def handle_fsm_event(event)
+        if event.type == :approval_resume_cancelled
+          @error ||= event.payload.fetch(:error)
+          return true
+        end
+
         if event.type == :llm_stream_chunk
           payload = event.payload || {}
           return :consume unless current_llm_result_authoritative?(payload[:llm_call_id])

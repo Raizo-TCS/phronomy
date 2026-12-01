@@ -1,0 +1,15 @@
+digraph registry {
+  graph [rankdir=TB, bgcolor="white", pad=0.28, nodesep=0.42, ranksep=0.53, fontname="DejaVu Sans", fontsize=18, labelloc=t, label="Runtime custody of one transport generation"];
+  node [shape=box, style="rounded,filled", fillcolor="#f0f5fb", color="#285581", fontname="DejaVu Sans", fontsize=11, margin="0.16,0.10"];
+  edge [color="#526c82", fontcolor="#354b60", fontname="DejaVu Sans", fontsize=10];
+  reserve [label="Reserved capacity"]; open [label="Open transport"]; queued [label="Queued close"];
+  closing [label="Claimed close"]; failed [label="Failed close\nRuntime retains transport", fillcolor="#fff0db", color="#9d651b"];
+  release [label="Capacity available", fillcolor="#e5f4e9", color="#477458"];
+  reserve -> open [label="construction returns"];
+  reserve -> release [label="construction raises", constraint=false];
+  open -> queued [label="caller detaches"];
+  queued -> closing [label="worker, caller or manager claims"];
+  closing -> failed [label="close attempt raises"];
+  closing -> release [label="SDK close returns"];
+  failed -> release [label="designated recipient accepts"];
+}

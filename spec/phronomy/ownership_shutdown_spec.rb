@@ -200,6 +200,45 @@ RSpec.describe "Feature-owned identity and Runtime shutdown" do
     end
   end
 
+  it "keeps a diagnostic read that races a positive management observation until its exact lease completes" do
+    agent = agent_class.create(agent_id: "readable-after-timeout", persistence: store)
+    registry = Phronomy::Agent::EngineEnvironment.new(runtime: runtime).ownership
+    gate = double("other participant", begin_draining: nil, wait_until_idle: false, shutdown_cleanup_ready?: false)
+    runtime.__register_shutdown_participant(key: :other, participant: gate)
+    original = runtime.shutdown(timeout: 0)
+    expect(original.cleanup_complete?).to be(false)
+    expect(runtime.reconcile_shutdown.participant_states[:other]).to eq(:pending)
+    expect(agent.transcript).to eq([])
+    expect { agent.add_knowledge("late mutation") }.to raise_error(Phronomy::RuntimeShutdownError)
+
+    allow(gate).to receive(:shutdown_cleanup_ready?).and_return(true)
+    entered, proceed = Queue.new, Queue.new
+    allow(registry).to receive(:close_stopped_admission).and_wrap_original do |close, **options|
+      entered << true
+      proceed.pop(timeout: 3) || raise("missing finalization release")
+      close.call(**options)
+    end
+    reader = nil
+    management = Thread.new { runtime.reconcile_shutdown }
+    expect(entered.pop(timeout: 2)).to be(true)
+    reader = registry.acquire_operation(agent, read_only: true)
+    proceed << true
+    report = management.value
+    expect(report.cleanup_complete?).to be(false)
+    expect(report.participant_states.fetch(registry.class)).to eq(:pending)
+    expect(agent.agent_root.agent_revision).to eq(0)
+    reader.release
+    reader = nil
+    allow(registry).to receive(:close_stopped_admission).and_call_original
+    expect(runtime.reconcile_shutdown.cleanup_complete?).to be(true)
+    expect { registry.acquire_operation(agent, read_only: true) }.to raise_error(Phronomy::RuntimeShutdownError)
+    expect(original.cleanup_complete?).to be(false)
+  ensure
+    proceed&.push(true)
+    reader&.release
+    management&.join(2)
+  end
+
   it "retains the owner and rejects reset when an admitted update misses the deadline" do
     agent = agent_class.create(agent_id: "updating", persistence: store)
     entered = Queue.new

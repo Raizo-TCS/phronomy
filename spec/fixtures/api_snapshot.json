@@ -183,6 +183,29 @@
     ]
   },
   {
+    "name": "Phronomy::MultiAgent::TeamCancellationDeliveryError",
+    "type": "class",
+    "public_instance_methods": [
+      "backtrace",
+      "backtrace_locations",
+      "cause",
+      "code",
+      "detailed_message",
+      "exception",
+      "full_message",
+      "message",
+      "set_backtrace",
+      "team_execution_id",
+      "team_id"
+    ],
+    "public_class_methods": [
+      "diagnostic",
+      "exception",
+      "from_diagnostic",
+      "to_tty?"
+    ]
+  },
+  {
     "name": "Phronomy::Embeddings::AuthenticationError",
     "type": "class",
     "public_instance_methods": [
@@ -254,13 +277,40 @@
       "invoke_async",
       "journal_projection",
       "knowledge_snapshot",
+      "pending_approval_recovery",
+      "pending_dispatch_recovery",
+      "pending_initial_preparation_recovery",
+      "pending_outcome_recovery",
+      "pending_terminal_recovery",
       "persistence",
       "purge!",
+      "reconcile_approval",
+      "reconcile_approval_async",
+      "reconcile_dispatch",
+      "reconcile_dispatch_async",
+      "reconcile_initial_preparation",
+      "reconcile_initial_preparation_async",
+      "reconcile_outcome",
+      "reconcile_outcome_async",
+      "reconcile_terminal",
+      "reconcile_terminal_async",
       "reset_context!",
       "resolve",
       "resolve_async",
       "resume",
       "resume_async",
+      "retry_dispatch",
+      "retry_dispatch_async",
+      "retry_initial_preparation",
+      "retry_initial_preparation_async",
+      "retry_outcome",
+      "retry_outcome_async",
+      "retry_outcome_submission",
+      "retry_outcome_submission_async",
+      "retry_terminal",
+      "retry_terminal_async",
+      "retry_terminal_submission",
+      "retry_terminal_submission_async",
       "start_hosted",
       "start_reserved_async",
       "stream",
@@ -375,6 +425,292 @@
       "from_result",
       "members"
     ]
+  },
+  {
+    "name": "Phronomy::Agent::TerminalRecovery",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "execution_id",
+      "recovery_id"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::Agent::TerminalRecoveryError",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "backtrace",
+      "backtrace_locations",
+      "cause",
+      "code",
+      "detailed_message",
+      "exception",
+      "execution_id",
+      "full_message",
+      "message",
+      "original_error",
+      "recovery",
+      "recovery_id",
+      "set_backtrace"
+    ],
+    "public_class_methods": [
+      "diagnostic",
+      "exception",
+      "from_diagnostic",
+      "to_tty?"
+    ]
+  },
+  {
+    "name": "Phronomy::Agent::TerminalRecoveryResult",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "application_state",
+      "error",
+      "execution",
+      "execution_id",
+      "outcome",
+      "ownership_state",
+      "recovery",
+      "recovery_id",
+      "revision",
+      "submission_state"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::Agent::OutcomeRecovery",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "execution_id",
+      "recovery_id"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::Agent::OutcomeRecoveryError",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "backtrace",
+      "backtrace_locations",
+      "cause",
+      "code",
+      "detailed_message",
+      "exception",
+      "execution_id",
+      "full_message",
+      "message",
+      "original_error",
+      "recovery",
+      "recovery_id",
+      "set_backtrace"
+    ],
+    "public_class_methods": [
+      "diagnostic",
+      "exception",
+      "from_diagnostic",
+      "to_tty?"
+    ]
+  },
+  {
+    "name": "Phronomy::Agent::OutcomeRecoveryResult",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "application_state",
+      "approval_request",
+      "error",
+      "execution",
+      "execution_id",
+      "outcome",
+      "ownership_state",
+      "recovery",
+      "recovery_id",
+      "revision",
+      "saved_outcome",
+      "submission_state"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::Agent::ApprovalRecovery",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "approval_request_id",
+      "approved",
+      "execution_id",
+      "recovery_id"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::Agent::ApprovalRecoveryError",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "approval_request_id",
+      "approved",
+      "backtrace",
+      "backtrace_locations",
+      "cause",
+      "code",
+      "detailed_message",
+      "exception",
+      "execution_id",
+      "full_message",
+      "message",
+      "original_error",
+      "recovery",
+      "recovery_id",
+      "set_backtrace"
+    ],
+    "public_class_methods": [
+      "diagnostic",
+      "exception",
+      "from_diagnostic",
+      "to_tty?"
+    ]
+  },
+  {
+    "name": "Phronomy::Agent::ApprovalRecoveryResult",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "application_state",
+      "approval_request_id",
+      "approved",
+      "continuation_state",
+      "error",
+      "execution_id",
+      "execution_task",
+      "hosted_invocation",
+      "outcome",
+      "physical_complete?",
+      "recovery",
+      "recovery_id",
+      "resolved?",
+      "revision"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::Agent::DispatchRecovery",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "dispatch_kind",
+      "execution_id",
+      "recovery_id"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::Agent::DispatchRecoveryError",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "backtrace",
+      "backtrace_locations",
+      "cause",
+      "code",
+      "detailed_message",
+      "dispatch_kind",
+      "exception",
+      "execution_id",
+      "full_message",
+      "message",
+      "original_error",
+      "recovery",
+      "recovery_id",
+      "set_backtrace"
+    ],
+    "public_class_methods": [
+      "diagnostic",
+      "exception",
+      "from_diagnostic",
+      "to_tty?"
+    ]
+  },
+  {
+    "name": "Phronomy::Agent::DispatchRecoveryResult",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "application_state",
+      "continuation_state",
+      "dispatch_kind",
+      "error",
+      "execution_id",
+      "execution_task",
+      "outcome",
+      "physical_complete?",
+      "recovery",
+      "recovery_id",
+      "resolved?",
+      "revision"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::Agent::InitialPreparationRecovery",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "execution_id",
+      "recovery_id"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::Agent::InitialPreparationRecoveryError",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "backtrace",
+      "backtrace_locations",
+      "cause",
+      "code",
+      "detailed_message",
+      "exception",
+      "execution_id",
+      "full_message",
+      "message",
+      "original_error",
+      "recovery",
+      "recovery_id",
+      "set_backtrace"
+    ],
+    "public_class_methods": [
+      "diagnostic",
+      "exception",
+      "from_diagnostic",
+      "to_tty?"
+    ]
+  },
+  {
+    "name": "Phronomy::Agent::InitialPreparationRecoveryResult",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "application_state",
+      "continuation_state",
+      "error",
+      "execution_id",
+      "execution_task",
+      "outcome",
+      "physical_complete?",
+      "recovery",
+      "recovery_id",
+      "resolved?",
+      "revision",
+      "stage"
+    ],
+    "public_class_methods": []
   },
   {
     "name": "Phronomy::Agent::KnowledgeItem",
@@ -699,6 +1035,9 @@
       "batch",
       "invoke",
       "invoke_async",
+      "pending_terminal_recovery",
+      "reconcile_terminal",
+      "reconcile_terminal_async",
       "resume",
       "send_event",
       "send_saved_event",
@@ -744,6 +1083,56 @@
       "from_diagnostic",
       "to_tty?"
     ]
+  },
+  {
+    "name": "Phronomy::WorkflowTerminalRecovery",
+    "type": "class",
+    "public_instance_methods": [
+      "recovery_id",
+      "workflow_instance_id"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::WorkflowTerminalRecoveryError",
+    "type": "class",
+    "public_instance_methods": [
+      "backtrace",
+      "backtrace_locations",
+      "cause",
+      "code",
+      "detailed_message",
+      "exception",
+      "full_message",
+      "message",
+      "original_error",
+      "recovery",
+      "recovery_id",
+      "set_backtrace",
+      "workflow_instance_id"
+    ],
+    "public_class_methods": [
+      "diagnostic",
+      "exception",
+      "from_diagnostic",
+      "to_tty?"
+    ]
+  },
+  {
+    "name": "Phronomy::WorkflowTerminalRecoveryResult",
+    "type": "class",
+    "public_instance_methods": [
+      "application_state",
+      "context",
+      "error",
+      "outcome",
+      "ownership_state",
+      "recovery",
+      "recovery_id",
+      "revision",
+      "workflow_instance_id"
+    ],
+    "public_class_methods": []
   },
   {
     "name": "Phronomy::WorkflowContext",
@@ -985,9 +1374,39 @@
       "handoffs",
       "invoke",
       "main_agent",
-      "result"
+      "result",
+      "resume"
     ],
     "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::MultiAgent::HandoffFinalizationError",
+    "type": "class",
+    "public_instance_methods": [
+      "backtrace",
+      "backtrace_locations",
+      "cause",
+      "code",
+      "detailed_message",
+      "disposition",
+      "exception",
+      "execution_error",
+      "execution_id",
+      "execution_result",
+      "finalization_error",
+      "full_message",
+      "main_agent_id",
+      "message",
+      "read_error",
+      "set_backtrace",
+      "target_execution_id"
+    ],
+    "public_class_methods": [
+      "diagnostic",
+      "exception",
+      "from_diagnostic",
+      "to_tty?"
+    ]
   },
   {
     "name": "Phronomy::MultiAgent::Orchestrator",
@@ -1023,13 +1442,40 @@
       "invoke_async",
       "journal_projection",
       "knowledge_snapshot",
+      "pending_approval_recovery",
+      "pending_dispatch_recovery",
+      "pending_initial_preparation_recovery",
+      "pending_outcome_recovery",
+      "pending_terminal_recovery",
       "persistence",
       "purge!",
+      "reconcile_approval",
+      "reconcile_approval_async",
+      "reconcile_dispatch",
+      "reconcile_dispatch_async",
+      "reconcile_initial_preparation",
+      "reconcile_initial_preparation_async",
+      "reconcile_outcome",
+      "reconcile_outcome_async",
+      "reconcile_terminal",
+      "reconcile_terminal_async",
       "reset_context!",
       "resolve",
       "resolve_async",
       "resume",
       "resume_async",
+      "retry_dispatch",
+      "retry_dispatch_async",
+      "retry_initial_preparation",
+      "retry_initial_preparation_async",
+      "retry_outcome",
+      "retry_outcome_async",
+      "retry_outcome_submission",
+      "retry_outcome_submission_async",
+      "retry_terminal",
+      "retry_terminal_async",
+      "retry_terminal_submission",
+      "retry_terminal_submission_async",
       "start_hosted",
       "start_reserved_async",
       "stream",

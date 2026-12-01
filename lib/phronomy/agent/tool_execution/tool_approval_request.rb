@@ -102,7 +102,7 @@ module Phronomy
 
       def self.build_item(invocation)
         display = invocation.approval_display
-        Item.new(
+        item = Item.new(
           tool_invocation_id: invocation.id,
           tool_call_id: invocation.tool_call_id,
           tool_name: invocation.tool_name,
@@ -112,8 +112,18 @@ module Phronomy
           origin: invocation.origin,
           metadata: invocation.metadata
         )
+        if Phronomy::Values::Serializable.known_duplicate_keys?([item.arguments, item.facts, item.metadata])
+          raise duplicate_display_error
+        end
+        item
       end
       private_class_method :build_item
+
+      # @api private
+      def self.duplicate_display_error
+        Phronomy::ConfigurationError.new("Approval display has duplicate JSON object names",
+          code: "agent.approval_display_duplicate_key")
+      end
 
       def initialize(execution_id:, items:, id: SecureRandom.uuid, created_at: Time.now.utc)
         raise ArgumentError, "ToolApprovalRequest requires at least one item" if items.empty?
@@ -129,6 +139,20 @@ module Phronomy
       end
 
       def to_h
+        request_fields
+      end
+
+      # Project the framework-owned subject for durable approval and its journal.
+      # Exact requests built by the Agent bypass public notification export.
+      # Extension subclasses retain their existing serialization behavior.
+      # @api private
+      def persistence_payload
+        instance_of?(ToolApprovalRequest) ? request_fields : to_h
+      end
+
+      private
+
+      def request_fields
         {
           id: @id,
           execution_id: @execution_id,

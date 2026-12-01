@@ -22,6 +22,8 @@ module Phronomy
           Watermark.new(@view).check!(agent_id: agent_id, agent_revision: agent_revision, journal_position: journal_position)
         end
 
+        def identity_receipts = IdentityReceiptRepository.new(@view)
+
         def guard_agent!(agent_id)
           Phronomy::Persistence::StorageBoundary.call do
             @view.check!(guards: [Phronomy::Storage::GuardRef.new(resource: StorageSchema::ROOTS, key: agent_id)], conditions: [])

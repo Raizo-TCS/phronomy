@@ -88,10 +88,16 @@ RSpec.describe "Execution owner result application (F0/F1/F3; no X0)" do
   end
 
   after do
-    on_loop do
-      registry.release_agent_execution(execution.execution_id)
-      registry.release_agent_execution_admission(agent.agent_id, execution_id: execution.execution_id)
-      registry.take_agent_completion_waiters(execution.execution_id)
+    if registry.terminal_operation(execution.execution_id)
+      # These owner-application examples deliberately hold the terminal worker.
+      # Teardown must not bypass its retained custody through the old release API.
+      runtime.shutdown(timeout: 0.02, cancel_grace: 0.1)
+    else
+      on_loop do
+        registry.release_agent_execution(execution.execution_id)
+        registry.release_agent_execution_admission(agent.agent_id, execution_id: execution.execution_id)
+        registry.take_agent_completion_waiters(execution.execution_id)
+      end
     end
   end
 
@@ -341,6 +347,27 @@ RSpec.describe "Execution owner result application (F0/F1/F3; no X0)" do
       expect(load_task.wait_result).to equal(agent)
       expect(result_task).not_to be_done
       expect(events).to be_empty
+    end
+
+    it "retains the recovered admission token when a participant session cannot be rebuilt" do
+      install(fsm_session_id: nil)
+      token = on_loop do
+        registry.agent_execution_admission_token(execution.execution_id, agent: agent, coordinator: coordinator)
+      end
+      hold_terminal_worker
+      allow(agent.__execution_environment).to receive(:build_agent_session).and_raise(IOError, "registration failed")
+      ready = recovery_ready(:active, error: nil)
+      participant = Object.new
+      ready = ready.with(result: ready.result.with(config: {phronomy_execution_participant: participant}))
+      apply(ready)
+      expect(load_task.wait_result).to equal(agent)
+      retained = registry.terminal_operation(execution.execution_id)
+      expect(retained).to be_a(Phronomy::Agent::OutcomeRecoveryOperation)
+      expect(retained.admission_token).to equal(token)
+      expect(retained.command.wiring.fetch(:phronomy_execution_participant)).to equal(participant)
+      expect(retained.command.state_required).to be(false)
+      expect(on_loop { registry.owns_terminal_operation?(retained) }).to be(true)
+      expect(on_loop { observation }).to include(state: nil, admitted: true)
     end
 
     it "terminalizes registration failure while completing the load observer" do

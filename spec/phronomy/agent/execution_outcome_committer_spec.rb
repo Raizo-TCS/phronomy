@@ -94,6 +94,37 @@ RSpec.describe Phronomy::Agent::ExecutionOutcomeCommitter do
     end
   end
 
+  [nil, 0].each do |input_count|
+    it "stores admitted provider usage without reacquiring input count #{input_count.inspect}" do
+      reads = 0
+      usage_class = Class.new(Phronomy::LLMAdapter::TokenUsage) do
+        define_method(:input) do
+          reads += 1
+          raise "Provider input usage was already read" if reads > 1
+          super()
+        end
+
+        def to_h = raise("Provider subclass must not control persistence encoding")
+      end
+      response = Phronomy::LLMAdapter::Response.new(content: "answer", finish_reason: :stop,
+        usage: usage_class.new(input: input_count))
+      expect(reads).to eq(1)
+      call = {llm_call_id: "call-1", response: response, started_at: Time.now.utc.iso8601(6),
+              manifest_ref: persistence.contents.put_json({})}
+      operation = command(runtime_snapshot: {llm_results: [call], runtime_events: []})
+      result = worker.commit_outcome(operation)
+
+      expect(result.type).to eq(:completed)
+      expect(reads).to eq(1)
+      reference = persistence.executions.load(execution.execution_id).llm_calls.fetch(0).usage_ref
+      if input_count.nil?
+        expect(reference).to be_nil
+      else
+        expect(persistence.contents.fetch_json(reference)).to eq("input" => 0, "output" => nil, "cached" => nil, "cache_creation" => nil)
+      end
+    end
+  end
+
   {Phronomy::Error => :failed, Phronomy::CancellationError => :cancelled,
    Phronomy::FilterBlockError => :blocked, Phronomy::TimeoutError => :failed}.each do |error_class, status|
     it "saves #{error_class} as #{status} with audit-only records" do
@@ -125,6 +156,27 @@ RSpec.describe Phronomy::Agent::ExecutionOutcomeCommitter do
     expect(result.root.journal_position).to eq(operation.root.journal_position)
     expect(result.approval_request).to equal(request)
     expect(result.appended_records).to be_empty
+  end
+
+  it "uses one approval request projection for both the journal entry and the suspended execution" do
+    projections = 0
+    request_class = Class.new(Phronomy::Agent::ToolApprovalRequest) do
+      define_method(:to_h) do
+        projections += 1
+        super().merge(items: items.map { |item| item.to_h.merge(reason: "review #{projections}") })
+      end
+    end
+    request = request_class.new(execution_id: execution.execution_id, items: approval_request.items)
+    result = worker.commit_outcome(command(terminal_view: view.with(phase: :suspended, approval_request: request)))
+    saved = persistence.executions.load(execution.execution_id)
+    record = saved.working_records.find { |entry| entry.kind == :approval_required }
+    encoded = persistence.contents.fetch_json(record.content_ref)
+
+    expect(encoded.fetch("id")).to eq(request.id)
+    expect(encoded.fetch("items").first.fetch("reason")).to eq("review 1")
+    expect(saved.approval_request).to eq(encoded)
+    expect(projections).to eq(1)
+    expect(result.approval_request).to equal(request)
   end
 
   [nil, Phronomy::CancellationError.new("cancelled")].each do |error|
@@ -227,6 +279,38 @@ RSpec.describe Phronomy::Agent::ExecutionOutcomeCommitter do
         end
       end
       {phronomy_execution_participant: participant}
+    end
+
+    it "captures a generic participant's encoded observation without granting replay proof" do
+      output = +"original encoded output"
+      observations, outcomes, proofs = [], [], []
+      result = worker.commit_outcome(command(terminal_view: view.with(output: output)),
+        on_outcome: ->(value) { outcomes << value }, on_observation: ->(value, **) { observations << value },
+        on_evidence: ->(value) { proofs << value })
+      output.replace("changed after save")
+      expect(result.type).to eq(:completed)
+      expect(outcomes).to eq([result])
+      expect(observations.fetch(0).result).to eq("original encoded output")
+      expect(observations.fetch(0)).to eq(persistence.observe_execution(agent_id: agent.agent_id, execution_id: execution.execution_id))
+      expect(proofs).to be_empty
+    end
+
+    it "retains proposed output while a rollback remains an unconfirmed failure" do
+      observations, outcomes, proofs = [], [], []
+      allow(stores.coordinator).to receive(:atomic).and_wrap_original do |original, &work|
+        original.call do |scope|
+          work.call(scope)
+          raise IOError, "participant transaction rolled back"
+        end
+      end
+      expect do
+        worker.commit_outcome(command, on_outcome: ->(value) { outcomes << value },
+          on_observation: ->(value, **) { observations << value }, on_evidence: ->(value) { proofs << value })
+      end.to raise_error(Phronomy::ExecutionRehydrationRequiredError)
+      expect(outcomes.fetch(0).type).to eq(:completed)
+      expect(observations.fetch(0).result).to eq("answer")
+      expect(persistence.executions.load(execution.execution_id).status).to eq(:active)
+      expect(proofs).to be_empty
     end
 
     it "retains an active child and cancellation intent in a nonterminal wait" do
@@ -334,6 +418,17 @@ RSpec.describe Phronomy::Agent::ExecutionOutcomeCommitter do
       expect(persistence.contents.fetch_json(transfer.active_handoff_context_ref)["responsibility"]).to eq("Continue")
       expect { persistence.executions.load(target_id) }.to raise_error(Phronomy::Persistence::NotFoundError)
       expect(agent.agent_root).to equal(operation.root)
+    end
+
+    it "captures the actual Source transfer receipt independently of retained replay" do
+      observation, proof = nil, nil
+      result = worker.commit_outcome(command,
+        on_observation: ->(value, **) { observation = value }, on_evidence: ->(value) { proof = value })
+      expect(result.type).to eq(:handed_off)
+      expect(observation.status).to eq(:handed_off)
+      expect(observation.transfer_receipt).to eq(result.execution.metadata.fetch("transfer_receipt"))
+      expect(observation).to eq(persistence.observe_execution(agent_id: agent.agent_id, execution_id: execution.execution_id))
+      expect(proof).to be_nil
     end
 
     it "reuses Source transfer after F1 without rebuilding Context or advancing routing twice" do

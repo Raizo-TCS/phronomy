@@ -20,6 +20,43 @@ module Phronomy
         Phronomy::Agent::ExecutionExtensionState.new(binding_key: BINDING_KEY, binding_version: 1)
       end
 
+      # Opt in only this binding and its original Agent store. Eligibility runs
+      # on the owner thread and must not read persistence or acquire guards.
+      private def dispatch_recovery_supported?(execution:, persistence:)
+        extension = execution.metadata["execution_extension"]
+        persistence.equal?(@persistence.agent_store) &&
+          extension&.fetch("binding_key") == BINDING_KEY &&
+          extension.fetch("binding_version") == 1
+      end
+
+      # Captured values replace live participant wiring after its single commit.
+      # Recovery never calls this coordinator's commit or constructs a child.
+      private def capture_dispatch_recovery(values:, persistence:)
+        unless persistence.equal?(@persistence.agent_store)
+          raise Phronomy::Persistence::TransactionError, "Native dispatch proof belongs to another Agent store"
+        end
+        NativeDispatchEvidence.capture(values: values, persistence: persistence,
+          native_persistence: @persistence, binding_key: BINDING_KEY)
+      end
+
+      private def outcome_recovery_supported?(execution:, persistence:)
+        dispatch_recovery_supported?(execution: execution, persistence: persistence)
+      end
+
+      private def capture_outcome_recovery(values:, persistence:)
+        NativeOutcomeEvidence.capture(values: values, persistence: persistence,
+          native_persistence: @persistence, binding_key: BINDING_KEY)
+      end
+
+      private def approval_recovery_supported?(execution:, persistence:)
+        dispatch_recovery_supported?(execution: execution, persistence: persistence)
+      end
+
+      private def capture_approval_recovery(execution:, persistence:)
+        NativeApprovalEvidence.capture(execution: execution, persistence: persistence,
+          native_persistence: @persistence, binding_key: BINDING_KEY)
+      end
+
       def guard_change(change, scope)
         snapshot = state_for(change.extension)
         ids = [change.agent_id] + snapshot.fetch("children").filter_map do |child|
@@ -30,53 +67,133 @@ module Phronomy
 
       # The referenced content is immutable and is part of Agent's commit proof.
       def change_evidence(change, scope)
-        persistence.agent_store.retained_references(agent_id: change.agent_id, scope: scope).map(&:to_h)
+        NativePersistencePlan.retention_facts(persistence.agent_store.retained_references(agent_id: change.agent_id, scope: scope).map(&:to_h))
       end
 
       def commit(change)
         persistence.coordinator.atomic do |scope|
           guard_change(change, scope)
           change.prepare_in(scope)
-          snapshot = state_for(change.extension)
-          children = snapshot.fetch("children").map(&:dup)
-          cancelled = snapshot["cancel_requested"] || change.cancel_requested ||
-            persistence.agent_store.cancellation_requested?(agent_id: change.agent_id, execution_id: change.execution_id, scope: scope)
-          children.each do |child|
-            observed = persistence.agent_store.observe_execution(agent_id: child.fetch("agent_id"), execution_id: child.fetch("execution_id"), scope: scope)
-            # This is import progress, not a replicated child execution state.
-            child["imported"] = true if observed.terminal? && change.kind == :dispatch && change.operations.empty?
-          end
-          change.operations.each do |operation|
-            entry = @definitions.find { |name, _| @agent_class.__subagent_tool_name(name) == operation.name }
-            next unless entry
-            next if children.any? { |child| child.fetch("slot") == operation.invocation_id }
-            name, settings = entry
-            digest = Digest::SHA256.hexdigest(Phronomy::CanonicalJSON.dump(
-              ["phronomy-subagent-v1", change.agent_id, change.execution_id, operation.invocation_id]
-            ))
-            knowledge = settings.fetch(:inherit_knowledge) ? persistence.agent_store.knowledge_snapshot(agent_id: change.agent_id, scope: scope) : []
-            children << {"slot" => operation.invocation_id, "name" => name.to_s,
-                         "definition" => settings.fetch(:agent_class).agent_definition.transform_keys(&:to_s),
-                         "agent_id" => "subagent-#{digest}", "execution_id" => "subagent-execution-#{digest}",
-                         "input" => operation.arguments.fetch("input"), "durable_context" => change.durable_context,
-                         "knowledge" => knowledge.map { |item| {"content" => item.content, "metadata" => item.metadata} },
-                         "on_error" => settings.fetch(:on_error).to_s, "imported" => false}
-          end
-          unless children.empty?
-            persistence.agent_store.retain(Phronomy::Agent::Retention.new(agent_id: change.agent_id,
-              execution_id: change.execution_id, owner_key: "subagent:#{change.execution_id}"), scope: scope)
-          end
-          unresolved = children.any? do |child|
-            observed = persistence.agent_store.observe_execution(agent_id: child.fetch("agent_id"), execution_id: child.fetch("execution_id"), scope: scope)
-            observed.active? || (observed.absent? && !cancelled)
+          data, pending = prepare_native_change(change, scope)
+          unless data.fetch("children").empty?
+            persistence.agent_store.retain(parent_retention(change), scope: scope)
           end
           persistence.participate(scope) do |records|
-            ref = records.contents.put_json(snapshot.merge("children" => children, "cancel_requested" => !!cancelled))
+            ref = records.contents.put_json(data)
             state = Phronomy::Agent::ExecutionExtensionState.new(binding_key: BINDING_KEY, binding_version: 1, state_ref: ref)
-            change.commit_in(scope, state: state,
-              pending: change.kind == :terminal && unresolved && (change.cancel_requested || change.recovery_required))
+            change.commit_in(scope, state: state, pending: pending)
           end
         end
+      end
+
+      # Only native outcome recovery opts into this preparation protocol. The
+      # full Agent/native intended save is retained before the first write.
+      private def commit_prepared_outcome(change)
+        planning = change.__send__(:prepared_outcome_planning, read_facts: method(:read_terminal_facts), select_plan: method(:terminal_outcome_plan))
+        persistence.coordinator.atomic do |scope|
+          input = planning.materialize_in(scope)
+          change.__send__(:apply_prepared_outcome_in, scope, input)
+        end
+      end
+
+      private def read_terminal_facts(change, scope, retentions, recovering:)
+        facts = read_change_facts(change, scope)
+        children = facts.fetch(0).fetch("children")
+        if recovering && !children.empty?
+          unless retentions.include?(parent_retention(change).to_h)
+            raise Phronomy::Persistence::StateConflictError, "Native parent custody changed before outcome preparation"
+          end
+          # A resumed first decision may run the application's first conversion.
+          # Check current custody before that boundary, under the same guards
+          # and with the same observations used for selection.
+          authority = NativeChildAuthority.new(agent_id: change.agent_id, execution_id: change.execution_id,
+            children: children, prior_slots: children.map { |child| child.fetch("slot") }, persistence: persistence.agent_store)
+          observations = facts.fetch(2)
+          authority.assert_current!(persistence: persistence.agent_store, scope: scope, outcome: true) do |id, execution_id|
+            observations.fetch([id, execution_id])
+          end
+        end
+        facts
+      end
+
+      private def terminal_outcome_plan(change, scope, facts, retentions, &select_approval)
+        data, pending = prepare_native_change(change, scope, facts, &select_approval)
+        bytes = Phronomy::CanonicalJSON.dump(data)
+        reference = "sha256:#{Digest::SHA256.hexdigest(bytes)}"
+        state = Phronomy::Agent::ExecutionExtensionState.new(binding_key: BINDING_KEY, binding_version: 1, state_ref: reference)
+        holds = retentions.dup
+        holds |= [parent_retention(change).to_h] unless data.fetch("children").empty?
+        [state, pending, data, NativePersistencePlan.retention_facts(holds)]
+      end
+
+      private def parent_retention(change)
+        Phronomy::Agent::Retention.new(agent_id: change.agent_id,
+          execution_id: change.execution_id, owner_key: "subagent:#{change.execution_id}")
+      end
+
+      private def read_change_facts(change, scope)
+        snapshot = state_for(change.extension)
+        cancelled = snapshot["cancel_requested"] || change.cancel_requested ||
+          persistence.agent_store.cancellation_requested?(agent_id: change.agent_id, execution_id: change.execution_id, scope: scope)
+        observations = {}
+        snapshot.fetch("children").each { |child| observe_child(child, observations, scope) }
+        [snapshot, cancelled, observations]
+      end
+
+      private def observe_child(child, observations, scope)
+        identity = child.fetch_values("agent_id", "execution_id")
+        observations[identity] ||= persistence.agent_store.observe_execution(
+          agent_id: identity.first, execution_id: identity.last, scope: scope
+        )
+      end
+
+      private def prepare_native_change(change, scope, facts = nil)
+        snapshot, cancelled, observations = facts || read_change_facts(change, scope)
+        children = snapshot.fetch("children").map(&:dup)
+        children.each do |child|
+          observed = observe_child(child, observations, scope)
+          # This is import progress, not a replicated child execution state.
+          child["imported"] = true if observed.terminal? && change.kind == :dispatch && change.operations.empty?
+        end
+        change.operations.each do |operation|
+          entry = @definitions.find { |name, _| @agent_class.__subagent_tool_name(name) == operation.name }
+          next unless entry
+          next if children.any? { |child| child.fetch("slot") == operation.invocation_id }
+          name, settings = entry
+          digest = Digest::SHA256.hexdigest(Phronomy::CanonicalJSON.dump(
+            ["phronomy-subagent-v1", change.agent_id, change.execution_id, operation.invocation_id]
+          ))
+          knowledge = settings.fetch(:inherit_knowledge) ? persistence.agent_store.knowledge_snapshot(agent_id: change.agent_id, scope: scope) : []
+          children << {"slot" => operation.invocation_id, "name" => name.to_s,
+                       "definition" => settings.fetch(:agent_class).agent_definition.transform_keys(&:to_s),
+                       "agent_id" => "subagent-#{digest}", "execution_id" => "subagent-execution-#{digest}",
+                       "input" => operation.arguments.fetch("input"), "durable_context" => change.durable_context,
+                       "knowledge" => knowledge.map { |item| {"content" => item.content, "metadata" => item.metadata} },
+                       "on_error" => settings.fetch(:on_error).to_s, "imported" => false}
+        end
+        unresolved = children.any? do |child|
+          observed = observe_child(child, observations, scope)
+          observed.active? || (observed.absent? && !cancelled)
+        end
+        pending = change.kind == :terminal && unresolved && (change.cancel_requested || change.recovery_required)
+        # A parent already waiting for its children must not prepare an approval.
+        if block_given? && !pending
+          change = yield change
+          pending = unresolved && change.recovery_required
+        end
+        if change.finishing? && !pending
+          children.each do |child|
+            next if child.fetch("imported")
+
+            # A final parent can adopt an exact durable child outcome even
+            # when its Tool callback did not reach the ordinary import path.
+            # Keep that custody acknowledgement distinct from business import.
+            observed = observe_child(child, observations, scope)
+            receipt = terminal_acknowledgement(change.agent_id, change.execution_id, child, observed)
+            child["terminal_acknowledgement"] = receipt if receipt
+          end
+        end
+        [snapshot.merge("children" => children, "cancel_requested" => !!cancelled), pending]
       end
 
       def state_for(extension)
@@ -114,16 +231,19 @@ module Phronomy
         end
       end
 
-      # A terminal record alone does not show that its result reached the
-      # parent. Check the native slot, exact reservation and holds together.
+      # Local release requires ordinary import or a separately recorded final
+      # parent acknowledgement. Neither disposition releases durable history.
       def completed_child_pair?(parent_id, parent_execution_id, child, live_child:, scope:)
         store = persistence.agent_store
         return false unless store.terminal_execution?(agent_id: parent_id, execution_id: parent_execution_id, scope: scope)
         children = stored_children(parent_id, parent_execution_id, scope)
         return false unless children&.size == 1
         slot = children.first
-        return false unless slot.fetch("imported") == true && slot.fetch("agent_id") == child.agent_id &&
+        return false unless slot.fetch("agent_id") == child.agent_id &&
           slot.fetch("execution_id") == child.execution_id && matching_child_class?(slot, live_child)
+
+        return false unless slot.fetch("imported") == true ||
+          terminal_acknowledged?(parent_id, parent_execution_id, slot, scope)
 
         owner = {"kind" => "subagent", "parent_agent_id" => parent_id, "parent_execution_id" => parent_execution_id,
                  "slot" => slot.fetch("slot")}
@@ -135,8 +255,24 @@ module Phronomy
 
         hosted_retentions?(parent_id, parent_execution_id, scope) do |prior_id|
           prior = stored_children(parent_id, prior_id, scope)
-          prior && !prior.empty? && prior.all? { |entry| entry.fetch("imported") == true }
+          prior && !prior.empty? && prior.all? do |entry|
+            entry.fetch("imported") == true || terminal_acknowledged?(parent_id, prior_id, entry, scope)
+          end
         end
+      end
+
+      private def terminal_acknowledged?(parent_id, parent_execution_id, child, scope)
+        saved = child["terminal_acknowledgement"]
+        return false unless saved
+
+        observed = persistence.agent_store.observe_execution(agent_id: child.fetch("agent_id"),
+          execution_id: child.fetch("execution_id"), scope: scope)
+        expected = terminal_acknowledgement(parent_id, parent_execution_id, child, observed)
+        expected && saved == expected
+      end
+
+      private def terminal_acknowledgement(parent_id, parent_execution_id, child, observed)
+        NativeChildAuthority.terminal_acknowledgement(parent_id, parent_execution_id, child, observed)
       end
 
       private def stored_children(parent_id, execution_id, scope)

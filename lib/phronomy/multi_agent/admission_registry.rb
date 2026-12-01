@@ -43,6 +43,12 @@ module Phronomy
         @mutex.synchronize { @owners.empty? }
       end
 
+      # Once entry is closed, the last original owner release is permanent.
+      # @api private
+      def shutdown_cleanup_ready?
+        @mutex.synchronize { @draining && @owners.empty? }
+      end
+
       # Close admission atomically with respect to admit!, without waiting for
       # admitted callers or calling back into Runtime. Repeated closure is safe.
       def begin_draining

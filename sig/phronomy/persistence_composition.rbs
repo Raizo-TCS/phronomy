@@ -14,8 +14,9 @@ module Phronomy
 
     def self.resources: () -> Array[Storage::Resource]
     def self.agent_resources: () -> Array[Storage::Resource]
+    def self.identity_receipt_resource: () -> Storage::Resource
     def self.agent: (?backend: _StorageBackend?) -> Agent::Store
     def self.build: (backend: _StorageBackend) -> Stores
-    def self.in_memory: () -> Stores
+    def self.in_memory: (?identity_receipts: bool) -> Stores
   end
 end

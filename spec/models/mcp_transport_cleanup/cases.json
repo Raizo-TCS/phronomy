@@ -1,0 +1,156 @@
+{
+  "cases": [
+    {
+      "id": "safety-one-slot",
+      "kind": "property",
+      "description": "Two generations compete for one Runtime reservation.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 2\n  Capacity = 1\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"none\"\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "safety-two-slots",
+      "kind": "property",
+      "description": "Two generations can overlap while worker and management close paths compete.",
+      "target": "Safety",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 2\n  Capacity = 2\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"none\"\nINVARIANT Safety\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "progress-close",
+      "kind": "property",
+      "description": "A scheduled claim and physical SDK return succeed.",
+      "target": "EventuallyResolved",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION ProgressSpec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"success\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"none\"\nINVARIANT Safety\nPROPERTY EventuallyResolved\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "progress-transfer",
+      "kind": "property",
+      "description": "A returning failed close and cooperating recipient resolve registry custody.",
+      "target": "EventuallyResolved",
+      "expected_result": "success",
+      "configuration": "SPECIFICATION ProgressSpec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"failure\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"none\"\nINVARIANT Safety\nPROPERTY EventuallyResolved\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "missing-claim",
+      "kind": "missing premise",
+      "description": "Removing the claim premise leaves a queued generation unresolved.",
+      "target": "EventuallyResolved",
+      "expected_result": "temporal_counterexample",
+      "configuration": "SPECIFICATION ProgressSpec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"failure\"\n  AllowClaim = FALSE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"none\"\nINVARIANT Safety\nPROPERTY EventuallyResolved\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "missing-return",
+      "kind": "missing premise",
+      "description": "Removing the return premise leaves a queued generation unresolved.",
+      "target": "EventuallyResolved",
+      "expected_result": "temporal_counterexample",
+      "configuration": "SPECIFICATION ProgressSpec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"failure\"\n  AllowClaim = TRUE\n  AllowReturn = FALSE\n  AllowRecipient = TRUE\n  Bug = \"none\"\nINVARIANT Safety\nPROPERTY EventuallyResolved\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "missing-recipient",
+      "kind": "missing premise",
+      "description": "Removing the recipient premise leaves a queued generation unresolved.",
+      "target": "EventuallyResolved",
+      "expected_result": "temporal_counterexample",
+      "configuration": "SPECIFICATION ProgressSpec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"failure\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = FALSE\n  Bug = \"none\"\nINVARIANT Safety\nPROPERTY EventuallyResolved\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-doubleClaim",
+      "kind": "mutation",
+      "description": "A competing closer enters the SDK twice.",
+      "target": "SingleClose",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"doubleClaim\"\nINVARIANT SingleClose\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-repeatBusiness",
+      "kind": "mutation",
+      "description": "Cleanup repeats an application call.",
+      "target": "NoBusinessReplay",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"repeatBusiness\"\nINVARIANT NoBusinessReplay\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-releaseOnOffer",
+      "kind": "mutation",
+      "description": "An offer releases the registry before acknowledgement.",
+      "target": "PreserveCustody",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"releaseOnOffer\"\nINVARIANT PreserveCustody\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-wrongReceiver",
+      "kind": "mutation",
+      "description": "A different recipient accepts the transport.",
+      "target": "ExactReceipt",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"wrongReceiver\"\nINVARIANT ExactReceipt\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-losePrimary",
+      "kind": "mutation",
+      "description": "The receipt loses the original failure fact.",
+      "target": "ExactReceipt",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"losePrimary\"\nINVARIANT ExactReceipt\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-admitAfterDrain",
+      "kind": "mutation",
+      "description": "A reservation starts after Runtime admission closes.",
+      "target": "AdmissionClosed",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"admitAfterDrain\"\nINVARIANT AdmissionClosed\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-exceedCapacity",
+      "kind": "mutation",
+      "description": "A second transport is admitted while the registry is full.",
+      "target": "BoundedCapacity",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 2\n  Capacity = 1\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"exceedCapacity\"\nINVARIANT BoundedCapacity\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-offerBeforeReturn",
+      "kind": "mutation",
+      "description": "A recipient offer is issued before a physical close failure.",
+      "target": "OfferAfterFailure",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"offerBeforeReturn\"\nINVARIANT OfferAfterFailure\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "mutation-duplicateReceipt",
+      "kind": "mutation",
+      "description": "Repeated matching acceptance issues a second receipt.",
+      "target": "ExactReceipt",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"duplicateReceipt\"\nINVARIANT ExactReceipt\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "witness-offered",
+      "kind": "witness",
+      "description": "The registry still owns a failed close with an outstanding offer.",
+      "target": "NeverOffered",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"none\"\nINVARIANT NeverOffered\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "witness-accepted",
+      "kind": "witness",
+      "description": "A designated recipient receives the transport and its error facts.",
+      "target": "NeverTransferred",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 1\n  Capacity = 1\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"none\"\nINVARIANT NeverTransferred\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "witness-overlap",
+      "kind": "witness",
+      "description": "Two different live generations occupy capacity together.",
+      "target": "NeverOverlapping",
+      "expected_result": "invariant_counterexample",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS\n  Generations = 2\n  Capacity = 2\n  CloseResult = \"either\"\n  AllowClaim = TRUE\n  AllowReturn = TRUE\n  AllowRecipient = TRUE\n  Bug = \"none\"\nINVARIANT NeverOverlapping\nCHECK_DEADLOCK FALSE\n"
+    }
+  ]
+}

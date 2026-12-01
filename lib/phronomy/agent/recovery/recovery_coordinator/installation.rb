@@ -146,32 +146,29 @@ module Phronomy
           environment = @environment
           plan = command.plan
           execution = plan.execution
+          registry = environment.registry
           main = agent.send(:execution_coordinator_for, agent.__execution_wiring)
-          admitted = false
-          bound = false
-          installed = false
 
-          environment.registry.admit_agent_execution(
+          registry.admit_agent_execution(
             agent.agent_id,
             owner_token: command.owner_token
           )
-          admitted = true
-          environment.registry.bind_agent_execution_admission(
+          registry.bind_agent_execution_admission(
             agent.agent_id,
             owner_token: command.owner_token,
             execution_id: execution.execution_id
           )
-          bound = true
 
           invocation = nil
           if execution.status == :suspended || execution.phase.to_sym == :resuming
             invocation = InvocationRestorer.build_invocation_for_suspended(
               agent, execution, plan.projection, main, agent.send(:_phronomy_event_listener),
-              assistant_message: plan.material.assistant_message, cancellation_requested: plan.material.cancellation_requested
+              assistant_message: plan.material.assistant_message, output_contract: plan.material.output_contract,
+              cancellation_requested: plan.material.cancellation_requested
             )
           end
 
-          environment.registry.install_agent_execution(
+          registry.install_agent_execution(
             execution_id: execution.execution_id,
             agent: agent,
             coordinator: main,
@@ -181,10 +178,9 @@ module Phronomy
             invocation: invocation,
             fsm_session_id: nil
           )
-          installed = true
 
           if execution.status == :suspended
-            environment.registry.mark_agent_execution_admission(
+            registry.mark_agent_execution_admission(
               agent.agent_id,
               execution_id: execution.execution_id,
               state: :suspended
@@ -215,7 +211,7 @@ module Phronomy
 
           case plan.classification.disposition
           when Phronomy::Agent::RecoveryRules::RESOLUTION_REQUIRED
-            environment.registry.mark_agent_execution_admission(
+            registry.mark_agent_execution_admission(
               agent.agent_id,
               execution_id: execution.execution_id,
               state: :recovery_required
@@ -248,6 +244,7 @@ module Phronomy
             end
             agent.send(:_complete_result_task, command.completion, agent)
           when Phronomy::Agent::RecoveryRules::RESUMABLE
+            continuation_started = true
             continue_resumable_on_event_loop(
               execution,
               completion: command.completion, material: plan.material
@@ -257,39 +254,20 @@ module Phronomy
               "unsupported Recovery installation disposition: #{plan.classification.disposition.inspect}"
           end
         rescue => caught
-          # simplecov:disable
-          if installed
-            begin
-              environment.registry.release_agent_execution(
-              execution.execution_id
-            )
-            rescue
-              nil
-            end
+          # Once an external continuation may have been submitted, a failed
+          # observer cannot establish that its worker or command never ran.
+          rolled_back = begin
+            !continuation_started && (!registry || registry.rollback_recovery_installation(
+              agent, execution_id: execution.execution_id, owner_token: command.owner_token
+            ))
+          rescue
+            false
           end
-          if admitted
-            if bound
-              begin
-                environment.registry.release_agent_execution_admission(
-                  agent.agent_id,
-                  execution_id: execution&.execution_id
-                )
-              rescue
-                nil
-              end
-            else
-              begin
-                environment.registry.release_agent_execution_admission(
-                  agent.agent_id,
-                  owner_token: command.owner_token
-                )
-              rescue
-                nil
-              end
-            end
+          if rolled_back
+            command.completion.complete(RejectedInstallation.new(error: caught))
+          else
+            agent.send(:_fail_result_task, command.completion, caught)
           end
-          agent.send(:_fail_result_task, command.completion, caught)
-          # simplecov:enable
         end
 
         def observe_recovery_execution(task, execution)

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require_relative "support/durable_coordination"
 
 RSpec.describe "Orchestrator Knowledge inheritance" do
   def knowledge_capturing_agent
@@ -207,40 +208,28 @@ RSpec.describe "Orchestrator Knowledge inheritance" do
   end
 
   describe ".subagent DSL" do
-    it "inherits parent Knowledge through the prepared dispatch tool" do
-      child_class, received = knowledge_capturing_agent
-      orchestrator_class = Class.new(Phronomy::MultiAgent::Orchestrator) do
-        agent_definition id: "orchestrator", version: 1
-        subagent :worker, child_class
+    include_context "durable coordination runtime"
+
+    [true, false].each do |inherit|
+      it "captures Knowledge in the durable child slot with inherit_knowledge: #{inherit}" do
+        child = worker
+        parent_type = Class.new(Phronomy::MultiAgent::Orchestrator) do
+          agent_definition id: "knowledge-parent", version: 1
+          model "gpt-4o-mini"
+          provider :openai
+          subagent :worker, child, inherit_knowledge: inherit
+        end
+        parent = parent_type.create(persistence: store.agent, coordination_store: store.multi_agent)
+        parent.add_knowledge("current knowledge", metadata: {"source" => "parent"})
+        LLMStub.activate(responses: [LLMStub.tool_call_response("dispatch_to_worker", {input: "work"}), "child", "parent"])
+        result = parent.invoke("plan")
+        execution_id = result.fetch(:execution_id)
+        extension = store.agent.execution_extension(agent_id: parent.agent_id, execution_id: execution_id,
+          binding_key: "phronomy.subagent")
+        slot = store.multi_agent.contents.fetch_json(extension.state_ref).fetch("children").fetch(0)
+        expect(slot.fetch("knowledge")).to eq(inherit ? [{"content" => "current knowledge", "metadata" => {"source" => "parent"}}] : [])
+        expect(parent.unload_with_completed_child!(execution_id, execution_id: slot.fetch("execution_id"))).to be(true)
       end
-      orchestrator = build_orchestrator(orchestrator_class)
-      tool_class = orchestrator_class.tools.first
-      prepared_tool = orchestrator.send(:prepare_tool_class, tool_class)
-
-      result = prepared_tool.call({input: "dsl task"})
-
-      expect(result).to eq("ok")
-      expect(received).to eq(
-        [{input: "dsl task", knowledge: expected_knowledge}]
-      )
-    end
-
-    it "supports disabling Knowledge inheritance for a declared subagent" do
-      child_class, received = knowledge_capturing_agent
-      orchestrator_class = Class.new(Phronomy::MultiAgent::Orchestrator) do
-        agent_definition id: "orchestrator", version: 1
-        subagent :worker, child_class, inherit_knowledge: false
-      end
-      orchestrator = build_orchestrator(orchestrator_class)
-      tool_class = orchestrator_class.tools.first
-      expect(orchestrator).not_to receive(:active_knowledge_snapshot)
-      prepared_tool = orchestrator.send(:prepare_tool_class, tool_class)
-
-      prepared_tool.call({input: "dsl isolated"})
-
-      expect(received).to eq(
-        [{input: "dsl isolated", knowledge: []}]
-      )
     end
 
     it "stores the Knowledge inheritance policy in registered_subagents" do

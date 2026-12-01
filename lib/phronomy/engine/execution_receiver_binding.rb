@@ -19,7 +19,12 @@ module Phronomy
     end
 
     def bound_to?(owner) = @event_loop.equal?(owner)
+    def stopped_workers_quiescent? = @event_loop.__stopped_workers_quiescent?
     def current? = @event_loop.current?
+
+    def transfer_stopped_session(receiver, session_id, operation, &block)
+      @event_loop.__transfer_stopped_session(receiver, session_id, operation, &block)
+    end
 
     def synchronize(&block)
       @event_loop.__synchronize_execution_state(&block)

@@ -1,6 +1,26 @@
-# Internal lookup operations. None of these methods initializes a resource.
+# Resource observation and shutdown management on the original Runtime.
 module Phronomy
   class Runtime
+    def __deferred_cleanup_finalized?: () -> bool
+    class ShutdownManagementResult
+      attr_reader original_shutdown: Runtime::ShutdownResult
+      attr_reader blockers: Array[Symbol]
+      attr_reader participant_states: Hash[untyped, Symbol]
+      attr_reader read_errors: Hash[untyped, StandardError]
+      attr_reader participant_error: StandardError?
+      def cleanup_complete?: () -> bool
+    end
+    class ShutdownResult
+      attr_reader runtime_outcome: Symbol
+      attr_reader cleanup_status: Symbol
+      attr_reader event_loop_status: Symbol
+      attr_reader task_registry_status: Symbol
+      attr_reader error: Exception?
+      def cleanup_complete?: () -> bool
+      def clean?: () -> bool
+    end
+    def shutdown: (?timeout: Numeric, ?cancel_grace: Numeric) -> ShutdownResult
+    def reconcile_shutdown: () -> ShutdownManagementResult
     def self.__default_if_initialized: () -> Runtime?
     def __offload_if_initialized: () -> Concurrency::OffloadPool?
   end
@@ -8,6 +28,7 @@ module Phronomy
   module Concurrency
     class PoolRegistry
       def default_pool_if_initialized: () -> OffloadPool?
+      def terminated?: () -> bool
     end
   end
 end

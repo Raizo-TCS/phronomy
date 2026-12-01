@@ -6,6 +6,8 @@ module Phronomy
       def self.current: () -> ExecutionEnvironment
       def registry: () -> untyped
       def existing_registry: () -> untyped
+      def assert_custody_query_available!: () -> void
+      def with_idle_history_owners: [R] (persistence: Store, executions: Hash[String, Array[String]], ?anchor: Base?) { () -> R } -> R
       def ownership: () -> untyped
       def existing_ownership: () -> untyped
       def executing?: () -> bool

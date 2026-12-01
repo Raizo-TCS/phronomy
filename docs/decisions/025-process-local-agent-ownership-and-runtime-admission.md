@@ -144,6 +144,14 @@ load/shutdown waiters are not left blocked on a transition that can no longer
 settle by itself. ACS-15 recovery/reconciliation work is responsible for
 resolving that uncertainty.
 
+Only an outer Store transaction supplies confirmation for a lost identity
+change reply. If
+Persistence confirms the original transaction before its caller loses the
+reply, create can publish its original result and purge can invalidate its old
+owner using that confirmation. Both operations use the result of the original
+write. A create interrupted after confirmation releases its unpublished
+reservation so the confirmed root can be loaded normally.
+
 ### EventLoop owns same-process top-level execution admission
 
 A live Agent may be idle while still owned. Top-level Execution admission is a

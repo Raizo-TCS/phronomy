@@ -6,10 +6,14 @@ module Phronomy
     def __admit_execution: [V] (ExecutionReceiver receiver) { () -> V } -> V
     def __post_execution: (ExecutionReceiver receiver, untyped message, ?admission: bool, ?completion: TaskResult[untyped]?) -> bool
     def __route_execution_event: (ExecutionReceiver receiver) { () -> untyped } -> bool
+    def __stopped_workers_quiescent?: () -> bool
+    def __transfer_stopped_session: (ExecutionReceiver receiver, String session_id, untyped operation) { (bool retained) -> untyped } -> untyped
+    def __stopped_cleanup_verified?: () -> bool
     def __receiver_cleanup_complete?: () -> bool
   end
 
   class Runtime
+    def __stopped_workers_quiescent?: () -> bool
     def __event_loop_if_initialized: () -> EventLoop?
   end
 end

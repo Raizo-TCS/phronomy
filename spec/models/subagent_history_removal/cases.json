@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "id": "ack",
+      "kind": "mutation",
+      "target": "SafeRemoval",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS Mode = \"import\" Bug = \"ack\"\nINVARIANTS SafeRemoval RefusalHolds\nPROPERTY Answer\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "explicit",
+      "kind": "property",
+      "target": null,
+      "configuration": "SPECIFICATION Spec\nCONSTANTS Mode = \"explicit\" Bug = \"none\"\nINVARIANTS SafeRemoval RefusalHolds\nPROPERTY Answer\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "identity",
+      "kind": "mutation",
+      "target": "SafeRemoval",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS Mode = \"import\" Bug = \"identity\"\nINVARIANTS SafeRemoval RefusalHolds\nPROPERTY Answer\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "import",
+      "kind": "property",
+      "target": null,
+      "configuration": "SPECIFICATION Spec\nCONSTANTS Mode = \"import\" Bug = \"none\"\nINVARIANTS SafeRemoval RefusalHolds\nPROPERTY Answer\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "physical",
+      "kind": "mutation",
+      "target": "SafeRemoval",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS Mode = \"import\" Bug = \"physical\"\nINVARIANTS SafeRemoval RefusalHolds\nPROPERTY Answer\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "reachable",
+      "kind": "witness",
+      "target": "Witness",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS Mode = \"import\" Bug = \"none\"\nINVARIANTS Witness RefusalHolds\nPROPERTY Answer\nCHECK_DEADLOCK FALSE\n"
+    },
+    {
+      "id": "stale",
+      "kind": "mutation",
+      "target": "SafeRemoval",
+      "configuration": "SPECIFICATION Spec\nCONSTANTS Mode = \"import\" Bug = \"stale\"\nINVARIANTS SafeRemoval RefusalHolds\nPROPERTY Answer\nCHECK_DEADLOCK FALSE\n"
+    }
+  ]
+}

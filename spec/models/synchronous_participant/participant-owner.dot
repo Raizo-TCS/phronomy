@@ -1,0 +1,24 @@
+digraph ParticipantOwner {
+  graph [rankdir=TB, bgcolor="transparent", pad="0.2", nodesep="0.45", ranksep="0.65", fontname="DejaVu Sans", label="Agent custody for one participant phase", labelloc=t, fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#eef4ff", color="#526b8a", fontname="DejaVu Sans", fontsize=12, margin="0.15,0.10"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#506580", arrowsize=0.75];
+  start [shape=circle, label="", width=0.15, fillcolor="#273c58"];
+  held [label="Accepted phase held\nOriginal command and controls"];
+  running [label="One synchronous attempt\nActive change / exact scope"];
+  retained [label="Unconfirmed responsibility retained\nFailed observation may be closed", fillcolor="#fff2dc"];
+  confirmed [label="Confirmed result and physical return\nCurrent custody checked", fillcolor="#e7f4eb"];
+  transferred [label="This phase discharged\nFinal release or explicit transfer", fillcolor="#e7f4eb"];
+  start -> held;
+  held -> running [label="accepted worker\n[first callback entry]"];
+  held -> retained [label="submission uncertain\nor outcome not admitted"];
+  held -> transferred [label="dispatch positively refused\n[not_prepared transfer]"];
+  running -> retained [label="unknown result / failed proof\nor refused notification"];
+  running -> confirmed [label="complete immediate confirmation\n[physical return]"];
+  retained -> running [label="outcome first submission only\n[proved not admitted]"];
+  retained -> confirmed [label="late terminal delivery or fresh observation\n[positive result + exact custody]", minlen=2];
+  retained -> retained [label="unsupported fresh request\nno callback replay"];
+  confirmed -> transferred [label="apply once\n[preserve result and receipt]"];
+  confirmed:e -> retained:e [label="authority no longer matches", constraint=false];
+  note [shape=note, fillcolor="#ffffff", color="#9aa6b4", fontsize=10, label="Dispatch progress is not final job completion.\nFresh generic dispatch needs current domain proof.\nSessionless custody uses its original token, not an invented FSM."];
+  transferred -> note [style=invis];
+}

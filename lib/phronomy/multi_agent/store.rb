@@ -88,43 +88,14 @@ module Phronomy
         end
       end
 
-      def forget_subagents(agent_id:, execution_id:)
-        transaction do |records, scope|
-          extension = agent_store.execution_extension(agent_id: agent_id, execution_id: execution_id,
-            binding_key: DurableSubagentCoordinator::BINDING_KEY, scope: scope)
-          raise Phronomy::Persistence::NotFoundError, "Subagent history is absent" unless extension&.state_ref
-          snapshot = records.contents.fetch_json(extension.state_ref)
-          children = snapshot.fetch("children")
-          ids = ([agent_id] + children.map { |child| child.fetch("agent_id") }).uniq.sort.select { |id| agent_store.exist?(id) }
-          agent_store.guard_agents(scope, agent_ids: ids)
-          parent = agent_store.observe_execution(agent_id: agent_id, execution_id: execution_id, scope: scope)
-          raise Phronomy::AgentBusyError, "Subagent history retains unfinished parent" unless parent.terminal?
-          children.each do |child|
-            observed = agent_store.observe_execution(agent_id: child.fetch("agent_id"), execution_id: child.fetch("execution_id"), scope: scope)
-            if !observed.terminal? && !(observed.absent? && snapshot["cancel_requested"])
-              raise Phronomy::AgentBusyError, "Subagent history retains unfinished child"
-            end
-          end
-          agent_store.remove_execution_extension(agent_id: agent_id, execution_id: execution_id,
-            binding_key: DurableSubagentCoordinator::BINDING_KEY, scope: scope)
-          ids.each { |id| agent_store.release_retention(agent_id: id, owner_key: "subagent:#{execution_id}", scope: scope) }
-        end
-        true
+      # Applications that require business import can condition the deletion on
+      # the durable slot receipt in the same transaction that removes the holds.
+      def forget_subagents(agent_id:, execution_id:, require_import: false)
+        SubagentHistoryRelease.new(self, agent_id, execution_id, require_import).call
       end
 
       def forget_handoff(main_agent_id)
-        transaction do |records, scope|
-          routing = records.handoff_states.load_locked(main_agent_id)
-          raise Phronomy::Persistence::NotFoundError, "Handoff history is absent" unless routing
-          ids = (Array(routing.metadata["retained_agent_ids"]) + [main_agent_id, routing.active_agent_id]).uniq.sort
-          agent_store.guard_agents(scope, agent_ids: ids)
-          unless routing.phase == "stable" && ids.all? { |id| agent_store.active_executions(agent_id: id, scope: scope).empty? }
-            raise Phronomy::AgentBusyError, "Handoff history retains unfinished work"
-          end
-          records.handoff_states.delete(main_agent_id, expected_revision: routing.handoff_revision)
-          ids.each { |id| agent_store.release_retention(agent_id: id, owner_key: "handoff:#{main_agent_id}", scope: scope) }
-        end
-        true
+        HandoffHistoryRelease.new(self, main_agent_id).call
       end
 
       def result(team_execution_id)

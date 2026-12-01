@@ -28,7 +28,7 @@ module Phronomy
         # operation-local projections transferred to the new invocation, never a
         # shared cache or a second source of continuation decisions.
         def prepare_recovery_material(execution, projection: nil)
-          OutputContract.restore(execution, agent.persistence.contents)
+          output_contract = OutputContract.restore(execution, agent.persistence.contents)
           action = recovery_action(execution)
           suspended = execution.status == :suspended || execution.phase.to_sym == :resuming
           return if !suspended && %i[resolution_required failed_terminal].include?(action)
@@ -41,7 +41,7 @@ module Phronomy
           messages = records.map { |record| materializer.materialize_journal_record(record) }.freeze
           assistant = messages.reverse.find { |message| message.role.to_sym == :assistant }
           output, usage, response = SavedContextReader.provider_output_and_usage(agent, execution) if execution.phase.to_sym == :recovery_provider_completed
-          RecoveryMaterial.new(projection: projection, messages: messages,
+          RecoveryMaterial.new(output_contract: output_contract, projection: projection, messages: messages,
             assistant_message: assistant, output: output, usage: usage, response: response,
             cancellation_requested: agent.persistence.cancellation_requested?(agent_id: agent.agent_id, execution_id: execution.execution_id))
         end
@@ -68,10 +68,12 @@ module Phronomy
             projection = material.projection
             invocation = if action == :framework_tools
               InvocationRestorer.build_invocation_for_suspended(agent, execution, projection, main,
-                agent.send(:_phronomy_event_listener), assistant_message: material.assistant_message, cancellation_requested: material.cancellation_requested)
+                agent.send(:_phronomy_event_listener), assistant_message: material.assistant_message,
+                output_contract: material.output_contract, cancellation_requested: material.cancellation_requested)
             else
               InvocationRestorer.build_input_for_recovery(agent, execution, projection, main,
-                agent.send(:_phronomy_event_listener), messages: material.messages, cancellation_requested: material.cancellation_requested)
+                agent.send(:_phronomy_event_listener), messages: material.messages,
+                output_contract: material.output_contract, cancellation_requested: material.cancellation_requested)
             end
             if execution.phase.to_sym == :recovery_provider_completed
               invocation.apply_llm_response!(material.response)

@@ -220,6 +220,96 @@ RSpec.describe "ACS-15 durable Agent recovery and CG-09 event API" do
       active_execution
     end
 
+    [true, false].each do |scoped|
+      it "allows another load after rejected recovery notification rolls back (scoped=#{scoped})" do
+        store = Phronomy::PersistenceComposition.in_memory.agent
+        id = "settled-install-#{scoped}"
+        prior = ACS15RecoveryAgent.create(agent_id: id, persistence: store)
+        execution = install_ambiguous_llm_execution(prior, store, execution_id: "settled-run")
+        Phronomy.reset_runtime!
+        failure = IOError.new("listener temporarily unavailable")
+        listener = ->(_event) { raise failure }
+        load_once = -> do
+          if scoped
+            Phronomy::Agent.open_scope { |scope| scope.load(ACS15RecoveryAgent, id, persistence: store, on_event: listener) }
+          else
+            ACS15RecoveryAgent.load(id, persistence: store, on_event: listener)
+          end
+        end
+        expect(&load_once).to raise_error(Phronomy::StreamCallbackError) { |error| expect(error.original_error).to equal(failure) }
+        expect(ACS15RecoveryAgent.get(id)).to be_nil
+        registry = Phronomy::Agent::ExecutionRegistry.for(Phronomy::Runtime.instance.event_loop)
+        expect(registry.agent_execution_admitted?(id)).to be(false)
+        expect(registry.agent_execution_owner(execution.execution_id)).to be_nil
+        events = []
+        recovered = ACS15RecoveryAgent.load(id, persistence: store, on_event: ->(event) { events << event })
+        expect(recovered.agent_id).to eq(id)
+        expect(events.map(&:type)).to eq([:recovery_resolution_required])
+      end
+    end
+
+    it "preserves a competing receiver admission while releasing the rejected construction" do
+      store = Phronomy::PersistenceComposition.in_memory.agent
+      id = "foreign-install"
+      prior = ACS15RecoveryAgent.create(agent_id: id, persistence: store)
+      install_ambiguous_llm_execution(prior, store, execution_id: "foreign-run")
+      Phronomy.reset_runtime!
+      registry = Phronomy::Agent::ExecutionRegistry.for(Phronomy::Runtime.instance.event_loop)
+      other = Object.new
+      allow(registry).to receive(:admit_agent_execution).and_wrap_original do |admit, key, owner_token:|
+        admit.call(key, owner_token: other)
+        admit.call(key, owner_token: owner_token)
+      end
+      expect { ACS15RecoveryAgent.load(id, persistence: store, on_event: ->(_event) {}) }
+        .to raise_error(Phronomy::AgentBusyError)
+      expect(ACS15RecoveryAgent.get(id)).to be_nil
+      expect(registry.agent_execution_admitted?(id)).to be(true)
+    end
+
+    it "keeps the construction when the load caller leaves before the receiver acknowledges rollback" do
+      store = Phronomy::PersistenceComposition.in_memory.agent
+      id = "interrupted-install"
+      prior = ACS15RecoveryAgent.create(agent_id: id, persistence: store)
+      install_ambiguous_llm_execution(prior, store, execution_id: "interrupted-run")
+      Phronomy.reset_runtime!
+      entered, release = Queue.new, Queue.new
+      registry = Phronomy::Agent::ExecutionRegistry.for(Phronomy::Runtime.instance.event_loop)
+      loader = Thread.new do
+        ACS15RecoveryAgent.load(id, persistence: store, on_event: ->(_event) {
+          entered << true
+          release.pop(timeout: 4) || raise("missing listener release")
+          raise IOError, "listener stopped"
+        })
+      rescue Interrupt => error
+        error
+      end
+      expect(entered.pop(timeout: 2)).to be(true)
+      loader.raise(Interrupt.new("caller stopped observing"))
+      expect(loader.value).to be_an(Interrupt)
+      expect { ACS15RecoveryAgent.get(id) }.to raise_error(Phronomy::Error, /requires durable recovery/)
+      release << true
+      Timeout.timeout(2) { Thread.pass while registry.agent_execution_admitted?(id) }
+      expect { ACS15RecoveryAgent.get(id) }.to raise_error(Phronomy::Error, /requires durable recovery/)
+    ensure
+      release&.push(true)
+      loader&.join(2)
+    end
+
+    it "keeps the candidate identity and original failure when owner rollback cannot be confirmed" do
+      store = Phronomy::PersistenceComposition.in_memory.agent
+      id = "uncertain-install"
+      prior = ACS15RecoveryAgent.create(agent_id: id, persistence: store)
+      install_ambiguous_llm_execution(prior, store, execution_id: "uncertain-run")
+      Phronomy.reset_runtime!
+      registry = Phronomy::Agent::ExecutionRegistry.for(Phronomy::Runtime.instance.event_loop)
+      allow(registry).to receive(:rollback_recovery_installation).and_raise(IOError, "rollback unavailable")
+      failure = IOError.new("listener failed")
+      expect { ACS15RecoveryAgent.load(id, persistence: store, on_event: ->(_event) { raise failure }) }
+        .to raise_error(Phronomy::StreamCallbackError) { |error| expect(error.original_error).to equal(failure) }
+      expect { ACS15RecoveryAgent.get(id) }.to raise_error(Phronomy::Error, /requires durable recovery/)
+      expect(registry.agent_execution_admitted?(id)).to be(true)
+    end
+
     it "publishes recovery_resolution_required with the same logical execution_id after Runtime restart" do
       persistence = Phronomy::PersistenceComposition.in_memory.agent
       agent = ACS15RecoveryAgent.create(

@@ -36,9 +36,22 @@ module Phronomy
       AgentAdmission = Data.define(:agent_id, :owner_token, :execution_id, :state)
       private_constant :AgentAdmission
 
+      # The admission token is retained independently of the durable execution
+      # ID, so an old recovery reference cannot release a replacement owner.
+      TerminalOperationEntry = Data.define(
+        :operation, :agent, :coordinator, :owner_token, :agent_id,
+        :execution_id, :fsm_session_id, :sessionless
+      ) do
+        def initialize(sessionless: false, **values)
+          super
+        end
+      end
+      private_constant :TerminalOperationEntry
+
       UNSET = Object.new.freeze
       PhysicalCompletion = Data.define(:execution_id, :token)
-      private_constant :UNSET, :PhysicalCompletion
+      CustodyQuery = Data.define(:agent_id, :execution_id, :environment, :completion)
+      private_constant :UNSET, :PhysicalCompletion, :CustodyQuery
 
       def initialize(channel:)
         super
@@ -47,6 +60,10 @@ module Phronomy
         @agent_completion_waiters = Hash.new { |hash, key| hash[key] = [] }
         @agent_inflight_work = Hash.new { |hash, key| hash[key] = {} }
         @agent_deferred_terminals = {}
+        @terminal_operations = {}
+        @approval_operations = {}
+        @dispatch_operations = {}
+        @initial_preparations = {}
       end
 
       def post(command, admission: false, completion: nil)
@@ -55,45 +72,453 @@ module Phronomy
 
       def deliver(command)
         assert_event_loop_thread!
-        if command.is_a?(PhysicalCompletion)
+        case command
+        when PhysicalCompletion
           complete_agent_physical_work(command)
+        when CustodyQuery
+          deliver_custody_query(command)
+        when OutcomeRecoveryOperation::Observe, OutcomeRecoveryOperation::Ready,
+            ApprovalRecoveryOperation::Observe, ApprovalRecoveryOperation::Ready,
+            DispatchRecoveryOperation::Observe, DispatchRecoveryOperation::Ready,
+            InitialPreparationRecoveryOperation::Observe, InitialPreparationRecoveryOperation::Ready
+          command.operation.deliver(command)
         else
           command.coordinator.deliver_on_event_loop(command)
         end
+      end
+
+      # Queue behind ordinary delivery so settling a waiter before owner release
+      # does not expose the intermediate state to a coordinating host caller.
+      # @api private
+      def observe_execution_custody(agent_id:, execution_id:, environment:)
+        completion = Phronomy::TaskResult.deferred(name: "agent-custody:#{execution_id}")
+        query = CustodyQuery.new(agent_id: agent_id.to_s.dup.freeze,
+          execution_id: execution_id.to_s.dup.freeze, environment: environment, completion: completion)
+        unless post(query, completion: completion)
+          completion.fail(Phronomy::RuntimeShutdownError.new("Agent custody observation was rejected"))
+        end
+        completion
+      rescue => error
+        completion&.fail(error)
+        completion || raise
+      end
+
+      private def deliver_custody_query(query)
+        query.environment.assert_custody_query_available!
+        pending = synchronize do
+          key = query.execution_id
+          admission = @agent_admissions[query.agent_id]
+          # Nil admission identity is conservative. Same-ID foreign entries are
+          # also ambiguous custody, never proof that this Agent owns their work.
+          !!((admission && (admission.execution_id.nil? || admission.execution_id == key)) ||
+            @initial_preparations.values.any? { |operation| operation.execution_id == key } ||
+            @agent_executions.key?(key) || @terminal_operations.key?(key) ||
+            @approval_operations.key?(key) || @dispatch_operations.key?(key) ||
+            @agent_inflight_work.fetch(key, nil)&.any? || @agent_deferred_terminals.key?(key) ||
+            @agent_completion_waiters.fetch(key, nil)&.any?)
+        end
+        query.completion.complete(pending)
+      rescue => error
+        query.completion.fail(error)
       end
 
       # Called under the EventLoop lifecycle lock, including during shutdown.
       def idle?
         @agent_inflight_work.values.all?(&:empty?) &&
           @agent_deferred_terminals.empty? &&
-          !agent_admission_transition_in_progress_locked?
+          @terminal_operations.empty? && @approval_operations.empty? && @dispatch_operations.empty? &&
+          @initial_preparations.empty? && !agent_admission_transition_in_progress_locked?
       end
 
       # A dispatcher failure runs this on EventLoop; normal teardown runs it only
       # after that thread has joined. Task callbacks run outside the lifecycle lock.
       def shutdown(error:)
-        pending = synchronize do
-          waiters = @agent_completion_waiters.values.flatten
+        pending, retained = synchronize do
+          retained_ids = @terminal_operations.keys | @approval_operations.keys | @dispatch_operations.keys |
+            @initial_preparations.values.map(&:execution_id)
+          # A cleared directory alone cannot certify a dropped live obligation.
+          @discarded_stopped_custody ||= (@agent_executions.keys | @agent_inflight_work.keys |
+            @agent_deferred_terminals.keys | @agent_completion_waiters.keys).any? { |id| !retained_ids.include?(id) } ||
+            @agent_admissions.any? { |id, entry| !@initial_preparations.key?(id) && !retained_ids.include?(entry.execution_id) }
+          waiters = @agent_completion_waiters.dup
           @agent_completion_waiters.clear
-          @agent_inflight_work.clear
-          @agent_deferred_terminals.clear
-          @agent_admissions.clear
-          @agent_executions.clear
-          waiters
+          @agent_inflight_work.delete_if { |id, _work| !retained_ids.include?(id) }
+          @agent_deferred_terminals.delete_if { |id, _command| !retained_ids.include?(id) }
+          @agent_admissions.delete_if { |id, admission| !@initial_preparations.key?(id) && !retained_ids.include?(admission.execution_id) }
+          @agent_executions.delete_if { |id, _state| !retained_ids.include?(id) }
+          [waiters, (@terminal_operations.values + @approval_operations.values + @dispatch_operations.values).map(&:operation) + @initial_preparations.values]
         end
-        return if pending.empty?
 
-        error ||= Phronomy::ExecutionRehydrationRequiredError.new(
+        failure = error || Phronomy::ExecutionRehydrationRequiredError.new(
           "Runtime terminated while Agent execution remained nonterminal; " \
           "process-local TaskResult handles are not rehydrated"
         )
-        pending.each { |waiter| waiter.fail(error) }
+        retained.each do |operation|
+          waiters = pending.delete(operation.execution_id)
+          operation.retain_original_waiters(Array(waiters))
+          diagnostic = operation.shutdown(failure)
+          fail_shutdown_waiters(waiters,
+            diagnostic.is_a?(Exception) ? diagnostic : failure)
+        end
+        pending.each_value { |waiters| fail_shutdown_waiters(waiters, failure) }
+      end
+
+      def stopped_cleanup_ready_locked?
+        !@discarded_stopped_custody && @agent_admissions.empty? && @agent_executions.empty? &&
+          @agent_completion_waiters.empty? && idle?
+      end
+
+      # Check exact local custody before a stopped terminal retry can write.
+      # The caller already owns the stopped-operation reservation and all
+      # original workers are quiescent.
+      # @api private
+      def verify_stopped_terminal_transfer!(operation)
+        synchronize { verify_stopped_terminal_transfer_locked!(operation) }
+      end
+
+      def transfer_stopped_terminal(operation)
+        synchronize do
+          verify_stopped_terminal_transfer_locked!(operation)
+          key = operation.execution_id
+          yield
+          @terminal_operations.delete(key)
+          @agent_inflight_work.delete(key)
+          @agent_executions.delete(key)
+          @agent_admissions.delete(operation.agent_id)
+        end
+      end
+
+      private def verify_stopped_terminal_transfer_locked!(operation)
+        key = operation.execution_id
+        unless owns_terminal_operation_locked?(operation) && !@initial_preparations.key?(operation.agent_id) &&
+            !@agent_inflight_work.fetch(key, nil)&.any? && !@agent_deferred_terminals.key?(key) &&
+            !@approval_operations.key?(key) && !@dispatch_operations.key?(key) &&
+            !@agent_completion_waiters.fetch(key, nil)&.any?
+          raise Phronomy::Error, "original Agent terminal authority is missing or busy"
+        end
+      end
+
+      # Retain custody before a terminal worker can start. Live Agent mutation
+      # remains on this receiver; workers may only record evidence in the owner.
+      # @api private
+      def retain_terminal_operation(operation)
+        assert_event_loop_thread!
+        key = operation.execution_id.to_s
+        synchronize do
+          state = @agent_executions[key]
+          admission = @agent_admissions[operation.agent_id.to_s]
+          token = operation.admission_token if operation.respond_to?(:admission_token)
+          sessionless = !token.nil?
+          matches = if sessionless
+            !state && !operation.command.state_required && admission&.owner_token&.equal?(token)
+          else
+            state && state.agent.equal?(operation.agent) &&
+              state.coordinator.equal?(operation.coordinator) &&
+              state.execution.execution_revision == operation.expected_execution_revision &&
+              state.fsm_session_id.to_s == operation.fsm_session_id.to_s
+          end
+          unless matches && admission&.execution_id == key && !@terminal_operations.key?(key)
+            raise Phronomy::Error, "Agent terminal operation has no unique matching owner"
+          end
+          @terminal_operations[key] = TerminalOperationEntry.new(
+            operation: operation, agent: operation.agent, coordinator: operation.coordinator,
+            owner_token: admission.owner_token, agent_id: admission.agent_id,
+            execution_id: key.freeze, fsm_session_id: state&.fsm_session_id, sessionless: sessionless
+          )
+        end
+        operation
+      end
+
+      # @api private
+      def terminal_operation(execution_id)
+        synchronize { @terminal_operations[execution_id.to_s]&.operation }
+      end
+
+      # The owner checks its expected pre-revision before applying, and may then
+      # retry release at the applied post-revision. This predicate checks custody.
+      # @api private
+      def owns_terminal_operation?(operation)
+        synchronize { owns_terminal_operation_locked?(operation) }
+      end
+
+      # Read-only lookup through the existing original Runtime, including after
+      # stopped delivery. It never creates an owner or performs persistence I/O.
+      # @api private
+      def pending_agent_terminal_recovery(execution_id, agent:)
+        entry = synchronize { @terminal_operations[execution_id.to_s] }
+        entry.operation.recovery if entry&.agent&.equal?(agent) &&
+          entry.operation.recovery_kind == :terminal && entry.operation.pending?
+      end
+
+      def pending_agent_outcome_recovery(execution_id, agent:)
+        entry = synchronize { @terminal_operations[execution_id.to_s] }
+        entry.operation.recovery if entry&.agent&.equal?(agent) &&
+          entry.operation.recovery_kind == :outcome && entry.operation.pending?
+      end
+
+      # One atomic custody release after live application and physical quiescence.
+      # @api private
+      def release_terminal_operation(operation)
+        assert_event_loop_thread!
+        return false unless operation.release_permitted?
+
+        released = synchronize do
+          next false unless owns_terminal_operation_locked?(operation)
+          key = operation.execution_id.to_s
+          work = @agent_inflight_work.fetch(key, nil)
+          next false if work && !work.empty?
+          next false if @agent_deferred_terminals.key?(key) || @approval_operations.key?(key) || @dispatch_operations.key?(key)
+
+          entry = @terminal_operations.delete(key)
+          @agent_inflight_work.delete(key)
+          @agent_executions.delete(key)
+          @agent_admissions.delete(entry.agent_id)
+          true
+        end
+        operation.released if released
+        released
+      end
+
+      # A committed approval wait resolves only the save owner. The logical
+      # execution, admission and cancellation responsibility remain suspended.
+      def resolve_outcome_approval_wait(operation)
+        assert_event_loop_thread!
+        return false unless operation.release_permitted?
+
+        released = synchronize do
+          next false unless owns_terminal_operation_locked?(operation)
+          key = operation.execution_id.to_s
+          state = @agent_executions.fetch(key)
+          next false unless state.execution.status == :suspended
+          work = @agent_inflight_work.fetch(key, nil)
+          next false if work && !work.empty?
+          next false if @agent_deferred_terminals.key?(key) || @approval_operations.key?(key) || @dispatch_operations.key?(key)
+
+          entry = @terminal_operations.delete(key)
+          @agent_executions[key] = state.with(fsm_session_id: nil)
+          @agent_admissions[entry.agent_id] = @agent_admissions.fetch(entry.agent_id).with(state: :suspended)
+          true
+        end
+        operation.released if released
+        released
+      end
+
+      # Approval decision custody ends at restored waiting or accepted continuation;
+      # it never releases the Agent execution's admission.
+      def retain_approval_operation(operation)
+        assert_event_loop_thread!
+        key = operation.execution_id.to_s
+        synchronize do
+          state = @agent_executions[key]
+          admission = @agent_admissions[operation.agent_id.to_s]
+          unless state && state.agent.equal?(operation.agent) && state.coordinator.equal?(operation.coordinator) &&
+              state.execution.execution_revision == operation.command.expected_execution_revision &&
+              state.invocation.equal?(operation.invocation) && state.fsm_session_id.nil? &&
+              admission&.execution_id == key && !@approval_operations.key?(key)
+            raise Phronomy::Error, "Agent approval decision has no unique matching owner"
+          end
+          @approval_operations[key] = TerminalOperationEntry.new(operation: operation,
+            agent: state.agent, coordinator: state.coordinator, owner_token: admission.owner_token,
+            agent_id: admission.agent_id, execution_id: key.freeze, fsm_session_id: nil)
+        end
+        operation
+      end
+
+      def approval_operation(execution_id)
+        synchronize { @approval_operations[execution_id.to_s]&.operation }
+      end
+
+      def owns_approval_operation?(operation)
+        synchronize { owns_approval_operation_locked?(operation) }
+      end
+
+      def pending_agent_approval_recovery(execution_id, agent:)
+        entry = synchronize { @approval_operations[execution_id.to_s] }
+        entry.operation.recovery if entry&.agent&.equal?(agent) && entry.operation.pending?
+      end
+
+      def resolve_approval_operation(operation)
+        assert_event_loop_thread!
+        return false unless operation.resolution_permitted?
+        synchronize do
+          next false unless owns_approval_operation_locked?(operation)
+          @approval_operations.delete(operation.execution_id.to_s)
+          operation.resolution_released!
+          true
+        end
+      end
+
+      # A dispatch barrier owns the captured preparation until it hands the same
+      # invocation onward. Resolving it never releases execution admission.
+      def retain_dispatch_operation(operation)
+        assert_event_loop_thread!
+        key = operation.execution_id.to_s
+        synchronize do
+          state = @agent_executions[key]
+          admission = @agent_admissions[operation.agent_id.to_s]
+          unless state && state.agent.equal?(operation.agent) && state.coordinator.equal?(operation.coordinator) &&
+              state.execution.execution_revision == operation.command.expected_execution_revision &&
+              state.invocation.equal?(operation.invocation) &&
+              state.fsm_session_id.to_s == operation.command.fsm_session_id.to_s &&
+              admission&.execution_id == key && !@dispatch_operations.key?(key)
+            raise Phronomy::Error, "Agent dispatch preparation has no unique matching owner"
+          end
+          @dispatch_operations[key] = TerminalOperationEntry.new(operation: operation,
+            agent: state.agent, coordinator: state.coordinator, owner_token: admission.owner_token,
+            agent_id: admission.agent_id, execution_id: key.freeze, fsm_session_id: state.fsm_session_id)
+        end
+        operation
+      end
+
+      def dispatch_operation(execution_id)
+        synchronize { @dispatch_operations[execution_id.to_s]&.operation }
+      end
+
+      def owns_dispatch_operation?(operation)
+        synchronize { owns_dispatch_operation_locked?(operation) }
+      end
+
+      def pending_agent_dispatch_recovery(execution_id, agent:)
+        entry = synchronize { @dispatch_operations[execution_id.to_s] }
+        entry.operation.recovery if entry&.agent&.equal?(agent) && entry.operation.pending?
+      end
+
+      def resolve_dispatch_operation(operation)
+        assert_event_loop_thread!
+        return false unless operation.resolution_permitted?
+        synchronize do
+          next false unless owns_dispatch_operation_locked?(operation)
+          @dispatch_operations.delete(operation.execution_id.to_s)
+          operation.resolution_released!
+          true
+        end
+      end
+
+      def retain_initial_preparation(operation)
+        assert_event_loop_thread!
+        synchronize do
+          admission = @agent_admissions[operation.agent_id]
+          unless admission&.owner_token&.equal?(operation.request.admission_token) &&
+              admission.execution_id.nil? && !@initial_preparations.key?(operation.agent_id)
+            raise Phronomy::Error, "Initial preparation has no unique original admission"
+          end
+          @initial_preparations[operation.agent_id] = operation
+        end
+        operation
+      end
+
+      def owns_initial_preparation?(operation)
+        synchronize { owns_initial_preparation_locked?(operation) }
+      end
+
+      def bind_initial_preparation(operation)
+        assert_event_loop_thread!
+        synchronize do
+          unless owns_initial_preparation_locked?(operation)
+            raise Phronomy::Error, "Initial preparation lost its original admission token"
+          end
+          current = @agent_admissions.fetch(operation.agent_id)
+          @agent_admissions[operation.agent_id] = current.with(execution_id: operation.execution_id, state: :executing)
+        end
+      end
+
+      # The caller has positively established that the cached session was never
+      # admitted. Remove only this owner's exact, physically quiet projection.
+      def discard_initial_projection(operation)
+        assert_event_loop_thread!
+        synchronize do
+          return false unless owns_initial_preparation_locked?(operation)
+          state = @agent_executions[operation.execution_id]
+          return true unless state
+          session = operation.initial_session
+          unless session && state.agent.equal?(operation.agent) && state.coordinator.equal?(operation.coordinator) &&
+              state.fsm_session_id == session.id && state.invocation.equal?(session.context) &&
+              @agent_inflight_work[operation.execution_id].empty? && !@agent_deferred_terminals.key?(operation.execution_id)
+            return false
+          end
+          @agent_executions.delete(operation.execution_id)
+          true
+        end
+      end
+
+      def pending_initial_preparation_recovery(agent:)
+        operation = synchronize { @initial_preparations[agent.agent_id] }
+        operation.recovery if operation&.belongs_to?(agent) && operation.pending?
+      end
+
+      # Transfer only the initial index. The exact admission token and any
+      # live state/waiters remain owned by the existing terminal protocol.
+      def transfer_initial_terminal_custody(operation, custody)
+        assert_event_loop_thread!
+        synchronize do
+          next false unless owns_initial_preparation_locked?(operation)
+          admission = @agent_admissions.fetch(operation.agent_id)
+          command = custody.operation
+          next false unless custody.coordinator.equal?(operation.coordinator) &&
+            command.execution_id == operation.execution_id && command.execution.agent_id == operation.agent_id &&
+            admission.execution_id == operation.execution_id && %i[terminalizing recovery_required].include?(admission.state)
+          accepted = if custody.retained_owner
+            @terminal_operations[operation.execution_id]&.operation.equal?(custody.retained_owner)
+          else
+            custody.task.is_a?(Phronomy::TaskResult)
+          end
+          next false unless accepted
+          @initial_preparations.delete(operation.agent_id)
+          true
+        end
+      end
+
+      def resolve_initial_preparation(operation, state:)
+        assert_event_loop_thread!
+        return false unless operation.resolution_permitted?
+        synchronize do
+          next false unless owns_initial_preparation_locked?(operation)
+          admission = @agent_admissions.fetch(operation.agent_id)
+          if state == :resumed
+            next false unless admission.execution_id == operation.execution_id && @agent_executions.key?(operation.execution_id)
+          else
+            next false if @agent_executions.key?(operation.execution_id)
+            @agent_admissions.delete(operation.agent_id)
+          end
+          @initial_preparations.delete(operation.agent_id)
+          operation.resolution_released!
+          true
+        end
+      end
+
+      private def owns_initial_preparation_locked?(operation)
+        admission = @agent_admissions[operation.agent_id]
+        @initial_preparations[operation.agent_id].equal?(operation) &&
+          admission&.owner_token&.equal?(operation.request.admission_token) &&
+          (admission.execution_id.nil? || admission.execution_id == operation.execution_id)
       end
 
       # Process-local read-only admission check used by destructive Agent lifecycle
       # operations. The mutable admission map itself remains Agent-owned.
       def agent_execution_admitted?(agent_id)
         synchronize { @agent_admissions.key?(agent_id.to_s) }
+      end
+
+      # Close only this failed installation, before continuation dispatch.
+      # An unrelated owner's admission and state survive a rejected attempt.
+      def rollback_recovery_installation(agent, execution_id:, owner_token:)
+        assert_event_loop_thread!
+        synchronize do
+          admission = @agent_admissions[agent.agent_id]
+          state = @agent_executions[execution_id]
+          owns_state = state&.agent&.equal?(agent)
+          next !owns_state unless admission&.owner_token&.equal?(owner_token)
+          next false if admission.execution_id && admission.execution_id != execution_id
+          next false if owns_state && state.fsm_session_id
+          next false if @initial_preparations.key?(agent.agent_id) || @terminal_operations.key?(execution_id) ||
+            @approval_operations.key?(execution_id) || @dispatch_operations.key?(execution_id) ||
+            @agent_inflight_work.fetch(execution_id, nil)&.any? || @agent_deferred_terminals.key?(execution_id) ||
+            @agent_completion_waiters.fetch(execution_id, nil)&.any?
+
+          @agent_executions.delete(execution_id) if owns_state
+          @agent_admissions.delete(agent.agent_id)
+          true
+        end
       end
 
       # Reserves the one top-level logical execution slot for agent_id before any
@@ -214,6 +639,9 @@ module Phronomy
             false
           end
           next false unless authoritative
+          next false if @initial_preparations.key?(key)
+          next false if @terminal_operations.key?(current.execution_id) || @approval_operations.key?(current.execution_id) ||
+            @dispatch_operations.key?(current.execution_id)
 
           @agent_admissions.delete(key)
           true
@@ -243,6 +671,22 @@ module Phronomy
       def agent_execution_state(execution_id)
         assert_event_loop_thread!
         @agent_executions[execution_id.to_s]
+      end
+
+      # Preserve the existing admission across a recovered preparing session's
+      # replacement. The token stays on EventLoop and never enters worker input.
+      def agent_execution_admission_token(execution_id, agent:, coordinator:)
+        assert_event_loop_thread!
+        key = execution_id.to_s
+        synchronize do
+          state = @agent_executions[key]
+          admission = @agent_admissions[agent.agent_id.to_s]
+          unless state&.agent&.equal?(agent) && state.coordinator.equal?(coordinator) &&
+              admission&.execution_id == key
+            raise Phronomy::Error, "Recovered Agent execution has no matching admission"
+          end
+          admission.owner_token
+        end
       end
 
       # @api private
@@ -324,6 +768,11 @@ module Phronomy
           waiters << task unless waiters.include?(task)
         end
         task
+      end
+
+      # Snapshot only: observation failure does not remove job-completion leases.
+      def agent_completion_waiters(execution_id)
+        synchronize { @agent_completion_waiters.fetch(execution_id.to_s, []).dup.freeze }
       end
 
       # Atomically detaches all process-local completion waiters at authoritative
@@ -424,6 +873,9 @@ module Phronomy
         assert_event_loop_thread!
         key = execution_id.to_s
         synchronize do
+          if @terminal_operations.key?(key) || @approval_operations.key?(key) || @dispatch_operations.key?(key)
+            raise Phronomy::Error, "Agent execution #{key.inspect} requires terminal operation release"
+          end
           work = @agent_inflight_work.fetch(key, nil)
           unless work.nil? || work.empty?
             raise Phronomy::Error,
@@ -439,6 +891,49 @@ module Phronomy
       end
 
       private
+
+      def owns_dispatch_operation_locked?(operation)
+        entry = @dispatch_operations[operation.execution_id.to_s]
+        return false unless entry&.operation&.equal?(operation)
+        admission = @agent_admissions[entry.agent_id]
+        state = @agent_executions[entry.execution_id]
+        admission&.owner_token&.equal?(entry.owner_token) && admission.execution_id == entry.execution_id &&
+          state&.agent&.equal?(entry.agent) && state.coordinator.equal?(entry.coordinator) &&
+          state.invocation.equal?(operation.invocation) && state.fsm_session_id.to_s == entry.fsm_session_id.to_s
+      end
+
+      def owns_approval_operation_locked?(operation)
+        entry = @approval_operations[operation.execution_id.to_s]
+        return false unless entry&.operation&.equal?(operation)
+        admission = @agent_admissions[entry.agent_id]
+        state = @agent_executions[entry.execution_id]
+        admission&.owner_token&.equal?(entry.owner_token) && admission.execution_id == entry.execution_id &&
+          state&.agent&.equal?(entry.agent) && state.coordinator.equal?(entry.coordinator) &&
+          state.invocation.equal?(operation.invocation)
+      end
+
+      def owns_terminal_operation_locked?(operation)
+        entry = @terminal_operations[operation.execution_id.to_s]
+        return false unless entry&.operation&.equal?(operation)
+        admission = @agent_admissions[entry.agent_id]
+        state = @agent_executions[entry.execution_id]
+        return false unless admission&.owner_token&.equal?(entry.owner_token) &&
+          admission.execution_id == entry.execution_id
+        if entry.sessionless
+          !state && operation.agent.equal?(entry.agent) && operation.coordinator.equal?(entry.coordinator) &&
+            operation.admission_token.equal?(entry.owner_token)
+        else
+          state&.agent&.equal?(entry.agent) && state.coordinator.equal?(entry.coordinator) &&
+            state.fsm_session_id.to_s == entry.fsm_session_id.to_s
+        end
+      end
+
+      # Stopped observation delivery is not domain-operation completion. Only a
+      # retained terminal owner with known quiescence may acknowledge its work;
+      # ordinary suspended executions keep their existing physical boundary.
+      def fail_shutdown_waiters(waiters, error)
+        Array(waiters).each { |waiter| waiter.fail(error) }
+      end
 
       def complete_agent_physical_work(payload)
         key = payload.execution_id.to_s

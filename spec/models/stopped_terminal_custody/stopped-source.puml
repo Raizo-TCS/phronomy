@@ -1,0 +1,22 @@
+@startuml
+title Stopped terminal execution owner
+hide empty description
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam backgroundColor white
+skinparam state {
+  BackgroundColor #EEF5FA
+  BorderColor #365B71
+  FontColor #173548
+}
+state "Stopped, custody retained" as Held
+state "Eligible proof" as Proved
+state "Recipient accepted" as Received
+state "Source released" as Released
+[*] --> Held : original shutdown returns
+Held --> Held : unsupported or incomplete proof
+Held --> Proved : original owner and settled workers\n[terminal and session evidence]
+Proved --> Held : recipient refuses
+Proved --> Received : exact recipient stores result
+Received --> Released : matching acceptance verified
+@enduml

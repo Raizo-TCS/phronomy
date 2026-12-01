@@ -59,8 +59,8 @@ module Phronomy
         @participant = @coordination_store && DurableSubagentCoordinator.new(agent_class: self.class, persistence: @coordination_store)
       end
 
-      # Release the local parent and its directly dispatched child after the
-      # child's outcome has been imported. The stored history remains intact.
+      # Release the local parent and its directly dispatched child after import
+      # or terminal-parent acknowledgement. The stored history remains intact.
       # @api public
       def unload_with_completed_child!(parent_execution_id, execution_id:)
         owner = {"kind" => "subagent", "parent_agent_id" => agent_id, "parent_execution_id" => parent_execution_id}
@@ -99,73 +99,58 @@ module Phronomy
 
           attr_writer :_orchestrator_context
 
-          define_method(:execute) do |input:, cancellation_token: nil|
-            execute_async(
-              input: input,
-              cancellation_token: cancellation_token,
-              config: {}
-            ).wait_result
+          def execute(input:, cancellation_token: nil)
+            start_reserved_child(cancellation_token: cancellation_token, config: {}).wait_result
           end
 
-          # Enter exact child reconciliation even when the parent token is
-          # cancelled: an already admitted child must be settled, not forgotten.
-          define_method(:call_async) do |args, cancellation_token: nil, config: {}|
-            if @_orchestrator_context&.fetch(:parent, nil) && config[:phronomy_tool_invocation_id]
-              validated, schema_error = validate_arguments(args)
+          # An admitted slot must be reconciled even when its parent is cancelled.
+          def call_async(args, cancellation_token: nil, config: {})
+            if @_orchestrator_context&.fetch(:parent, nil) && config&.fetch(:phronomy_tool_invocation_id, nil)
+              _, schema_error = validate_arguments(args)
               raise Phronomy::ToolError, schema_error if schema_error
-              execute_async(**validated, cancellation_token: cancellation_token, config: config)
+              start_reserved_child(cancellation_token: cancellation_token, config: config)
             else
               call_async_operation(args, cancellation_token: cancellation_token,
-                operation_name: "agent-tool-#{self.name}") do |validated_args|
-                execute_async(**validated_args, cancellation_token: cancellation_token, config: config || {})
+                operation_name: "agent-tool-#{name}") do
+                start_reserved_child(cancellation_token: cancellation_token, config: config)
               end
             end
           rescue => error
             Phronomy::TaskResult.failed(error, name: "subagent-dispatch-failed")
           end
 
-          define_method(:execute_async) do |input:, cancellation_token: nil, config: {}|
+          private
+
+          def start_reserved_child(cancellation_token:, config:)
             ctx = @_orchestrator_context || {}
-            parent_ic = ctx[:invocation_context]
             task_config = (ctx[:config] || {}).merge(config || {})
+            parent = ctx[:parent]
+            slot = task_config[:phronomy_tool_invocation_id]
+            execution_id = task_config[:execution_id]
+            unless parent && slot && execution_id
+              raise Phronomy::ToolError.new(
+                "#{name} requires an Orchestrator execution and a reserved Tool invocation. " \
+                "Use Orchestrator#subagent for direct calls.", code: "multi_agent.subagent_dispatch_unowned"
+              )
+            end
 
             if cancellation_token && !task_config[:cancellation_token]
               task_config = task_config.merge(cancellation_token: cancellation_token)
             end
-
+            parent_ic = ctx[:invocation_context]
             if parent_ic && !task_config[:invocation_context]
-              child_ic = parent_ic.merge(parent_task_id: parent_ic.task_id)
-              task_config = task_config.merge(invocation_context: child_ic)
+              task_config = task_config.merge(invocation_context: parent_ic.merge(parent_task_id: parent_ic.task_id))
             end
-
-            parent = ctx[:parent]
-            if parent && task_config[:phronomy_tool_invocation_id]
-              return DurableSubagentCoordinator.start(parent: parent,
-                tool_invocation_id: task_config.fetch(:phronomy_tool_invocation_id),
-                parent_execution_id: task_config.fetch(:execution_id), config: task_config)
-            end
-            agent = agent_class.new
-            if inherit_knowledge
-              Array(ctx[:knowledge]).each do |entry|
-                agent.add_knowledge(entry.content, metadata: entry.metadata)
-              end
-            end
-            Phronomy::AsyncOperation.call(name: "subagent-tool-#{name}",
-              on_error: ->(error) { raise error if on_error == :raise },
-              transform: ->(result) { result[:output] }) do
-              agent.invoke_async(input, config: task_config)
-            end
-          rescue => error
-            Phronomy::AsyncOperation.capture(name: "subagent-tool-#{name}",
-              on_error: ->(failure) { raise failure if on_error == :raise }) { raise error }
+            DurableSubagentCoordinator.start(parent: parent, tool_invocation_id: slot,
+              parent_execution_id: execution_id, config: task_config)
           end
+
           # Recovery requirements retain their Agent meaning across delegation.
           def async_error_value(error)
             raise error if error.is_a?(Phronomy::ExecutionRehydrationRequiredError)
 
             super
           end
-          private :execute_async, :async_error_value
         end
 
         @_subagent_tool_classes = (@_subagent_tool_classes || []) + [tool_class]
@@ -316,16 +301,7 @@ module Phronomy
         prepared = super
         return prepared unless self.class._subagent_tool_classes.include?(tool_class)
 
-        subagent_name = tool_class.tool_name.delete_prefix("dispatch_to_")
-        registration = self.class.registered_subagents.find do |name, _|
-          name.to_s == subagent_name
-        end&.last
-        inherits_knowledge = registration ? registration.fetch(:inherit_knowledge, true) : true
-
         context = {parent: self}
-        # Invocation-owned Tools inherit the durable child slot's knowledge,
-        # captured by the existing preparation transaction off EventLoop.
-        context[:knowledge] = active_knowledge_snapshot if inherits_knowledge && !invocation
         if invocation
           context[:config] = invocation.config
           context[:invocation_context] = invocation.config[:invocation_context]

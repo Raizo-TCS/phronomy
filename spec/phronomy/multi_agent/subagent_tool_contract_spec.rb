@@ -20,9 +20,9 @@ RSpec.describe "Subagent Tool contract" do
   let(:tool_class) { parent_class._subagent_tool_classes.fetch(0) }
   let(:tool) { tool_class.new }
 
-  before do
-    allow_any_instance_of(child_class).to receive(:invoke_async).and_return(source)
-  end
+  let(:reservation) { {phronomy_tool_invocation_id: "slot", execution_id: "parent-execution"} }
+  let(:coordinator) { Phronomy::MultiAgent.const_get(:DurableSubagentCoordinator, false) }
+  let(:dispatch) { prepare_invocation(parent_class.new).tools.fetch(:dispatch_to_worker) }
 
   it "defines and executes delegation without loading the concrete Agent Tool" do
     hide_const("Phronomy::Tools::Agent")
@@ -30,9 +30,10 @@ RSpec.describe "Subagent Tool contract" do
     expect(tool_class.execution_mode).to eq(:cooperative)
     expect(tool.parameters_schema).to include("required" => ["input"])
     expect(Phronomy::Tool::ToolExecutor).not_to receive(:call_async)
-    result = tool.call_async({input: "work"})
+    expect(coordinator).to receive(:start).and_return(source)
+    result = dispatch.call_async({input: "work"}, config: reservation)
     expect(result).not_to be_done
-    source.complete(output: "done")
+    source.complete("done")
     expect(result.wait_result).to eq("done")
     expect(result.physical_complete?).to be(false)
     source.mark_physical_complete!
@@ -49,7 +50,6 @@ RSpec.describe "Subagent Tool contract" do
     first, second = Array.new(2) { parent_class.new }
     one = prepare_invocation(first, user_id: "one").tools.fetch(:dispatch_to_worker)
     two = prepare_invocation(second, user_id: "two").tools.fetch(:dispatch_to_worker)
-    coordinator = Phronomy::MultiAgent.const_get(:DurableSubagentCoordinator, false)
 
     [[two, second, "two"], [one, first, "one"]].each do |dispatch, owner, id|
       options = {phronomy_tool_invocation_id: "slot", execution_id: id}
@@ -75,6 +75,25 @@ RSpec.describe "Subagent Tool contract" do
     expect(methods.map(&:name)).to eq([:call, :call_async])
   end
 
+  it "rejects missing ownership before acquiring or dispatching a child", :aggregate_failures do
+    expect(child_class).not_to receive(:new)
+    expect(coordinator).not_to receive(:start)
+    tool_class.on_error :suppress
+    [-> { tool.execute(input: "work") },
+      -> { tool.call({input: "work"}) },
+      -> { tool.call_async({input: "work"}, config: reservation).wait_result },
+      -> { dispatch.call_async({input: "work"}, config: {execution_id: "parent-execution"}).wait_result },
+      -> { dispatch.call_async({input: "work"}, config: {phronomy_tool_invocation_id: "slot"}).wait_result }].each do |call|
+      expect(&call).to raise_error(Phronomy::ToolError) { |error| expect(error.code).to eq("multi_agent.subagent_dispatch_unowned") }
+    end
+  end
+
+  it "refuses a missing durable slot without falling back to a fresh child" do
+    expect(child_class).not_to receive(:new)
+    result = dispatch.call_async({input: "work"}, config: reservation)
+    expect { result.wait_result(timeout: 2) }.to raise_error(Phronomy::ExecutionRehydrationRequiredError)
+  end
+
   it "preserves the Tool schema policy for ordinary calls" do
     expect(tool.call_async({}).wait_result).to include("Schema validation failed")
     tool_class.on_schema_error :raise
@@ -84,7 +103,8 @@ RSpec.describe "Subagent Tool contract" do
   it "preserves rehydration requirements as Agent outcomes under Tool suppression" do
     tool_class.on_error :suppress
     error = Phronomy::ExecutionRehydrationRequiredError.new("resolve child")
-    result = tool.call_async({input: "work"})
+    expect(coordinator).to receive(:start).and_return(source)
+    result = dispatch.call_async({input: "work"}, config: reservation)
     source.fail(error)
     expect { result.wait_result }.to raise_error { |actual| expect(actual).to equal(error) }
   end
@@ -101,7 +121,6 @@ RSpec.describe "Subagent Tool contract" do
     parent = Object.new
     tool._orchestrator_context = {parent: parent}
     config = {phronomy_tool_invocation_id: "slot", execution_id: "parent-execution"}
-    coordinator = Phronomy::MultiAgent.const_get(:DurableSubagentCoordinator, false)
     expect(coordinator).to receive(:start).with(parent: parent,
       tool_invocation_id: "slot", parent_execution_id: "parent-execution",
       config: config.merge(cancellation_token: token)).and_return(source)
@@ -110,13 +129,16 @@ RSpec.describe "Subagent Tool contract" do
     expect(tool.call_async({input: "work"}, cancellation_token: token, config: config)).to equal(source)
   end
 
-  it "retains repeated configured transformations after ordinary output truncation" do
+  it "retains repeated configured transformations of durable child results" do
     tool_class.max_result_size 3
     transform = ->(value, _name, _args) { "#{value}|pass" }
     prepared = Phronomy::Tool::Operation.with_result_transform(tool_class, &transform)
     prepared = Phronomy::Tool::Operation.with_result_transform(prepared, &transform)
-    result = prepared.new.call_async({input: "work"})
-    source.complete(output: "abcdef")
-    expect(result.wait_result).to eq("abc...[truncated]|pass|pass")
+    decorated = prepared.new
+    decorated._orchestrator_context = {parent: parent_class.new}
+    expect(coordinator).to receive(:start).and_return(source)
+    result = decorated.call_async({input: "work"}, config: reservation)
+    source.complete("abcdef")
+    expect(result.wait_result).to eq("abcdef|pass|pass")
   end
 end

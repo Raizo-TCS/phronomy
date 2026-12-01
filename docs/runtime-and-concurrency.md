@@ -127,6 +127,46 @@ An exhausted shutdown budget leaves cleanup incomplete and retains the default
 Runtime. New mutations remain rejected during draining; immutable local reads
 remain available under their existing read-only admission rule.
 
+If a caller leaves a create or purge operation while the commit outcome is
+unknown, the original registry keeps the identity in recovery-required state.
+This includes exceptions and nonlocal exits. If the original outer Store
+transaction confirmed its commit before its reply was lost, the original create
+or purge can finish using that confirmation. Create publishes its original
+Agent and the journal returned by that transaction. An interrupted constructor
+that cannot finish leaves the confirmed root available for ordinary load. A
+confirmed purge invalidates the old Agent even if its caller left.
+Only the original outer Store transaction can supply this confirmation.
+A provisional savepoint result cannot settle a lost reply. A load interrupted during its
+initial reads releases the reservation and may be retried. Once a recovery
+installation may have reached the dispatcher, an interrupted load keeps the
+identity reserved. An explicit dispatch refusal releases it. Quarantine is a
+local fact about ownership and cannot establish whether the database committed. An original receiver that
+rejects admission or rolls back the exact installation before dispatching a
+continuation acknowledges its rejection. A waiting load raises the original
+error and releases that construction for another explicit load. A failed or
+missing rollback acknowledgement keeps the original identity reserved.
+
+Stores that register the optional Agent identity receipt resource can also
+recover when the backend itself loses the commit reply. Create and purge save
+the latest operation ID in the same transaction as the root change. A key
+guard orders a fresh read after earlier changes even when the root and receipt
+are both absent. A matching receipt and root establish commit. A matching
+captured pre-state establishes rollback. A failed read keeps the reservation.
+When a different operation has superseded the original receipt, explicit
+reconciliation can report `:superseded` and retire the old reservation;
+this result does not assign a commit outcome to the superseded operation.
+After a failed first read, the same Agent class can call
+`reconcile_identity(agent_id, persistence:)` on the original Store and running
+Runtime. A confirmed abandoned create can then use ordinary `load`.
+
+The resource holds one control record per Agent ID, including purged IDs.
+It holds an operation ID and kind, with no transcript, input or output.
+Enable the resource only after all writers for the Store can update it.
+The built-in memory Store registers it by default. Existing Storage drivers
+can keep using the required catalog until they support the optional resource
+and its key guard. Process loss and stopped Runtime management use their own
+recovery contracts.
+
 Live Agent ownership and top-level Execution admission are separate lifetimes.
 For one live Agent, `Agent::ExecutionRegistry` admits at most one nonterminal
 top-level Execution on EventLoop.
@@ -178,6 +218,31 @@ execution directory.
 Completion callbacks are lightweight bridges that enqueue the result back to the
 EventLoop. If EventLoop no longer accepts the result, the callback does not fall
 back to direct live mutation.
+
+Retained native parent dispatch follows the same split: the native coordinator
+supplies opaque captured persistence effects and current child authority; the
+Agent owns continuation identity and live application. A known committed parent
+barrier does not bypass a fresh child-authority check. Ordered persistence guards
+end before external Provider or Tool work; authoritative settled readback and the
+original-owner admission protocol remain required. See the
+[native parent dispatch contract](architecture/native-parent-dispatch-recovery.md).
+
+For example, after losing a parent child-reservation save response, recovery may
+retry the exact captured content, hold and execution records. It does not run the
+participant's commit decision again or start the child while a conflicting child
+execution is active.
+
+Retained [native final/wait recovery](architecture/native-parent-outcome-recovery.md)
+uses the same worker/EventLoop ownership split. A confirmed wait releases its
+save-recovery custody without claiming the Agent job finished; a recovered own
+approval wait retains its exact request and cancellation binding. The original
+failed observation stays closed. Existing approval recovery separately checks
+fresh native child authority before applying a captured decision, and admits no
+new decision merely because a wait was saved.
+
+For example, recovery can publish the parent's saved publishing approval request
+after its old listener has closed. The caller uses the request from the new
+receipt with existing `approve_async`; the old listener is not replayed.
 
 ## Provider Call result authority
 
@@ -675,6 +740,131 @@ Once shutdown returns incomplete, future deadline delivery is not guaranteed;
 the application must not treat that result as completed work or a safe handoff.
 Repeated shutdown retains the original result rather than silently upgrading it.
 
+An external management thread can call `runtime.reconcile_shutdown` on the
+original Runtime after shutdown returns. For example, an admitted MultiAgent
+call can miss the shutdown deadline and later release its original admission.
+Until that release, `report.participant_states` identifies the pending
+participant by its registration key. A later check can finish the deferred
+finalizers. Every report retains the original result in `original_shutdown`.
+
+```ruby
+original = runtime.shutdown(timeout: 0)
+report = runtime.reconcile_shutdown
+report.original_shutdown.equal?(original)  # true, including after late cleanup
+report.cleanup_complete?                   # observed cleanup of this Runtime
+report.blockers                            # outstanding conditions
+```
+
+Management verifies physical termination of every original pool before it
+accepts a participant's affirmative `shutdown_cleanup_ready?` observation.
+An opted-in participant must close admission and verify that earlier obligations
+were released or accepted by an identified successor. Its observation must
+acquire its own synchronization, perform no I/O, and remain true after closure.
+An exception is recorded under its registration key in `read_errors`. A later
+observation may try that read again. Missing independent evidence appears as
+`:unsupported`. The ordinary drain predicate can allow retained recovery.
+
+Management runs deferred finalizers together under the original shutdown order
+only after every required condition is satisfied. A failed finalizer is
+reported in `participant_error` and retained for further management. Lost
+timer delivery, discarded transport or domain custody, an inconclusive dispatcher
+shutdown, and receivers without a positive stopped-custody observation block
+finalization. Agent and Workflow registries check their remaining local authority
+after their shutdown hooks finish. Retained Agents permit read-only inspection
+after a timeout. Just before an eligible finalization, Agent ownership checks
+its outstanding leases and closes diagnostic admission under the same lock.
+A racing read delays detachment until its lease finishes and management retries.
+During an ordinary successful drain, passive execution observers may still hold
+their completion leases for a durably suspended approval after physical work and
+receiver shutdown have settled. Read leases continue to guard access. Deferred
+finalization after an incomplete shutdown additionally requires every original
+operation lease, including passive observers, to have settled.
+Repeated checks preserve the first failure and avoid repeating finalizers.
+If the finalizer sequence unwinds through an interrupt or another nonlocal
+exit, management retains the unconfirmed release and lets the interrupt or exit
+reach its caller. Loss of the management reply after confirmed finalization
+can be observed again without running the release hooks a second time.
+This operation keeps the original Runtime stopped and the default binding
+intact. A separate terminal management operation can transfer a verified
+Agent or Workflow disposition to a designated in-process recipient.
+
+### Transfer a stopped terminal disposition
+
+A host retaining the exact terminal recovery capability can give one management
+recipient responsibility for the confirmed terminal fact. For example, a report
+Workflow may have committed its final snapshot while losing the save reply and
+the first readback. After shutdown, the recipient can read the original Workflow
+repository, accept the exact revision and snapshot, and let the old registry
+retire the corresponding segment. The original execution observation stays
+settled with its earlier diagnostic.
+
+```ruby
+# A serial host management service keeps this table through a lost reply.
+recipients = {}
+recipients[recovery.recovery_id] = recovery.new_stopped_recipient
+receipt = recipients.fetch(recovery.recovery_id).reconcile
+receipt.outcome  # :confirmed_post or, for a definitive Workflow save failure, :confirmed_pre
+```
+
+A service that can lose its reply should retain the recipient in its own
+per-operation state **before** calling `reconcile`. On the same recipient a
+second call retrieves the accepted receipt without using the source or backend.
+A separate recipient is refused after acceptance. A read error, busy read,
+active original dispatcher, pool or domain attempt, or a changed owner leaves
+the source responsible. Each call must run on an external management thread.
+The operation performs a read on the original backend and assumes authoritative
+reads ordered after prior transactions. It never writes business records.
+
+| Domain | Transferable evidence | Recipient value |
+| --- | --- | --- |
+| Standalone Agent terminal | Complete captured proof of the committed target, with matching execution and no child reservation or participant | Immutable `ExecutionObservation` and execution revision |
+| Native Agent terminal | Complete captured proof of the parent result and current guarded authority for its original child slots | Immutable parent `ExecutionObservation` and execution revision |
+| Workflow terminal | Exact intended snapshot at the expected next revision and original session custody | Immutable snapshot and revision |
+| Workflow terminal save definitively failed | Exact authoritative pre-revision, including absence for initial creation | Original failure and `confirmed_pre` |
+| Agent pre-state with a captured standalone terminal write | Explicit `retry_save` on the same recipient compares the original pre/post evidence and retries only the captured write | A confirmed post-state can transfer |
+| Conflicting or unreadable records, and active continuations | Original retains custody | No transfer |
+
+For a stopped standalone Agent, `recipient.retry_save` can commit the exact
+captured terminal write if the original Store still matches the saved pre-state.
+The host calls this explicitly. Reconciliation remains read-only. The retry
+does not issue provider requests, run Tools, recompute the result, or choose
+another Store. An uncertain reply is compared against the same pre/post evidence.
+The same recipient can read its accepted receipt after a lost reply.
+
+A host obtains a native recipient with `Agent::OutcomeRecovery#new_stopped_recipient`.
+The stopped read compares the original parent revision, journal, retained
+references and captured content. The native domain also checks the original
+child authorities and their terminal dispositions. An unimported slot without
+a terminal acknowledgement can instead be authoritatively absent under its
+guard. For example, a completed parent and child may outlive a
+lost terminal-save reply. The recipient accepts the parent result and releases
+its exact local execution ownership while the persisted parent and child
+history holds stay in place. A pending wait, rolled-back save, changed child
+authority or unavailable evidence keeps its source. Native transfer is
+read-only. A transfer clears only its own blocker from shutdown management.
+The host can replace the default Runtime after management confirms all original
+owners and the other shutdown participants are ready.
+
+Workflow can establish session custody by an acknowledged live retirement. When
+shutdown overtakes the initial save, the dispatcher instead records its exact
+started session, registered receiver and retained terminal operation before
+disposing of its transport waiter. Management consumes only that record after
+the source and recipient verify the durable disposition. A different abandoned
+session or queued delivery continues to block Runtime cleanup. If the original
+retirement acknowledgement was lost after the domain recorded its exact
+retirement, teardown can request a fresh acknowledgement for that same object
+and deliver it to the original transport waiter on the original dispatcher.
+A missing or mismatched domain record keeps the unaccepted retirement.
+
+Existing terminal reconciliation can observe `ownership_state == :transferred`.
+Its `application_state` stays `:pending` because the stopped dispatcher did not
+apply the fact to its former live object. The independent recipient retains the
+durable observation. An Agent confirmed pre-state still calls for an execution
+decision, while Workflow already treats a confirmed pre-state as a failed
+terminal save. This procedure needs the original process, capability, and
+persisted evidence. It cannot recreate lost process state, re-run callbacks,
+bind the default Runtime, or transfer approval or dispatch work.
+
 Internal subsystems can register one shutdown participant per Runtime-local key
 through `Runtime#__register_shutdown_participant`. This is an internal lifecycle
 contract, not a public extension API or an execution registry. Runtime does not
@@ -686,6 +876,7 @@ Each participant implements two required operations:
   must be idempotent, short and nonblocking, and must not call back into Runtime.
   Runtime invokes it under its lifecycle lock when shutdown starts or EventLoop
   fails, so no participant can be registered after closure begins.
+- Optional `close_stopped_admission(deferred:)` atomically rechecks outstanding leases and seals diagnostic admission immediately before an eligible finalization. It returns true after closure or false when a racing read keeps the gate open. It must be short, idempotent, nonblocking and free of callbacks into Runtime.
 - `wait_until_idle(deadline)` returns whether admitted calls have finished before
   the shared absolute monotonic deadline. Runtime closes every participant before
   waiting, and waits without holding its lifecycle lock. A timeout or failed hook
@@ -699,7 +890,7 @@ short, and perform no I/O; its return value is ignored. A hook exception marks
 cleanup incomplete, retains the first failure, and does not skip later hooks.
 Completed releases are not rolled back; repeated shutdown returns its cached
 result without retrying hooks. A prior closure/wait failure, timeout, or worker
-shutdown failure skips finalization entirely.
+shutdown failure skips finalization during the original shutdown.
 
 `Runtime#__shutdown_participant(key:)` only retrieves an existing participant,
 including during/after shutdown. Registration still requires a running Runtime,
@@ -733,7 +924,13 @@ do not by themselves keep Runtime shutdown waiting. Runtime/process loss does no
 imply durable Agent continuation reconstruction.
 
 `Phronomy.reset_runtime!` exists primarily for test isolation and performs a real
-Runtime shutdown before resetting configuration.
+Runtime shutdown before resetting configuration. When the first shutdown was
+incomplete, explicitly reconcile that original Runtime before calling reset.
+A successful deferred finalization permits the explicit reset to detach that
+same default. Reset checks the recorded finalization without running participant
+hooks again. Its return value is the original shutdown report, including its
+historical cleanup status. The separate management report records the subsequent
+confirmation. A new default is created by its next user.
 
 ## Hosting a standalone Agent through approval
 
@@ -751,6 +948,10 @@ An incorrect or stale approval, outstanding physical work, concurrent operation,
 Worker B loads the Agent with an `on_event:` listener, checks the restored request against the accepted answer and calls `approve` with the execution and approval request IDs. The host owns input deduplication and result acknowledgement. For a direct subagent, use the parent's hosted handle as described below.
 
 ## Hosting an Orchestrator through a child approval
+
+A Tool generated by `Orchestrator.subagent` requires a parent execution with a
+reserved Tool invocation. Standalone callers can use a dedicated Agent Tool or
+the direct subagent helper. [Migration and working examples](migrations/orchestrator-subagent-dispatch.md)
 
 A hosted Orchestrator can release its local Agent and one direct subagent when
 the subagent is waiting for Tool approval. The parent execution has one reserved
@@ -832,10 +1033,12 @@ recovery and acknowledgement.
 
 ## Releasing a completed Orchestrator and child
 
-A host can release the local owners once the parent has imported its direct
-child's outcome and both executions have finished. Phronomy keeps the durable
-reservation, execution results and both Agents' transcripts. A later worker
-can load the parent by its Agent ID and use that conversation for another turn.
+A host can release the local owners once the parent has accounted for its direct
+child's outcome and both executions have finished. Ordinary result import or a
+separate acknowledgement recorded by the terminal parent establishes that
+custody disposition. Phronomy keeps the durable reservation, execution results
+and both Agents' transcripts. A later worker can load the parent by its Agent
+ID and use that conversation for another turn.
 
 For example, after answering the last approval, the worker first lets the
 parent import the child's result. It then passes both execution IDs to the
@@ -858,14 +1061,35 @@ loading either Agent, use the Agent Store.
 A child may be complete while the parent is still waiting to import its result.
 In that case release is premature. Keep the host claim, finish the parent and
 then release. Active operations, a scoped owner or a conflicting retention can
-also prevent release. The method covers one imported, directly registered child
-of the specified execution. It does not sweep other child instances that the
-application previously left resident.
+also prevent release. The method covers one directly registered child with an
+imported result or a matching terminal-parent acknowledgement. It does not sweep
+other child instances that the application previously left resident.
+
+Under the existing `on_error: :raise` policy, a failed or cancelled required
+child can fail its parent before ordinary import. The final parent transaction
+can instead read and acknowledge that exact saved terminal outcome. This does
+not mark the child imported, rewrite either failure or release durable holds.
+The same unload call can then release the pair once both local owners are free;
+a pending child recovery operation still blocks release. See the
+[parent acknowledgement contract](architecture/parent-child-terminal-acknowledgement.md).
+
+This acknowledgement is created during new parent terminal commits. Historical
+terminal parents with an unimported child and no acknowledgement are not
+backfilled by `resume` or unload.
 
 Generic `unload!` and durable deletion continue to honor retention. Use
 `forget_subagents` only when the application intends to remove the stored
-coordination history. Once a host no longer needs an unloaded Agent, it can
-drop its own references to that instance and its operation handles.
+coordination history. A host that requires business import calls
+`forget_subagents(agent_id:, execution_id:, require_import: true)`. Every
+child must have a matching terminal reservation and an imported slot. A
+terminal acknowledgement alone keeps the history and raises `AgentBusyError`.
+The default is the existing explicit history removal policy, which the host
+can select once it no longer needs the coordination records. Both policies
+retain the extension and its holds while an identified local Agent has unfinished
+physical work. Retry after that work settles. Coordinated pair unload can precede
+history removal. During removal the current Runtime reserves absent owners
+against fresh materialization and rechecks the stored evidence under the guards.
+The host can then drop its references to the unloaded Agent and its handles.
 
 ## Delivering an event to a saved Workflow wait
 

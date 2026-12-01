@@ -24,6 +24,11 @@ module Phronomy
       end
       private_constant :ResolutionOutcomeUnknownError
 
+      # Positive acknowledgement from the original serial receiver that its
+      # failed installation has no remaining local execution authority.
+      RejectedInstallation = Data.define(:error)
+      private_constant :RejectedInstallation
+
       InstallCommand = Data.define(
         :coordinator, :plan, :completion, :owner_token
       )
@@ -39,7 +44,7 @@ module Phronomy
       )
       ResolutionResult = Data.define(:execution)
       ResolutionPreparation = Data.define(:execution, :material, :error)
-      RecoveryMaterial = Data.define(:projection, :messages, :assistant_message, :output, :usage, :response, :cancellation_requested)
+      RecoveryMaterial = Data.define(:output_contract, :projection, :messages, :assistant_message, :output, :usage, :response, :cancellation_requested)
       RecoveryPlan = Data.define(
         :execution, :root, :manifest, :base_manifest,
         :projection, :classification, :material
@@ -105,14 +110,20 @@ module Phronomy
           completion: completion,
           owner_token: Object.new.freeze
         )
+        yield(agent) if block_given?
         unless post_control(command)
+          yield(nil) if block_given?
           completion.fail(
             Phronomy::RuntimeShutdownError.new(
               "EventLoop rejected Agent Recovery installation"
             )
           )
         end
-        completion.wait_result
+        result = completion.wait_result
+        if result.is_a?(RejectedInstallation)
+          yield(nil) if block_given?
+          raise result.error
+        end
         agent
       end
 
@@ -192,10 +203,12 @@ module Phronomy
       def post_control(command)
         admission = command.is_a?(InstallCommand) || command.is_a?(ResolveCommand)
         completion = admission ? command.completion : command.request.completion
-        @environment.registry.post(command,
-          admission: admission, completion: completion)
-      rescue Phronomy::RuntimeShutdownError
-        false
+        begin
+          registry = @environment.registry
+        rescue Phronomy::RuntimeShutdownError
+          return false
+        end
+        registry.post(command, admission: admission, completion: completion)
       end
     end
   end

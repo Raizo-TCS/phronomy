@@ -1,0 +1,19 @@
+module Phronomy
+  # Bound to one exact recovery capability by its designated recipient.
+  class StoppedTerminalCustody
+    class Receipt < Data
+      attr_reader recovery_id: String
+      attr_reader outcome: :confirmed_post | :confirmed_pre
+      attr_reader revision: Integer?
+      attr_reader value: untyped
+      attr_reader error: Exception?
+    end
+
+    def reconcile: () -> Receipt
+    def retry_save: () -> Receipt
+
+    private
+
+    def initialize: (untyped source) -> void
+  end
+end

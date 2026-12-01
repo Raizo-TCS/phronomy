@@ -85,3 +85,13 @@ RSpec.describe Phronomy::LLMAdapter::TokenUsage do
     end
   end
 end
+
+RSpec.describe Phronomy::LLMAdapter::Response do
+  it "rejects invalid measurements exposed by a TokenUsage subclass" do
+    usage = Class.new(Phronomy::LLMAdapter::TokenUsage) do
+      def input = -1
+    end.new
+
+    expect { described_class.new(usage: usage) }.to raise_error(ArgumentError, "token usage must be non-negative Integers or nil")
+  end
+end

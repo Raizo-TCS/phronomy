@@ -229,7 +229,7 @@ module Phronomy
           listener_supplied = !on_event.nil? || !event_block.nil?
           materialized = false
 
-          agent = OwnershipRegistry.current.load(key, expected_class: self) do |owner_runtime|
+          agent = OwnershipRegistry.current.load(key, expected_class: self) do |owner_runtime, before_install|
             materialized = true
             instance = __construct_owned_agent(
               owner_runtime,
@@ -241,7 +241,7 @@ module Phronomy
               on_event: on_event,
               &event_block
             )
-            Phronomy::Agent::RecoveryCoordinator.new(instance).recover_on_load!
+            Phronomy::Agent::RecoveryCoordinator.new(instance).recover_on_load!(&before_install)
             instance
           end
 
@@ -256,6 +256,18 @@ module Phronomy
           end
 
           agent
+        end
+
+        # Observe the original unconfirmed create or purge without replaying it.
+        # Requires the same Store and concrete Agent definition in this Runtime.
+        # Returns nil when there is no retained identity operation to observe.
+        # @return [Symbol, nil] :committed, :not_committed, :superseded, :unknown, or nil
+        # @api public
+        def reconcile_identity(agent_id, persistence:)
+          if Phronomy::WaitPolicy.blocking_forbidden?
+            raise Phronomy::EventLoopReentrancyError, "Agent identity reconciliation requires an external thread"
+          end
+          OwnershipRegistry.existing_current&.reconcile_identity(agent_id, expected_class: self, persistence: persistence)
         end
 
         # Returns only the process-local live Agent owner. Does not access
@@ -316,9 +328,9 @@ module Phronomy
           _class_tool_result_filters.each { |filter| derived.tool_result_filter(filter) }
         end
 
-        def __construct_owned_agent(owner_runtime, reserved_agent_id, *args, **kwargs, &block)
+        def __construct_owned_agent(owner_runtime, reserved_agent_id, *args, identity_write: nil, **kwargs, &block)
           instance = allocate
-          instance.send(:__prepare_runtime_owner!, owner_runtime, reserved_agent_id)
+          instance.send(:__prepare_runtime_owner!, owner_runtime, reserved_agent_id, identity_write: identity_write)
           instance.send(:initialize, *args, **kwargs, &block)
           instance
         end
@@ -412,8 +424,8 @@ module Phronomy
         end
 
         begin
-          OwnershipRegistry.current.create(effective_agent_id, expected_class: self.class) do |owner_runtime|
-            __prepare_runtime_owner!(owner_runtime, effective_agent_id)
+          OwnershipRegistry.current.create(effective_agent_id, expected_class: self.class) do |owner_runtime, write|
+            __prepare_runtime_owner!(owner_runtime, effective_agent_id, identity_write: write)
             initialize_owned_state(
               agent_id: effective_agent_id,
               context: context,
@@ -540,40 +552,36 @@ module Phronomy
         __assert_live_agent!
         runtime = @_phronomy_runtime_owner
         registry = OwnershipRegistry.for(runtime)
-        token = registry.begin_purge(self)
-        if runtime.existing_registry&.agent_execution_admitted?(agent_id)
-          registry.abort_purge(self, token)
-          raise Phronomy::AgentBusyError,
-            "Agent #{agent_id.inspect} has a nonterminal top-level execution"
-        end
-
-        begin
-          persistence.transaction do |tx|
-            tx.executions.assert_idle!(agent_id)
-            tx.guard_agent!(agent_id)
-            unless tx.retentions.list(agent_id).empty?
-              raise Phronomy::AgentBusyError, "Agent #{agent_id} is retained by durable coordination history"
+        write = IdentityWrite.new(agent_id: agent_id, kind: :purge, agent_class: self.class,
+          generation: @_phronomy_identity_generation)
+        Thread.handle_interrupt(Object => :never) do
+          token = registry.begin_purge(self)
+          disposition = :abort_purge
+          begin
+            if runtime.existing_registry&.agent_execution_admitted?(agent_id)
+              raise Phronomy::AgentBusyError,
+                "Agent #{agent_id.inspect} has a nonterminal top-level execution"
             end
-            tx.cancellations.delete_for_agent(agent_id)
-            tx.journals.delete(agent_id)
-            tx.executions.delete_for_agent(agent_id)
-            tx.agents.delete(agent_id)
+            disposition = :leave_purge_uncertain
+            Thread.handle_interrupt(Object => :immediate) { purge_durable_records!(write) }
+            disposition = :complete_purge
+          rescue Phronomy::AgentBusyError,
+            Phronomy::Persistence::ConflictError,
+            Phronomy::Persistence::NotFoundError,
+            Phronomy::Persistence::SerializationError,
+            ArgumentError
+            disposition = :abort_purge unless write.prepared?
+            raise
+          ensure
+            if disposition == :complete_purge || write.committed?
+              registry.complete_purge(self, token)
+            elsif write.rolled_back? || disposition == :abort_purge
+              registry.abort_purge(self, token)
+            else
+              registry.leave_purge_uncertain(self, token, write: write)
+            end
           end
-        rescue Phronomy::AgentBusyError,
-          Phronomy::Persistence::ConflictError,
-          Phronomy::Persistence::NotFoundError,
-          Phronomy::Persistence::SerializationError,
-          ArgumentError
-          registry.abort_purge(self, token)
-          raise
-        rescue
-          # Without F1 reconciliation support we cannot infer that a failed
-          # durable delete did not commit. Keep the identity fail-closed.
-          registry.leave_purge_uncertain(self, token)
-          raise
         end
-
-        registry.complete_purge(self, token)
         true
       end
 
@@ -581,11 +589,26 @@ module Phronomy
       # methods; application code must use new/create/load/get/purge!.
       private
 
+      def purge_durable_records!(write)
+        write.perform(persistence) do |tx|
+          tx.executions.assert_idle!(agent_id)
+          tx.guard_agent!(agent_id)
+          unless tx.retentions.list(agent_id).empty?
+            raise Phronomy::AgentBusyError, "Agent #{agent_id} is retained by durable coordination history"
+          end
+          tx.cancellations.delete_for_agent(agent_id)
+          tx.journals.delete(agent_id)
+          tx.executions.delete_for_agent(agent_id)
+          tx.agents.delete(agent_id)
+        end
+      end
+
       # @api private
-      def __prepare_runtime_owner!(runtime, reserved_agent_id)
+      def __prepare_runtime_owner!(runtime, reserved_agent_id, identity_write: nil)
         @_phronomy_runtime_owner = runtime
         @_phronomy_runtime_owner_state = :constructing
         @_phronomy_reserved_agent_id = reserved_agent_id.to_s.freeze
+        @_phronomy_identity_write = identity_write
         self
       end
 
@@ -614,7 +637,7 @@ module Phronomy
       # @api private
       def __restore_live_after_purge_abort!(runtime)
         unless @_phronomy_runtime_owner.equal?(runtime) &&
-            @_phronomy_runtime_owner_state == :purging
+            %i[purging recovery_required].include?(@_phronomy_runtime_owner_state)
           raise Phronomy::Error, "Agent Runtime ownership purge rollback state is invalid"
         end
         @_phronomy_runtime_owner_state = :live
@@ -634,7 +657,7 @@ module Phronomy
       # @api private
       def __mark_purged!(runtime)
         unless @_phronomy_runtime_owner.equal?(runtime) &&
-            @_phronomy_runtime_owner_state == :purging
+            %i[purging recovery_required].include?(@_phronomy_runtime_owner_state)
           raise Phronomy::Error, "Agent Runtime ownership purge completion state is invalid"
         end
         @root = nil
@@ -679,7 +702,9 @@ module Phronomy
 
         if load_existing
           root = records = nil
+          receipts = IdentityWrite.supported?(@persistence)
           @persistence.transaction do |tx|
+            tx.identity_receipts.guard!(@agent_id) if receipts
             begin
               root = tx.agents.load(@agent_id)
             rescue Phronomy::Persistence::NotFoundError => error
@@ -690,21 +715,23 @@ module Phronomy
               @agent_id,
               limit: root.journal_position
             )
+            @_phronomy_identity_generation = tx.identity_receipts.read(@agent_id)&.operation_id if receipts
           end
           validate_loaded_definition!(root)
           @root = root
           @_phronomy_journal_records = Array(records).dup.freeze
         else
-          @root = create_agent_root!(
+          update = create_agent_root!(
             context: context,
             knowledge: knowledge,
             metadata: metadata
           )
-          @_phronomy_journal_records = @persistence.journals.read(
-            @agent_id,
-            limit: @root.journal_position
-          ).dup.freeze
+          @root = update.root
+          @_phronomy_journal_records = update.records
+          @_phronomy_identity_generation = @_phronomy_identity_write.generation
         end
+      ensure
+        @_phronomy_identity_write = nil
       end
 
       def validate_loaded_definition!(loaded)
@@ -725,7 +752,8 @@ module Phronomy
       def create_agent_root!(context:, knowledge:, metadata:)
         definition = self.class.agent_definition
         state_writer.create_root(
-          definition: definition, context: context, knowledge: knowledge, metadata: metadata, retention: @initial_retention
+          definition: definition, context: context, knowledge: knowledge, metadata: metadata,
+          retention: @initial_retention, write: @_phronomy_identity_write
         )
       end
 

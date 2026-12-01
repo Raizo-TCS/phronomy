@@ -438,12 +438,6 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
       expect(tool_names).to contain_exactly("dispatch_to_researcher", "dispatch_to_analyst")
     end
 
-    it "each generated tool executes the corresponding subagent" do
-      tool_class = orchestrator_class.tools.find { |tool| tool.tool_name == "dispatch_to_researcher" }
-      result = tool_class.new.execute(input: "what happened?")
-      expect(result).to eq("from_a")
-    end
-
     it "does not share the tool list with a sibling subclass" do
       sibling = Class.new(described_class) do
         subagent :helper, Class.new(Phronomy::Agent::Base) {
@@ -468,61 +462,12 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
   end
 
   describe ".subagent on_error:" do
-    context "when :raise (default)" do
-      let(:orchestrator_class) do
-        failing = Class.new(Phronomy::Agent::Base) do
-          agent_definition id: "test-agent-136", version: 1
-          define_method(:invoke) { |*| raise "boom" }
-          define_method(:invoke_async) do |input, **_kw|
-            t = Phronomy::TaskResult.new(name: "stub-async")
-            Thread.new {
-              begin
-                t.complete(invoke(input))
-              rescue
-                t.fail($!)
-              end
-            }
-            t
-          end
-        end
-
-        Class.new(described_class) do
-          subagent :failing_worker, failing
-        end
-      end
-
-      it "re-raises the exception from the generated tool" do
-        tool_class = orchestrator_class.tools.first
-        expect { tool_class.new.execute(input: "go") }.to raise_error(RuntimeError, "boom")
-      end
-    end
-
-    context "when :skip" do
-      let(:orchestrator_class) do
-        failing = Class.new(Phronomy::Agent::Base) do
-          agent_definition id: "test-agent-137", version: 1
-          define_method(:invoke) { |*| raise "boom" }
-          define_method(:invoke_async) do |input, **_kw|
-            t = Phronomy::TaskResult.new(name: "stub-async")
-            Thread.new {
-              begin
-                t.complete(invoke(input))
-              rescue
-                t.fail($!)
-              end
-            }
-            t
-          end
-        end
-
-        Class.new(described_class) do
-          subagent :failing_worker, failing, on_error: :skip
-        end
-      end
-
-      it "returns nil from the generated tool instead of raising" do
-        tool_class = orchestrator_class.tools.first
-        expect(tool_class.new.execute(input: "go")).to be_nil
+    [:raise, :skip].each do |policy|
+      it "requires a reserved parent operation before applying #{policy} to child failures" do
+        child = stub_agent("unused")
+        parent = Class.new(described_class) { subagent :worker, child, on_error: policy }
+        expect(child).not_to receive(:new)
+        expect { parent.tools.first.new.execute(input: "go") }.to raise_error(Phronomy::ToolError, /reserved Tool invocation/)
       end
     end
   end

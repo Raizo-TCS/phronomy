@@ -1,0 +1,27 @@
+module Phronomy
+  module Tools
+    class Mcp < Phronomy::Tool::Base
+      class CleanupHandle
+        attr_reader server_origin: String
+        def close: () -> void
+        def pending: () -> Array[{ generation: Integer, purpose: Symbol, state: Symbol,
+          server_origin: String, transport_id: Integer?, primary_error: Exception?, cleanup_error: Exception?, http_status: Integer? }]
+        def finish_queued: (Integer generation) -> bool
+        def offer_failed: (Integer generation, receiver: Object) -> CleanupTransfer
+      end
+      class CleanupTransfer
+        def accept!: (receiver: Object) -> { transport: untyped, generation: Integer, server_origin: String,
+          session_id: String?, primary_error: Exception?, cleanup_error: Exception, http_status: Integer? }
+      end
+      class CleanupError < Phronomy::ToolError
+        attr_reader cleanup_handle: CleanupHandle
+        attr_reader pending: Array[{ generation: Integer, purpose: Symbol, state: Symbol,
+          server_origin: String, transport_id: Integer?, primary_error: Exception?, cleanup_error: Exception?, http_status: Integer? }]
+        attr_reader primary_error: Exception?
+      end
+      def self.cleanup_handles: (?runtime: untyped) -> Array[CleanupHandle]
+      attr_reader cleanup_handle: CleanupHandle
+      def close: () -> void
+    end
+  end
+end

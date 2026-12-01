@@ -1,0 +1,19 @@
+digraph clients {
+  graph [rankdir=TB, bgcolor="white", pad=0.28, nodesep=0.38, ranksep=0.5, fontname="DejaVu Sans", fontsize=18, labelloc=t, label="Caller observation and recipient acknowledgement"];
+  node [shape=box, style="rounded,filled", fillcolor="#f2f4fb", color="#536298", fontname="DejaVu Sans", fontsize=11, margin="0.15,0.09"];
+  edge [color="#69728a", fontcolor="#3a435c", fontname="DejaVu Sans", fontsize=10];
+  result [label="Caller keeps Tool result or error"];
+  handle [label="Inspect original cleanup handle"];
+  pending [label="Queued or running close"];
+  failed [label="Finished close failure"];
+  offer [label="Offer names one recipient", fillcolor="#fff0db", color="#9d651b"];
+  accepted [label="Recipient holds exact transport\nand error facts", fillcolor="#e5f4e9", color="#477458"];
+  result -> handle [label="inspect current custody"];
+  handle -> pending [label="work remains"];
+  handle -> failed [label="failure observed"];
+  pending -> handle [label="check later"];
+  failed -> offer [label="prepare transfer"];
+  offer -> offer [label="wrong recipient rejected"];
+  offer -> accepted [label="matching acceptance"];
+  accepted -> accepted [label="same receipt on repeat"];
+}

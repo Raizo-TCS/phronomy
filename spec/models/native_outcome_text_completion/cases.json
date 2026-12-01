@@ -1,0 +1,105 @@
+{
+  "model": "NativeOutcomeTextCompletion",
+  "cases": [
+    {
+      "id": "known-text-prepare",
+      "kind": "progress",
+      "target": "Prepared"
+    },
+    {
+      "id": "known-text-retry",
+      "kind": "progress",
+      "target": "Saved"
+    },
+    {
+      "id": "durable-drift",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "non-plain-result",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "no-independent-fact",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "foreign-owner",
+      "kind": "mutation",
+      "target": "ValidSupply"
+    },
+    {
+      "id": "wrong-expected-revision",
+      "kind": "mutation",
+      "target": "ValidSupply"
+    },
+    {
+      "id": "original-running",
+      "kind": "mutation",
+      "target": "ValidSupply"
+    },
+    {
+      "id": "recovery-active",
+      "kind": "mutation",
+      "target": "ValidSupply"
+    },
+    {
+      "id": "structured-substitution",
+      "kind": "mutation",
+      "target": "ValidSupply"
+    },
+    {
+      "id": "repeated-same-value",
+      "kind": "mutation",
+      "target": "FixedText"
+    },
+    {
+      "id": "reachable-repeated-fact",
+      "kind": "witness",
+      "target": "NoRepeatWitness"
+    },
+    {
+      "id": "replace-known-value",
+      "kind": "mutation",
+      "target": "FixedText"
+    },
+    {
+      "id": "supply-writes",
+      "kind": "mutation",
+      "target": "WriteAuthority"
+    },
+    {
+      "id": "conversion-replay",
+      "kind": "mutation",
+      "target": "Preserved"
+    },
+    {
+      "id": "regenerate-record",
+      "kind": "mutation",
+      "target": "Preserved"
+    },
+    {
+      "id": "implicit-write",
+      "kind": "mutation",
+      "target": "WriteAuthority"
+    },
+    {
+      "id": "stale-write",
+      "kind": "mutation",
+      "target": "WriteAuthority"
+    },
+    {
+      "id": "reachable-bound",
+      "kind": "witness",
+      "target": "NoBoundWitness"
+    },
+    {
+      "id": "missing-factual-input",
+      "kind": "missing_premise",
+      "target": "Prepared"
+    }
+  ]
+}

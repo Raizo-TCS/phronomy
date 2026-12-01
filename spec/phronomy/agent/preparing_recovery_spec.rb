@@ -241,6 +241,36 @@ RSpec.describe "durable :preparing Agent recovery" do
       expect(event.type).to eq(:error)
     end
 
+    it "keeps the same identity reserved when a recovery submission loses its reply" do
+      persistence = Phronomy::PersistenceComposition.in_memory.agent
+      agent = PreparingRecoverySpecAgent.create(agent_id: "lost-install", persistence: persistence)
+      install_preparing_execution(agent, persistence, replayable: true)
+      Phronomy.reset_runtime!
+      allow_any_instance_of(Phronomy::Agent::RecoveryCoordinator).to receive(:post_control) do
+        throw :lost_install, :unknown
+      end
+
+      result = catch(:lost_install) { PreparingRecoverySpecAgent.load("lost-install", persistence: persistence) }
+      expect(result).to eq(:unknown)
+      expect { PreparingRecoverySpecAgent.get("lost-install") }.to raise_error(Phronomy::Error, /requires durable recovery/)
+      expect { PreparingRecoverySpecAgent.load("lost-install", persistence: persistence) }
+        .to raise_error(Phronomy::Error, /requires durable recovery/)
+    end
+
+    it "releases the load reservation when recovery dispatch refuses the command" do
+      persistence = Phronomy::PersistenceComposition.in_memory.agent
+      agent = PreparingRecoverySpecAgent.create(agent_id: "refused-install", persistence: persistence)
+      install_preparing_execution(agent, persistence, replayable: true)
+      Phronomy.reset_runtime!
+      allow_any_instance_of(Phronomy::Agent::RecoveryCoordinator).to receive(:post_control).and_return(false)
+
+      expect { PreparingRecoverySpecAgent.load("refused-install", persistence: persistence) }
+        .to raise_error(Phronomy::RuntimeShutdownError, /rejected/)
+      expect(PreparingRecoverySpecAgent.get("refused-install")).to be_nil
+      registry = Phronomy::Agent::OwnershipRegistry.current
+      expect(registry.wait_until_idle(Process.clock_gettime(Process::CLOCK_MONOTONIC))).to be(true)
+    end
+
     it "fails closed when replayability is false" do
       persistence = Phronomy::PersistenceComposition.in_memory.agent
       agent = PreparingRecoverySpecAgent.create(

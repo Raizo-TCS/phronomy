@@ -14,18 +14,19 @@ module Phronomy
         @agent_id = agent_id
       end
 
-      def create_root(definition:, context:, knowledge:, metadata:, retention: nil)
+      def create_root(definition:, context:, knowledge:, metadata:, retention:, write:)
         root = Agent::AgentRoot.create(
           agent_id: agent_id,
           agent_definition_id: definition.fetch(:id),
           agent_definition_version: definition.fetch(:version),
           metadata: metadata
         )
-        persistence.transaction do |tx|
+        write.perform(persistence) do |tx|
           tx.agents.create(root)
           tx.retentions.retain(retention) if retention
           records = initial_context_records(tx: tx, root: root, context: context)
           records.concat(initial_knowledge_records(tx: tx, root: root, knowledge: knowledge))
+          appended = [].freeze
           unless records.empty?
             appended = tx.journals.append(agent_id, expected_position: 0, records: records)
             root = root.with(
@@ -35,8 +36,8 @@ module Phronomy
             )
             tx.agents.save(agent_id, expected_revision: 0, root: root)
           end
+          Update.new(root: root, records: appended)
         end
-        root
       end
 
       def add_knowledge(root:, content:, metadata:)

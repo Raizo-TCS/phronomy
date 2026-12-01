@@ -135,6 +135,15 @@ also compares delivery. Resume/approval restore the saved choice, and a reserved
 ID cannot be reused with a different schema or delivery. Generic config/provider
 schema overrides are rejected.
 
+The invocation keeps its immutable output contract after admission. A restored
+invocation receives the contract loaded from its saved schema before it resumes.
+At final validation the worker checks the content reference, digest and delivery
+against the execution record and validates the output once. A schema-store
+outage after the last Provider or Tool call therefore cannot turn a valid result
+into a stored business failure. When a worker has to restore a missing contract,
+a read or integrity failure leaves the execution pending. An actual invalid
+output still produces its durable OutputError.
+
 Structured success stores JSON result plus raw_output_ref and result_format=json.
 Old records without output_contract remain facts from a free-text execution; no
 schema is added retroactively. Existing output_contract version 1 is read as

@@ -1,0 +1,5 @@
+digraph History {
+ graph [rankdir=TB, pad=0.25, bgcolor="white"]; node [shape=box, style="rounded,filled", fillcolor="#eaf1f8", fontname="sans-serif",fontsize=12]; edge [fontname="sans-serif",fontsize=10];
+ held [label="History and holds retained"]; removed [label="Extension and holds released",fillcolor="#dbf0df"];
+ held -> held [label="Concurrent revision or unmet import condition"]; held -> removed [label="Local owners quiet and child eligible"];
+}

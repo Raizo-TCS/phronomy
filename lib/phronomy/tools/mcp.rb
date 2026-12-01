@@ -39,16 +39,104 @@ module Phronomy
         minLength maxLength pattern format default examples
       ].freeze
       SUPPORTED_TYPES = %w[string integer number boolean].freeze
-      MCP_CLEANUP_POOL_SIZE = 2
-      MCP_CLEANUP_QUEUE_SIZE = 100
 
       private_constant :SUPPORTED_SCHEMA_DIALECTS,
         :SUPPORTED_ROOT_KEYS,
         :SUPPORTED_PROPERTY_KEYS,
         :IGNORED_PROPERTY_KEYS,
-        :SUPPORTED_TYPES,
-        :MCP_CLEANUP_POOL_SIZE,
-        :MCP_CLEANUP_QUEUE_SIZE
+        :SUPPORTED_TYPES
+
+      # A process-local view of the transports owned by one Tool or factory.
+      class CleanupHandle
+        # @api public
+        attr_reader :server_origin
+
+        # @api private
+        def initialize(registry, registry_mutex, server_origin:)
+          @server_origin = server_origin.dup.freeze
+          @registry = registry
+          @registry_mutex = registry_mutex
+        end
+
+        # Close through the original Tool's serialized call boundary, even if
+        # the host only retained the Runtime. A factory can also own failures.
+        # @api public
+        def close
+          tool = @registry_mutex.synchronize { @tool }
+          return tool.close if tool
+          Mcp.send(:raise_incomplete!, self)
+        end
+
+        # @api private
+        def attach(tool)
+          @registry_mutex.synchronize do
+            raise Phronomy::ToolError, "MCP cleanup scope already has a Tool" if @tool
+            @tool = tool
+          end
+        end
+
+        # @api public
+        def pending = @registry.pending(self)
+
+        # Performs a queued first close on the calling thread. A running or
+        # completed attempt is never repeated.
+        # @api public
+        def finish_queued(generation) = @registry.finish_queued(self, generation)
+
+        # Prepare a transfer of failed cleanup to one process-local recipient.
+        # @api public
+        def offer_failed(generation, receiver:) = @registry.offer(self, generation, receiver)
+
+        # @api private
+        def check_admission! = @registry.check_admission!
+
+        # @api private
+        def acquire(purpose, &build) = @registry.acquire(self, purpose, &build)
+
+        # @api private
+        def close_entry(entry, primary_error:, async: false)
+          @registry.close(entry, primary_error: primary_error, async: async)
+        end
+      end
+
+      # Only the designated management recipient can accept. The receipt keeps
+      # the original SDK object and both errors available after acceptance.
+      class CleanupTransfer
+        # @api private
+        def initialize(receiver, registry_mutex, &accept)
+          @receiver = receiver
+          @accept = accept
+          @registry_mutex = registry_mutex
+        end
+
+        # @api private
+        def receiver?(receiver) = @receiver.equal?(receiver)
+
+        # @api public
+        def accept!(receiver:)
+          raise Phronomy::ToolError, "Incorrect MCP transfer receiver" unless receiver?(receiver)
+          @registry_mutex.synchronize do
+            # Removing the obligation and publishing its receipt form one change.
+            Thread.handle_interrupt(Object => :never) do
+              @receipt ||= @accept.call
+              @accept = nil
+              @receipt
+            end
+          end
+        end
+      end
+
+      class CleanupError < Phronomy::ToolError
+        attr_reader :cleanup_handle, :pending, :primary_error
+
+        # @api private
+        def initialize(cleanup_handle, pending, primary_error)
+          @cleanup_handle = cleanup_handle
+          @pending = pending
+          @primary_error = primary_error
+          super("MCP transport cleanup is incomplete (#{pending.size} retained)", code: "mcp.cleanup_incomplete")
+        end
+      end
 
       class << self
         # Build a Mcp instance by querying a running MCP server for the
@@ -63,26 +151,71 @@ module Phronomy
         # @return [Mcp] configured tool instance
         # @api public
         def from_server(server_uri, tool_name:, headers: {})
-          transport = nil
-          begin
-            transport = build_transport(server_uri, headers: headers)
-            client = MCP::Client.new(transport: transport)
-            client.connect
-            tool_def = extract_tool_def(client, tool_name.to_s, server_uri)
-          rescue ArgumentError, Phronomy::ToolError
-            raise
-          rescue => e
-            raise Phronomy::ToolError, "MCP connection failed: #{e.message}"
-          ensure
-            close_transport_safely(transport)
+          scope = cleanup_scope(server_uri)
+          tool_def = Thread.handle_interrupt(Object => :never) do
+            entry = scope.acquire(:discovery) do |reservation|
+              acquire_transport(server_uri, headers: headers, reservation: reservation)
+            end
+            primary = nil
+            begin
+              Thread.handle_interrupt(Object => :immediate) do
+                client = MCP::Client.new(transport: entry.transport)
+                client.connect
+                extract_tool_def(client, tool_name.to_s, server_uri)
+              end
+            rescue Exception => error # rubocop:disable Lint/RescueException
+              primary = error
+              raise if !error.is_a?(StandardError) || error.is_a?(ArgumentError) || error.is_a?(Phronomy::ToolError)
+              raise Phronomy::ToolError, "MCP connection failed: #{error.message}"
+            ensure
+              scope.close_entry(entry, primary_error: primary)
+              raise_incomplete!(scope, primary) if !primary || primary.is_a?(StandardError)
+            end
           end
 
-          build_tool_class(tool_name, server_uri, tool_def, headers: headers).new
+          build_tool_class(tool_name, server_uri, tool_def, headers: headers).new(cleanup_handle: scope)
+        end
+
+        # Lookup only. Supplying the originating Runtime also works after shutdown.
+        # @api public
+        def cleanup_handles(runtime: nil)
+          McpTransportRegistry.lookup.call(runtime)&.handles || [].freeze
         end
 
         private
 
-        def build_transport(uri, headers: {})
+        def cleanup_scope(server_uri)
+          McpTransportRegistry.provider.call.cleanup_handle(server_origin: origin_metadata(server_uri).fetch(:server_origin))
+        end
+
+        def origin_metadata(server_uri)
+          scheme, rest = server_uri.to_s.split("://", 2)
+          server_origin = case scheme
+          when "http", "https"
+            uri = URI.parse("#{scheme}://#{rest}")
+            default_port = (scheme == "https") ? 443 : 80
+            suffix = (uri.port == default_port) ? "" : ":#{uri.port}"
+            "#{scheme}://#{uri.host}#{suffix}"
+          when "stdio"
+            command = Shellwords.split(rest.to_s).first
+            "stdio://#{command}"
+          else
+            scheme.to_s
+          end
+          {transport: scheme&.to_sym, server_origin: server_origin}
+        rescue URI::InvalidURIError
+          {transport: :unknown, server_origin: "unknown"}
+        end
+
+        def acquire_transport(uri, headers:, reservation:)
+          build_transport(uri, headers: headers, reservation: reservation)
+        rescue ArgumentError, Phronomy::ToolError
+          raise
+        rescue => error
+          raise Phronomy::ToolError, "MCP connection failed: #{error.message}"
+        end
+
+        def build_transport(uri, headers:, reservation:)
           scheme, path = uri.split("://", 2)
           case scheme
           when "stdio"
@@ -93,7 +226,9 @@ module Phronomy
 
             MCP::Client::Stdio.new(command: argv[0], args: argv[1..])
           when "http", "https"
-            MCP::Client::HTTP.new(url: uri, headers: headers)
+            MCP::Client::HTTP.new(url: uri, headers: headers) do |connection|
+              connection.use(McpHttpCloseResponse, reservation)
+            end
           else
             raise ArgumentError,
               "Unsupported MCP transport scheme: #{scheme.inspect}. " \
@@ -281,10 +416,10 @@ module Phronomy
           end
         end
 
-        def close_transport_safely(transport)
-          transport&.close
-        rescue
-          nil
+        def raise_incomplete!(scope, primary = nil)
+          pending = scope.pending
+          return if pending.empty?
+          raise CleanupError.new(scope, pending, primary), cause: primary || pending.first[:cleanup_error]
         end
       end
 
@@ -294,29 +429,18 @@ module Phronomy
       end
 
       def approval_metadata
-        scheme, rest = self.class.instance_variable_get(:@mcp_server_uri).to_s.split("://", 2)
-        server_origin = case scheme
-        when "http", "https"
-          uri = URI.parse("#{scheme}://#{rest}")
-          default_port = (scheme == "https") ? 443 : 80
-          suffix = (uri.port == default_port) ? "" : ":#{uri.port}"
-          "#{scheme}://#{uri.host}#{suffix}"
-        when "stdio"
-          command = Shellwords.split(rest.to_s).first
-          "stdio://#{command}"
-        else
-          scheme.to_s
-        end
-        {transport: scheme&.to_sym, server_origin: server_origin}
-      rescue URI::InvalidURIError
-        {transport: :unknown, server_origin: "unknown"}
+        self.class.send(:origin_metadata, self.class.instance_variable_get(:@mcp_server_uri))
       end
 
       # @api private
-      def initialize
+      def initialize(cleanup_handle: nil)
+        @cleanup_handle = cleanup_handle || self.class.send(:cleanup_scope, self.class.instance_variable_get(:@mcp_server_uri))
         @mcp_call_mutex = Mutex.new
         @mcp_client = nil
-        build_and_connect_client!
+        @mcp_call_mutex.synchronize do
+          @cleanup_handle.attach(self)
+          build_and_connect_client!
+        end
       end
 
       # Executes the remote MCP tool.
@@ -325,21 +449,25 @@ module Phronomy
       # @api public
       def execute(cancellation_token: nil, **args)
         @mcp_call_mutex.synchronize do
+          @cleanup_handle.check_admission!
           ensure_mcp_client!
           perform_mcp_call(cancellation_token: cancellation_token, args: args)
         end
       end
 
-      # Closes the currently connected client synchronously. A transport already
-      # detached after cancellation is owned by the Runtime cleanup pool and is
-      # drained during Runtime shutdown; this method does not wait for that older
-      # cleanup operation.
-      #
-      # The instance can be used again after close; the next call reconnects.
-      # @return [void]
+      # Management access to this Tool's current and detached generations.
+      # @api public
+      attr_reader :cleanup_handle
+
+      # Closes the current connection synchronously. Reports any pending or
+      # failed detached cleanup immediately. A later call may reconnect.
+      # @raise [CleanupError] if this scope still owns transports
       # @api public
       def close
-        @mcp_call_mutex.synchronize { invalidate_mcp_client! }
+        @mcp_call_mutex.synchronize do
+          detach_mcp_client!(primary_error: nil)
+          self.class.send(:raise_incomplete!, @cleanup_handle)
+        end
       end
 
       private
@@ -354,7 +482,7 @@ module Phronomy
             cancellation: mcp_cancellation
           )
         rescue MCP::CancelledError => e
-          invalidate_mcp_client_after_cancellation!
+          detach_mcp_client!(primary_error: e, async: true)
           message = "MCP tool call was cancelled"
           message += ": #{e.reason}" if e.respond_to?(:reason) && e.reason
           raise Phronomy::CancellationError, message
@@ -398,7 +526,8 @@ module Phronomy
         begin
           @mcp_client.connect
         rescue => reconnect_error
-          invalidate_mcp_client!
+          detach_mcp_client!(primary_error: reconnect_error)
+          self.class.send(:raise_incomplete!, @cleanup_handle, reconnect_error)
           raise Phronomy::ToolError,
             "MCP session expired and reconnection failed: #{reconnect_error.message}"
         end
@@ -455,48 +584,38 @@ module Phronomy
       end
 
       def build_and_connect_client!
-        transport = nil
-        begin
-          uri = self.class.instance_variable_get(:@mcp_server_uri)
-          headers = self.class.instance_variable_get(:@mcp_headers) || {}
-          transport = self.class.send(:build_transport, uri, headers: headers)
-          client = MCP::Client.new(transport: transport)
-          client.connect
-          @mcp_client = client
-        rescue => e
-          self.class.send(:close_transport_safely, transport)
-          raise Phronomy::ToolError, "MCP connection failed: #{e.message}"
+        uri = self.class.instance_variable_get(:@mcp_server_uri)
+        headers = self.class.instance_variable_get(:@mcp_headers) || {}
+        Thread.handle_interrupt(Object => :never) do
+          entry = @cleanup_handle.acquire(:connection) do |reservation|
+            self.class.send(:acquire_transport, uri, headers: headers, reservation: reservation)
+          end
+          primary = nil
+          begin
+            client = Thread.handle_interrupt(Object => :immediate) do
+              MCP::Client.new(transport: entry.transport).tap(&:connect)
+            end
+            @mcp_entry = entry
+            @mcp_client = client
+          rescue Exception => error # rubocop:disable Lint/RescueException
+            primary = error
+            raise unless error.is_a?(StandardError)
+            raise Phronomy::ToolError, "MCP connection failed: #{error.message}"
+          ensure
+            unless @mcp_entry.equal?(entry)
+              @cleanup_handle.close_entry(entry, primary_error: primary)
+              self.class.send(:raise_incomplete!, @cleanup_handle, primary) if !primary || primary.is_a?(StandardError)
+            end
+          end
         end
       end
 
-      def invalidate_mcp_client!
-        old_client = @mcp_client
-        @mcp_client = nil
-        self.class.send(:close_transport_safely, old_client&.transport)
-      end
-
-      def invalidate_mcp_client_after_cancellation!
-        old_client = @mcp_client
-        @mcp_client = nil
-        return unless old_client
-
-        schedule_transport_cleanup(old_client.transport)
-      end
-
-      def schedule_transport_cleanup(transport)
-        Phronomy::Execution.submit(
-          pool_name: :mcp_cleanup,
-          size: MCP_CLEANUP_POOL_SIZE,
-          queue_size: MCP_CLEANUP_QUEUE_SIZE,
-          on_full: :raise
-        ) do
-          self.class.send(:close_transport_safely, transport)
+      def detach_mcp_client!(primary_error:, async: false)
+        Thread.handle_interrupt(Object => :never) do
+          entry = @mcp_entry
+          @mcp_entry = @mcp_client = nil
+          @cleanup_handle.close_entry(entry, primary_error: primary_error, async: async) if entry
         end
-      rescue Phronomy::BackpressureError, Phronomy::PoolShutdownError, Phronomy::RuntimeShutdownError
-        # During shutdown or an exceptional cleanup burst, prefer a bounded
-        # synchronous fallback over leaking the child process/socket. Runtime
-        # can reject acquisition before the cleanup pool itself is consulted.
-        self.class.send(:close_transport_safely, transport)
       end
     end
   end

@@ -74,9 +74,24 @@ end
 
 The result contains the `ruby` document. The application waits only outside
 worker callbacks; `flat_map` returns the next TaskResult without blocking a
-worker on another operation. `Tools::VectorSearch` continues to call synchronous
-`embed` and `search` inside its existing execution boundary, so this migration
-does not add nested offload work to that Tool.
+worker on another operation.
+
+`Tools::VectorSearch` runs both synchronous operations in one Tool execution.
+When a caller supplies a cancellation token, the Tool checks it before
+embedding and again before starting the search. It passes the same object to
+`embeddings.embed(query, token)` and
+`store.search(query_embedding: vector, k: limit, cancellation_token: token)`.
+For example, if cancellation arrives while an embedding provider computes a
+vector, the Tool raises `CancellationError` at the next checkpoint and skips
+the store. A call already inside a provider or store depends on that adapter's
+cooperation. The Tool never retries a stage.
+
+Older adapters can implement `embed(query)` or `search(query_embedding:, k:)`.
+Each stage receives the token only if its method accepts the corresponding
+argument: a second positional argument (including `*args`) for embedding, or a
+`cancellation_token:` keyword (including `**kwargs`) for search. The Tool still
+checks cancellation before entering a legacy method. When the caller omits
+the token, the Tool omits both token arguments.
 
 ## Execution and cancellation
 

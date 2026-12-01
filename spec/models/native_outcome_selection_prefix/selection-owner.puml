@@ -1,0 +1,26 @@
+@startuml
+title Native terminal selection owner
+hide empty description
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam backgroundColor white
+skinparam state {
+  BackgroundColor #EEF5FA
+  BorderColor #365B71
+  FontColor #173548
+}
+state "Retained read prefix" as Held
+state "Fresh guarded observations" as Fresh
+state "Single-use selection" as Choose
+state "Complete plan" as Planned
+state "Opaque failure" as Opaque
+state "Captured save" as Saved
+[*] --> Held : original read failed
+Held --> Held : reconcile / observe pre-state or conflict
+Held --> Fresh : explicit retry / same owner + revision\n[original worker settled]
+Fresh --> Held : child read failed / discard snapshot
+Fresh --> Choose : all children observed in this transaction
+Choose --> Opaque : decision or encoding fails
+Choose --> Planned : facts complete
+Planned --> Saved : explicit retry [authority still current]
+@enduml

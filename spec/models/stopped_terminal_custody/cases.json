@@ -1,0 +1,205 @@
+{
+  "model": "StoppedTerminalCustody",
+  "cases": [
+    {
+      "id": "agent-post",
+      "kind": "progress",
+      "target": "Transferred"
+    },
+    {
+      "id": "workflow-post",
+      "kind": "progress",
+      "target": "Finalized"
+    },
+    {
+      "id": "workflow-pre",
+      "kind": "progress",
+      "target": "Transferred"
+    },
+    {
+      "id": "renewed-retirement-ack",
+      "kind": "progress",
+      "target": "Transferred"
+    },
+    {
+      "id": "different-retirement-ack",
+      "kind": "mutation",
+      "target": "ExactRetirement"
+    },
+    {
+      "id": "never-adopted-retirement",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "tracked-late-workflow-post",
+      "kind": "progress",
+      "target": "Transferred"
+    },
+    {
+      "id": "tracked-late-workflow-pre",
+      "kind": "progress",
+      "target": "Transferred"
+    },
+    {
+      "id": "untracked-late-workflow",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "mismatched-session",
+      "kind": "mutation",
+      "target": "SupportedProof"
+    },
+    {
+      "id": "unrelated-session-cleanup",
+      "kind": "mutation",
+      "target": "ExactSessionCleanup"
+    },
+    {
+      "id": "no-retirement-evidence",
+      "kind": "missing_premise",
+      "target": "Transferred"
+    },
+    {
+      "id": "lost-observation",
+      "kind": "progress",
+      "target": "Transferred"
+    },
+    {
+      "id": "other-blocker",
+      "kind": "progress",
+      "target": "Transferred"
+    },
+    {
+      "id": "agent-pre",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "workflow-mixed",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "inaccessible-store",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "unsupported-nested",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "foreign-registration",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "early-runtime",
+      "kind": "mutation",
+      "target": "SupportedProof"
+    },
+    {
+      "id": "early-worker",
+      "kind": "mutation",
+      "target": "SupportedProof"
+    },
+    {
+      "id": "foreign-identity",
+      "kind": "mutation",
+      "target": "SupportedProof"
+    },
+    {
+      "id": "wrong-agent-pre",
+      "kind": "mutation",
+      "target": "SupportedProof"
+    },
+    {
+      "id": "wrong-nested",
+      "kind": "mutation",
+      "target": "SupportedProof"
+    },
+    {
+      "id": "no-ack",
+      "kind": "mutation",
+      "target": "ExactCustody"
+    },
+    {
+      "id": "competing-ack",
+      "kind": "mutation",
+      "target": "ExactCustody"
+    },
+    {
+      "id": "early-default-reset",
+      "kind": "mutation",
+      "target": "DefaultResetAuthority"
+    },
+    {
+      "id": "implicit-default-reset",
+      "kind": "mutation",
+      "target": "DefaultResetAuthority"
+    },
+    {
+      "id": "foreign-default-reset",
+      "kind": "mutation",
+      "target": "DefaultResetAuthority"
+    },
+    {
+      "id": "explicit-default-reset",
+      "kind": "witness",
+      "target": "NoResetWitness"
+    },
+    {
+      "id": "forgotten-blocker",
+      "kind": "mutation",
+      "target": "IndependentRuntime"
+    },
+    {
+      "id": "reopened-original",
+      "kind": "mutation",
+      "target": "ClosedOriginal"
+    },
+    {
+      "id": "workflow-failed-result",
+      "kind": "witness",
+      "target": "NoFailedTransferWitness"
+    },
+    {
+      "id": "agent-terminal-result",
+      "kind": "witness",
+      "target": "NoPostTransferWitness"
+    },
+    {
+      "id": "reachable-lost-reply",
+      "kind": "witness",
+      "target": "NoLostWitness"
+    },
+    {
+      "id": "missing-recipient",
+      "kind": "missing_premise",
+      "target": "Transferred"
+    },
+    {
+      "id": "missing-cleanup",
+      "kind": "missing_premise",
+      "target": "Finalized"
+    },
+    {
+      "id": "agent-exact-pre-retry",
+      "kind": "progress",
+      "target": "Transferred"
+    },
+    {
+      "id": "agent-foreign-pre-retry",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "agent-unguarded-pre-retry",
+      "kind": "mutation",
+      "target": "ExactRetry"
+    }
+  ]
+}

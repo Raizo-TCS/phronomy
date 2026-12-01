@@ -44,7 +44,7 @@ module Phronomy
         return ShutdownResult.not_started unless runtime
 
         result = runtime.shutdown(timeout: timeout)
-        unless result.cleanup_complete?
+        unless result.cleanup_complete? || runtime.__deferred_cleanup_finalized?
           raise Phronomy::RuntimeShutdownError,
             "Runtime cleanup is incomplete; default Runtime was retained"
         end
@@ -99,6 +99,11 @@ module Phronomy
     end
 
     # Lookup only; retained pools remain observable during and after shutdown.
+    # @api private
+    def __stopped_workers_quiescent?
+      @lifecycle_mutex.synchronize { !@shutdown_result.nil? } && @pool_registry.terminated?
+    end
+
     # @api private
     def __offload_if_initialized
       @pool_registry.default_pool_if_initialized
@@ -221,18 +226,23 @@ module Phronomy
         event_loop_status, pools_stopped, timers_idle, subsystem_error =
           shutdown_resources(loop_instance, deadline: stop_deadline)
         participant_error = @lifecycle_mutex.synchronize { @shutdown_participant_error }
-        cleanup_complete = participants_idle && participant_error.nil? &&
-          loop_idle &&
+        loop_cleanup_complete = loop_idle &&
           (!loop_instance || !loop_instance.thread_alive?) &&
           event_loop_status != :cancel_timeout &&
-          (!loop_instance || loop_instance.__receiver_cleanup_complete?) &&
-          pools_stopped &&
-          timers_idle &&
-          subsystem_error.nil?
+          (!loop_instance || loop_instance.__receiver_cleanup_complete?)
+        @shutdown_barriers = []
+        @shutdown_barriers << :event_loop_incomplete unless loop_cleanup_complete
+        @shutdown_barriers << :timer_delivery_incomplete unless timers_idle
+        @shutdown_barriers << :subsystem_error if subsystem_error
+        cleanup_complete = participants_idle && participant_error.nil? &&
+          pools_stopped && @shutdown_barriers.empty?
 
-        cleanup_complete = finalize_participants(participants) if cleanup_complete
+        if cleanup_complete
+          cleanup_complete = close_stopped_admissions && finalize_participants(participants)
+        end
         failure = @lifecycle_mutex.synchronize { @failure } || subsystem_error
         runtime_outcome = if failure || event_loop_status == :failed
+          @shutdown_barriers << :runtime_failure
           :failed
         else
           :terminated
@@ -251,6 +261,67 @@ module Phronomy
           @shutdown_result = result
         end
         result
+      end
+    end
+
+    # Explicit default reset may use a finalization already confirmed by
+    # management. This read cannot initiate cleanup or call participants.
+    # @api private
+    def __deferred_cleanup_finalized?
+      @shutdown_mutex.synchronize { @participant_finalization_complete == true }
+    end
+
+    # Recheck this stopped Runtime on an external management thread. An original
+    # participant opts in with a nonblocking, read-only shutdown_cleanup_ready?
+    # that affirms its closed admission and permanent resolution of prior work.
+    # After positive physical and owner evidence, run deferred finalizers once.
+    # @return [ShutdownManagementResult] a new report for this observation
+    # @api public
+    def reconcile_shutdown
+      if event_loop_current?
+        raise Phronomy::RuntimeShutdownReentrancyError, "shutdown reconciliation requires an external management thread"
+      end
+
+      @shutdown_mutex.synchronize do
+        raise Phronomy::RuntimeShutdownError, "shutdown has not finished" unless @shutdown_result
+
+        if @shutdown_result.cleanup_complete? || @participant_finalization_complete
+          states = @shutdown_participants.transform_values { :finalized }
+          return ShutdownManagementResult.new(@shutdown_result, [], states, {}, nil)
+        end
+
+        barriers = @shutdown_barriers.dup
+        barriers << :workers_active unless @pool_registry.terminated?
+        if @event_loop
+          if @event_loop.__stopped_cleanup_verified?
+            barriers.delete(:event_loop_incomplete)
+          else
+            barriers << :receiver_custody_unverified
+          end
+        end
+        errors = {}
+        participants = {}
+        @shutdown_participants.each do |key, participant|
+          participants[key] = if participant.respond_to?(:shutdown_cleanup_ready?)
+            (participant.shutdown_cleanup_ready? == true) ? :ready : :pending
+          else
+            :unsupported
+          end
+        rescue => error
+          errors[key] = error
+          participants[key] = :error
+        end
+        barriers << :participants_pending unless participants.values.all?(:ready)
+        barriers << :participant_failure if @shutdown_participant_error
+
+        if barriers.empty?
+          if !close_stopped_admissions(participants)
+            barriers << :participants_pending
+          elsif !finalize_participants(@shutdown_participants.values)
+            barriers << :participant_failure
+          end
+        end
+        ShutdownManagementResult.new(@shutdown_result, barriers, participants, errors, @shutdown_participant_error)
       end
     end
 
@@ -276,16 +347,49 @@ module Phronomy
       end.all?
     end
 
-    # Finalize every participant even if one fails. Earlier releases are not
-    # rolled back, and a failure prevents replacement of the default Runtime.
-    def finalize_participants(participants)
-      participants.map do |participant|
-        participant.after_runtime_shutdown if participant.respond_to?(:after_runtime_shutdown)
-        true
+    # Close diagnostic admission only as part of an otherwise eligible final
+    # release. The participant rechecks its leases under the admission lock;
+    # an intervening reader keeps its owner and a later observation can retry.
+    def close_stopped_admissions(states = nil)
+      @shutdown_participants.all? do |key, participant|
+        next true unless participant.respond_to?(:close_stopped_admission)
+        next true if participant.close_stopped_admission(deferred: !states.nil?) == true
+        states[key] = :pending if states
+        false
       rescue => error
         @lifecycle_mutex.synchronize { record_participant_failure(error) }
         false
-      end.all?
+      end
+    end
+
+    # Finalize every participant even if one fails. Earlier releases are not
+    # rolled back, and a failure prevents replacement of the default Runtime.
+    def finalize_participants(participants)
+      return @participant_finalization_complete unless @participant_finalization_complete.nil?
+
+      # Both shutdown and later management hold the same shutdown mutex. Publish
+      # the one-shot result before delivering an asynchronous interrupt to the
+      # caller. A hook may already have released resources when it unwinds.
+      Thread.handle_interrupt(Object => :never) do
+        @participant_finalization_complete = Thread.handle_interrupt(Object => :immediate) do
+          participants.map do |participant|
+            participant.after_runtime_shutdown if participant.respond_to?(:after_runtime_shutdown)
+            true
+          rescue => error
+            @lifecycle_mutex.synchronize { record_participant_failure(error) }
+            false
+          end.all?
+        end
+      rescue Exception => error # rubocop:disable Lint/RescueException
+        interrupted = error
+        raise
+      ensure
+        if @participant_finalization_complete.nil?
+          @participant_finalization_complete = false
+          failure = interrupted || Phronomy::RuntimeShutdownError.new("Runtime finalization exited without confirmation")
+          @lifecycle_mutex.synchronize { record_participant_failure(failure) }
+        end
+      end
     end
 
     # Called with the lifecycle lock held. Failed hooks make cleanup uncertain.

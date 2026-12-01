@@ -48,6 +48,44 @@ RSpec.describe "Agent ownership shutdown at durable approval" do
     Phronomy.configure { |config| config.llm_adapter = adapter }
   end
 
+  it "completes ordinary reset while a caller still holds its closed durable-wait observation" do
+    queue = approvals
+    agent = agent_class.create(agent_id: "saved-wait", persistence: store,
+      on_event: ->(event) { queue << event.payload.fetch(:request) if event.type == :approval_required })
+    ownership = Phronomy::Agent::OwnershipRegistry.current
+    releasing, finish = Queue.new, Queue.new
+    # Schedule the caller's return after shutdown has reached its final seal.
+    # The synchronous facade holds its own passive lease around the saved job.
+    allow(ownership).to receive(:release_operation).and_wrap_original do |release, owner, token|
+      if Thread.current[:stopped_saved_wait_caller]
+        releasing << true
+        finish.pop(timeout: 4) || raise("missing caller release")
+      end
+      release.call(owner, token)
+    end
+    caller = Thread.new do
+      Thread.current[:stopped_saved_wait_caller] = true
+      agent.invoke("read")
+    rescue Phronomy::ExecutionRehydrationRequiredError => error
+      error
+    end
+    request = approvals.pop(timeout: 3)
+    expect(store.executions.load(request.execution_id).status).to eq(:suspended)
+    expect(Phronomy.reset_runtime!(timeout: 1).cleanup_complete?).to be(true)
+    expect(releasing.pop(timeout: 2)).to be(true)
+    finish << true
+    expect(caller.value).to be_a(Phronomy::ExecutionRehydrationRequiredError)
+    expect(effects).to be_empty
+    resumed = agent_class.load("saved-wait", persistence: store,
+      on_event: ->(event) { queue << event.payload.fetch(:request) if event.type == :approval_required })
+    restored = approvals.pop(timeout: 3)
+    expect(restored.id).to eq(request.id)
+    expect(resumed.agent_id).to eq(agent.agent_id)
+  ensure
+    finish&.push(true)
+    caller&.join(2)
+  end
+
   %i[invoke invoke_async stream stream_async].each do |operation|
     it "stops #{operation} at its saved wait and resumes approval after reload" do
       notifications = approvals

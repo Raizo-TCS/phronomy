@@ -24,11 +24,25 @@ module Phronomy
       # A resumed approval must never be adopted by the original start handle.
       # Only a hosted decision owns the right to detach its next suspension.
       class ApprovalOperation < OperationResult
-        attr_reader :parent_wait
+        attr_reader :parent_wait, :hosted_context
 
-        def initialize(agent:, name:, parent_wait:)
+        def initialize(agent:, name:, parent_wait:, hosted_context: nil)
           super(agent: agent, name: name)
-          @parent_wait = parent_wait
+          @parent_wait, @hosted_context = parent_wait, hosted_context
+          on_physical_complete do
+            @parent_wait = @hosted_context = nil
+          end
+          on_complete { |_value, _error| @hosted_continuation_task = nil }
+        end
+
+        def bind_hosted_continuation(task)
+          @hosted_continuation_task = task unless done?
+        end
+
+        # The normal hosted handle may follow its still-open observation into
+        # the retained continuation. A failed or cancelled observation cannot.
+        def hosted_detach_task
+          done? ? self : (@hosted_continuation_task || self)
         end
       end
 
@@ -42,6 +56,12 @@ module Phronomy
       RecoveredCoordinationWait = Data.define(:coordinator, :execution_id, :revision) do
         def current? = coordinator.current_coordination_wait?(self)
       end
+      # A local setup failure may transfer to the existing terminal protocol only
+      # after it retained an operation or returned an accepted worker handle.
+      TerminalCustody = Data.define(:coordinator, :operation, :task, :retained_owner, :error) do
+        def accepted? = !retained_owner.nil? || task.is_a?(Phronomy::TaskResult)
+      end
+      private_constant :TerminalCustody
       private_constant :ApprovalOperation, :RecoveredCoordinationWait
       attr_reader :recovered_coordination_wait
 
@@ -85,9 +105,6 @@ module Phronomy
       ResumeCommitResult = ApprovalResumeCommit::Result
       TerminalOutcome = ExecutionOutcomeCommitter::Outcome
 
-      InitialPreparationReady = Data.define(
-        :coordinator, :request, :result, :error
-      )
       InitialPreparationRecoveryReady = Data.define(
         :coordinator, :execution_id, :expected_execution_revision,
         :result_task, :load_completion, :result, :error
@@ -128,10 +145,13 @@ module Phronomy
         @agent.send(:__assert_live_agent!)
         @agent.send(:_reject_removed_generic_identity_keys!, config)
         result_task = OperationResult.new(agent: @agent, name: "agent-#{@agent.agent_id}-#{mode}")
-        controls = Phronomy::InvocationControls.attach(result_task,
+        controls = Phronomy::InvocationControls.new(
           invocation_context: config[:invocation_context],
-          cancellation_token: config[:cancellation_token])
-        config = config.merge(cancellation_token: controls.token)
+          cancellation_token: config[:cancellation_token]
+        )
+        controls.bind(result_task, track_completion: false)
+        config = config.merge(cancellation_token: controls.token,
+          phronomy_reserved_execution_id: config[:phronomy_reserved_execution_id] || SecureRandom.uuid.freeze)
         command = StartCommand.new(
           coordinator: self,
           input: input,
@@ -145,10 +165,12 @@ module Phronomy
           controls: controls
         )
         unless post_control(@agent.__execution_environment, command)
+          controls.close
           fail_task(result_task, runtime_rejected_error(:start))
         end
         result_task
       rescue => error
+        controls&.close
         fail_task(result_task, error) if defined?(result_task) && result_task
         result_task
       end
@@ -157,11 +179,11 @@ module Phronomy
         execution_id,
         approval_request_id:,
         approved:,
-        config: {}, parent_wait: nil
+        config: {}, parent_wait: nil, hosted_context: nil
       )
         @agent.send(:__assert_live_agent!)
         @agent.send(:_reject_removed_generic_identity_keys!, config)
-        result_task = ApprovalOperation.new(agent: @agent, parent_wait: parent_wait,
+        result_task = ApprovalOperation.new(agent: @agent, parent_wait: parent_wait, hosted_context: hosted_context,
           name: "agent-approval-resume:#{execution_id}")
         command = ResumeCommand.new(
           coordinator: self,
@@ -195,6 +217,7 @@ module Phronomy
       # and sends only that snapshot to OffloadPool.
       # @api private
       def prepare_provider_dispatch(invocation, event_sink:, streaming:)
+        complete_prior_dispatch_continuation(invocation, event_sink)
         state = dispatch_preparation_state!(
           invocation, event_sink, phase: :calling_llm, kind: "Provider"
         )
@@ -210,6 +233,7 @@ module Phronomy
 
       # @api private
       def prepare_tool_dispatch(invocation, event_sink:)
+        complete_prior_dispatch_continuation(invocation, event_sink)
         state = dispatch_preparation_state!(
           invocation, event_sink, phase: :dispatching_tools, kind: "Tool"
         )
@@ -225,6 +249,8 @@ module Phronomy
 
       def submit_provider_dispatch_preparation(operation)
         environment = @agent.__execution_environment
+        return retain_dispatch_preparation(operation, :provider) if retained_dispatch_eligible?(operation)
+
         task = environment.submit(on_full: :raise) do
           @dispatch_preparation.prepare_provider(operation)
         end
@@ -246,6 +272,8 @@ module Phronomy
 
       def submit_tool_dispatch_preparation(operation)
         environment = @agent.__execution_environment
+        return retain_dispatch_preparation(operation, :tool) if retained_dispatch_eligible?(operation)
+
         task = environment.submit(on_full: :raise) do
           @dispatch_preparation.prepare_tools(operation)
         end
@@ -282,8 +310,6 @@ module Phronomy
         when SessionFinishedCommand
           finish_on_event_loop(command.execution_id, command.result_task,
             command.invocation, command.error, fsm_session_id: command.fsm_session_id)
-        when InitialPreparationReady
-          apply_initial_preparation_on_event_loop(command)
         when InitialPreparationRecoveryReady
           apply_initial_preparation_recovery_on_event_loop(command)
         when ProviderDispatchPreparationReady
@@ -315,9 +341,10 @@ module Phronomy
         registry = environment.registry
         state = registry.agent_execution_state(wait.execution_id)
         binding = @suspended_cancellation
-        task = command.task || binding&.fetch(2)
+        source_task = command.task || binding&.fetch(2)
+        task = source_task.is_a?(ApprovalOperation) ? source_task.hosted_detach_task : source_task
         parent = command.parent
-        if task.is_a?(ApprovalOperation) && (!command.task.equal?(task) || !task.parent_wait&.current?)
+        if task.is_a?(ApprovalOperation) && (!command.task || !task.parent_wait&.current?)
           raise Phronomy::AgentBusyError, "This handle does not own the resumed child wait"
         end
         if parent && registry.agent_execution_admitted?(parent.agent_id)
@@ -359,6 +386,7 @@ module Phronomy
         request.controls.check_start!
         root = @agent.send(:__root_for_operation)
         if root.lifecycle_status == :closed
+          request.controls.close
           deliver_start_failure_on_event_loop(
             request,
             Phronomy::Error.new("agent is closed: #{@agent.agent_id}")
@@ -368,7 +396,6 @@ module Phronomy
 
         @agent.send(:__assert_live_agent!)
         admitted = false
-        submitted = false
         environment.registry.admit_agent_execution(
           @agent.agent_id,
           owner_token: request.admission_token
@@ -383,36 +410,72 @@ module Phronomy
 
         @recovered_coordination_wait = nil
         operation = capture_initial_preparation(request, root)
-        task = environment.submit(on_full: :raise) do
-          @initial_preparation.prepare(operation)
-        end
-        submitted = true
-        request.result_task.track(task) if request.result_task.respond_to?(:track)
-        task.on_complete do |result, error|
-          ready = InitialPreparationReady.new(
-            coordinator: self,
-            request: request,
-            result: result,
-            error: error
-          )
-          fail_task(request.result_task, runtime_rejected_error(:initial_preparation)) unless
-            post_control(environment, ready)
-        end
+        owner = InitialPreparationRecoveryOperation.new(agent: @agent, coordinator: self,
+          environment: environment, command: operation, request: request)
+        owner.start
       rescue => error
-        if admitted
-          if submitted
-            environment.registry.mark_agent_admission_recovery_required(
-              @agent.agent_id,
-              owner_token: request.admission_token
-            )
-          else
-            environment.registry.release_agent_execution_admission(
-              @agent.agent_id,
-              owner_token: request.admission_token
-            )
+        if owner && environment.registry.owns_initial_preparation?(owner)
+          owner.shutdown(error)
+        else
+          if admitted
+            environment.registry.release_agent_execution_admission(@agent.agent_id,
+              owner_token: request.admission_token)
           end
+          request.controls.close
+          deliver_start_failure_on_event_loop(request, error)
         end
-        deliver_start_failure_on_event_loop(request, error)
+      end
+
+      def apply_retained_initial_preparation_on_event_loop(owner, result)
+        environment = @agent.__execution_environment
+        assert_event_loop!(environment)
+        unless environment.registry.owns_initial_preparation?(owner)
+          raise Phronomy::Error, "Initial preparation no longer owns its admission"
+        end
+        @agent.send(:__assert_live_agent!)
+        request = (result.admission_outcome == :active) ? owner.application_request : owner.request
+        if result.admission_outcome == :active
+          owner.controls.check_start!
+          owner.controls.token&.raise_if_cancelled!
+        end
+        environment.registry.bind_initial_preparation(owner)
+        apply_initial_live_state(result)
+        if result.admission_outcome == :terminal
+          discard_unadmitted_initial_projection(owner, environment)
+          callback_error = unless request.result_task.done?
+            @agent.send(:_deliver_stream_event, request.on_event,
+              StreamEvent.new(type: terminal_event_type(result.error), payload: {error: result.error}))
+          end
+          settle_execution_waiters(environment, result.execution.execution_id,
+            request.result_task, callback_error, terminal_event_type(result.error), nil, result.error)
+        else
+          register_initial_session_on_event_loop(request, result, owner: owner)
+        end
+      end
+
+      def discard_unadmitted_initial_projection(owner, environment)
+        state = environment.registry.agent_execution_state(owner.execution_id)
+        return unless state
+        session = owner.initial_session
+        known_unadmitted = session && (!owner.session_registration_attempted ||
+          (environment.respond_to?(:session_admitted?) && !environment.session_admitted?(session.id)))
+        unless known_unadmitted && environment.registry.discard_initial_projection(owner)
+          raise Phronomy::Error, "Initial terminal cleanup cannot discard an admitted or unknown session"
+        end
+      end
+
+      # Local application can lose its response too. Reuse the same saved
+      # journal identities instead of appending a terminal audit twice.
+      def apply_initial_live_state(result)
+        existing = @agent.send(:_journal_records_snapshot).to_h { |record| [record.record_id, record] }
+        missing = result.appended_records.reject do |record|
+          prior = existing[record.record_id]
+          if prior && prior.to_h != record.to_h
+            raise Phronomy::Error, "Initial journal application conflicts with its captured record"
+          end
+          prior
+        end
+        apply_agent_live_state(root: result.root, appended_records: missing)
       end
 
       def capture_initial_preparation(request, root)
@@ -446,75 +509,7 @@ module Phronomy
         end
       end
 
-      def apply_initial_preparation_on_event_loop(ready)
-        request = ready.request
-        environment = @agent.__execution_environment
-        if ready.error
-          environment.registry.mark_agent_admission_recovery_required(
-            @agent.agent_id,
-            owner_token: request.admission_token
-          )
-          deliver_start_failure_on_event_loop(request, ready.error)
-          return
-        end
-
-        result = ready.result
-        case result.admission_outcome
-        when :not_established
-          environment.registry.release_agent_execution_admission(
-            @agent.agent_id,
-            owner_token: request.admission_token
-          )
-          deliver_start_failure_on_event_loop(request, result.error)
-          return
-        when :outcome_unknown, :recovery_required
-          environment.registry.mark_agent_admission_recovery_required(
-            @agent.agent_id,
-            owner_token: request.admission_token
-          )
-          deliver_start_failure_on_event_loop(request, result.error)
-          return
-        when :active, :terminal
-          environment.registry.bind_agent_execution_admission(
-            @agent.agent_id,
-            owner_token: request.admission_token,
-            execution_id: result.execution.execution_id
-          )
-        else
-          environment.registry.mark_agent_admission_recovery_required(
-            @agent.agent_id,
-            owner_token: request.admission_token
-          )
-          raise Phronomy::Error,
-            "unknown initial admission outcome: #{result.admission_outcome.inspect}"
-        end
-
-        apply_agent_live_state(
-          root: result.root,
-          appended_records: result.appended_records
-        )
-        if result.admission_outcome == :terminal
-          environment.registry.release_agent_execution_admission(
-            @agent.agent_id,
-            execution_id: result.execution.execution_id
-          )
-          deliver_start_failure_on_event_loop(request, result.error)
-          return
-        end
-
-        register_initial_session_on_event_loop(request, result)
-      rescue => error
-        # Preparation may already be durably active. Terminalize through another
-        # offloaded durable operation rather than releasing the admission blindly.
-        begin_terminal_after_start_failure_on_event_loop(
-          request: request,
-          prepared: ready.result,
-          error: error
-        )
-      end
-
-      def register_initial_session_on_event_loop(request, prepared)
-        environment = @agent.__execution_environment
+      def build_initial_session(request, prepared, environment)
         Phronomy::Tracing::Automatic.observe_task(
           request.result_task,
           "agent.execution",
@@ -540,24 +535,68 @@ module Phronomy
           mode: request.mode,
           event_listener: request.on_event
         )
-        session = environment.build_agent_session(invocation: invocation)
-        environment.registry.install_agent_execution(
-          execution_id: prepared.execution.execution_id,
-          agent: @agent,
-          coordinator: self,
-          execution: prepared.execution,
-          runtime_projection: prepared.runtime_projection,
-          base_manifest: prepared.runtime_projection.manifest,
-          invocation: session.context,
-          fsm_session_id: session.id
-        )
+        environment.build_agent_session(invocation: invocation)
+      end
+
+      def register_initial_session_on_event_loop(request, prepared, owner: nil)
+        environment = @agent.__execution_environment
+        setup_step = :build
+        session = owner&.initial_session || build_initial_session(request, prepared, environment)
+        owner.initial_session = session if owner
+        setup_step = :install
+        state = environment.registry.agent_execution_state(prepared.execution.execution_id)
+        if state
+          unless owner && state.agent.equal?(@agent) && state.coordinator.equal?(self) &&
+              state.fsm_session_id == session.id && state.invocation.equal?(session.context)
+            raise Phronomy::Error, "Agent execution #{prepared.execution.execution_id.inspect} is already live"
+          end
+        else
+          environment.registry.install_agent_execution(
+            execution_id: prepared.execution.execution_id,
+            agent: @agent,
+            coordinator: self,
+            execution: prepared.execution,
+            runtime_projection: prepared.runtime_projection,
+            base_manifest: prepared.runtime_projection.manifest,
+            invocation: session.context,
+            fsm_session_id: session.id
+          )
+        end
+        setup_step = :waiter
         environment.registry.register_agent_completion_waiter(
           prepared.execution.execution_id,
           request.result_task
         )
-        execution_session_runner(environment).register(
-          session, request.result_task
-        )
+        return if owner && environment.respond_to?(:session_admitted?) && environment.session_admitted?(session.id)
+        if owner&.session_registration_attempted && !environment.respond_to?(:session_admitted?)
+          raise Phronomy::Error, "Initial session registration has no authoritative admission observation"
+        end
+        owner.session_registration_attempted = true if owner
+        setup_step = :register
+        begin
+          execution_session_runner(environment).register(session, request.result_task)
+        rescue
+          # A lost registration response cannot authorize another session.
+          # The same EventLoop can positively confirm this exact admission.
+          raise unless owner && environment.respond_to?(:session_admitted?) && environment.session_admitted?(session.id)
+        end
+      rescue => error
+        raise unless owner&.original_delivery? && initial_setup_rejected?(owner, environment, setup_step)
+        owner.handover_setup_failure(prepared, error)
+      end
+
+      def initial_setup_rejected?(owner, environment, step)
+        case step
+        when :build
+          !owner.initial_session && !owner.session_registration_attempted
+        when :install
+          state = environment.registry.agent_execution_state(owner.execution_id)
+          !state || !state.agent.equal?(@agent) || !state.coordinator.equal?(self)
+        when :register
+          environment.respond_to?(:session_admitted?) && !environment.session_admitted?(owner.initial_session.id)
+        else
+          false
+        end
       end
 
       def deliver_start_failure_on_event_loop(request, error)
@@ -741,6 +780,8 @@ module Phronomy
           root: result.root,
           appended_records: result.appended_records
         )
+        admission_token = environment.registry.agent_execution_admission_token(ready.execution_id,
+          agent: @agent, coordinator: self)
         environment.registry.release_agent_execution(ready.execution_id)
         mode = (
           result.execution.metadata[ExecutionMetadata::INVOCATION_MODE_KEY] ||
@@ -755,7 +796,7 @@ module Phronomy
           approval_listener: nil,
           on_event: @agent.send(:_phronomy_event_listener),
           result_task: ready.result_task,
-          admission_token: Object.new.freeze,
+          admission_token: admission_token,
           controls: nil
         )
         begin
@@ -913,10 +954,14 @@ module Phronomy
           return
         end
 
+        dispatch_prepared_provider_on_event_loop(operation, result, state)
+      end
+
+      def dispatch_prepared_provider_on_event_loop(operation, result, state, event_sink: state.invocation.event_sink)
         Agent::InvocationActions.start_prepared_provider_call(
           agent: @agent,
           environment: @agent.__execution_environment,
-          event_sink: state.invocation.event_sink,
+          event_sink: event_sink,
           invocation: state.invocation,
           projection: result.runtime_projection,
           streaming: operation.streaming
@@ -934,9 +979,13 @@ module Phronomy
           execution: result.execution
         )
         state.invocation.acknowledge_runtime_snapshot(operation.runtime_snapshot)
+        dispatch_prepared_tools_on_event_loop(state)
+      end
+
+      def dispatch_prepared_tools_on_event_loop(state, event_sink: state.invocation.event_sink)
         Agent::InvocationActions.start_prepared_tool_dispatch(
           environment: @agent.__execution_environment,
-          event_sink: state.invocation.event_sink,
+          event_sink: event_sink,
           invocation: state.invocation
         )
       end
@@ -952,6 +1001,152 @@ module Phronomy
           "[Phronomy] causal durable barrier requires recovery for " \
           "#{operation.execution_id}: #{error.class}: #{error.message}"
         )
+      end
+
+      def retained_dispatch_eligible?(command)
+        command.invocation_config[:phronomy_execution_participant] || !command.execution.metadata["execution_extension"]
+      end
+
+      def retain_dispatch_preparation(command, kind)
+        environment = @agent.__execution_environment
+        state = environment.registry.agent_execution_state(command.execution_id)
+        DispatchRecoveryOperation.new(agent: @agent, coordinator: self, environment: environment,
+          command: command, invocation: state.invocation, dispatch_kind: kind,
+          original_waiters: environment.registry.agent_completion_waiters(command.execution_id),
+          preparer: @dispatch_preparation).start
+      end
+
+      # Reaching a later dispatch entry through the same FSM proves its previous
+      # continuation progressed, even if that handoff's local reply was lost.
+      def complete_prior_dispatch_continuation(invocation, event_sink)
+        owner = @agent.__execution_environment.registry.dispatch_operation(invocation.execution_id)
+        return unless owner && owner.invocation.equal?(invocation) &&
+          owner.fsm_session_id.to_s == event_sink.fsm_session_id.to_s && owner.continuation_authorized?
+        owner.continuation_completed!
+        owner.retire_after_delivery
+      end
+
+      def dispatch_recovery_failed_on_event_loop(owner, _failure)
+        assert_event_loop!(owner.environment)
+        return unless owner.environment.registry.owns_dispatch_operation?(owner)
+        owner.environment.registry.mark_agent_execution_admission(@agent.agent_id,
+          execution_id: owner.execution_id, state: :recovery_required)
+        # The original stream observation is closed. The recovery receipt exposes
+        # a fresh execution observation rather than reviving its old callbacks.
+        owner.invocation.event_listener = nil
+      end
+
+      def stop_retained_dispatch_on_event_loop(owner, error)
+        environment = owner.environment
+        registry = environment.registry
+        assert_event_loop!(environment)
+        state = retained_dispatch_state!(owner)
+        dispatch_recovery_failed_on_event_loop(owner, nil) if owner.pending?
+        unless state.execution.to_h == owner.command.execution.to_h &&
+            @agent.send(:__root_for_operation).to_h == owner.command.root.to_h
+          raise Phronomy::Persistence::StateConflictError, "Live state changed before preparation failure handoff"
+        end
+        owner.prepare_failed_continuation!
+        owner.application_applied!
+        owner.prepare_continuation
+        registry.register_agent_completion_waiter(owner.execution_id, owner.continuation_task)
+        delivery = owner.prepare_continuation_delivery
+        if owner.continuation_authorized?
+          unless owner.continuation_returned? && delivery.retry_rejected! && delivery.finish_handoff?
+            raise runtime_rejected_error(:dispatch_preparation_failure)
+          end
+        else
+          owner.authorize_continuation!
+          event = (owner.dispatch_kind == :provider) ? :llm_setup_failed : :tool_setup_failed
+          delivery.post(event, error)
+          owner.continuation_returned!
+          raise runtime_rejected_error(:dispatch_preparation_failure) unless delivery.finish_handoff?
+        end
+        registry.mark_agent_execution_admission(@agent.agent_id,
+          execution_id: owner.execution_id, state: :executing)
+        owner.continuation_completed!(:stopped)
+      end
+
+      def retained_dispatch_state!(owner)
+        registry = owner.environment.registry
+        state = registry.agent_execution_state(owner.execution_id)
+        unless registry.owns_dispatch_operation?(owner) && state.invocation.equal?(owner.invocation) &&
+            state.fsm_session_id.to_s == owner.command.fsm_session_id.to_s
+          raise Phronomy::Error, "Original dispatch preparation owner changed"
+        end
+        state
+      end
+
+      def apply_retained_dispatch_on_event_loop(owner, outcome)
+        environment = owner.environment
+        registry = environment.registry
+        assert_event_loop!(environment)
+        state = retained_dispatch_state!(owner)
+        dispatch_recovery_failed_on_event_loop(owner, nil) if owner.pending?
+        command = owner.command
+        if owner.continuation_authorized?
+          unless state.execution.to_h == outcome.execution.to_h &&
+              @agent.send(:__root_for_operation).to_h == command.root.to_h
+            raise Phronomy::Persistence::StateConflictError, "Applied dispatch state changed before notification repair"
+          end
+          delivery = owner.continuation_delivery
+          if owner.continuation_returned? && delivery&.retry_rejected! && delivery.finish_handoff?
+            registry.mark_agent_execution_admission(@agent.agent_id,
+              execution_id: owner.execution_id, state: :executing)
+            owner.continuation_completed!
+            return
+          end
+          raise Phronomy::ExecutionRehydrationRequiredError, "Dispatch continuation already authorized; it cannot be replayed"
+        end
+        phase = (owner.dispatch_kind == :provider) ? :calling_llm : :dispatching_tools
+        unless environment.session_phase(command.fsm_session_id) == phase &&
+            [command.execution.to_h, outcome.execution.to_h].include?(state.execution.to_h) &&
+            @agent.send(:__root_for_operation).to_h == command.root.to_h
+          raise Phronomy::Persistence::StateConflictError, "Original live dispatch pre/post state changed"
+        end
+        unless owner.applied?
+          projection = outcome.respond_to?(:runtime_projection) && outcome.runtime_projection
+          if projection
+            registry.replace_agent_execution(owner.execution_id,
+              execution: outcome.execution, runtime_projection: projection)
+          else
+            registry.replace_agent_execution(owner.execution_id, execution: outcome.execution)
+          end
+          state.invocation.acknowledge_runtime_snapshot(command.runtime_snapshot)
+          owner.application_applied!
+        end
+        registry.mark_agent_execution_admission(@agent.agent_id,
+          execution_id: owner.execution_id, state: :executing)
+        owner.prepare_continuation
+        registry.register_agent_completion_waiter(owner.execution_id, owner.continuation_task)
+        delivery = owner.prepare_continuation_delivery
+        error = outcome.respond_to?(:error) && outcome.error
+        begin
+          if owner.captured_cancellation_requested?
+            raise Phronomy::CancellationError, "Agent execution cancellation was recorded before dispatch"
+          end
+          @agent.send(:check_cancellation!, state.invocation.config, "invocation cancelled before recovered dispatch")
+        rescue Phronomy::CancellationError, Phronomy::TimeoutError => cancellation
+          error = cancellation
+        end
+        # The local notification bridge can resend a positively rejected event,
+        # but never restores the external dispatch authorization.
+        return unless owner.authorize_continuation!
+        if error
+          event = (owner.dispatch_kind == :provider) ? :llm_setup_failed : :tool_setup_failed
+          delivery.post(event, error)
+        else
+          # Authorization precedes the external admission edge. A raised call
+          # does not prove rejection and cannot authorize business replay.
+          if owner.dispatch_kind == :provider
+            dispatch_prepared_provider_on_event_loop(command, outcome, state, event_sink: delivery)
+          else
+            dispatch_prepared_tools_on_event_loop(state, event_sink: delivery)
+          end
+        end
+        owner.continuation_returned!
+        raise runtime_rejected_error(:dispatch_continuation) unless delivery.finish_handoff?
+        owner.continuation_completed!
       end
 
       # ----------------------------------------------------------------------
@@ -985,6 +1180,7 @@ module Phronomy
           unless parent_wait.current? && !@suspended_cancellation
             return fail_task(request.result_task, Phronomy::AgentBusyError.new("Hosted decision requires a restored child wait"))
           end
+          request.result_task.hosted_context&.validate_live!
         end
 
         approval = state.execution.approval_request || {}
@@ -1000,6 +1196,7 @@ module Phronomy
         end
 
         operation = capture_approval_resume(state, request)
+        retained_approval = retained_approval_eligible?(state, request)
         resume_transition_started = false
         submitted = false
         begin
@@ -1014,6 +1211,12 @@ module Phronomy
         end
         suspended_cancellation = clear_suspended_cancellation
         resume_transition_started = true
+        if retained_approval
+          return ApprovalRecoveryOperation.new(agent: @agent, coordinator: self,
+            environment: environment, command: operation, request: request,
+            invocation: state.invocation, suspended_cancellation: suspended_cancellation,
+            committer: @approval_resume_commit).start
+        end
         task = environment.submit(on_full: :raise) do
           @approval_resume_commit.commit(operation)
         end
@@ -1043,6 +1246,117 @@ module Phronomy
         end
         fail_task(request.result_task, error)
         raise unless resume_transition_started
+      end
+
+      # A live wait keeps its original cancellation authority. A restored hosted
+      # child instead carries the exact parent's committed wait and saved proof.
+      # Reservation content remains opaque to Agent and is compared in full.
+      def retained_approval_eligible?(state, request)
+        return false unless state.invocation && state.fsm_session_id.nil?
+        participant = state.invocation.config[:phronomy_execution_participant]
+        supported = if participant
+          participant.respond_to?(:approval_recovery_supported?, true) &&
+            participant.send(:approval_recovery_supported?, execution: state.execution, persistence: @agent.persistence)
+        else
+          !state.execution.metadata["execution_extension"]
+        end
+        return false unless supported
+        binding = @suspended_cancellation
+        task = request.result_task
+        if task.is_a?(ApprovalOperation) && task.parent_wait
+          !binding && task.hosted_context && task.parent_wait.current?
+        else
+          # Rehydration installs the exact suspended invocation and admission
+          # without an original observation to bind. Preserve that distinction.
+          !binding || (binding[0].to_s == state.execution_id.to_s && binding[1].equal?(state.invocation))
+        end
+      end
+
+      def approval_recovery_failed_on_event_loop(owner, _failure)
+        environment = owner.environment
+        assert_event_loop!(environment)
+        return unless environment.registry.owns_approval_operation?(owner)
+        environment.registry.mark_agent_execution_admission(@agent.agent_id,
+          execution_id: owner.execution_id, state: :recovery_required)
+      end
+
+      def restore_retained_approval_on_event_loop(owner)
+        environment = owner.environment
+        registry = environment.registry
+        assert_event_loop!(environment)
+        state = registry.agent_execution_state(owner.execution_id)
+        unless registry.owns_approval_operation?(owner) && state.fsm_session_id.nil? &&
+            state.execution.to_h == owner.command.execution.to_h &&
+            @agent.send(:__root_for_operation).to_h == owner.command.root.to_h
+          raise Phronomy::Persistence::StateConflictError, "Original approval wait changed before restoration"
+        end
+        owner.validate_hosted_authority!
+        registry.mark_agent_execution_admission(@agent.agent_id,
+          execution_id: owner.execution_id, state: :suspended)
+        binding = owner.suspended_cancellation
+        bind_suspended_cancellation(*binding.first(3)) if binding
+        owner.application_applied!
+        owner.continuation_completed!(:restored)
+        if owner.captured_cancellation_requested?
+          if binding
+            cancel_suspended_on_event_loop(owner.execution_id)
+          else
+            # A restored wait has no original observation or cancellation
+            # subscription. Its captured durable cancellation still owns the
+            # same terminal continuation; do not fabricate a new live wait.
+            finish_on_event_loop(owner.execution_id, owner.request.result_task,
+              owner.invocation, Phronomy::CancellationError.new("Agent execution cancelled during approval"),
+              fsm_session_id: nil)
+          end
+        end
+      end
+
+      def build_retained_approval_task(name:, parent_wait:, hosted_context:)
+        ApprovalOperation.new(agent: @agent, name: name,
+          parent_wait: parent_wait, hosted_context: hosted_context).tap do |task|
+          task.on_physical_complete { hosted_context&.release! }
+        end
+      end
+
+      def apply_retained_approval_on_event_loop(owner, outcome)
+        environment = owner.environment
+        registry = environment.registry
+        assert_event_loop!(environment)
+        state = registry.agent_execution_state(owner.execution_id)
+        unless registry.owns_approval_operation?(owner) && state.invocation.equal?(owner.invocation)
+          raise Phronomy::Error, "Original approval continuation owner changed"
+        end
+        owner.validate_hosted_authority!
+        plan = owner.prepare_continuation
+        unless state.fsm_session_id.nil? || state.fsm_session_id.to_s == plan.parent_id.to_s
+          raise Phronomy::Error, "Original approval continuation session changed"
+        end
+        unless owner.applied?
+          unless [owner.command.execution.to_h, outcome.execution.to_h].include?(state.execution.to_h) &&
+              [owner.command.root.to_h, outcome.root.to_h].include?(@agent.send(:__root_for_operation).to_h)
+            raise Phronomy::Persistence::StateConflictError, "Agent live approval pre/post state changed"
+          end
+          apply_agent_live_state(root: outcome.root, appended_records: [])
+          registry.replace_agent_execution(owner.execution_id, execution: outcome.execution)
+          registry.mark_agent_execution_admission(@agent.agent_id,
+            execution_id: owner.execution_id, state: :executing)
+          owner.application_applied!
+        end
+        # Terminal publication may synchronously unload the Agent. Include the
+        # ordinary decision lease in the existing finish-all-waiters barrier.
+        registry.register_agent_completion_waiter(owner.execution_id, owner.request.result_task)
+        registry.register_agent_completion_waiter(owner.execution_id, owner.continuation_task)
+        owner.observe_continuation_once do
+          request = owner.request.with(result_task: owner.continuation_task)
+          ready = ResumeCommitReady.new(coordinator: self, request: request,
+            operation: owner.command, result: outcome, error: nil)
+          observe_resumed_execution(ready, state)
+        end
+        registry.mark_agent_execution_admission(@agent.agent_id,
+          execution_id: owner.execution_id, state: :executing)
+        plan.resume
+        owner.continuation_completed!(:resumed) if plan.complete?
+        owner.continue_terminal_if_ready
       end
 
       def capture_approval_resume(state, request)
@@ -1274,6 +1588,23 @@ module Phronomy
           )
         end
 
+        if (dispatch_owner = environment.registry.dispatch_operation(execution_id))
+          # An accepted continuation may finish after its admission reply was
+          # lost. The matching session's completion proves the handoff occurred;
+          # do not replay dispatch merely to repair the receipt.
+          return unless dispatch_owner.continuation_authorized?
+          dispatch_owner.continuation_completed!
+          dispatch_owner.retire_after_delivery
+        end
+
+        if (approval_owner = environment.registry.approval_operation(execution_id))
+          handed_off = approval_owner.parent_finished(fsm_session_id) do
+            finish_on_event_loop(execution_id, result_task, invocation, error,
+              fsm_session_id: fsm_session_id)
+          end
+          return unless handed_off
+        end
+
         terminal_error = error || invocation&.error
         unless environment.registry.agent_execution_quiescent?(execution_id)
           wait_state = quiescence_sensitive_terminal_error?(terminal_error) ?
@@ -1394,7 +1725,8 @@ module Phronomy
           invocation: nil,
           source_error: error,
           fsm_session_id: nil,
-          state_required: false
+          state_required: false,
+          wiring: prepared.config
         )
         delivery = TerminalDelivery.new(
           result_task: request.result_task,
@@ -1403,7 +1735,7 @@ module Phronomy
           handoff_request: nil,
           handoff_manifest: nil
         )
-        submit_terminal_operation(operation, delivery)
+        submit_terminal_operation(operation, delivery, admission_token: request.admission_token)
       end
 
       def build_terminal_operation(
@@ -1413,7 +1745,8 @@ module Phronomy
         invocation:,
         source_error:,
         fsm_session_id:,
-        state_required:
+        state_required:,
+        wiring: nil
       )
         TerminalCommitCommand.new(
           execution_id: execution.execution_id.to_s.freeze,
@@ -1425,7 +1758,7 @@ module Phronomy
           runtime_snapshot: invocation ? invocation.runtime_snapshot : empty_runtime_snapshot,
           terminal_view: terminal_view(invocation, source_error),
           state_required: state_required,
-          wiring: (invocation ? invocation.config : @agent.__execution_wiring).dup.freeze
+          wiring: (wiring || (invocation ? invocation.config : @agent.__execution_wiring)).dup.freeze
         )
       end
 
@@ -1433,7 +1766,7 @@ module Phronomy
         ExecutionOutcomeCommitter.new(agent: @agent, persistence: @agent.persistence)
       end
 
-      def submit_terminal_operation(operation, delivery)
+      def submit_terminal_operation(operation, delivery, admission_token: nil)
         environment = @agent.__execution_environment
         terminal_transition_started = false
         environment.registry.mark_agent_execution_admission(
@@ -1447,6 +1780,18 @@ module Phronomy
             operation.execution_id,
             delivery.result_task
           )
+        end
+        recovery_owner = if outcome_recovery_eligible?(operation)
+          OutcomeRecoveryOperation
+        elsif terminal_recovery_eligible?(operation)
+          TerminalRecoveryOperation
+        end
+        if recovery_owner
+          retained = recovery_owner.new(agent: @agent, coordinator: self,
+            environment: environment, command: operation, delivery: delivery,
+            committer: @outcome_committer, admission_token: admission_token).start
+          return TerminalCustody.new(coordinator: self, operation: operation,
+            task: nil, retained_owner: retained, error: nil)
         end
         task = environment.submit(on_full: :raise) do
           # Only the operation-specific immutable durable snapshot crosses the
@@ -1465,6 +1810,8 @@ module Phronomy
           fail_task(delivery.result_task, runtime_rejected_error(:terminal_apply)) unless
             post_control(environment, ready)
         end
+        TerminalCustody.new(coordinator: self, operation: operation,
+          task: task, retained_owner: nil, error: nil)
       rescue => error
         if terminal_transition_started
           environment.registry.mark_agent_execution_admission(
@@ -1477,11 +1824,216 @@ module Phronomy
             "[Phronomy] Agent terminal transition requires recovery for " \
             "#{operation.execution_id}: #{error.class}: #{error.message}"
           )
-          return
+          return TerminalCustody.new(coordinator: self, operation: operation,
+            task: nil, retained_owner: nil, error: error)
         end
 
         fail_task(delivery.result_task, error)
         raise
+      end
+
+      def terminal_recovery_eligible?(operation)
+        view = operation.terminal_view
+        error = view.source_error || view.block_error || view.invocation_error
+        operation.state_required && operation.execution.status == :active &&
+          view.phase != :suspended && !view.handoff &&
+          !error.is_a?(Phronomy::ExecutionRehydrationRequiredError) &&
+          !operation.execution.metadata["execution_extension"] &&
+          !operation.wiring[:phronomy_execution_participant]
+      end
+
+      # Accepted custody is independent of a participant's private replay
+      # capability. The committer alone decides whether proof can be captured.
+      def outcome_recovery_eligible?(operation)
+        !!operation.wiring[:phronomy_execution_participant]
+      end
+
+      # Observation completion is distinct from releasing the retained job.
+      def terminal_recovery_failed_on_event_loop(owner, failure)
+        environment = owner.environment
+        assert_event_loop!(environment)
+        return unless environment.registry.owns_terminal_operation?(owner)
+        environment.registry.mark_agent_execution_admission(@agent.agent_id,
+          execution_id: owner.execution_id, state: :recovery_required)
+        if owner.recovery_kind == :outcome
+          state = environment.registry.agent_execution_state(owner.execution_id)
+          state.invocation.event_listener = nil if state&.invocation
+        end
+        waiters = terminal_waiters(environment, owner.execution_id, owner.delivery.result_task, registered: owner.command.state_required)
+        owner.retain_original_waiters(waiters)
+        waiters.each { |task| task.fail(failure) }
+        begin
+          cause = failure.cause || failure
+          Phronomy::RuntimeSettings.current.logger&.warn(
+            "[Phronomy] Agent #{owner.recovery_kind} durable outcome requires recovery for " \
+            "#{owner.execution_id}: #{cause.class}: #{cause.message}"
+          )
+        rescue
+          # Reporting cannot replace the recovery diagnostic or relinquish custody.
+          nil
+        end
+      end
+
+      # A recovery receipt is applied only to the exact retained incarnation.
+      # Local pre/post comparisons make a partial apply or release retry safe;
+      # journal records and old application callbacks are never replayed.
+      def apply_retained_terminal_on_event_loop(owner, outcome)
+        environment = owner.environment
+        registry = environment.registry
+        command, delivery = owner.command, owner.delivery
+        ordinary_delivery = owner.ordinary_delivery?
+        apply_retained_outcome_state(owner, outcome, environment)
+        unless registry.release_terminal_operation(owner)
+          raise Phronomy::Error, "Agent terminal recovery ownership could not be released"
+        end
+        clear_suspended_cancellation if @suspended_cancellation&.first == command.execution_id
+        event_type, result = retained_terminal_delivery(outcome, delivery)
+        callback_error = if ordinary_delivery
+          payload = (outcome.type == :failed) ? {error: outcome.error} : result
+          deliver_terminal(delivery.application_listener, event_type, payload)
+        end
+        # A closed observer is never reopened; only ordinary delivery invokes
+        # its application listener, including the original Handoff payload.
+        settle_execution_waiters(environment, command.execution_id, delivery.result_task,
+          callback_error, event_type, result, outcome.error, registered: command.state_required)
+      end
+
+      def retained_terminal_delivery(outcome, delivery)
+        case outcome.type
+        when :failed then [terminal_event_type(outcome.error), nil]
+        when :handed_off
+          [:handoff, outcome.result.merge(handoff_request: delivery.handoff_request,
+            _phronomy_handoff_manifest: delivery.handoff_manifest).freeze]
+        else [:done, outcome.result]
+        end
+      end
+
+      def apply_retained_outcome_on_event_loop(owner, outcome)
+        return apply_retained_terminal_on_event_loop(owner, outcome) if %i[completed failed handed_off].include?(outcome.type)
+        unless %i[coordination_wait suspended].include?(outcome.type)
+          raise Phronomy::Error, "Unsupported retained Agent outcome: #{outcome.type.inspect}"
+        end
+        environment = owner.environment
+        command, delivery = owner.command, owner.delivery
+        ordinary_delivery = owner.ordinary_delivery?
+        state = apply_retained_outcome_state(owner, outcome, environment)
+        if outcome.type == :coordination_wait
+          begin
+            unless environment.registry.release_terminal_operation(owner)
+              raise Phronomy::Error, "Agent coordination wait recovery ownership could not be released"
+            end
+          rescue => error
+            # Positive atomic release still requires publication of the saved
+            # wait authority when only the local release reply was lost.
+            raise error unless owner.released?
+          end
+          if ordinary_delivery && delivery.result_task.is_a?(OperationResult)
+            delivery.result_task.coordination_wait_execution_id = command.execution_id
+          end
+          if !ordinary_delivery || delivery.result_task.is_a?(FrameworkRecoveryTask)
+            @recovered_coordination_wait = RecoveredCoordinationWait.new(self, command.execution_id, outcome.execution.execution_revision)
+          end
+          terminal_waiters(environment, command.execution_id, delivery.result_task,
+            registered: true).each { |task| fail_task(task, outcome.error) }
+        else
+          apply_retained_approval_wait(owner, outcome, state, environment, command, delivery, ordinary_delivery)
+        end
+      end
+
+      def apply_retained_approval_wait(owner, outcome, state, environment, command, delivery, ordinary_delivery)
+        cancelled = owner.captured_cancellation_requested?
+        wait_task = ordinary_delivery ? delivery.result_task : owner.suspension_task
+        environment.registry.register_agent_completion_waiter(command.execution_id, wait_task)
+        bind_suspended_cancellation(command.execution_id, state.invocation, wait_task)
+        begin
+          unless environment.registry.resolve_outcome_approval_wait(owner)
+            raise Phronomy::Error, "Agent approval wait save ownership could not be resolved"
+          end
+        rescue => error
+          # The registry may have completed its atomic save-owner resolution
+          # before a wrapper lost the reply. Still connect captured cancellation
+          # to the installed suspended execution in that case.
+          raise error unless owner.released?
+        end
+        if ordinary_delivery
+          dispatch_approval_listener(delivery.approval_listener, outcome.approval_request)
+          callback_error = deliver_terminal(delivery.application_listener, :approval_required, request: outcome.approval_request)
+          report_nonterminal_callback_error(callback_error, :approval_required, outcome.result)
+          Array(state.invocation.config[:phronomy_exact_observers]).each do |task|
+            fail_task(task, Phronomy::ExecutionRehydrationRequiredError.new("Execution #{command.execution_id} requires approval"))
+          end
+        end
+        cancel_suspended_on_event_loop(command.execution_id) if cancelled
+      end
+
+      def apply_retained_outcome_state(owner, outcome, environment)
+        registry = environment.registry
+        assert_event_loop!(environment)
+        unless registry.owns_terminal_operation?(owner) && registry.agent_execution_quiescent?(owner.execution_id)
+          raise Phronomy::Error, "Agent #{owner.recovery_kind} recovery ownership or physical quiescence changed"
+        end
+        command = owner.command
+        state = registry.agent_execution_state(owner.execution_id)
+        unless command.state_required
+          raise Phronomy::Error, "Sessionless outcome acquired a different live session" if state
+          apply_retained_sessionless_outcome(owner, outcome)
+          return nil
+        end
+        unless state && state.agent.equal?(@agent) && state.coordinator.equal?(self) &&
+            state.fsm_session_id.to_s == owner.fsm_session_id.to_s
+          raise Phronomy::Error, "Agent #{owner.recovery_kind} recovery no longer owns the original session"
+        end
+        if owner.applied?
+          unless state.execution.to_h == outcome.execution.to_h &&
+              @agent.send(:__root_for_operation).to_h == outcome.root.to_h &&
+              @agent.send(:_journal_records_snapshot) == command.journal_records + outcome.appended_records
+            raise Phronomy::Persistence::StateConflictError, "Agent live post-state changed before outcome recovery release"
+          end
+        else
+          apply_retained_terminal_state(owner, outcome, state, environment)
+          owner.application_applied!
+        end
+        state
+      end
+
+      def apply_retained_sessionless_outcome(owner, outcome)
+        command = owner.command
+        current_root = @agent.send(:__root_for_operation)
+        current_records = @agent.send(:_journal_records_snapshot)
+        after_records = command.journal_records + outcome.appended_records
+        valid = if owner.applied?
+          current_root.to_h == outcome.root.to_h && current_records == after_records
+        else
+          [command.root.to_h, outcome.root.to_h].include?(current_root.to_h) &&
+            [command.journal_records, after_records].include?(current_records)
+        end
+        unless valid
+          raise Phronomy::Persistence::StateConflictError, "Sessionless Agent root or journal changed before outcome apply"
+        end
+        return if owner.applied?
+        apply_agent_live_state(root: outcome.root,
+          appended_records: (current_records == command.journal_records) ? outcome.appended_records : [])
+        owner.application_applied!
+      end
+
+      def apply_retained_terminal_state(owner, outcome, state, environment)
+        command = owner.command
+        unless state.execution.to_h == owner.live_execution_before.to_h || state.execution.to_h == outcome.execution.to_h
+          raise Phronomy::Persistence::StateConflictError, "Agent live execution changed before terminal recovery apply"
+        end
+        before_records = command.journal_records
+        after_records = before_records + outcome.appended_records
+        current_records = @agent.send(:_journal_records_snapshot)
+        current_root = @agent.send(:__root_for_operation)
+        unless [before_records, after_records].include?(current_records) &&
+            [command.root.to_h, outcome.root.to_h].include?(current_root.to_h)
+          raise Phronomy::Persistence::StateConflictError, "Agent live root or journal changed before terminal recovery apply"
+        end
+        apply_agent_live_state(root: outcome.root,
+          appended_records: (current_records == before_records) ? outcome.appended_records : [])
+        state.invocation&.acknowledge_runtime_snapshot(command.runtime_snapshot)
+        environment.registry.replace_agent_execution(command.execution_id,
+          execution: outcome.execution, fsm_session_id: state.fsm_session_id)
       end
 
       def terminal_view(invocation, source_error)
@@ -1489,6 +2041,7 @@ module Phronomy
           phase: invocation&.phase,
           output: invocation&.output,
           response: invocation&.final_response,
+          output_contract: invocation&.output_contract,
           usage: invocation&.usage,
           approval_request: invocation&.approval_request,
           rejected: invocation ? !!invocation.rejected : false,
@@ -1893,7 +2446,7 @@ module Phronomy
         admission = command.is_a?(StartCommand) || command.is_a?(ResumeCommand)
         completion = case command
         when StartCommand, ResumeCommand then command.result_task
-        when InitialPreparationReady, ResumeCommitReady then command.request.result_task
+        when ResumeCommitReady then command.request.result_task
         when InitialPreparationRecoveryReady then command.load_completion
         when TerminalCommitReady then command.delivery.result_task
         when DeferredTerminalCommand then command.result_task

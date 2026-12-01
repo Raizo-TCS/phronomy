@@ -43,6 +43,7 @@ RSpec.describe "Agent logical-state ownership" do
     Phronomy.reset_runtime!
 
     expect(persistence.coordinator.backend).to receive(:read_record).with(anything, Phronomy::Agent::Persistence::StorageSchema::ROOTS, key: agent_id).once.and_call_original
+    expect(persistence.coordinator.backend).to receive(:read_record).with(anything, Phronomy::Agent::Persistence::StorageSchema::IDENTITY_RECEIPTS, key: agent_id).once.and_call_original
     expect(persistence.coordinator.backend).to receive(:read_stream).once.and_call_original
     loaded = agent_class.load(agent_id, persistence: persistence)
 
@@ -79,7 +80,7 @@ RSpec.describe "Agent logical-state ownership" do
     commit = worker.split("def commit_provider_preparation", 2).fetch(1).split(/^      def /, 2).first
     expect(encoding.index("assert_local_durable_base!")).to be < encoding.index("RuntimeRecordEncoder.encode")
     expect(commit.index("assert_local_durable_base!")).to be < commit.index("Phronomy::Context::Assembly.new.store")
-    expect(commit.index("Phronomy::Context::Assembly.new.store")).to be < commit.index("change.perform")
+    expect(commit.index("Phronomy::Context::Assembly.new.store")).to be < commit.index("perform_dispatch_change")
   end
 
   it "applies committed AgentRoot and Journal advances only through the EventLoop apply helper" do
