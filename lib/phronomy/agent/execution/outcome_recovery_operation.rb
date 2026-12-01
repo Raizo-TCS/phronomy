@@ -10,6 +10,8 @@ module Phronomy
     # them. A closed observer never relinquishes the accepted Agent execution.
     # @api private
     class OutcomeRecoveryOperation
+      include Phronomy::StoppedTerminalCustody::Source
+
       Observe = Data.define(:operation, :observer, :kind)
       Ready = Data.define(:operation, :attempt_id)
 
@@ -141,8 +143,8 @@ module Phronomy
         raise ArgumentError, "unsupported Agent #{recovery_kind} recovery operation" unless %i[reconcile retry submission].include?(kind)
         observer = Phronomy::TaskResult.deferred(name: "agent-#{recovery_kind}-#{kind}:#{@recovery_id}")
         @attempts.register(observer)
-        registry, released = @mutex.synchronize { [@registry, @ownership_state == :released] }
-        if released
+        registry, settled = @mutex.synchronize { [@registry, @stopped_receipt || @ownership_state == :released] }
+        if settled
           observer.complete(build_result)
         elsif !registry || !registry.post(Observe.new(operation: self, observer: observer, kind: kind),
           completion: delivery_observer(observer))
@@ -544,14 +546,42 @@ module Phronomy
       def build_result(outcome: nil, error: nil)
         state = @mutex.synchronize do
           [@confirmation, @application_state, @ownership_state, @revision, @execution_observation,
-            @submission_state, @saved_outcome, @approval_request]
+            @submission_state, @saved_outcome, @approval_request, @stopped_receipt]
         end
-        confirmation, application, ownership, revision, execution, submission, saved_outcome, approval_request = state
+        confirmation, application, ownership, revision, execution, submission, saved_outcome, approval_request, stopped = state
+        if stopped
+          return recovery_result_class.new(recovery: @recovery, outcome: stopped.outcome,
+            application_state: :pending, ownership_state: :transferred, revision: stopped.revision,
+            execution: stopped.value, submission_state: :admitted, **receipt_details(:terminal, nil))
+        end
         outcome = :confirmed_post if confirmation == :committed
         recovery_result_class.new(recovery: @recovery, outcome: outcome || :unavailable,
           application_state: application, ownership_state: ownership,
           revision: revision, execution: execution && ExecutionObservation.new(**execution.to_h),
           submission_state: submission, error: error, **receipt_details(saved_outcome, approval_request))
+      end
+
+      def read_stopped_terminal(retry_save:)
+        raise Phronomy::Error, "stopped participant outcome recovery is read-only" if retry_save
+
+        evidence, store, failure = stopped_read_context
+        unless evidence&.outcome&.execution_observation&.terminal?
+          raise Phronomy::Error, "stopped Agent outcome transfer requires complete terminal evidence"
+        end
+        proof = evidence.reconcile(persistence: store, original_error: failure, stopped_outcome: true)
+        stopped_terminal_receipt(evidence, proof)
+      end
+
+      def stopped_read_context
+        @mutex.synchronize { [@evidence, @persistence, @original_error] }
+      end
+
+      def stopped_terminal_receipt(evidence, proof)
+        unless proof.disposition == :committed
+          raise(proof.read_error || Phronomy::Error.new("original Agent terminal post-state is unconfirmed"))
+        end
+        Phronomy::StoppedTerminalCustody::Receipt.new(recovery_id: recovery_id, outcome: :confirmed_post,
+          revision: evidence.outcome.execution.execution_revision, value: evidence.outcome.execution_observation, error: nil)
       end
 
       def recovery_class = OutcomeRecovery

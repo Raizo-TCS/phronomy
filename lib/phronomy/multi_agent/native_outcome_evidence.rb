@@ -34,6 +34,13 @@ module Phronomy
       def replay(persistence:, scope:) = @plan.replay(persistence: persistence, scope: scope)
       def assert_content!(persistence:, scope:) = @plan.assert_content!(persistence: persistence, scope: scope)
       def assert_retryable!(persistence:, scope:) = @authority.assert_current!(persistence: persistence, scope: scope, outcome: true)
+
+      # Include deterministically reserved IDs even when their child never started.
+      def stopped_agent_ids = @authority.agent_ids
+
+      def assert_stopped_terminal!(persistence:, scope:)
+        @authority.assert_current!(persistence: persistence, scope: scope)
+      end
     end
   end
 end

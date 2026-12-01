@@ -4,8 +4,7 @@ module Phronomy
   module Agent
     # Process-local reference to one retained Agent final-or-wait save.
     # Its recovery lifetime is distinct from the Agent execution lifetime.
-    # Obtain it from a recovery error or pending_outcome_recovery. It neither
-    # transfers ownership nor selects a replacement Runtime or Store.
+    # Obtain it from a recovery error or pending_outcome_recovery.
     # @api public
     class OutcomeRecovery
       # Diagnostic identities; possession of their strings is not authority.
@@ -16,6 +15,18 @@ module Phronomy
       # @return [Boolean]
       # @api public
       def output_text_required? = @operation.output_text_required?
+
+      # Designate a recipient for a verified stopped native terminal outcome.
+      # Keep the recipient across unsuccessful or interrupted observations.
+      # @return [Phronomy::StoppedTerminalCustody] the designated recipient
+      # @api public
+      def new_stopped_recipient
+        unless @operation.is_a?(OutcomeRecoveryOperation) && @operation.recovery_kind == :outcome &&
+            @operation.recovery.equal?(self)
+          raise ArgumentError, "recovery is not the exact original outcome capability"
+        end
+        Phronomy::StoppedTerminalCustody.send(:new, @operation)
+      end
 
       # @api private
       def initialize(operation)

@@ -786,7 +786,7 @@ reach its caller. Loss of the management reply after confirmed finalization
 can be observed again without running the release hooks a second time.
 This operation keeps the original Runtime stopped and the default binding
 intact. A separate terminal management operation can transfer a verified
-standalone Agent or Workflow disposition to a designated in-process recipient.
+Agent or Workflow disposition to a designated in-process recipient.
 
 ### Transfer a stopped terminal disposition
 
@@ -818,6 +818,7 @@ reads ordered after prior transactions. It never writes business records.
 | Domain | Transferable evidence | Recipient value |
 | --- | --- | --- |
 | Standalone Agent terminal | Complete captured proof of the committed target, with matching execution and no child reservation or participant | Immutable `ExecutionObservation` and execution revision |
+| Native Agent terminal | Complete captured proof of the parent result and current guarded authority for its original child slots | Immutable parent `ExecutionObservation` and execution revision |
 | Workflow terminal | Exact intended snapshot at the expected next revision and original session custody | Immutable snapshot and revision |
 | Workflow terminal save definitively failed | Exact authoritative pre-revision, including absence for initial creation | Original failure and `confirmed_pre` |
 | Agent pre-state with a captured standalone terminal write | Explicit `retry_save` on the same recipient compares the original pre/post evidence and retries only the captured write | A confirmed post-state can transfer |
@@ -829,6 +830,20 @@ The host calls this explicitly. Reconciliation remains read-only. The retry
 does not issue provider requests, run Tools, recompute the result, or choose
 another Store. An uncertain reply is compared against the same pre/post evidence.
 The same recipient can read its accepted receipt after a lost reply.
+
+A host obtains a native recipient with `Agent::OutcomeRecovery#new_stopped_recipient`.
+The stopped read compares the original parent revision, journal, retained
+references and captured content. The native domain also checks the original
+child authorities and their terminal dispositions. An unimported slot without
+a terminal acknowledgement can instead be authoritatively absent under its
+guard. For example, a completed parent and child may outlive a
+lost terminal-save reply. The recipient accepts the parent result and releases
+its exact local execution ownership while the persisted parent and child
+history holds stay in place. A pending wait, rolled-back save, changed child
+authority or unavailable evidence keeps its source. Native transfer is
+read-only. A transfer clears only its own blocker from shutdown management.
+The host can replace the default Runtime after management confirms all original
+owners and the other shutdown participants are ready.
 
 Workflow can establish session custody by an acknowledged live retirement. When
 shutdown overtakes the initial save, the dispatcher instead records its exact
@@ -848,7 +863,7 @@ durable observation. An Agent confirmed pre-state still calls for an execution
 decision, while Workflow already treats a confirmed pre-state as a failed
 terminal save. This procedure needs the original process, capability, and
 persisted evidence. It cannot recreate lost process state, re-run callbacks,
-bind the default Runtime, or transfer approval, dispatch, or native parent work.
+bind the default Runtime, or transfer approval or dispatch work.
 
 Internal subsystems can register one shutdown participant per Runtime-local key
 through `Runtime#__register_shutdown_participant`. This is an internal lifecycle

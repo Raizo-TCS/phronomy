@@ -6,6 +6,7 @@ module Phronomy
       attr_reader recovery_id: String
       attr_reader expected_execution_revision: Integer
       def output_text_required?: () -> bool
+      def new_stopped_recipient: () -> Phronomy::StoppedTerminalCustody
     end
 
     class OutcomeRecoveryError < Phronomy::Error
@@ -30,7 +31,7 @@ module Phronomy
       attr_reader saved_outcome: (:terminal | :coordination_wait | :approval_wait)?
       attr_reader approval_request: ToolApprovalRequest?
       attr_reader application_state: :pending | :applied
-      attr_reader ownership_state: :retained | :released
+      attr_reader ownership_state: :retained | :released | :transferred
       attr_reader revision: Integer?
       attr_reader execution: ExecutionObservation?
       attr_reader error: Exception?
@@ -41,7 +42,7 @@ module Phronomy
       def initialize: (recovery: OutcomeRecovery,
         outcome: :confirmed_post | :confirmed_pre | :unresolved | :unavailable,
         application_state: :pending | :applied,
-        ownership_state: :retained | :released,
+        ownership_state: :retained | :released | :transferred,
         ?saved_outcome: (:terminal | :coordination_wait | :approval_wait)?,
         ?revision: Integer?, ?execution: ExecutionObservation?, ?approval_request: ToolApprovalRequest?, ?error: Exception?,
         ?submission_state: :not_admitted | :admitted | :unknown) -> void

@@ -11,7 +11,7 @@ module Phronomy
       OUTCOMES = %i[confirmed_post confirmed_pre unresolved unavailable].freeze
       SAVED_OUTCOMES = %i[terminal coordination_wait approval_wait].freeze
       APPLICATION_STATES = %i[pending applied].freeze
-      OWNERSHIP_STATES = %i[retained released].freeze
+      OWNERSHIP_STATES = %i[retained released transferred].freeze
       SUBMISSION_STATES = %i[not_admitted admitted unknown].freeze
       private_constant :OUTCOMES, :SAVED_OUTCOMES, :APPLICATION_STATES, :OWNERSHIP_STATES, :SUBMISSION_STATES
 
@@ -35,6 +35,10 @@ module Phronomy
         end
         if ownership_state == :released && application_state != :applied
           raise ArgumentError, "Agent recovery ownership cannot be released before application"
+        end
+        if ownership_state == :transferred &&
+            (application_state != :pending || saved_outcome != :terminal || submission_state != :admitted)
+          raise ArgumentError, "a stopped transfer requires an admitted terminal save without live application"
         end
         if outcome != :confirmed_post &&
             (application_state != :pending || ownership_state != :retained)

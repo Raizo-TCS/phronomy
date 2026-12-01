@@ -148,12 +148,20 @@ module Phronomy
       end
       private_class_method :new
 
-      def reconcile(persistence:, original_error: nil)
+      def reconcile(persistence:, original_error: nil, stopped_outcome: false)
         require_persistence!(persistence)
+        if stopped_outcome && !@participation.respond_to?(:stopped_agent_ids)
+          raise Phronomy::Error, "stopped Agent outcome requires native participant evidence"
+        end
         disposition = persistence.coordinator.atomic do |scope|
           require_outer_scope!(scope)
-          persistence.guard_agents(scope, agent_ids: guarded_agent_ids(persistence, scope))
-          classify(persistence, scope)
+          ids = stopped_outcome ? @participation.stopped_agent_ids : guarded_agent_ids(persistence, scope)
+          persistence.guard_agents(scope, agent_ids: ids)
+          classify(persistence, scope).tap do |observed|
+            if stopped_outcome && observed == :committed
+              @participation.assert_stopped_terminal!(persistence: persistence, scope: scope)
+            end
+          end
         end
         result(disposition, original_error: original_error)
       rescue => error
