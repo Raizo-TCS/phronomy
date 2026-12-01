@@ -792,7 +792,15 @@ reads ordered after prior transactions. It never writes business records.
 | Standalone Agent terminal | Complete captured proof of the committed target, with matching execution and no child reservation or participant | Immutable `ExecutionObservation` and execution revision |
 | Workflow terminal | Exact intended snapshot at the expected next revision and original session custody | Immutable snapshot and revision |
 | Workflow terminal save definitively failed | Exact authoritative pre-revision, including absence for initial creation | Original failure and `confirmed_pre` |
-| Agent pre-state, conflicting or unreadable records, and active continuations | Original retains custody | No transfer |
+| Agent pre-state with a captured standalone terminal write | Explicit `retry_save` on the same recipient compares the original pre/post evidence and retries only the captured write | A confirmed post-state can transfer |
+| Conflicting or unreadable records, and active continuations | Original retains custody | No transfer |
+
+For a stopped standalone Agent, `recipient.retry_save` can commit the exact
+captured terminal write if the original Store still matches the saved pre-state.
+The host calls this explicitly. Reconciliation remains read-only. The retry
+does not issue provider requests, run Tools, recompute the result, or choose
+another Store. An uncertain reply is compared against the same pre/post evidence.
+The same recipient can read its accepted receipt after a lost reply.
 
 Workflow can establish session custody by an acknowledged live retirement. When
 shutdown overtakes the initial save, the dispatcher instead records its exact

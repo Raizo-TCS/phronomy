@@ -10,6 +10,7 @@ module Phronomy
     end
 
     def reconcile: () -> Receipt
+    def retry_save: () -> Receipt
 
     private
 

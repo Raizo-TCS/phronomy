@@ -116,8 +116,8 @@ module Phronomy
         facts
       end
 
-      private def terminal_outcome_plan(change, scope, facts, retentions)
-        data, pending = prepare_native_change(change, scope, facts)
+      private def terminal_outcome_plan(change, scope, facts, retentions, &select_approval)
+        data, pending = prepare_native_change(change, scope, facts, &select_approval)
         bytes = Phronomy::CanonicalJSON.dump(data)
         reference = "sha256:#{Digest::SHA256.hexdigest(bytes)}"
         state = Phronomy::Agent::ExecutionExtensionState.new(binding_key: BINDING_KEY, binding_version: 1, state_ref: reference)
@@ -176,6 +176,11 @@ module Phronomy
           observed.active? || (observed.absent? && !cancelled)
         end
         pending = change.kind == :terminal && unresolved && (change.cancel_requested || change.recovery_required)
+        # A parent already waiting for its children must not prepare an approval.
+        if block_given? && !pending
+          change = yield change
+          pending = unresolved && change.recovery_required
+        end
         if change.finishing? && !pending
           children.each do |child|
             next if child.fetch("imported")

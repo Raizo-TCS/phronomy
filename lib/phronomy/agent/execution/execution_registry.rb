@@ -168,20 +168,33 @@ module Phronomy
           @agent_completion_waiters.empty? && idle?
       end
 
+      # Check exact local custody before a stopped terminal retry can write.
+      # The caller already owns the stopped-operation reservation and all
+      # original workers are quiescent.
+      # @api private
+      def verify_stopped_terminal_transfer!(operation)
+        synchronize { verify_stopped_terminal_transfer_locked!(operation) }
+      end
+
       def transfer_stopped_terminal(operation)
         synchronize do
+          verify_stopped_terminal_transfer_locked!(operation)
           key = operation.execution_id
-          unless owns_terminal_operation_locked?(operation) && !@initial_preparations.key?(operation.agent_id) &&
-              !@agent_inflight_work.fetch(key, nil)&.any? && !@agent_deferred_terminals.key?(key) &&
-              !@approval_operations.key?(key) && !@dispatch_operations.key?(key) &&
-              !@agent_completion_waiters.fetch(key, nil)&.any?
-            raise Phronomy::Error, "original Agent terminal authority is missing or busy"
-          end
           yield
           @terminal_operations.delete(key)
           @agent_inflight_work.delete(key)
           @agent_executions.delete(key)
           @agent_admissions.delete(operation.agent_id)
+        end
+      end
+
+      private def verify_stopped_terminal_transfer_locked!(operation)
+        key = operation.execution_id
+        unless owns_terminal_operation_locked?(operation) && !@initial_preparations.key?(operation.agent_id) &&
+            !@agent_inflight_work.fetch(key, nil)&.any? && !@agent_deferred_terminals.key?(key) &&
+            !@approval_operations.key?(key) && !@dispatch_operations.key?(key) &&
+            !@agent_completion_waiters.fetch(key, nil)&.any?
+          raise Phronomy::Error, "original Agent terminal authority is missing or busy"
         end
       end
 

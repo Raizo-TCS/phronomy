@@ -185,6 +185,21 @@
       "id": "missing-cleanup",
       "kind": "missing_premise",
       "target": "Finalized"
+    },
+    {
+      "id": "agent-exact-pre-retry",
+      "kind": "progress",
+      "target": "Transferred"
+    },
+    {
+      "id": "agent-foreign-pre-retry",
+      "kind": "safety",
+      "target": null
+    },
+    {
+      "id": "agent-unguarded-pre-retry",
+      "kind": "mutation",
+      "target": "ExactRetry"
     }
   ]
 }

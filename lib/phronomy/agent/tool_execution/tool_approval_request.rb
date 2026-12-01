@@ -113,12 +113,17 @@ module Phronomy
           metadata: invocation.metadata
         )
         if Phronomy::Values::Serializable.known_duplicate_keys?([item.arguments, item.facts, item.metadata])
-          raise Phronomy::ConfigurationError.new("Approval display has duplicate JSON object names",
-            code: "agent.approval_display_duplicate_key")
+          raise duplicate_display_error
         end
         item
       end
       private_class_method :build_item
+
+      # @api private
+      def self.duplicate_display_error
+        Phronomy::ConfigurationError.new("Approval display has duplicate JSON object names",
+          code: "agent.approval_display_duplicate_key")
+      end
 
       def initialize(execution_id:, items:, id: SecureRandom.uuid, created_at: Time.now.utc)
         raise ArgumentError, "ToolApprovalRequest requires at least one item" if items.empty?

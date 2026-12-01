@@ -23,14 +23,27 @@ module Phronomy
     # @return [Receipt] the disposition accepted by this recipient
     # @api public
     def reconcile
+      resolve(retry_save: false)
+    end
+
+    # Retry only a complete standalone Agent terminal write on the original
+    # Store after its dispatcher and all workers have stopped. An already
+    # accepted receipt is returned to this recipient without another write.
+    # @return [Receipt]
+    # @api public
+    def retry_save
+      resolve(retry_save: true)
+    end
+
+    private
+
+    def resolve(retry_save:)
       if Phronomy::WaitPolicy.blocking_forbidden?
         raise Phronomy::EventLoopReentrancyError, "stopped custody reconciliation requires an external thread"
       end
       source = @source
-      source ? source.reconcile_stopped_terminal(self) : @receipt
+      source ? source.reconcile_stopped_terminal(self, retry_save: retry_save) : @receipt
     end
-
-    private
 
     def initialize_copy(_original)
       raise TypeError, "a stopped terminal custody recipient cannot be copied"
@@ -42,11 +55,11 @@ module Phronomy
       @receipt, @source = receipt, nil
     end
 
-    # Serializes only the management read for the original operation. Each
+    # Serializes management of the original operation. Each
     # domain supplies its persistent facts and exact local release predicates.
     # @api private
     module Source
-      def reconcile_stopped_terminal(recipient)
+      def reconcile_stopped_terminal(recipient, retry_save: false)
         reservation = Object.new
         begin
           registry = @mutex.synchronize do
@@ -63,7 +76,7 @@ module Phronomy
           unless registry.stopped_workers_quiescent? && registry.owns_terminal_operation?(self)
             raise Phronomy::RuntimeShutdownError, "original dispatcher and workers must have stopped"
           end
-          receipt = read_stopped_terminal
+          receipt = read_stopped_terminal(retry_save: retry_save)
           Thread.handle_interrupt(Object => :never) do
             registry.transfer_stopped_terminal(self) do
               @mutex.synchronize do

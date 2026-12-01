@@ -13,12 +13,12 @@ module Phronomy
 
       # Agent execution constructs changes; applications implement participants.
       # @api private
-      def initialize(agent:, current:, root:, kind:, updated: nil, terminal: nil, config: {}, prepare_outcome: nil, on_preparation: nil, on_prepared: nil, on_planning: nil, on_partial: nil, &write)
+      def initialize(agent:, current:, root:, kind:, updated: nil, terminal: nil, config: {}, prepare_outcome: nil, on_preparation: nil, on_prepared: nil, on_planning: nil, on_partial: nil, approval_selection: nil, &write)
         @agent, @store, @current, @root = agent, agent.persistence, current, root
         @coordinator = @store.coordinator
         @kind, @updated, @write = kind, updated, write
         @prepare_outcome, @on_preparation, @on_prepared = prepare_outcome, on_preparation, on_prepared
-        @on_planning, @on_partial = on_planning, on_partial
+        @on_planning, @on_partial, @approval_selection = on_planning, on_partial, approval_selection
         @agent_id, @execution_id = current.agent_id, current.execution_id
         @extension = current.metadata["execution_extension"] && ExecutionExtensionState.from_h(current.metadata["execution_extension"])
         @correlation = Phronomy::Values::Immutable.copy(current.metadata["reservation"])
@@ -90,7 +90,7 @@ module Phronomy
       ensure
         # A completed synchronous change may remain on a worker's native stack.
         # Release live execution wiring only after commit/readback has finished.
-        @agent = @write = @participant = @prepare_outcome = @on_preparation = @on_prepared = @on_planning = @on_partial = nil
+        @agent = @write = @participant = @prepare_outcome = @on_preparation = @on_prepared = @on_planning = @on_partial = @approval_selection = nil
       end
 
       private :perform_once
@@ -194,7 +194,7 @@ module Phronomy
         subject = OutcomePlanning::Subject.new(agent_id: agent_id, execution_id: execution_id,
           extension: extension, cancel_requested: cancel_requested, recovery_required: recovery_required, finishing: finishing?)
         planning = OutcomePlanning.new(subject, root: @root, current: @current, store: @store,
-          participant: @participant, prepare_outcome: @prepare_outcome, on_preparation: @on_preparation, on_partial: @on_partial, read_facts: read_facts, select_plan: select_plan)
+          participant: @participant, prepare_outcome: @prepare_outcome, on_preparation: @on_preparation, on_partial: @on_partial, read_facts: read_facts, select_plan: select_plan, approval_selection: @approval_selection)
         @on_planning&.call(planning)
         planning
       end

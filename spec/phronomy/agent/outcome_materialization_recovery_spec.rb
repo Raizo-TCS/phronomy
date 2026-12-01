@@ -178,7 +178,7 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     target = if stage == :proof
       allow(Phronomy::Agent::TerminalPersistenceEvidence).to receive(:detached_outcome)
     else
-      allow_any_instance_of(Phronomy::Agent::ExecutionOutcomeCommitter).to receive(:encode_suspension)
+      allow_any_instance_of(Phronomy::Agent::ExecutionOutcomeCommitter).to receive(:serialize_approval_request)
     end
     target.and_wrap_original do |original, *args|
       Thread.current[:materialization_approval_conversion] = true
@@ -789,7 +789,34 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     end
   end
 
-  it "retains the execution when a worker-only display projection reveals duplicate keys" do
+  [true, false].each do |native|
+    it "finishes an approval when its worker projection proves conflicting names (native: #{native})" do
+      projection = Object.new
+      counts = @counts
+      projection.define_singleton_method(:to_h) do
+        counts[:display_projection] += 1
+        {:region => "east", "region" => "west"}
+      end
+      setup_approval_conversion_failure(stage: :display, native: native, display: {
+        arguments: {}, facts: {destinations: [projection]}
+      })
+      start_report
+      expect { result_of(@original) }.to raise_error(Phronomy::ConfigurationError) do |error|
+        expect(error.code).to eq("agent.approval_display_duplicate_key")
+      end
+      @execution_id = stores.agent.executions.list(@agent.agent_id).first.execution_id
+      expect(saved_execution.status).to eq(:failed)
+      expect(saved_execution.approval_request).to be_nil
+      expect(stores.agent.contents.fetch_json(saved_execution.error_ref).fetch("code"))
+        .to eq("agent.approval_display_duplicate_key")
+      expect(events).to be_empty
+      expect(@counts).to include(provider: 1, display_projection: 1)
+      expect(@agent.pending_outcome_recovery(execution_id: @execution_id)).to be_nil
+      expect(@agent.unload!).to be(true)
+    end
+  end
+
+  it "does not project the native approval until the original guards can be read" do
     projection = Object.new
     counts = @counts
     projection.define_singleton_method(:to_h) do
@@ -799,14 +826,44 @@ RSpec.describe "Native outcome materialization through the original Runtime" do
     setup_approval_conversion_failure(stage: :display, display: {
       arguments: {}, facts: {destinations: [projection]}
     })
+    first = true
+    allow_any_instance_of(Phronomy::MultiAgent::DurableSubagentCoordinator).to receive(:read_terminal_facts).and_wrap_original do |read, *args, **options|
+      if first
+        first = false
+        raise IOError, "first native read unavailable"
+      end
+      read.call(*args, **options)
+    end
+
     start_report
     await_retained_failure
-    expect(@failure.cause).to be_a(ArgumentError)
-    expect(@failure.cause.message).to include("duplicate JSON object key")
-    expect(saved_execution.status).to eq(:active)
-    expect(saved_execution.approval_request).to be_nil
-    expect(saved_execution.working_records.none? { |record| record.kind == :approval_required }).to be(true)
+    expect(@counts[:display_projection]).to eq(0)
+    expect(@agent.reconcile_outcome(recovery: @recovery).outcome).to eq(:confirmed_pre)
+    expect(@counts[:display_projection]).to eq(0)
+    receipt = @agent.retry_outcome(recovery: @recovery)
+    expect(receipt.outcome).to eq(:confirmed_post)
+    expect(receipt.ownership_state).to eq(:released)
+    expect(saved_execution.status).to eq(:failed)
+    expect(stores.agent.contents.fetch_json(saved_execution.error_ref).fetch("code"))
+      .to eq("agent.approval_display_duplicate_key")
+    expect(events).to be_empty
     expect(@counts).to include(provider: 1, display_projection: 1)
+  end
+
+  it "does not project approval when native cancellation is already waiting for a child" do
+    coordinator = Phronomy::MultiAgent::DurableSubagentCoordinator.new(agent_class: parent.class, persistence: stores)
+    subject = Phronomy::Agent::OutcomePlanning::Subject.new(agent_id: "parent", execution_id: "parent-execution",
+      extension: nil, cancel_requested: true, recovery_required: false, finishing: false)
+    child = Phronomy::Agent::ExecutionObservation.from_result(
+      agent_id: "child", execution_id: "child-execution", status: :active
+    )
+    snapshot = {"children" => [{"agent_id" => child.agent_id, "execution_id" => child.execution_id}]}
+    facts = [snapshot, true, {[child.agent_id, child.execution_id] => child}]
+    _, pending, data = coordinator.__send__(:terminal_outcome_plan, subject, nil, facts, []) do
+      raise "An approval cannot be projected while cancellation waits for a child"
+    end
+    expect(pending).to be(true)
+    expect(data).to eq(snapshot.merge("cancel_requested" => true))
   end
 
   it "retains custody when the original approval request cannot be encoded" do

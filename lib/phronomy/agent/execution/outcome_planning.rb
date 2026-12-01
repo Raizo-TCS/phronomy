@@ -12,11 +12,11 @@ module Phronomy
         def finishing? = finishing
       end
 
-      def initialize(subject, root:, current:, store:, participant:, prepare_outcome:, on_preparation:, on_partial:, read_facts:, select_plan:)
+      def initialize(subject, root:, current:, store:, participant:, prepare_outcome:, on_preparation:, on_partial:, read_facts:, select_plan:, approval_selection: nil)
         @subject, @root, @current, @store = subject, root, current, store
         @participant, @prepare_outcome, @on_preparation = participant, prepare_outcome, on_preparation
         @read_facts, @select_plan = read_facts, select_plan
-        @on_partial = on_partial
+        @on_partial, @approval_selection = on_partial, approval_selection
         @decision_started = false
       end
 
@@ -41,14 +41,21 @@ module Phronomy
           # A fresh transaction may discard incomplete reads. Once selection
           # starts, even an exception or a nonlocal exit cannot reopen it.
           @decision_started = true
-          state, pending, state_data, participation = @select_plan.call(subject, scope, facts, before.fetch(1))
+          prepare_outcome = @prepare_outcome
+          select_approval = if @approval_selection
+            lambda do |observed|
+              subject, prepare_outcome = @approval_selection.call(observed)
+              subject
+            end
+          end
+          state, pending, state_data, participation = @select_plan.call(subject, scope, facts, before.fetch(1), &select_approval)
           if state && (!subject.extension || state.binding_key != subject.extension.binding_key || state.binding_version != subject.extension.binding_version)
             raise Phronomy::ConfigurationError, "Execution extension identity cannot change"
           end
           if pending && !(subject.cancel_requested || subject.recovery_required)
             raise ArgumentError, "pending work requires cancellation or recovery"
           end
-          build_preparation(records, before, state, pending, state_data, participation, subject.cancel_requested)
+          build_preparation(records, before, state, pending, state_data, participation, subject.cancel_requested, prepare_outcome: prepare_outcome)
         end
       rescue Exception => error # rubocop:disable Lint/RescueException
         @decision_error ||= error if @decision_started
@@ -86,8 +93,8 @@ module Phronomy
         end
       end
 
-      def build_preparation(records, before, state, pending, state_data, participation, cancelled)
-        plan = @prepare_outcome.call(records, state, pending, cancelled)
+      def build_preparation(records, before, state, pending, state_data, participation, cancelled, prepare_outcome:)
+        plan = prepare_outcome.call(records, state, pending, cancelled)
         after = plan.after(before: before, state_data: state_data, participation: participation)
         values = {before: before, after: after, result: plan.outcome}.freeze
         @on_preparation.call(values, plan).materialize(persistence: @store)

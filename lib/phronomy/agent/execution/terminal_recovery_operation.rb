@@ -20,13 +20,18 @@ module Phronomy
 
       private
 
-      def read_stopped_terminal
+      def read_stopped_terminal(retry_save:)
         evidence, store, failure = @mutex.synchronize { [@evidence, @persistence, @original_error] }
         observation = evidence&.outcome&.execution_observation
         unless observation&.terminal? && !observation.reservation && !@command.wiring[:phronomy_execution_participant]
           raise Phronomy::Error, "stopped Agent transfer requires complete standalone terminal evidence"
         end
-        proof = evidence.reconcile(persistence: store, original_error: failure)
+        proof = if retry_save
+          @registry.verify_stopped_terminal_transfer!(self)
+          evidence.retry(persistence: store, original_error: failure)
+        else
+          evidence.reconcile(persistence: store, original_error: failure)
+        end
         unless proof.disposition == :committed
           raise(proof.read_error || Phronomy::Error.new("original Agent terminal post-state is unconfirmed"))
         end

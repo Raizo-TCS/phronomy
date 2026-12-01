@@ -9,7 +9,7 @@ Init ==
   s = [phase |-> "held", runtimeQuiet |-> FALSE, operationQuiet |-> FALSE, refreshedAck |-> FALSE,
        offered |-> "none", received |-> "none", payload |-> "none",
        lost |-> FALSE, sourceHeld |-> TRUE, discardedSession |-> "none", acknowledged |-> "none",
-       basis |-> FALSE, closedOriginal |-> TRUE, finalized |-> FALSE,
+       basis |-> FALSE, retryDone |-> FALSE, retryBasis |-> FALSE, closedOriginal |-> TRUE, finalized |-> FALSE,
        resetRequested |-> FALSE, defaultGeneration |-> "original", resetBasis |-> FALSE, resetDone |-> FALSE]
 
 RefreshAck ==
@@ -22,7 +22,14 @@ FinishRuntime == /\ ~s.runtimeQuiet
                  /\ s' = [s EXCEPT !.runtimeQuiet = TRUE]
 FinishOperation == /\ ~s.operationQuiet /\ s' = [s EXCEPT !.operationQuiet = TRUE]
 
-Settlement == Proof = "post" \/ (Domain = "workflow" /\ Proof = "pre")
+RetryAllowed == Domain = "agent" /\ Proof = "preRetry" /\ Standalone /\ Exact
+                /\ s.runtimeQuiet /\ s.operationQuiet
+RetryPre ==
+  /\ s.phase = "held" /\ ~s.retryDone /\ Interested /\ Proof = "preRetry"
+  /\ RetryAllowed \/ Bug = "unguardedRetry"
+  /\ s' = [s EXCEPT !.retryDone = TRUE, !.retryBasis = RetryAllowed]
+
+Settlement == Proof = "post" \/ s.retryDone \/ (Domain = "workflow" /\ Proof = "pre")
 Retired == Domain # "workflow" \/ Retirement \in {"ack", "trackedSession"} \/ s.refreshedAck
 SourceEligible == Standalone /\ Exact /\ Settlement /\ Retired /\ s.runtimeQuiet /\ s.operationQuiet
 Result == IF Proof = "pre" THEN "failedBeforeSave" ELSE "provedTerminal"
@@ -83,15 +90,16 @@ Reopen ==
   /\ Bug = "reopen" /\ ~s.sourceHeld /\ s.closedOriginal
   /\ s' = [s EXCEPT !.closedOriginal = FALSE]
 
-Next == RefreshAck \/ FinishRuntime \/ FinishOperation \/ Offer \/ Accept \/ RecoverReply
+Next == RefreshAck \/ FinishRuntime \/ FinishOperation \/ RetryPre \/ Offer \/ Accept \/ RecoverReply
         \/ Confirm \/ Release \/ Finalize \/ RequestReset \/ OtherResetInstalls \/ ExplicitReset \/ Reopen
 Spec == Init /\ [][Next]_vars /\ WF_vars(RefreshAck) /\ WF_vars(FinishRuntime) /\ WF_vars(FinishOperation)
-        /\ WF_vars(Offer) /\ WF_vars(Accept) /\ WF_vars(RecoverReply)
+        /\ WF_vars(RetryPre) /\ WF_vars(Offer) /\ WF_vars(Accept) /\ WF_vars(RecoverReply)
         /\ WF_vars(Confirm) /\ WF_vars(Release) /\ WF_vars(Finalize)
 
 TypeOK == /\ s.phase \in {"held", "offered", "replyLost", "received", "acknowledged", "observed"}
           /\ s.payload \in {"none", "failedBeforeSave", "provedTerminal"}
           /\ s.offered \in {"none", "A"} /\ s.acknowledged \in {"none", "A", "B"}
+ExactRetry == s.retryDone => s.retryBasis
 SupportedProof == s.offered # "none" => s.basis
 ExactCustody == ~s.sourceHeld =>
                 (s.offered = "A" /\ s.received = s.offered /\ s.acknowledged = s.received /\ s.payload = Result)

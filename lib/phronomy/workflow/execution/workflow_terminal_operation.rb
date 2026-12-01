@@ -203,7 +203,8 @@ module Phronomy
 
     private
 
-    def read_stopped_terminal
+    def read_stopped_terminal(retry_save:)
+      raise Phronomy::Error, "stopped Workflow supports reconciliation only" if retry_save
       proof = WorkflowTerminalPersistence.reconcile(@command, @original_error || @last_error)
       case proof.outcome
       when :success

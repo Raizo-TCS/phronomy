@@ -27,3 +27,5 @@ python3 spec/models/check_configurations.py spec/models/stopped_terminal_custody
 ```
 
 Each configuration has its own .cfg and declared expected result in cases.json. A deliberate invariant mutation must yield its named violation. Syntax errors and unexpected temporal counterexamples fail validation.
+
+A stopped standalone Agent can explicitly retry an exact captured pre-state. The model makes the captured retry commit a separate action after all workers are quiet. The same post-state check and acknowledgement must then succeed before release. The additional configurations exercise progress, foreign custody refusal and a mutation which permits a write without exact authority.

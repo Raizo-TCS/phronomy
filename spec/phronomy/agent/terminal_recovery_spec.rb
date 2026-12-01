@@ -557,6 +557,77 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
     expect(@runtime.reconcile_shutdown.cleanup_complete?).to be(false)
   end
 
+  it "retries the exact stopped Agent terminal save and transfers only its confirmed post-state" do
+    setup_agent(mode: :pre, tools: true)
+    start_unknown
+    recipient = @recovery.new_stopped_recipient
+    rival = @recovery.new_stopped_recipient
+    expect { recipient.retry_save }.to raise_error(Phronomy::RuntimeShutdownError)
+    original = @runtime.shutdown(timeout: 0.02, cancel_grace: 0.2)
+    eventually { !@runtime.__event_loop_if_initialized.thread_alive? && @runtime.__stopped_workers_quiescent? }
+    expect(@store.executions.load(@execution_id).status).to eq(:active)
+    expect { recipient.reconcile }.to raise_error(Phronomy::Error, /post-state is unconfirmed/)
+    expect(@store.executions.load(@execution_id).status).to eq(:active)
+
+    blocked = block_read
+    @first_stopped_read = Thread.new { recipient.retry_save }
+    take(blocked.entered)
+    expect { rival.retry_save }.to raise_error(Phronomy::RuntimeShutdownError, /busy/)
+    blocked.release << true
+    receipt = @first_stopped_read.value
+    expect(receipt.outcome).to eq(:confirmed_post)
+    expect(receipt.value.execution_id).to eq(@execution_id)
+    expect(receipt.value.result).to eq("retained answer")
+    expect(@store.executions.load(@execution_id).status).to eq(:completed)
+    expect(@counts).to include(provider: 2, tool: 1, initial_terminal_transaction: 1)
+    expect(reconcile.ownership_state).to eq(:transferred)
+    expect(recipient.retry_save).to equal(receipt)
+    expect(recipient.reconcile).to equal(receipt)
+    expect { rival.retry_save }.to raise_error(Phronomy::Error, /different recipient/)
+    expect(@runtime.reconcile_shutdown.cleanup_complete?).to be(true)
+    expect(original.cleanup_complete?).to be(false)
+  end
+
+  it "observes a stopped Agent retry whose committed reply was lost" do
+    setup_agent(mode: :pre)
+    start_unknown
+    recipient = @recovery.new_stopped_recipient
+    @runtime.shutdown(timeout: 0.02, cancel_grace: 0.2)
+    eventually { !@runtime.__event_loop_if_initialized.thread_alive? && @runtime.__stopped_workers_quiescent? }
+    replies = 0
+    allow(@store.coordinator).to receive(:atomic).and_wrap_original do |original, &work|
+      value = original.call(&work)
+      replies += 1
+      raise IOError, "stopped save reply lost" if replies == 1
+      value
+    end
+
+    receipt = recipient.retry_save
+    expect(receipt.outcome).to eq(:confirmed_post)
+    expect(receipt.value.result).to eq("retained answer")
+    expect(replies).to eq(2)
+    expect(recipient.reconcile).to equal(receipt)
+    expect(@counts[:provider]).to eq(1)
+    expect(@runtime.reconcile_shutdown.cleanup_complete?).to be(true)
+  end
+
+  it "refuses a stopped Agent retry when the durable pre-state changed" do
+    setup_agent(mode: :pre)
+    start_unknown
+    recipient = @recovery.new_stopped_recipient
+    @runtime.shutdown(timeout: 0.02, cancel_grace: 0.2)
+    eventually { !@runtime.__event_loop_if_initialized.thread_alive? && @runtime.__stopped_workers_quiescent? }
+    execution = @store.executions.load(@execution_id)
+    @store.executions.save(@execution_id, expected_revision: execution.execution_revision,
+      execution: execution.with(metadata: execution.metadata.merge("external_marker" => true)))
+    changed = @store.executions.load(@execution_id)
+
+    expect { recipient.retry_save }.to raise_error(Phronomy::Error, /post-state is unconfirmed/)
+    expect(@store.executions.load(@execution_id).to_h).to eq(changed.to_h)
+    expect(@agent.pending_terminal_recovery(execution_id: @execution_id)).to equal(@recovery)
+    expect(@runtime.reconcile_shutdown.cleanup_complete?).to be(false)
+  end
+
   it "finishes an accepted recovery during drain before reporting complete shutdown" do
     setup_agent
     start_unknown

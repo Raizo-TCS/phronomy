@@ -13,10 +13,10 @@ module Phronomy
       TerminalView = Data.define(
         :phase, :output, :usage, :approval_request, :rejected,
         :input_blocked, :output_blocked, :block_error,
-        :invocation_error, :handoff, :callback_failure, :source_error, :cancel_requested, :response, :output_contract, :captured_text
+        :invocation_error, :handoff, :callback_failure, :source_error, :cancel_requested, :response, :output_contract, :captured_text, :approval_bytes
       ) do
-        def initialize(response: nil, output_contract: nil, captured_text: nil, **values)
-          super(**values, response: response, output_contract: output_contract, captured_text: captured_text)
+        def initialize(response: nil, output_contract: nil, captured_text: nil, approval_bytes: nil, **values)
+          super(**values, response: response, output_contract: output_contract, captured_text: captured_text, approval_bytes: approval_bytes)
         end
       end
       Command = Data.define(
@@ -62,6 +62,7 @@ module Phronomy
         writes = [] if capture || on_observation
         change = nil
         prepare = terminal_plan_builder(operation, error) if prepared
+        approval_selection = native_approval_selection(operation) if prepared && !error && view.phase == :suspended
         capture_preparation = preparation_collector(participant, on_preparation) if prepared
         publish = if prepared
           lambda do |input|
@@ -75,7 +76,7 @@ module Phronomy
         change = ExecutionChange.new(agent: @agent, current: operation.execution,
           root: operation.root, kind: :terminal, terminal: view, config: operation.wiring,
           prepare_outcome: prepare, on_preparation: capture_preparation, on_prepared: publish,
-          on_planning: on_planning, on_partial: on_preparation) do |tx, state, receipt, pending|
+          on_planning: on_planning, on_partial: on_preparation, approval_selection: approval_selection) do |tx, state, receipt, pending|
           outcome = if pending
             waiting = operation.execution.with(metadata: extension_metadata(operation.execution, state).merge(
               "cancellation_requested" => change.cancel_requested || operation.execution.metadata["cancellation_requested"] == true
@@ -116,6 +117,22 @@ module Phronomy
           operation = operation.with(terminal_view: view.with(captured_text: text)) if text
         end
         ->(records, state, pending, cancelled) { prepare_terminal_outcome(records, operation, state, pending, error, cancelled) }
+      end
+
+      # This runs on the retained worker after the exact parent and child
+      # observations, before native selection decides whether to keep custody.
+      def native_approval_selection(operation)
+        view = operation.terminal_view
+        lambda do |subject|
+          bytes = serialize_approval_request(view.approval_request).freeze
+          bound = operation.with(terminal_view: view.with(approval_bytes: bytes))
+          [subject, terminal_plan_builder(bound, nil)]
+        rescue Phronomy::Values::Serializable::DuplicateKeyError
+          error = ToolApprovalRequest.duplicate_display_error
+          # An unresolved child keeps the parent held; the error grants no
+          # authority to acknowledge or release unfinished child work.
+          [subject.with(finishing: true, recovery_required: true), terminal_plan_builder(operation, error)]
+        end
       end
 
       def built_in_text(value)
@@ -200,13 +217,16 @@ module Phronomy
         view = operation.terminal_view
         if !error && view.phase == :suspended
           suspended = encode_suspension(tx, operation)
-          suspended = with_extension(suspended, state)
-          save_execution(tx, operation.execution, suspended) unless prepare
-          root = prepare ? suspended_root(operation.root) : save_suspended_root(tx, operation.root)
-          return Outcome.new(type: :suspended, execution: suspended, root: root,
-            appended_records: [].freeze,
-            result: result_base(suspended, root).merge(suspended: true, approval_request: view.approval_request).freeze,
-            error: nil, approval_request: view.approval_request)
+          if suspended
+            suspended = with_extension(suspended, state)
+            save_execution(tx, operation.execution, suspended) unless prepare
+            root = prepare ? suspended_root(operation.root) : save_suspended_root(tx, operation.root)
+            return Outcome.new(type: :suspended, execution: suspended, root: root,
+              appended_records: [].freeze,
+              result: result_base(suspended, root).merge(suspended: true, approval_request: view.approval_request).freeze,
+              error: nil, approval_request: view.approval_request)
+          end
+          error = ToolApprovalRequest.duplicate_display_error
         end
         records, execution = if error
           encode_failure(tx, operation, error)
@@ -268,9 +288,13 @@ module Phronomy
       def encode_suspension(tx, operation)
         current = operation.execution
         request = operation.terminal_view.approval_request
-        payload = Phronomy::Values::Serializable.convert(request.persistence_payload,
-          unsupported_message: "unsupported approval request value", reject_duplicate_keys: true)
-        approval_bytes = Phronomy::CanonicalJSON.dump(payload)
+        begin
+          approval_bytes = operation.terminal_view.approval_bytes || serialize_approval_request(request)
+        rescue Phronomy::Values::Serializable::DuplicateKeyError
+          # The public synchronous participant already selected a wait plan.
+          raise if operation.wiring[:phronomy_execution_participant]
+          return
+        end
         encoded_records, call_records = encode_runtime_records(tx, operation, context_candidate: true)
         request_ref = tx.contents.put(approval_bytes, canonicalization_version: Phronomy::CanonicalJSON::VERSION)
         approval_record = JournalRecord.new(
@@ -289,6 +313,12 @@ module Phronomy
           llm_calls: current.llm_calls + call_records,
           approval_request: Phronomy::CanonicalJSON.load(approval_bytes)
         )
+      end
+
+      def serialize_approval_request(request)
+        payload = Phronomy::Values::Serializable.convert(request.persistence_payload,
+          unsupported_message: "unsupported approval request value", reject_duplicate_keys: true)
+        Phronomy::CanonicalJSON.dump(payload)
       end
 
       def encode_completion(tx, operation, state:, prepare:)
