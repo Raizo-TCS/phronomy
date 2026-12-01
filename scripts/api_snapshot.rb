@@ -25,6 +25,11 @@ PUBLIC_API_ENTRIES = [
   Phronomy::Agent::Scope,
   Phronomy::Agent::OutputError,
   Phronomy::Agent::ScopeCleanupError,
+  # Public management contracts
+  Phronomy::Runtime,
+  Phronomy::Runtime::ShutdownManagementResult,
+  Phronomy::StoppedTerminalCustody,
+  Phronomy::StoppedTerminalCustody::Receipt,
   Phronomy::MultiAgent::TeamNotFoundError,
   Phronomy::MultiAgent::TeamBusyError,
   Phronomy::MultiAgent::TeamCancellationDeliveryError,
@@ -74,6 +79,9 @@ PUBLIC_API_ENTRIES = [
   Phronomy::Runnable,
   Phronomy::Context::PromptTemplate,
   # Beta
+  Phronomy::Agent::ExecutionRejectedError,
+  Phronomy::Agent::ExecutionChange,
+  Phronomy::MultiAgent::Store,
   Phronomy::PersistenceComposition,
   Phronomy::Tool::Schema,
   Phronomy::Tool::CallRequest,
@@ -104,6 +112,9 @@ PUBLIC_API_ENTRIES = [
   Phronomy::Tracing::Base,
   Phronomy::Tracing::NullTracer,
   Phronomy::Tools::Mcp,
+  Phronomy::Tools::Mcp::CleanupHandle,
+  Phronomy::Tools::Mcp::CleanupTransfer,
+  Phronomy::Tools::Mcp::CleanupError,
   Phronomy::Tools::Agent,
   Phronomy::Tools::VectorSearch
 ].freeze
@@ -131,12 +142,26 @@ def snapshot_entry(klass)
     internal_methods = case klass.name
     when "Phronomy::InvocationContext" then %i[__bind_execution __execution_scope]
     when "Phronomy::Tool::Schema" then %i[for_tool_instance]
+    when "Phronomy::Agent::ExecutionChange" then %i[captured_evidence perform]
+    when "Phronomy::Tools::Mcp::CleanupHandle" then %i[acquire attach check_admission! close_entry]
+    when "Phronomy::Tools::Mcp::CleanupTransfer" then %i[receiver?]
     else []
     end
     instance_methods = (klass.public_instance_methods - BASELINE_INSTANCE_METHODS - internal_methods).sort
+    # Runtime exposes framework-facing Ruby methods; snapshot only its documented management boundary.
+    instance_methods &= %i[reconcile_shutdown shutdown] if klass == Phronomy::Runtime
+    instance_methods &= %i[forget_subagents] if klass == Phronomy::MultiAgent::Store
+    # Data supplies VM-dependent helpers; the receipt contract is its own named fields.
+    instance_methods &= klass.public_instance_methods(false) if klass == Phronomy::StoppedTerminalCustody::Receipt
     # Ruby visibility does not promote a documented framework helper to API.
-    internal_class_methods = (klass == Phronomy::MultiAgent::Orchestrator) ? %i[__subagent_tool_name] : []
+    internal_class_methods = case klass.name
+    when "Phronomy::MultiAgent::Orchestrator" then %i[__subagent_tool_name]
+    when "Phronomy::Agent::ExecutionChange" then %i[read_agent_evidence]
+    when "Phronomy::MultiAgent::Store" then %i[configured install_configured_provider]
+    else []
+    end
     class_methods = (klass.public_methods(false) - BASELINE_CLASS_METHODS - internal_class_methods).sort
+    class_methods &= %i[instance reset_default!] if klass == Phronomy::Runtime
     {
       "name" => klass.name,
       "type" => "class",

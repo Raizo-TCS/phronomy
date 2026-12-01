@@ -139,6 +139,55 @@
     ]
   },
   {
+    "name": "Phronomy::Runtime",
+    "type": "class",
+    "public_instance_methods": [
+      "reconcile_shutdown",
+      "shutdown"
+    ],
+    "public_class_methods": [
+      "instance",
+      "reset_default!"
+    ]
+  },
+  {
+    "name": "Phronomy::Runtime::ShutdownManagementResult",
+    "type": "class",
+    "public_instance_methods": [
+      "blockers",
+      "cleanup_complete?",
+      "original_shutdown",
+      "participant_error",
+      "participant_states",
+      "read_errors"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::StoppedTerminalCustody",
+    "type": "class",
+    "public_instance_methods": [
+      "reconcile",
+      "retry_save"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::StoppedTerminalCustody::Receipt",
+    "type": "class",
+    "public_instance_methods": [
+      "error",
+      "outcome",
+      "recovery_id",
+      "revision",
+      "value"
+    ],
+    "public_class_methods": [
+      "[]",
+      "members"
+    ]
+  },
+  {
     "name": "Phronomy::MultiAgent::TeamNotFoundError",
     "type": "class",
     "public_instance_methods": [
@@ -315,6 +364,7 @@
       "start_reserved_async",
       "stream",
       "stream_async",
+      "supply_outcome_text",
       "tool_approval_policy",
       "transcript",
       "transcript_messages",
@@ -342,6 +392,7 @@
       "model",
       "output_filter",
       "provider",
+      "reconcile_identity",
       "temperature",
       "tool_aliases",
       "tool_result_filter",
@@ -432,6 +483,7 @@
     "public_instance_methods": [
       "agent_id",
       "execution_id",
+      "new_stopped_recipient",
       "recovery_id"
     ],
     "public_class_methods": []
@@ -486,6 +538,9 @@
     "public_instance_methods": [
       "agent_id",
       "execution_id",
+      "expected_execution_revision",
+      "new_stopped_recipient",
+      "output_text_required?",
       "recovery_id"
     ],
     "public_class_methods": []
@@ -1088,6 +1143,7 @@
     "name": "Phronomy::WorkflowTerminalRecovery",
     "type": "class",
     "public_instance_methods": [
+      "new_stopped_recipient",
       "recovery_id",
       "workflow_instance_id"
     ],
@@ -1175,6 +1231,61 @@
     "public_class_methods": []
   },
   {
+    "name": "Phronomy::Agent::ExecutionRejectedError",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "backtrace",
+      "backtrace_locations",
+      "cause",
+      "code",
+      "detailed_message",
+      "exception",
+      "execution_id",
+      "full_message",
+      "message",
+      "set_backtrace"
+    ],
+    "public_class_methods": [
+      "diagnostic",
+      "exception",
+      "from_diagnostic",
+      "from_error",
+      "to_tty?"
+    ]
+  },
+  {
+    "name": "Phronomy::Agent::ExecutionChange",
+    "type": "class",
+    "public_instance_methods": [
+      "agent_id",
+      "cancel_requested",
+      "commit_in",
+      "control_request",
+      "coordinator",
+      "correlation",
+      "durable_context",
+      "execution_id",
+      "extension",
+      "finishing?",
+      "kind",
+      "operations",
+      "prepare_approval_in",
+      "prepare_in",
+      "recovery_required",
+      "transfer_context"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::MultiAgent::Store",
+    "type": "class",
+    "public_instance_methods": [
+      "forget_subagents"
+    ],
+    "public_class_methods": []
+  },
+  {
     "name": "Phronomy::PersistenceComposition",
     "type": "module",
     "public_instance_methods": [],
@@ -1182,6 +1293,7 @@
       "agent",
       "agent_resources",
       "build",
+      "identity_receipt_resource",
       "in_memory",
       "resources"
     ]
@@ -1481,6 +1593,7 @@
       "stream",
       "stream_async",
       "subagent",
+      "supply_outcome_text",
       "tool_approval_policy",
       "transcript",
       "transcript_messages",
@@ -1510,6 +1623,7 @@
       "model",
       "output_filter",
       "provider",
+      "reconcile_identity",
       "registered_subagents",
       "subagent",
       "temperature",
@@ -1686,6 +1800,7 @@
       "approval_metadata",
       "call",
       "call_async",
+      "cleanup_handle",
       "close",
       "description",
       "execute",
@@ -1702,6 +1817,7 @@
     ],
     "public_class_methods": [
       "approval_facts",
+      "cleanup_handles",
       "declared_parameters",
       "desc",
       "description",
@@ -1724,6 +1840,50 @@
       "requires_approval",
       "tool_name",
       "with_params"
+    ]
+  },
+  {
+    "name": "Phronomy::Tools::Mcp::CleanupHandle",
+    "type": "class",
+    "public_instance_methods": [
+      "close",
+      "finish_queued",
+      "offer_failed",
+      "pending",
+      "server_origin"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::Tools::Mcp::CleanupTransfer",
+    "type": "class",
+    "public_instance_methods": [
+      "accept!"
+    ],
+    "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::Tools::Mcp::CleanupError",
+    "type": "class",
+    "public_instance_methods": [
+      "backtrace",
+      "backtrace_locations",
+      "cause",
+      "cleanup_handle",
+      "code",
+      "detailed_message",
+      "exception",
+      "full_message",
+      "message",
+      "pending",
+      "primary_error",
+      "set_backtrace"
+    ],
+    "public_class_methods": [
+      "diagnostic",
+      "exception",
+      "from_diagnostic",
+      "to_tty?"
     ]
   },
   {

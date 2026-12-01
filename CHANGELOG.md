@@ -12,8 +12,22 @@ Release history for 0.14.0 and earlier is archived in
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-02
+
 ### Added
 
+- Add explicit recovery for retained Agent terminal, dispatch, approval, initial
+  preparation and native outcome operations, and for Workflow terminal saves.
+  Reconciliation observes the original operation; guarded retries use captured
+  writes rather than replaying completed application work.
+- Add in-process stopped-terminal custody and Runtime shutdown reconciliation
+  for supported ownership transfers and deferred cleanup. These APIs do not
+  provide general process-crash recovery.
+- Add MCP cleanup handles and designated transfer receipts to retain unresolved
+  transport ownership across interrupted or failed close operations.
+- Add the optional Agent identity receipt resource and reconciliation API for
+  unconfirmed create and purge commits. Add guarded Handoff resume and terminal
+  routing, and synchronous participant approval preparation.
 - Recover a transient native child or extension read without repeating completed
   Agent or Tool work. An explicit retry can finish the first outcome selection.
   After a failed plain-text conversion, the original owner can accept verified
@@ -68,6 +82,10 @@ Release history for 0.14.0 and earlier is archived in
 
 ### Compatibility
 
+- The optional Agent identity receipt resource stores one control record per
+  Agent ID. Enable it for an existing Store only after all writers can update
+  it; the built-in in-memory Store enables it by default. Stores without the
+  resource retain the existing narrower recovery behavior.
 - Team cancellation-delivery failures are now observable operation errors,
   separate from saved business cancellation. A new turn cannot bypass an older
   unresolved intent on the same Team. Existing call signatures and saved record

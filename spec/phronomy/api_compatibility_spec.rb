@@ -88,6 +88,33 @@ RSpec.describe "Public API compatibility gate (Issue #210)" do
     end
   end
 
+  describe "management API snapshot scope" do
+    def instance_snapshot(name)
+      snapshot.find { |entry| entry.fetch("name") == name }.fetch("public_instance_methods")
+    end
+
+    it "records public management operations without promoting framework helpers" do
+      runtime = instance_snapshot("Phronomy::Runtime")
+      expect(runtime).to include("shutdown", "reconcile_shutdown")
+      expect(runtime).not_to include("__offload_if_initialized", "__register_shutdown_participant")
+
+      handle = instance_snapshot("Phronomy::Tools::Mcp::CleanupHandle")
+      expect(handle).to include("close", "pending", "finish_queued", "offer_failed", "server_origin")
+      expect(handle).not_to include("acquire", "attach", "check_admission!", "close_entry")
+
+      change = instance_snapshot("Phronomy::Agent::ExecutionChange")
+      expect(change).to include("prepare_in", "prepare_approval_in", "commit_in")
+      expect(change).not_to include("perform", "captured_evidence")
+      expect(instance_snapshot("Phronomy::MultiAgent::Store")).to include("forget_subagents")
+      store_entry = snapshot.find { |entry| entry.fetch("name") == "Phronomy::MultiAgent::Store" }
+      expect(store_entry.fetch("public_class_methods")).not_to include("configured", "install_configured_provider")
+
+      transfer = instance_snapshot("Phronomy::Tools::Mcp::CleanupTransfer")
+      expect(transfer).to include("accept!")
+      expect(transfer).not_to include("receiver?")
+    end
+  end
+
   # ToolApprovalRequest and ApprovalEvaluationRequest are @api public,
   # but they intentionally use targeted compatibility checks instead of the
   # reflective API snapshot. The classes also contain framework-facing Ruby-
