@@ -13,10 +13,12 @@ module Phronomy
         agent:,
         persistence:,
         candidate_resolver: nil,
-        journal_records: nil
+        journal_records: nil,
+        contents: persistence.contents
       )
         @agent = agent
         @persistence = persistence
+        @contents = contents
         @policy = agent.class.context_policy
         @journal_records = journal_records
         @candidate_resolver = candidate_resolver || ContextCandidateResolver.new(
@@ -36,7 +38,7 @@ module Phronomy
         system_text = build_system_text(input)
         hook_candidates = normalize_candidates(patch.segment_candidates)
         input_ref = execution.metadata.fetch("current_input_ref")
-        current_input_content = @persistence.contents.fetch_text(input_ref)
+        current_input_content = @contents.fetch_text(input_ref)
         excluded = [execution.metadata["current_input_record_id"]].compact
         handoff_context = config[:phronomy_transfer_context]
 
@@ -391,9 +393,9 @@ module Phronomy
         generated = hooks.each_with_index.map do |hook, index|
           content = hook.fetch(:content)
           content_ref = if content.is_a?(String)
-            @persistence.contents.put_text(content)
+            @contents.put_text(content)
           else
-            @persistence.contents.put_json(content)
+            @contents.put_json(content)
           end
           metadata = hook.fetch(:metadata).merge(
             SEGMENT_ORIGIN_METADATA_KEY => BEFORE_LLM_INPUT_ORIGIN,
@@ -433,9 +435,9 @@ module Phronomy
         next_sequence = Array(candidates).filter_map(&:sequence).max.to_i
         transferred = handoff_context.items.each_with_index.map do |item, index|
           content_ref = if item.content_format == :json
-            @persistence.contents.put_json(item.content)
+            @contents.put_json(item.content)
           else
-            @persistence.contents.put_text(item.content.to_s)
+            @contents.put_text(item.content.to_s)
           end
           metadata = item.metadata.merge(
             SEGMENT_ORIGIN_METADATA_KEY => HANDOFF_CONTEXT_ORIGIN,
@@ -483,9 +485,9 @@ module Phronomy
       end
 
       def fetch_content(ref)
-        @persistence.contents.fetch_text(ref)
+        @contents.fetch_text(ref)
       rescue
-        @persistence.contents.fetch(ref)
+        @contents.fetch(ref)
       end
 
       def build_system_text(input)

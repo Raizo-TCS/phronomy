@@ -13,7 +13,7 @@ module Phronomy
       Result = Data.define(:disposition, :evidence, :original_error, :read_error, :continuation_error)
 
       # Content construction finishes before the first durable proposal write.
-      # The fallback reader is transaction-local and never retained by the proof.
+      # The fallback reader belongs to the preparation call and is never retained by the proof.
       class Contents < Phronomy::ContentStore::Base
         def initialize(contents)
           @contents, @values, @writes = contents, {}, []
@@ -31,6 +31,15 @@ module Phronomy
         def writes = @writes.dup.freeze
         def fetch(reference) = (@values[reference] || @contents.fetch(reference)).dup
         def exist?(reference) = @values.key?(reference) || @contents.exist?(reference)
+
+        def self.persist(writes, to:)
+          writes.each do |write|
+            reference = to.put(write.bytes, canonicalization_version: write.canonicalization_version)
+            unless reference == write.reference
+              raise Phronomy::ContentStore::IntegrityError, "Initial persistence content reference changed during save"
+            end
+          end
+        end
       end
 
       attr_reader :stage, :agent_id, :execution_id, :root, :execution, :next_root,
@@ -222,12 +231,7 @@ module Phronomy
       end
 
       def write_captured(records)
-        content_writes.each do |write|
-          reference = records.contents.put(write.bytes, canonicalization_version: write.canonicalization_version)
-          unless reference == write.reference
-            raise Phronomy::ContentStore::IntegrityError, "Initial persistence content reference changed during retry"
-          end
-        end
+        Contents.persist(content_writes, to: records.contents)
         records.journals.append(agent_id, expected_position: @journal_position, records: appended_records) unless appended_records.empty?
         if stage == :admission
           records.executions.create_active(execution)

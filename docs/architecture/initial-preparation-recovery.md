@@ -32,6 +32,16 @@ those callbacks are not repeated. If another save response is lost during this
 continuation, retain the same capability and make a later explicit observation.
 An unreadable or changed proof remains pending; the example does not spin or infer
 success from elapsed time.
+
+The filtered input and context content produced for the first manifest are staged
+alongside the manifest itself. The activation transaction saves these bytes and the
+execution revision together. For a shipment review, the Context Policy can read
+the filtered request and the priority added by a hook before persistence. A rolled
+back save leaves the admission in preparation. Retrying the captured proposal
+saves the same priority and filtered text without repeating those callbacks. A
+committed save can resume dispatch after the original execution and captured
+bytes are verified. Missing or mismatched bytes leave confirmation unavailable.
+
 An opaque custom admission callback retains its ordinary successful behavior. If
 initial processing becomes uncertain, including refusal of the completed worker's
 notification, the framework cannot prove the callback's complete write set. Recovery

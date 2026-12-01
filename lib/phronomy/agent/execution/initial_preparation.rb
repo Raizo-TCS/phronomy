@@ -154,10 +154,11 @@ module Phronomy
           IterationBudget.check!(current_execution, default: @agent.class.max_iterations)
           filtered_input = filter_input(input, config)
           @owner.filtered_input = filtered_input if @owner
-          staged = stage_filtered_input(current_execution, active_root, filtered_input)
-          assembler, prepared = prepare_context(staged, active_root, filtered_input, config, journal_records)
+          contents = InitialPersistenceEvidence::Contents.new(@persistence.contents)
+          staged = stage_filtered_input(current_execution, active_root, filtered_input, contents)
+          prepared = prepare_context(staged, active_root, filtered_input, config, journal_records, contents)
           active_execution, manifest, manifest_ref = commit_preparation(
-            staged, active_root, assembler, prepared
+            staged, active_root, prepared, contents
           )
           current_execution = active_execution
           materialize_preparation(active_execution, active_root, manifest, manifest_ref,
@@ -185,11 +186,9 @@ module Phronomy
         filtered
       end
 
-      def stage_filtered_input(execution, root, filtered_input)
+      def stage_filtered_input(execution, root, filtered_input, contents)
         message = @agent.send(:extract_message, filtered_input)
-        # Content-addressed source material may precede Policy. Mutable execution
-        # and Agent records are only advanced by the later commit transaction.
-        filtered_ref = @persistence.contents.put_text(message)
+        filtered_ref = contents.put_text(message)
         record = JournalRecord.new(
           agent_id: @agent.agent_id,
           execution_id: execution.execution_id,
@@ -211,9 +210,9 @@ module Phronomy
         )
       end
 
-      def prepare_context(staged, root, input, config, journal_records)
+      def prepare_context(staged, root, input, config, journal_records, contents)
         assembler = ContextPreparation.new(
-          agent: @agent, persistence: @persistence, journal_records: journal_records
+          agent: @agent, persistence: @persistence, journal_records: journal_records, contents: contents
         )
         prepared = assembler.prepare_initial(
           input: input,
@@ -223,14 +222,15 @@ module Phronomy
           patch: @agent.send(:run_before_llm_input_hooks, call_sequence: 1, config: config)
         )
         @agent.send(:check_cancellation!, config, "invocation cancelled after context policy")
-        [assembler, prepared]
+        prepared
       end
 
-      def commit_preparation(staged, root, assembler, prepared)
-        return commit_captured_preparation(staged, root, prepared) if @owner&.capture_supported?
+      def commit_preparation(staged, root, prepared, contents)
+        return commit_captured_preparation(staged, root, prepared, contents) if @owner&.capture_supported?
         active = manifest = manifest_ref = nil
         @persistence.transaction do |tx|
           assert_local_durable_base!(tx, root)
+          InitialPersistenceEvidence::Contents.persist(contents.writes, to: tx.contents)
           manifest, manifest_ref = Phronomy::Context::Assembly.new.store(prepared, contents: tx.contents,
             response_schema_ref: OutputContract.response_schema_ref(staged.metadata))
           active = execution_with_initial_manifest(staged, manifest_ref)
@@ -243,9 +243,8 @@ module Phronomy
         [active, manifest, manifest_ref]
       end
 
-      def commit_captured_preparation(staged, root, prepared)
+      def commit_captured_preparation(staged, root, prepared, contents)
         @owner.begin_stage(:activation)
-        contents = InitialPersistenceEvidence::Contents.new(@persistence.contents)
         manifest, manifest_ref = Phronomy::Context::Assembly.new.store(prepared, contents: contents,
           response_schema_ref: OutputContract.response_schema_ref(staged.metadata))
         active = execution_with_initial_manifest(staged, manifest_ref)
