@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::LLMAdapter::Response
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -270,7 +270,7 @@
   
 
   
-    <span class="summary_desc"><div class='inline'><p>A new instance of Response.</p></div></span>
+    <span class="summary_desc"><div class='inline'><p>Captures usage counts at response construction, including values from TokenUsage subclasses, before later serialization or aggregation.</p></div></span>
   
 </li>
 
@@ -327,7 +327,8 @@
   
 </h3><div class="docstring">
   <div class="discussion">
-    <p>Returns a new instance of Response.</p>
+    <p>Captures usage counts at response construction, including values from
+TokenUsage subclasses, before later serialization or aggregation.</p>
 
   </div>
 </div>
@@ -353,8 +354,6 @@
       <pre class="lines">
 
 
-14
-15
 16
 17
 18
@@ -365,20 +364,30 @@
 23
 24
 25
-26</pre>
+26
+27
+28
+29
+30
+31
+32</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/llm_adapter/response.rb', line 14</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/llm_adapter/response.rb', line 16</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>content:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>tool_calls:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>usage:</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../LLMAdapter.html" title="Phronomy::LLMAdapter (module)">LLMAdapter</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="TokenUsage.html" title="Phronomy::LLMAdapter::TokenUsage (class)">TokenUsage</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="TokenUsage.html#initialize-instance_method" title="Phronomy::LLMAdapter::TokenUsage#initialize (method)">new</a></span></span><span class='comma'>,</span> <span class='label'>metadata:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>role:</span> <span class='symbol'>:assistant</span><span class='comma'>,</span>
   <span class='label'>finish_reason:</span> <span class='symbol'>:unknown</span><span class='comma'>,</span> <span class='label'>refusal:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>LLM response must be an assistant message</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_role'>role</span> <span class='op'>==</span> <span class='symbol'>:assistant</span> <span class='op'>||</span> <span class='id identifier rubyid_role'>role</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>assistant</span><span class='tstring_end'>&quot;</span></span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>LLM usage must be LLMAdapter::TokenUsage</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_usage'>usage</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../LLMAdapter.html" title="Phronomy::LLMAdapter (module)">LLMAdapter</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="TokenUsage.html" title="Phronomy::LLMAdapter::TokenUsage (class)">TokenUsage</a></span></span><span class='rparen'>)</span>
-  <span class='ivar'>@usage</span> <span class='op'>=</span> <span class='id identifier rubyid_usage'>usage</span>
   <span class='kw'>unless</span> <span class='qwords_beg'>%w[</span><span class='tstring_content'>stop</span><span class='words_sep'> </span><span class='tstring_content'>tool_calls</span><span class='words_sep'> </span><span class='tstring_content'>length</span><span class='words_sep'> </span><span class='tstring_content'>content_filter</span><span class='words_sep'> </span><span class='tstring_content'>refusal</span><span class='words_sep'> </span><span class='tstring_content'>unknown</span><span class='tstring_end'>]</span></span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_finish_reason'>finish_reason</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>invalid LLM finish reason</span><span class='tstring_end'>&quot;</span></span>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>refusal must be a String or nil</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_refusal'>refusal</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>||</span> <span class='id identifier rubyid_refusal'>refusal</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>String</span><span class='rparen'>)</span>
+  <span class='ivar'>@usage</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_usage'>usage</span><span class='period'>.</span><span class='id identifier rubyid_instance_of?'>instance_of?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="TokenUsage.html" title="Phronomy::LLMAdapter::TokenUsage (class)">TokenUsage</a></span></span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_usage'>usage</span>
+  <span class='kw'>else</span>
+    <span class='const'><span class='object_link'><a href="TokenUsage.html" title="Phronomy::LLMAdapter::TokenUsage (class)">TokenUsage</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="TokenUsage.html#initialize-instance_method" title="Phronomy::LLMAdapter::TokenUsage#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>input:</span> <span class='id identifier rubyid_usage'>usage</span><span class='period'>.</span><span class='id identifier rubyid_input'>input</span><span class='comma'>,</span> <span class='label'>output:</span> <span class='id identifier rubyid_usage'>usage</span><span class='period'>.</span><span class='id identifier rubyid_output'>output</span><span class='comma'>,</span> <span class='label'>cached:</span> <span class='id identifier rubyid_usage'>usage</span><span class='period'>.</span><span class='id identifier rubyid_cached'>cached</span><span class='comma'>,</span> <span class='label'>cache_creation:</span> <span class='id identifier rubyid_usage'>usage</span><span class='period'>.</span><span class='id identifier rubyid_cache_creation'>cache_creation</span><span class='rparen'>)</span>
+  <span class='kw'>end</span>
   <span class='ivar'>@finish_reason</span> <span class='op'>=</span> <span class='id identifier rubyid_finish_reason'>finish_reason</span><span class='period'>.</span><span class='id identifier rubyid_to_sym'>to_sym</span>
   <span class='ivar'>@refusal</span> <span class='op'>=</span> <span class='id identifier rubyid_refusal'>refusal</span><span class='op'>&amp;.</span><span class='id identifier rubyid_dup'>dup</span><span class='op'>&amp;.</span><span class='id identifier rubyid_freeze'>freeze</span>
   <span class='kw'>super</span><span class='lparen'>(</span><span class='label'>role:</span> <span class='symbol'>:assistant</span><span class='comma'>,</span> <span class='label'>content:</span> <span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='label'>tool_calls:</span> <span class='id identifier rubyid_tool_calls'>tool_calls</span><span class='comma'>,</span> <span class='label'>metadata:</span> <span class='id identifier rubyid_metadata'>metadata</span><span class='rparen'>)</span>
@@ -547,16 +556,16 @@
       <pre class="lines">
 
 
-29
-30
-31
-32
-33
-34
-35</pre>
+35
+36
+37
+38
+39
+40
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/llm_adapter/response.rb', line 29</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/llm_adapter/response.rb', line 35</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_from_h'>from_h</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_source'>source</span> <span class='op'>=</span> <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_transform_keys'>transform_keys</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span>
@@ -600,12 +609,12 @@
       <pre class="lines">
 
 
-38
-39
-40</pre>
+44
+45
+46</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/llm_adapter/response.rb', line 38</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/llm_adapter/response.rb', line 44</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_to_h'>to_h</span>
   <span class='kw'>super</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>usage</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_usage'>usage</span><span class='period'>.</span><span class='id identifier rubyid_to_h'>to_h</span><span class='period'>.</span><span class='id identifier rubyid_transform_keys'>transform_keys</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>finish_reason</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_finish_reason'>finish_reason</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>refusal</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_refusal'>refusal</span><span class='rparen'>)</span>
@@ -620,9 +629,9 @@
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:10 2026 by
+  Generated on Tue Dec  1 08:05:33 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

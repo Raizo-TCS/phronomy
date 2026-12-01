@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::MultiAgent::AdmissionRegistry
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -247,6 +247,28 @@ or active-agent mutation; those remain in their existing domains.</p>
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#shutdown_cleanup_ready%3F-instance_method" title="#shutdown_cleanup_ready? (instance method)">#<strong>shutdown_cleanup_ready?</strong>  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>Once entry is closed, the last original owner release is permanent.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#wait_until_idle-instance_method" title="#wait_until_idle (instance method)">#<strong>wait_until_idle</strong>(deadline)  &#x21d2; Object </a>
     
 
@@ -425,12 +447,12 @@ admitted callers or calling back into Runtime. Repeated closure is safe.</p>
       <pre class="lines">
 
 
-48
-49
-50</pre>
+54
+55
+56</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/admission_registry.rb', line 48</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/admission_registry.rb', line 54</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_begin_draining'>begin_draining</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@draining</span> <span class='op'>=</span> <span class='kw'>true</span> <span class='rbrace'>}</span>
@@ -550,6 +572,62 @@ admitted callers or calling back into Runtime. Repeated closure is safe.</p>
 </div>
     
       <div class="method_details ">
+  <h3 class="signature " id="shutdown_cleanup_ready?-instance_method">
+  
+    #<strong>shutdown_cleanup_ready?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>Once entry is closed, the last original owner release is permanent.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+48
+49
+50</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/admission_registry.rb', line 48</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_shutdown_cleanup_ready?'>shutdown_cleanup_ready?</span>
+  <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@draining</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@owners</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='rbrace'>}</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
   <h3 class="signature " id="wait_until_idle-instance_method">
   
     #<strong>wait_until_idle</strong>(deadline)  &#x21d2; <tt>Object</tt> 
@@ -577,19 +655,19 @@ admitted callers or calling back into Runtime. Repeated closure is safe.</p>
       <pre class="lines">
 
 
-52
-53
-54
-55
-56
-57
 58
 59
 60
-61</pre>
+61
+62
+63
+64
+65
+66
+67</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/admission_registry.rb', line 52</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/admission_registry.rb', line 58</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_wait_until_idle'>wait_until_idle</span><span class='lparen'>(</span><span class='id identifier rubyid_deadline'>deadline</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -611,9 +689,9 @@ admitted callers or calling back into Runtime. Repeated closure is safe.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:13 2026 by
+  Generated on Tue Dec  1 08:05:36 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

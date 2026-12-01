@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Agent::AgentInvocation
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -658,6 +658,33 @@ routing identity belongs only to the owning FSMSession incarnation.</p>
       <li class="public ">
   <span class="summary_signature">
     
+      <a href="#output_contract-instance_method" title="#output_contract (instance method)">#<strong>output_contract</strong>  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+    
+      <span class="note title readonly">readonly</span>
+    
+    
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Returns the value of attribute output_contract.</p></div></span>
+  
+</li>
+
+    
+      <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#pending_tool_calls-instance_method" title="#pending_tool_calls (instance method)">#<strong>pending_tool_calls</strong>  &#x21d2; Object </a>
     
 
@@ -1183,7 +1210,7 @@ routing identity belongs only to the owning FSMSession incarnation.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(agent:, input:, config:, approval_policy: nil, approval_listener: nil, event_listener: nil, mode: nil, execution_id: nil)  &#x21d2; AgentInvocation </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(agent:, input:, config:, approval_policy: nil, approval_listener: nil, event_listener: nil, mode: nil, execution_id: nil, output_contract: config[:phronomy_output_contract])  &#x21d2; AgentInvocation </a>
     
 
     
@@ -1595,7 +1622,7 @@ routing identity belongs only to the owning FSMSession incarnation.</p>
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(agent:, input:, config:, approval_policy: nil, approval_listener: nil, event_listener: nil, mode: nil, execution_id: nil)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::Agent::AgentInvocation (class)">AgentInvocation</a></span></tt> 
+    #<strong>initialize</strong>(agent:, input:, config:, approval_policy: nil, approval_listener: nil, event_listener: nil, mode: nil, execution_id: nil, output_contract: config[:phronomy_output_contract])  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::Agent::AgentInvocation (class)">AgentInvocation</a></span></tt> 
   
 
   
@@ -1616,7 +1643,6 @@ routing identity belongs only to the owning FSMSession incarnation.</p>
       <pre class="lines">
 
 
-64
 65
 66
 67
@@ -1667,10 +1693,13 @@ routing identity belongs only to the owning FSMSession incarnation.</p>
 112
 113
 114
-115</pre>
+115
+116
+117
+118</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 64</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 65</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span>
   <span class='label'>agent:</span><span class='comma'>,</span>
@@ -1680,14 +1709,16 @@ routing identity belongs only to the owning FSMSession incarnation.</p>
   <span class='label'>approval_listener:</span> <span class='kw'>nil</span><span class='comma'>,</span>
   <span class='label'>event_listener:</span> <span class='kw'>nil</span><span class='comma'>,</span>
   <span class='label'>mode:</span> <span class='kw'>nil</span><span class='comma'>,</span>
-  <span class='label'>execution_id:</span> <span class='kw'>nil</span>
+  <span class='label'>execution_id:</span> <span class='kw'>nil</span><span class='comma'>,</span>
+  <span class='label'>output_contract:</span> <span class='id identifier rubyid_config'>config</span><span class='lbracket'>[</span><span class='symbol'>:phronomy_output_contract</span><span class='rbracket'>]</span>
 <span class='rparen'>)</span>
   <span class='ivar'>@agent</span> <span class='op'>=</span> <span class='id identifier rubyid_agent'>agent</span>
   <span class='ivar'>@input</span> <span class='op'>=</span> <span class='id identifier rubyid_input'>input</span>
   <span class='comment'># The caller&#39;s Hash must not become a shared mutable Runtime object.
-</span>  <span class='comment'># OutputContract is admission-only; the durable Manifest owns subsequent
-</span>  <span class='comment'># schema projection. Never forward the parent promise to an Agent Tool.
-</span>  <span class='ivar'>@config</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span><span class='period'>.</span><span class='id identifier rubyid_except'>except</span><span class='lparen'>(</span><span class='symbol'>:phronomy_output_contract</span><span class='rparen'>)</span>
+</span>  <span class='comment'># Keep the final-output promise on its owner. The Manifest supplies
+</span>  <span class='comment'># provider schemas, and child Tools receive only the ordinary config.
+</span>  <span class='ivar'>@output_contract</span> <span class='op'>=</span> <span class='id identifier rubyid_output_contract'>output_contract</span>
+  <span class='ivar'>@config</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span><span class='period'>.</span><span class='id identifier rubyid_except'>except</span><span class='lparen'>(</span><span class='symbol'>:phronomy_output_contract</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_resolved_execution_id'>resolved_execution_id</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span> <span class='op'>||</span> <span class='ivar'>@config</span><span class='lbracket'>[</span><span class='symbol'>:execution_id</span><span class='rbracket'>]</span>
   <span class='ivar'>@execution_id</span> <span class='op'>=</span> <span class='id identifier rubyid_resolved_execution_id'>resolved_execution_id</span><span class='op'>&amp;.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='op'>&amp;.</span><span class='id identifier rubyid_freeze'>freeze</span>
   <span class='id identifier rubyid_invocation_context'>invocation_context</span> <span class='op'>=</span> <span class='ivar'>@config</span><span class='lbracket'>[</span><span class='symbol'>:invocation_context</span><span class='rbracket'>]</span>
@@ -2514,6 +2545,47 @@ routing identity belongs only to the owning FSMSession incarnation.</p>
 </div>
     
       
+      <span id=""></span>
+      <div class="method_details ">
+  <h3 class="signature " id="output_contract-instance_method">
+  
+    #<strong>output_contract</strong>  &#x21d2; <tt>Object</tt>  <span class="extras">(readonly)</span>
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Returns the value of attribute output_contract.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+49
+50
+51</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 49</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_output_contract'>output_contract</span>
+  <span class='ivar'>@output_contract</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      
       <span id="pending_tool_calls=-instance_method"></span>
       <div class="method_details ">
   <h3 class="signature " id="pending_tool_calls-instance_method">
@@ -2863,14 +2935,6 @@ routing identity belongs only to the owning FSMSession incarnation.</p>
       <pre class="lines">
 
 
-211
-212
-213
-214
-215
-216
-217
-218
 219
 220
 221
@@ -2909,10 +2973,18 @@ routing identity belongs only to the owning FSMSession incarnation.</p>
 254
 255
 256
-257</pre>
+257
+258
+259
+260
+261
+262
+263
+264
+265</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 211</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 219</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_accept_tool_calls!'>accept_tool_calls!</span><span class='lparen'>(</span><span class='id identifier rubyid_tool_calls'>tool_calls</span><span class='comma'>,</span> <span class='label'>llm_call_id:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@user_message_sent</span> <span class='op'>=</span> <span class='kw'>true</span>
@@ -2991,17 +3063,17 @@ the snapshot was taken remain queued for the next barrier.</p>
       <pre class="lines">
 
 
-354
-355
-356
-357
-358
-359
-360
-361</pre>
+362
+363
+364
+365
+366
+367
+368
+369</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 354</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 362</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_acknowledge_runtime_snapshot'>acknowledge_runtime_snapshot</span><span class='lparen'>(</span><span class='id identifier rubyid_snapshot'>snapshot</span><span class='rparen'>)</span>
   <span class='ivar'>@llm_results</span><span class='period'>.</span><span class='id identifier rubyid_shift'>shift</span><span class='lparen'>(</span><span class='id identifier rubyid_snapshot'>snapshot</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:llm_results</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_length'>length</span><span class='rparen'>)</span>
@@ -3053,19 +3125,19 @@ the snapshot was taken remain queued for the next barrier.</p>
       <pre class="lines">
 
 
-267
-268
-269
-270
-271
-272
-273
-274
 275
-276</pre>
+276
+277
+278
+279
+280
+281
+282
+283
+284</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 267</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 275</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_apply_llm_response!'>apply_llm_response!</span><span class='lparen'>(</span><span class='id identifier rubyid_response'>response</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Error.html" title="Phronomy::Error (class)">Error</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>LLM operation completed without a response</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_response'>response</span>
@@ -3097,19 +3169,19 @@ the snapshot was taken remain queued for the next barrier.</p>
       <pre class="lines">
 
 
-287
-288
-289
-290
-291
-292
-293
-294
 295
-296</pre>
+296
+297
+298
+299
+300
+301
+302
+303
+304</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 287</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 295</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_approval_context'>approval_context</span>
   <span class='kw'>return</span> <span class='ivar'>@config</span><span class='lbracket'>[</span><span class='symbol'>:approval_context</span><span class='rbracket'>]</span> <span class='kw'>if</span> <span class='ivar'>@config</span><span class='lbracket'>[</span><span class='symbol'>:approval_context</span><span class='rbracket'>]</span>
@@ -3163,15 +3235,15 @@ the snapshot was taken remain queued for the next barrier.</p>
       <pre class="lines">
 
 
-377
-378
-379
-380
-381
-382</pre>
+385
+386
+387
+388
+389
+390</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 377</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 385</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_approval_required?'>approval_required?</span>
   <span class='op'>!</span><span class='ivar'>@human_rejection</span> <span class='op'>&amp;&amp;</span>
@@ -3199,17 +3271,17 @@ the snapshot was taken remain queued for the next barrier.</p>
       <pre class="lines">
 
 
-298
-299
-300
-301
-302
-303
-304
-305</pre>
+306
+307
+308
+309
+310
+311
+312
+313</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 298</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 306</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_begin_approval_resume!'>begin_approval_resume!</span><span class='lparen'>(</span><span class='label'>approved:</span><span class='rparen'>)</span>
   <span class='ivar'>@human_rejection</span> <span class='op'>=</span> <span class='op'>!</span><span class='id identifier rubyid_approved'>approved</span>
@@ -3250,9 +3322,6 @@ runtime code leaves it nil and receives a fresh UUID.</p>
       <pre class="lines">
 
 
-136
-137
-138
 139
 140
 141
@@ -3267,10 +3336,13 @@ runtime code leaves it nil and receives a fresh UUID.</p>
 150
 151
 152
-153</pre>
+153
+154
+155
+156</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 136</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 139</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_begin_llm_call!'>begin_llm_call!</span><span class='lparen'>(</span><span class='id identifier rubyid_projection'>projection</span><span class='comma'>,</span> <span class='label'>llm_call_id:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='ivar'>@current_llm_call</span>
@@ -3321,13 +3393,13 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-124
-125
-126
-127</pre>
+127
+128
+129
+130</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 124</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 127</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_bind_event_sink!'>bind_event_sink!</span><span class='lparen'>(</span><span class='id identifier rubyid_sink'>sink</span><span class='rparen'>)</span>
   <span class='ivar'>@event_sink</span> <span class='op'>=</span> <span class='id identifier rubyid_sink'>sink</span>
@@ -3375,12 +3447,12 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-363
-364
-365</pre>
+371
+372
+373</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 363</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 371</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_callback_failed?'>callback_failed?</span>
   <span class='op'>!</span><span class='ivar'>@callback_failure</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
@@ -3405,15 +3477,15 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-163
-164
-165
 166
 167
-168</pre>
+168
+169
+170
+171</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 163</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 166</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_clear_tool_batch!'>clear_tool_batch!</span>
   <span class='ivar'>@pending_tool_calls</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -3441,12 +3513,12 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-129
-130
-131</pre>
+132
+133
+134</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 129</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 132</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_current_llm_call_id'>current_llm_call_id</span>
   <span class='ivar'>@current_llm_call</span><span class='op'>&amp;.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:llm_call_id</span><span class='rparen'>)</span>
@@ -3471,9 +3543,6 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-170
-171
-172
 173
 174
 175
@@ -3510,12 +3579,25 @@ previous sink on EventLoop before any resumed work starts.</p>
 206
 207
 208
-209</pre>
+209
+210
+211
+212
+213
+214
+215
+216
+217</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 170</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 173</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_handle_fsm_event'>handle_fsm_event</span><span class='lparen'>(</span><span class='id identifier rubyid_event'>event</span><span class='rparen'>)</span>
+  <span class='kw'>if</span> <span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_type'>type</span> <span class='op'>==</span> <span class='symbol'>:approval_resume_cancelled</span>
+    <span class='ivar'>@error</span> <span class='op'>||=</span> <span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_payload'>payload</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:error</span><span class='rparen'>)</span>
+    <span class='kw'>return</span> <span class='kw'>true</span>
+  <span class='kw'>end</span>
+
   <span class='kw'>if</span> <span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_type'>type</span> <span class='op'>==</span> <span class='symbol'>:llm_stream_chunk</span>
     <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_payload'>payload</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
     <span class='kw'>return</span> <span class='symbol'>:consume</span> <span class='kw'>unless</span> <span class='id identifier rubyid_current_llm_result_authoritative?'>current_llm_result_authoritative?</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='lbracket'>[</span><span class='symbol'>:llm_call_id</span><span class='rbracket'>]</span><span class='rparen'>)</span>
@@ -3597,12 +3679,12 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-263
-264
-265</pre>
+271
+272
+273</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 263</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 271</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_handoff_failed?'>handoff_failed?</span>
   <span class='ivar'>@error</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../HandoffError.html" title="Phronomy::HandoffError (class)">HandoffError</a></span></span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_handoff_requested?'>handoff_requested?</span>
@@ -3649,12 +3731,12 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-259
-260
-261</pre>
+267
+268
+269</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 259</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 267</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_handoff_requested?'>handoff_requested?</span>
   <span class='op'>!</span><span class='ivar'>@handoff_request</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
@@ -3701,10 +3783,10 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-368</pre>
+376</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 368</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 376</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_input_blocked?'>input_blocked?</span> <span class='op'>=</span> <span class='ivar'>@input_blocked</span></pre>
     </td>
@@ -3749,10 +3831,10 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-367</pre>
+375</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 367</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 375</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_input_passed?'>input_passed?</span> <span class='op'>=</span> <span class='op'>!</span><span class='ivar'>@input_blocked</span></pre>
     </td>
@@ -3775,13 +3857,13 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-282
-283
-284
-285</pre>
+290
+291
+292
+293</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 282</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 290</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_merge_config!'>merge_config!</span><span class='lparen'>(</span><span class='id identifier rubyid_values'>values</span><span class='rparen'>)</span>
   <span class='ivar'>@config</span><span class='period'>.</span><span class='id identifier rubyid_merge!'>merge!</span><span class='lparen'>(</span><span class='id identifier rubyid_values'>values</span><span class='rparen'>)</span> <span class='kw'>unless</span> <span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
@@ -3829,10 +3911,10 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-370</pre>
+378</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 370</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 378</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_output_blocked?'>output_blocked?</span> <span class='op'>=</span> <span class='ivar'>@output_blocked</span></pre>
     </td>
@@ -3877,10 +3959,10 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-369</pre>
+377</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 369</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 377</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_output_passed?'>output_passed?</span> <span class='op'>=</span> <span class='op'>!</span><span class='ivar'>@output_blocked</span></pre>
     </td>
@@ -3925,12 +4007,12 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-373
-374
-375</pre>
+381
+382
+383</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 373</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 381</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_preflight_complete?'>preflight_complete?</span>
   <span class='op'>!</span><span class='ivar'>@tool_invocations</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@tool_invocations</span><span class='period'>.</span><span class='id identifier rubyid_all?'>all?</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:preflight_settled?</span><span class='rparen'>)</span>
@@ -3955,13 +4037,13 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-307
-308
-309
-310</pre>
+315
+316
+317
+318</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 307</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 315</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_prepare_approval_request!'>prepare_approval_request!</span>
   <span class='ivar'>@approval_request</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="ToolApprovalRequest.html" title="Phronomy::Agent::ToolApprovalRequest (class)">ToolApprovalRequest</a></span></span><span class='period'>.</span><span class='id identifier rubyid_build'><span class='object_link'><a href="ToolApprovalRequest.html#build-class_method" title="Phronomy::Agent::ToolApprovalRequest.build (method)">build</a></span></span><span class='lparen'>(</span><span class='kw'>self</span><span class='rparen'>)</span>
@@ -4009,18 +4091,18 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-384
-385
-386
-387
-388
-389
-390
-391
-392</pre>
+392
+393
+394
+395
+396
+397
+398
+399
+400</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 384</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 392</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_ready_to_dispatch?'>ready_to_dispatch?</span>
   <span class='op'>!</span><span class='ivar'>@approval_resume_in_progress</span> <span class='op'>&amp;&amp;</span>
@@ -4051,14 +4133,6 @@ previous sink on EventLoop before any resumed work starts.</p>
       <pre class="lines">
 
 
-312
-313
-314
-315
-316
-317
-318
-319
 320
 321
 322
@@ -4078,10 +4152,18 @@ previous sink on EventLoop before any resumed work starts.</p>
 336
 337
 338
-339</pre>
+339
+340
+341
+342
+343
+344
+345
+346
+347</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 312</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 320</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_record_tool_results!'>record_tool_results!</span>
   <span class='ivar'>@tool_invocations</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_invocation'>invocation</span><span class='op'>|</span>
@@ -4142,16 +4224,16 @@ copied/frozen so worker code cannot mutate the live queues.</p>
       <pre class="lines">
 
 
-344
-345
-346
-347
-348
-349
-350</pre>
+352
+353
+354
+355
+356
+357
+358</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 344</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 352</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_runtime_snapshot'>runtime_snapshot</span>
   <span class='lbrace'>{</span>
@@ -4180,12 +4262,12 @@ copied/frozen so worker code cannot mutate the live queues.</p>
       <pre class="lines">
 
 
-117
-118
-119</pre>
+120
+121
+122</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 117</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 120</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_set_graph_metadata'>set_graph_metadata</span><span class='lparen'>(</span><span class='label'>phase:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@phase</span> <span class='op'>=</span> <span class='id identifier rubyid_phase'>phase</span>
@@ -4232,12 +4314,12 @@ copied/frozen so worker code cannot mutate the live queues.</p>
       <pre class="lines">
 
 
-417
-418
-419</pre>
+425
+426
+427</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 417</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 425</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tool_batch_completed?'>tool_batch_completed?</span>
   <span class='id identifier rubyid_tool_batch_terminal?'>tool_batch_terminal?</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@tool_invocations</span><span class='period'>.</span><span class='id identifier rubyid_all?'>all?</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:execution_completed?</span><span class='rparen'>)</span>
@@ -4284,21 +4366,21 @@ copied/frozen so worker code cannot mutate the live queues.</p>
       <pre class="lines">
 
 
-398
-399
-400
-401
-402
-403
-404
-405
 406
 407
 408
-409</pre>
+409
+410
+411
+412
+413
+414
+415
+416
+417</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 398</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 406</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tool_batch_failed?'>tool_batch_failed?</span>
   <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>if</span> <span class='ivar'>@human_rejection</span> <span class='op'>||</span> <span class='ivar'>@approval_resume_in_progress</span>
@@ -4354,14 +4436,14 @@ copied/frozen so worker code cannot mutate the live queues.</p>
       <pre class="lines">
 
 
-411
-412
-413
-414
-415</pre>
+419
+420
+421
+422
+423</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 411</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 419</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tool_batch_rejected?'>tool_batch_rejected?</span>
   <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='ivar'>@tool_invocations</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:rejected?</span><span class='rparen'>)</span>
@@ -4410,12 +4492,12 @@ copied/frozen so worker code cannot mutate the live queues.</p>
       <pre class="lines">
 
 
-394
-395
-396</pre>
+402
+403
+404</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 394</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 402</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tool_batch_terminal?'>tool_batch_terminal?</span>
   <span class='op'>!</span><span class='ivar'>@tool_invocations</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@tool_invocations</span><span class='period'>.</span><span class='id identifier rubyid_all?'>all?</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:terminal?</span><span class='rparen'>)</span>
@@ -4462,10 +4544,10 @@ copied/frozen so worker code cannot mutate the live queues.</p>
       <pre class="lines">
 
 
-371</pre>
+379</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 371</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 379</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tool_call_pending?'>tool_call_pending?</span> <span class='op'>=</span> <span class='op'>!</span><span class='ivar'>@pending_tool_calls</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span></pre>
     </td>
@@ -4488,12 +4570,12 @@ copied/frozen so worker code cannot mutate the live queues.</p>
       <pre class="lines">
 
 
-278
-279
-280</pre>
+286
+287
+288</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 278</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_invocation.rb', line 286</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tool_invocation'>tool_invocation</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span>
   <span class='ivar'>@tool_invocations</span><span class='period'>.</span><span class='id identifier rubyid_find'>find</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_invocation'>invocation</span><span class='op'>|</span> <span class='id identifier rubyid_invocation'>invocation</span><span class='period'>.</span><span class='id identifier rubyid_id'>id</span> <span class='op'>==</span> <span class='id identifier rubyid_id'>id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span> <span class='rbrace'>}</span>
@@ -4508,9 +4590,9 @@ copied/frozen so worker code cannot mutate the live queues.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:14 2026 by
+  Generated on Tue Dec  1 08:05:37 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

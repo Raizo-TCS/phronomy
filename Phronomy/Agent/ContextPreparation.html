@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Agent::ContextPreparation
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -398,7 +398,7 @@
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(agent:, persistence:, candidate_resolver: nil, journal_records: nil)  &#x21d2; ContextPreparation </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(agent:, persistence:, candidate_resolver: nil, journal_records: nil, contents: persistence.contents)  &#x21d2; ContextPreparation </a>
     
 
     
@@ -759,7 +759,7 @@
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(agent:, persistence:, candidate_resolver: nil, journal_records: nil)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::Agent::ContextPreparation (class)">ContextPreparation</a></span></tt> 
+    #<strong>initialize</strong>(agent:, persistence:, candidate_resolver: nil, journal_records: nil, contents: persistence.contents)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::Agent::ContextPreparation (class)">ContextPreparation</a></span></tt> 
   
 
   
@@ -796,7 +796,9 @@
 25
 26
 27
-28</pre>
+28
+29
+30</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 12</span>
@@ -805,10 +807,12 @@
   <span class='label'>agent:</span><span class='comma'>,</span>
   <span class='label'>persistence:</span><span class='comma'>,</span>
   <span class='label'>candidate_resolver:</span> <span class='kw'>nil</span><span class='comma'>,</span>
-  <span class='label'>journal_records:</span> <span class='kw'>nil</span>
+  <span class='label'>journal_records:</span> <span class='kw'>nil</span><span class='comma'>,</span>
+  <span class='label'>contents:</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span>
 <span class='rparen'>)</span>
   <span class='ivar'>@agent</span> <span class='op'>=</span> <span class='id identifier rubyid_agent'>agent</span>
   <span class='ivar'>@persistence</span> <span class='op'>=</span> <span class='id identifier rubyid_persistence'>persistence</span>
+  <span class='ivar'>@contents</span> <span class='op'>=</span> <span class='id identifier rubyid_contents'>contents</span>
   <span class='ivar'>@policy</span> <span class='op'>=</span> <span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_class'>class</span><span class='period'>.</span><span class='id identifier rubyid_context_policy'>context_policy</span>
   <span class='ivar'>@journal_records</span> <span class='op'>=</span> <span class='id identifier rubyid_journal_records'>journal_records</span>
   <span class='ivar'>@candidate_resolver</span> <span class='op'>=</span> <span class='id identifier rubyid_candidate_resolver'>candidate_resolver</span> <span class='op'>||</span> <span class='const'><span class='object_link'><a href="ContextCandidateResolver.html" title="Phronomy::Agent::ContextCandidateResolver (class)">ContextCandidateResolver</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="ContextCandidateResolver.html#initialize-instance_method" title="Phronomy::Agent::ContextCandidateResolver#initialize (method)">new</a></span></span><span class='lparen'>(</span>
@@ -845,8 +849,6 @@
       <pre class="lines">
 
 
-148
-149
 150
 151
 152
@@ -857,10 +859,12 @@
 157
 158
 159
-160</pre>
+160
+161
+162</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 148</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 150</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_instruction_item'>agent_instruction_item</span><span class='lparen'>(</span><span class='id identifier rubyid_system_text'>system_text</span><span class='comma'>,</span> <span class='label'>execution:</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Context.html" title="Phronomy::Context (module)">Context</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Context/ContextPolicyInput.html" title="Phronomy::Context::ContextPolicyInput (class)">ContextPolicyInput</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Context/ContextPolicyInput/InstructionItem.html" title="Phronomy::Context::ContextPolicyInput::InstructionItem (class)">InstructionItem</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="../Context/ContextPolicyInput/InstructionItem.html#initialize-instance_method" title="Phronomy::Context::ContextPolicyInput::InstructionItem#initialize (method)">new</a></span></span><span class='lparen'>(</span>
@@ -895,8 +899,6 @@
       <pre class="lines">
 
 
-347
-348
 349
 350
 351
@@ -908,10 +910,12 @@
 357
 358
 359
-360</pre>
+360
+361
+362</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 347</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 349</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_apply_model_config_patch'>apply_model_config_patch</span><span class='lparen'>(</span><span class='id identifier rubyid_base'>base</span><span class='comma'>,</span> <span class='id identifier rubyid_patch'>patch</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_base'>base</span> <span class='kw'>unless</span> <span class='id identifier rubyid_patch'>patch</span>
@@ -947,12 +951,12 @@
       <pre class="lines">
 
 
-491
-492
-493</pre>
+493
+494
+495</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 491</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 493</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_build_system_text'>build_system_text</span><span class='lparen'>(</span><span class='id identifier rubyid_input'>input</span><span class='rparen'>)</span>
   <span class='ivar'>@agent</span><span class='period'>.</span><span class='id identifier rubyid_send'>send</span><span class='lparen'>(</span><span class='symbol'>:build_instructions</span><span class='comma'>,</span> <span class='id identifier rubyid_input'>input</span><span class='rparen'>)</span>
@@ -977,8 +981,6 @@
       <pre class="lines">
 
 
-213
-214
 215
 216
 217
@@ -1004,10 +1006,12 @@
 237
 238
 239
-240</pre>
+240
+241
+242</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 213</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 215</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_current_input_item'>current_input_item</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='label'>input_ref:</span><span class='comma'>,</span> <span class='label'>candidates:</span><span class='comma'>,</span> <span class='label'>agent_root:</span><span class='comma'>,</span> <span class='label'>execution:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_next_sequence'>next_sequence</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_candidates'>candidates</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_filter_map'>filter_map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:sequence</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_max'>max</span><span class='period'>.</span><span class='id identifier rubyid_to_i'>to_i</span> <span class='op'>+</span> <span class='int'>1</span>
@@ -1057,12 +1061,12 @@
       <pre class="lines">
 
 
-472
-473
-474</pre>
+474
+475
+476</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 472</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 474</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_default_role'>default_role</span><span class='lparen'>(</span><span class='id identifier rubyid_category'>category</span><span class='rparen'>)</span>
   <span class='lparen'>(</span><span class='id identifier rubyid_category'>category</span> <span class='op'>==</span> <span class='symbol'>:instruction</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='symbol'>:system</span> <span class='op'>:</span> <span class='symbol'>:user</span>
@@ -1087,12 +1091,12 @@
       <pre class="lines">
 
 
-333
-334
-335</pre>
+335
+336
+337</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 333</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 335</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_effective_model_config'>effective_model_config</span><span class='lparen'>(</span><span class='id identifier rubyid_config'>config</span><span class='comma'>,</span> <span class='id identifier rubyid_patch'>patch</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_apply_model_config_patch'>apply_model_config_patch</span><span class='lparen'>(</span><span class='id identifier rubyid_model_config'>model_config</span><span class='lparen'>(</span><span class='id identifier rubyid_config'>config</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='id identifier rubyid_patch'>patch</span><span class='period'>.</span><span class='id identifier rubyid_model_config_patch'>model_config_patch</span><span class='rparen'>)</span>
@@ -1117,13 +1121,13 @@
       <pre class="lines">
 
 
-480
-481
 482
-483</pre>
+483
+484
+485</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 480</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 482</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_estimate_value'>estimate_value</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_bytes'>bytes</span> <span class='op'>=</span> <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>String</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='id identifier rubyid_value'>value</span> <span class='op'>:</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../CanonicalJSON.html" title="Phronomy::CanonicalJSON (class)">CanonicalJSON</a></span></span><span class='period'>.</span><span class='id identifier rubyid_dump'><span class='object_link'><a href="../CanonicalJSON.html#dump-class_method" title="Phronomy::CanonicalJSON.dump (method)">dump</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
@@ -1149,19 +1153,19 @@
       <pre class="lines">
 
 
-485
-486
 487
 488
-489</pre>
+489
+490
+491</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 485</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 487</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fetch_content'>fetch_content</span><span class='lparen'>(</span><span class='id identifier rubyid_ref'>ref</span><span class='rparen'>)</span>
-  <span class='ivar'>@persistence</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='period'>.</span><span class='id identifier rubyid_fetch_text'>fetch_text</span><span class='lparen'>(</span><span class='id identifier rubyid_ref'>ref</span><span class='rparen'>)</span>
+  <span class='ivar'>@contents</span><span class='period'>.</span><span class='id identifier rubyid_fetch_text'>fetch_text</span><span class='lparen'>(</span><span class='id identifier rubyid_ref'>ref</span><span class='rparen'>)</span>
 <span class='kw'>rescue</span>
-  <span class='ivar'>@persistence</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_ref'>ref</span><span class='rparen'>)</span>
+  <span class='ivar'>@contents</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_ref'>ref</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1183,8 +1187,6 @@
       <pre class="lines">
 
 
-162
-163
 164
 165
 166
@@ -1195,10 +1197,12 @@
 171
 172
 173
-174</pre>
+174
+175
+176</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 162</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 164</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_handoff_instruction_item'>handoff_instruction_item</span><span class='lparen'>(</span><span class='id identifier rubyid_handoff_context'>handoff_context</span><span class='comma'>,</span> <span class='label'>execution:</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Context.html" title="Phronomy::Context (module)">Context</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Context/ContextPolicyInput.html" title="Phronomy::Context::ContextPolicyInput (class)">ContextPolicyInput</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Context/ContextPolicyInput/InstructionItem.html" title="Phronomy::Context::ContextPolicyInput::InstructionItem (class)">InstructionItem</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="../Context/ContextPolicyInput/InstructionItem.html#initialize-instance_method" title="Phronomy::Context::ContextPolicyInput::InstructionItem#initialize (method)">new</a></span></span><span class='lparen'>(</span>
@@ -1233,12 +1237,12 @@
       <pre class="lines">
 
 
-476
-477
-478</pre>
+478
+479
+480</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 476</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 478</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_handoff_tool_classes'>handoff_tool_classes</span><span class='lparen'>(</span><span class='id identifier rubyid_config'>config</span><span class='rparen'>)</span>
   <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_config'>config</span><span class='lbracket'>[</span><span class='symbol'>:phronomy_control_bindings</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:tool_class</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
@@ -1274,8 +1278,6 @@ the short commit transaction after the caller revalidates durable revision.</p>
       <pre class="lines">
 
 
-137
-138
 139
 140
 141
@@ -1283,10 +1285,12 @@ the short commit transaction after the caller revalidates durable revision.</p>
 143
 144
 145
-146</pre>
+146
+147
+148</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 137</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 139</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initial_instruction_items'>initial_instruction_items</span><span class='lparen'>(</span><span class='id identifier rubyid_system_text'>system_text</span><span class='comma'>,</span> <span class='id identifier rubyid_handoff_context'>handoff_context</span><span class='comma'>,</span> <span class='label'>execution:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_instructions'>instructions</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -1318,8 +1322,6 @@ the short commit transaction after the caller revalidates durable revision.</p>
       <pre class="lines">
 
 
-300
-301
 302
 303
 304
@@ -1335,10 +1337,12 @@ the short commit transaction after the caller revalidates durable revision.</p>
 314
 315
 316
-317</pre>
+317
+318
+319</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 300</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 302</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_instruction_item_from_manifest'>instruction_item_from_manifest</span><span class='lparen'>(</span><span class='id identifier rubyid_segment'>segment</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_origin'>origin</span> <span class='op'>=</span> <span class='id identifier rubyid_segment'>segment</span><span class='period'>.</span><span class='id identifier rubyid_metadata'>metadata</span><span class='lbracket'>[</span><span class='const'><span class='object_link'><a href="#POLICY_ORIGIN_METADATA_KEY-constant" title="Phronomy::Agent::ContextPreparation::POLICY_ORIGIN_METADATA_KEY (constant)">POLICY_ORIGIN_METADATA_KEY</a></span></span><span class='rbracket'>]</span> <span class='op'>||</span>
@@ -1378,16 +1382,16 @@ the short commit transaction after the caller revalidates durable revision.</p>
       <pre class="lines">
 
 
-281
-282
 283
 284
 285
 286
-287</pre>
+287
+288
+289</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 281</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 283</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_journal_projection'>journal_projection</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_root'>agent_root</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='ivar'>@journal_records</span>
@@ -1416,8 +1420,6 @@ the short commit transaction after the caller revalidates durable revision.</p>
       <pre class="lines">
 
 
-195
-196
 197
 198
 199
@@ -1432,10 +1434,12 @@ the short commit transaction after the caller revalidates durable revision.</p>
 208
 209
 210
-211</pre>
+211
+212
+213</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 195</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 197</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_merge_context_candidates'>merge_context_candidates</span><span class='lparen'>(</span>
   <span class='id identifier rubyid_candidates'>candidates</span><span class='comma'>,</span> <span class='id identifier rubyid_hook_candidates'>hook_candidates</span><span class='comma'>,</span> <span class='id identifier rubyid_handoff_context'>handoff_context</span><span class='comma'>,</span>
@@ -1474,8 +1478,6 @@ the short commit transaction after the caller revalidates durable revision.</p>
       <pre class="lines">
 
 
-426
-427
 428
 429
 430
@@ -1518,10 +1520,12 @@ the short commit transaction after the caller revalidates durable revision.</p>
 467
 468
 469
-470</pre>
+470
+471
+472</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 426</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 428</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_merge_handoff_candidates'>merge_handoff_candidates</span><span class='lparen'>(</span><span class='id identifier rubyid_candidates'>candidates</span><span class='comma'>,</span> <span class='id identifier rubyid_handoff_context'>handoff_context</span><span class='comma'>,</span> <span class='label'>execution:</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_candidates'>candidates</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span> <span class='kw'>unless</span> <span class='id identifier rubyid_handoff_context'>handoff_context</span>
@@ -1533,9 +1537,9 @@ the short commit transaction after the caller revalidates durable revision.</p>
   <span class='id identifier rubyid_next_sequence'>next_sequence</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_candidates'>candidates</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_filter_map'>filter_map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:sequence</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_max'>max</span><span class='period'>.</span><span class='id identifier rubyid_to_i'>to_i</span>
   <span class='id identifier rubyid_transferred'>transferred</span> <span class='op'>=</span> <span class='id identifier rubyid_handoff_context'>handoff_context</span><span class='period'>.</span><span class='id identifier rubyid_items'>items</span><span class='period'>.</span><span class='id identifier rubyid_each_with_index'>each_with_index</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_item'>item</span><span class='comma'>,</span> <span class='id identifier rubyid_index'>index</span><span class='op'>|</span>
     <span class='id identifier rubyid_content_ref'>content_ref</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_item'>item</span><span class='period'>.</span><span class='id identifier rubyid_content_format'>content_format</span> <span class='op'>==</span> <span class='symbol'>:json</span>
-      <span class='ivar'>@persistence</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='period'>.</span><span class='id identifier rubyid_put_json'>put_json</span><span class='lparen'>(</span><span class='id identifier rubyid_item'>item</span><span class='period'>.</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
+      <span class='ivar'>@contents</span><span class='period'>.</span><span class='id identifier rubyid_put_json'>put_json</span><span class='lparen'>(</span><span class='id identifier rubyid_item'>item</span><span class='period'>.</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
     <span class='kw'>else</span>
-      <span class='ivar'>@persistence</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='period'>.</span><span class='id identifier rubyid_put_text'>put_text</span><span class='lparen'>(</span><span class='id identifier rubyid_item'>item</span><span class='period'>.</span><span class='id identifier rubyid_content'>content</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
+      <span class='ivar'>@contents</span><span class='period'>.</span><span class='id identifier rubyid_put_text'>put_text</span><span class='lparen'>(</span><span class='id identifier rubyid_item'>item</span><span class='period'>.</span><span class='id identifier rubyid_content'>content</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
     <span class='kw'>end</span>
     <span class='id identifier rubyid_metadata'>metadata</span> <span class='op'>=</span> <span class='id identifier rubyid_item'>item</span><span class='period'>.</span><span class='id identifier rubyid_metadata'>metadata</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span>
       <span class='const'><span class='object_link'><a href="#SEGMENT_ORIGIN_METADATA_KEY-constant" title="Phronomy::Agent::ContextPreparation::SEGMENT_ORIGIN_METADATA_KEY (constant)">SEGMENT_ORIGIN_METADATA_KEY</a></span></span> <span class='op'>=&gt;</span> <span class='const'><span class='object_link'><a href="#HANDOFF_CONTEXT_ORIGIN-constant" title="Phronomy::Agent::ContextPreparation::HANDOFF_CONTEXT_ORIGIN (constant)">HANDOFF_CONTEXT_ORIGIN</a></span></span><span class='comma'>,</span>
@@ -1588,8 +1592,6 @@ the short commit transaction after the caller revalidates durable revision.</p>
       <pre class="lines">
 
 
-389
-390
 391
 392
 393
@@ -1623,19 +1625,21 @@ the short commit transaction after the caller revalidates durable revision.</p>
 421
 422
 423
-424</pre>
+424
+425
+426</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 389</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 391</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_merge_hook_candidates'>merge_hook_candidates</span><span class='lparen'>(</span><span class='id identifier rubyid_candidates'>candidates</span><span class='comma'>,</span> <span class='id identifier rubyid_hooks'>hooks</span><span class='comma'>,</span> <span class='label'>agent_root:</span><span class='comma'>,</span> <span class='label'>execution:</span><span class='comma'>,</span> <span class='label'>call_sequence:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_next_sequence'>next_sequence</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_candidates'>candidates</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_filter_map'>filter_map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:sequence</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_max'>max</span><span class='period'>.</span><span class='id identifier rubyid_to_i'>to_i</span>
   <span class='id identifier rubyid_generated'>generated</span> <span class='op'>=</span> <span class='id identifier rubyid_hooks'>hooks</span><span class='period'>.</span><span class='id identifier rubyid_each_with_index'>each_with_index</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_hook'>hook</span><span class='comma'>,</span> <span class='id identifier rubyid_index'>index</span><span class='op'>|</span>
     <span class='id identifier rubyid_content'>content</span> <span class='op'>=</span> <span class='id identifier rubyid_hook'>hook</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:content</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_content_ref'>content_ref</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_content'>content</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>String</span><span class='rparen'>)</span>
-      <span class='ivar'>@persistence</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='period'>.</span><span class='id identifier rubyid_put_text'>put_text</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
+      <span class='ivar'>@contents</span><span class='period'>.</span><span class='id identifier rubyid_put_text'>put_text</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
     <span class='kw'>else</span>
-      <span class='ivar'>@persistence</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='period'>.</span><span class='id identifier rubyid_put_json'>put_json</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
+      <span class='ivar'>@contents</span><span class='period'>.</span><span class='id identifier rubyid_put_json'>put_json</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
     <span class='kw'>end</span>
     <span class='id identifier rubyid_metadata'>metadata</span> <span class='op'>=</span> <span class='id identifier rubyid_hook'>hook</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:metadata</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span>
       <span class='const'><span class='object_link'><a href="#SEGMENT_ORIGIN_METADATA_KEY-constant" title="Phronomy::Agent::ContextPreparation::SEGMENT_ORIGIN_METADATA_KEY (constant)">SEGMENT_ORIGIN_METADATA_KEY</a></span></span> <span class='op'>=&gt;</span> <span class='const'><span class='object_link'><a href="#BEFORE_LLM_INPUT_ORIGIN-constant" title="Phronomy::Agent::ContextPreparation::BEFORE_LLM_INPUT_ORIGIN (constant)">BEFORE_LLM_INPUT_ORIGIN</a></span></span><span class='comma'>,</span>
@@ -1684,18 +1688,18 @@ the short commit transaction after the caller revalidates durable revision.</p>
       <pre class="lines">
 
 
-337
-338
 339
 340
 341
 342
 343
 344
-345</pre>
+345
+346
+347</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 337</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 339</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_model_config'>model_config</span><span class='lparen'>(</span><span class='id identifier rubyid_config'>config</span><span class='rparen'>)</span>
   <span class='lbrace'>{</span>
@@ -1726,8 +1730,6 @@ the short commit transaction after the caller revalidates durable revision.</p>
       <pre class="lines">
 
 
-362
-363
 364
 365
 366
@@ -1743,10 +1745,12 @@ the short commit transaction after the caller revalidates durable revision.</p>
 376
 377
 378
-379</pre>
+379
+380
+381</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 362</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 364</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_normalize_candidates'>normalize_candidates</span><span class='lparen'>(</span><span class='id identifier rubyid_candidates'>candidates</span><span class='rparen'>)</span>
   <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_candidates'>candidates</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_candidate'>candidate</span><span class='op'>|</span>
@@ -1786,8 +1790,6 @@ the short commit transaction after the caller revalidates durable revision.</p>
       <pre class="lines">
 
 
-242
-243
 244
 245
 246
@@ -1823,10 +1825,12 @@ the short commit transaction after the caller revalidates durable revision.</p>
 276
 277
 278
-279</pre>
+279
+280
+281</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 242</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 244</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_prepare'>prepare</span><span class='lparen'>(</span>
   <span class='label'>agent_root:</span><span class='comma'>,</span>
@@ -1897,8 +1901,6 @@ from a prior call are not promoted into future candidates automatically.</p>
       <pre class="lines">
 
 
-88
-89
 90
 91
 92
@@ -1940,10 +1942,12 @@ from a prior call are not promoted into future candidates automatically.</p>
 128
 129
 130
-131</pre>
+131
+132
+133</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 88</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 90</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_prepare_followup'>prepare_followup</span><span class='lparen'>(</span>
   <span class='label'>base_manifest:</span><span class='comma'>,</span>
@@ -2019,8 +2023,6 @@ This method must run outside a Phronomy Persistence transaction.</p>
       <pre class="lines">
 
 
-32
-33
 34
 35
 36
@@ -2070,10 +2072,12 @@ This method must run outside a Phronomy Persistence transaction.</p>
 80
 81
 82
-83</pre>
+83
+84
+85</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 32</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 34</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_prepare_initial'>prepare_initial</span><span class='lparen'>(</span><span class='label'>input:</span><span class='comma'>,</span> <span class='label'>agent_root:</span><span class='comma'>,</span> <span class='label'>execution:</span><span class='comma'>,</span> <span class='label'>config:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>patch:</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Context.html" title="Phronomy::Context (module)">Context</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Context/LLMInputPatch.html" title="Phronomy::Context::LLMInputPatch (class)">LLMInputPatch</a></span></span><span class='period'>.</span><span class='id identifier rubyid_empty'><span class='object_link'><a href="../Context/LLMInputPatch.html#empty-class_method" title="Phronomy::Context::LLMInputPatch.empty (method)">empty</a></span></span><span class='rparen'>)</span>
   <span class='id identifier rubyid_projection'>projection</span> <span class='op'>=</span> <span class='id identifier rubyid_journal_projection'>journal_projection</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_root'>agent_root</span><span class='rparen'>)</span>
@@ -2082,7 +2086,7 @@ This method must run outside a Phronomy Persistence transaction.</p>
   <span class='id identifier rubyid_system_text'>system_text</span> <span class='op'>=</span> <span class='id identifier rubyid_build_system_text'>build_system_text</span><span class='lparen'>(</span><span class='id identifier rubyid_input'>input</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_hook_candidates'>hook_candidates</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_candidates'>normalize_candidates</span><span class='lparen'>(</span><span class='id identifier rubyid_patch'>patch</span><span class='period'>.</span><span class='id identifier rubyid_segment_candidates'>segment_candidates</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_input_ref'>input_ref</span> <span class='op'>=</span> <span class='id identifier rubyid_execution'>execution</span><span class='period'>.</span><span class='id identifier rubyid_metadata'>metadata</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>current_input_ref</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_current_input_content'>current_input_content</span> <span class='op'>=</span> <span class='ivar'>@persistence</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='period'>.</span><span class='id identifier rubyid_fetch_text'>fetch_text</span><span class='lparen'>(</span><span class='id identifier rubyid_input_ref'>input_ref</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_current_input_content'>current_input_content</span> <span class='op'>=</span> <span class='ivar'>@contents</span><span class='period'>.</span><span class='id identifier rubyid_fetch_text'>fetch_text</span><span class='lparen'>(</span><span class='id identifier rubyid_input_ref'>input_ref</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_excluded'>excluded</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='id identifier rubyid_execution'>execution</span><span class='period'>.</span><span class='id identifier rubyid_metadata'>metadata</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>current_input_record_id</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_compact'>compact</span>
   <span class='id identifier rubyid_handoff_context'>handoff_context</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span><span class='lbracket'>[</span><span class='symbol'>:phronomy_transfer_context</span><span class='rbracket'>]</span>
 
@@ -2147,8 +2151,6 @@ This method must run outside a Phronomy Persistence transaction.</p>
       <pre class="lines">
 
 
-183
-184
 185
 186
 187
@@ -2157,10 +2159,12 @@ This method must run outside a Phronomy Persistence transaction.</p>
 190
 191
 192
-193</pre>
+193
+194
+195</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 183</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 185</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_resolve_record_candidates'>resolve_record_candidates</span><span class='lparen'>(</span><span class='id identifier rubyid_projection'>projection</span><span class='comma'>,</span> <span class='label'>agent_root:</span><span class='comma'>,</span> <span class='label'>execution:</span><span class='comma'>,</span> <span class='label'>excluded_record_ids:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_generation'>generation</span> <span class='op'>=</span> <span class='id identifier rubyid_agent_root'>agent_root</span><span class='period'>.</span><span class='id identifier rubyid_transcript_generation'>transcript_generation</span>
@@ -2215,8 +2219,6 @@ This method must run outside a Phronomy Persistence transaction.</p>
       <pre class="lines">
 
 
-289
-290
 291
 292
 293
@@ -2224,10 +2226,12 @@ This method must run outside a Phronomy Persistence transaction.</p>
 295
 296
 297
-298</pre>
+298
+299
+300</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 289</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 291</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retained_base_instruction?'>retained_base_instruction?</span><span class='lparen'>(</span><span class='id identifier rubyid_segment'>segment</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_origin'>origin</span> <span class='op'>=</span> <span class='id identifier rubyid_segment'>segment</span><span class='period'>.</span><span class='id identifier rubyid_metadata'>metadata</span><span class='lbracket'>[</span><span class='const'><span class='object_link'><a href="#POLICY_ORIGIN_METADATA_KEY-constant" title="Phronomy::Agent::ContextPreparation::POLICY_ORIGIN_METADATA_KEY (constant)">POLICY_ORIGIN_METADATA_KEY</a></span></span><span class='rbracket'>]</span>
@@ -2259,15 +2263,15 @@ This method must run outside a Phronomy Persistence transaction.</p>
       <pre class="lines">
 
 
-176
-177
 178
 179
 180
-181</pre>
+181
+182
+183</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 176</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 178</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retained_instruction_items'>retained_instruction_items</span><span class='lparen'>(</span><span class='id identifier rubyid_base_manifest'>base_manifest</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_base_manifest'>base_manifest</span><span class='period'>.</span><span class='id identifier rubyid_segments'>segments</span><span class='period'>.</span><span class='id identifier rubyid_filter_map'>filter_map</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_segment'>segment</span><span class='op'>|</span>
@@ -2295,8 +2299,6 @@ This method must run outside a Phronomy Persistence transaction.</p>
       <pre class="lines">
 
 
-319
-320
 321
 322
 323
@@ -2307,10 +2309,12 @@ This method must run outside a Phronomy Persistence transaction.</p>
 328
 329
 330
-331</pre>
+331
+332
+333</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 319</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 321</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tool_items'>tool_items</span><span class='lparen'>(</span><span class='id identifier rubyid_tool_set'>tool_set</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_tool_set'>tool_set</span><span class='period'>.</span><span class='id identifier rubyid_definitions'>definitions</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_definition'>definition</span><span class='op'>|</span>
@@ -2367,16 +2371,16 @@ This method must run outside a Phronomy Persistence transaction.</p>
       <pre class="lines">
 
 
-381
-382
 383
 384
 385
 386
-387</pre>
+387
+388
+389</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 381</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/context_preparation.rb', line 383</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_validate_application_metadata!'>validate_application_metadata!</span><span class='lparen'>(</span><span class='id identifier rubyid_metadata'>metadata</span><span class='comma'>,</span> <span class='label'>source:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_conflicts'>conflicts</span> <span class='op'>=</span> <span class='id identifier rubyid_metadata'>metadata</span><span class='period'>.</span><span class='id identifier rubyid_keys'>keys</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span> <span class='op'>&amp;</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Context.html" title="Phronomy::Context (module)">Context</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Context/ContextPolicyInput.html" title="Phronomy::Context::ContextPolicyInput (class)">ContextPolicyInput</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Context/ContextPolicyInput.html#FRAMEWORK_METADATA_KEYS-constant" title="Phronomy::Context::ContextPolicyInput::FRAMEWORK_METADATA_KEYS (constant)">FRAMEWORK_METADATA_KEYS</a></span></span>
@@ -2395,9 +2399,9 @@ This method must run outside a Phronomy Persistence transaction.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:11 2026 by
+  Generated on Tue Dec  1 08:05:34 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Agent::ExecutionOutcomeCommitter::TerminalView
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -127,6 +127,33 @@
       <li class="public ">
   <span class="summary_signature">
     
+      <a href="#approval_bytes-instance_method" title="#approval_bytes (instance method)">#<strong>approval_bytes</strong>  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+    
+      <span class="note title readonly">readonly</span>
+    
+    
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Returns the value of attribute approval_bytes.</p></div></span>
+  
+</li>
+
+    
+      <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#approval_request-instance_method" title="#approval_request (instance method)">#<strong>approval_request</strong>  &#x21d2; Object </a>
     
 
@@ -228,6 +255,33 @@
 
   
     <span class="summary_desc"><div class='inline'><p>Returns the value of attribute cancel_requested.</p></div></span>
+  
+</li>
+
+    
+      <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#captured_text-instance_method" title="#captured_text (instance method)">#<strong>captured_text</strong>  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+    
+      <span class="note title readonly">readonly</span>
+    
+    
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Returns the value of attribute captured_text.</p></div></span>
   
 </li>
 
@@ -363,6 +417,33 @@
 
   
     <span class="summary_desc"><div class='inline'><p>Returns the value of attribute output_blocked.</p></div></span>
+  
+</li>
+
+    
+      <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#output_contract-instance_method" title="#output_contract (instance method)">#<strong>output_contract</strong>  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+    
+      <span class="note title readonly">readonly</span>
+    
+    
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Returns the value of attribute output_contract.</p></div></span>
   
 </li>
 
@@ -518,7 +599,7 @@
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(response: nil, **values)  &#x21d2; TerminalView </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(response: nil, output_contract: nil, captured_text: nil, approval_bytes: nil, **values)  &#x21d2; TerminalView </a>
     
 
     
@@ -550,7 +631,7 @@
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(response: nil, **values)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::Agent::ExecutionOutcomeCommitter::TerminalView (class)">TerminalView</a></span></tt> 
+    #<strong>initialize</strong>(response: nil, output_contract: nil, captured_text: nil, approval_bytes: nil, **values)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::Agent::ExecutionOutcomeCommitter::TerminalView (class)">TerminalView</a></span></tt> 
   
 
   
@@ -582,8 +663,8 @@
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_outcome_committer.rb', line 18</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>response:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_values'>values</span><span class='rparen'>)</span>
-  <span class='kw'>super</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_values'>values</span><span class='comma'>,</span> <span class='label'>response:</span> <span class='id identifier rubyid_response'>response</span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>response:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>output_contract:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>captured_text:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>approval_bytes:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_values'>values</span><span class='rparen'>)</span>
+  <span class='kw'>super</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_values'>values</span><span class='comma'>,</span> <span class='label'>response:</span> <span class='id identifier rubyid_response'>response</span><span class='comma'>,</span> <span class='label'>output_contract:</span> <span class='id identifier rubyid_output_contract'>output_contract</span><span class='comma'>,</span> <span class='label'>captured_text:</span> <span class='id identifier rubyid_captured_text'>captured_text</span><span class='comma'>,</span> <span class='label'>approval_bytes:</span> <span class='id identifier rubyid_approval_bytes'>approval_bytes</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -598,7 +679,64 @@
       
       <span id=""></span>
       <div class="method_details first">
-  <h3 class="signature first" id="approval_request-instance_method">
+  <h3 class="signature first" id="approval_bytes-instance_method">
+  
+    #<strong>approval_bytes</strong>  &#x21d2; <tt>Object</tt>  <span class="extras">(readonly)</span>
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Returns the value of attribute approval_bytes</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Object</tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>the current value of approval_bytes</p></div>
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+13
+14
+15</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_outcome_committer.rb', line 13</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_approval_bytes'>approval_bytes</span>
+  <span class='ivar'>@approval_bytes</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      
+      <span id=""></span>
+      <div class="method_details ">
+  <h3 class="signature " id="approval_request-instance_method">
   
     #<strong>approval_request</strong>  &#x21d2; <tt>Object</tt>  <span class="extras">(readonly)</span>
   
@@ -817,6 +955,63 @@
 
 <span class='kw'>def</span> <span class='id identifier rubyid_cancel_requested'>cancel_requested</span>
   <span class='ivar'>@cancel_requested</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      
+      <span id=""></span>
+      <div class="method_details ">
+  <h3 class="signature " id="captured_text-instance_method">
+  
+    #<strong>captured_text</strong>  &#x21d2; <tt>Object</tt>  <span class="extras">(readonly)</span>
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Returns the value of attribute captured_text</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Object</tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>the current value of captured_text</p></div>
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+13
+14
+15</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_outcome_committer.rb', line 13</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_captured_text'>captured_text</span>
+  <span class='ivar'>@captured_text</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1102,6 +1297,63 @@
 
 <span class='kw'>def</span> <span class='id identifier rubyid_output_blocked'>output_blocked</span>
   <span class='ivar'>@output_blocked</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      
+      <span id=""></span>
+      <div class="method_details ">
+  <h3 class="signature " id="output_contract-instance_method">
+  
+    #<strong>output_contract</strong>  &#x21d2; <tt>Object</tt>  <span class="extras">(readonly)</span>
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Returns the value of attribute output_contract</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Object</tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>the current value of output_contract</p></div>
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+13
+14
+15</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_outcome_committer.rb', line 13</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_output_contract'>output_contract</span>
+  <span class='ivar'>@output_contract</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1399,9 +1651,9 @@
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:18 2026 by
+  Generated on Tue Dec  1 08:05:40 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

@@ -6,7 +6,7 @@
 <title>
   File: CHANGELOG
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -67,6 +67,16 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <a href="docs/changelog/0.14-and-earlier.md"><code>docs/changelog/0.14-and-earlier.md</code></a>.</p>
 <hr />
 <h2 id="_Unreleased_">[Unreleased]</h2>
+<h3 id="Added">Added</h3>
+<ul>
+<li>Recover a transient native child or extension read without repeating completed
+Agent or Tool work. An explicit retry can finish the first outcome selection.
+After a failed plain-text conversion, the original owner can accept verified
+text for the same execution revision and reuse its encoded records.</li>
+<li>Transfer a confirmed terminal disposition from a stopped standalone Agent
+or Workflow to an in-process recipient. A read failure, active worker or
+competing recipient leaves the operation with its existing owner.</li>
+</ul>
 <h3 id="Changed">Changed</h3>
 <ul>
 <li>Reserved Agent starts expose <code>Agent::ExecutionRejectedError</code>, with the reserved
@@ -76,37 +86,72 @@ admission, recovery and observation failures keep their existing contracts.</li>
 </ul>
 <h3 id="Fixed">Fixed</h3>
 <ul>
-<li>Give fresh Agent Tool children their own execution wiring instead of forwarding
+<li>
+<p>Settle Agent creation, hydration and purge reservations when the caller is
+interrupted. Retry a hydration interrupted during its initial reads, and keep
+the identity reserved when recovery submission may already have occurred.</p>
+</li>
+<li>
+<p>Retain explicit Team cancellation requests and wake the existing synchronous
+Team host while it waits for a child. Record cancellation before signalling
+children without submitting another worker job. Unconfirmed persistence
+raises <code>MultiAgent::TeamCancellationDeliveryError</code> with exact Team/run IDs;
+retain the request for explicit <code>resume</code> or <code>cancel</code>, including across the
+original observer's return and Runtime shutdown accounting.</p>
+</li>
+<li>
+<p>Give fresh Agent Tool children their own execution wiring instead of forwarding
 the parent's reserved ID, admission, coordination participants and observers.
-Preserve application context, cancellation and shared deadline controls.</li>
-<li>Keep rejected execution registration and its terminal delivery isolated from
+Preserve application context, cancellation and shared deadline controls.</p>
+</li>
+<li>
+<p>Keep rejected execution registration and its terminal delivery isolated from
 an existing owner with the same ID. Session startup failure after a successful
 installation uses normal owned terminal cleanup; an unregistered start never
-releases the other owner's state or drains its completion waiters.</li>
-<li>Retire the loaded coordinator and worker Agents of confirmed terminal Team
+releases the other owner's state or drains its completion waiters.</p>
+</li>
+<li>
+<p>Retire the loaded coordinator and worker Agents of confirmed terminal Team
 runs after their observed physical work finishes, without delaying the saved
 Team result or deleting durable history. Drop terminal coordinator class
-entries while preserving active and recovery-required runs.</li>
-<li>Report failed Team child retirement with its identities and retain the live
+entries while preserving active and recovery-required runs.</p>
+</li>
+<li>
+<p>Report failed Team child retirement with its identities and retain the live
 owner. Terminal <code>resume</code> can retry release without replaying business work;
-read-only <code>result</code> does not initiate cleanup.</li>
-<li>Isolate logger failures while reporting cancellation, physical-completion and
+read-only <code>result</code> does not initiate cleanup.</p>
+</li>
+<li>
+<p>Isolate logger failures while reporting cancellation, physical-completion and
 timer callback errors. Later callbacks still run, queued cancellation remains
-effective, and timer accounting and Runtime delivery continue.</li>
-<li>Validate and snapshot Team <code>durable_context</code> before accepting a new run. An
-invalid value no longer creates an active Team execution.</li>
-<li>Finish an accepted Team run when its child start is definitively rejected and
+effective, and timer accounting and Runtime delivery continue.</p>
+</li>
+<li>
+<p>Validate and snapshot Team <code>durable_context</code> before accepting a new run. An
+invalid value no longer creates an active Team execution.</p>
+</li>
+<li>
+<p>Finish an accepted Team run when its child start is definitively rejected and
 a guarded public observation confirms the reserved execution is absent. Save
 the Team failure and release its active-run slot in the same transaction;
 preserve recovery when a competing child exists or observation/commit is
-uncertain. This also handles invalid input retained by earlier versions.</li>
+uncertain. This also handles invalid input retained by earlier versions.</p>
+</li>
 </ul>
 <h3 id="Compatibility">Compatibility</h3>
 <ul>
+<li>Team cancellation-delivery failures are now observable operation errors,
+separate from saved business cancellation. A new turn cannot bypass an older
+unresolved intent on the same Team. Existing call signatures and saved record
+formats remain unchanged. See <a href="docs/architecture/team-cancellation-delivery.md">cancellation delivery</a>.</li>
 <li>The new reserved-start error and Team failure behavior change the public error
 contract. Call signatures and saved record formats are unchanged. No child
 execution is fabricated, and no new execution or coordination layer is added.
 See <a href="docs/architecture/team-admission-rejection.md">Team admission rejection</a>.</li>
+<li>Calling an Orchestrator-generated subagent Tool without a reserved parent
+invocation now fails before child creation. Standalone callers can use
+<code>Tools::Agent.from_agent</code> for output or <code>Orchestrator#subagent</code> for an
+identity-bearing result. <a href="docs/migrations/orchestrator-subagent-dispatch.md">Migration examples</a></li>
 </ul>
 <h2 id="_0_37_0____2026_11_21">[0.37.0] - 2026-11-21</h2>
 <h3 id="Changed">Changed</h3>
@@ -1446,9 +1491,9 @@ for work that can only be dispatched by that same EventLoop.</li>
 </ul></div></div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:07 2026 by
+  Generated on Tue Dec  1 08:05:30 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

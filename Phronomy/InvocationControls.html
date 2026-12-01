@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::InvocationControls
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -220,7 +220,7 @@ Domain runners carry this operation control, not execution scope internals.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#bind-instance_method" title="#bind (instance method)">#<strong>bind</strong>(result)  &#x21d2; Object </a>
+      <a href="#bind-instance_method" title="#bind (instance method)">#<strong>bind</strong>(result, track_completion: true)  &#x21d2; Object </a>
     
 
     
@@ -589,7 +589,7 @@ Domain runners carry this operation control, not execution scope internals.</p>
       <div class="method_details first">
   <h3 class="signature first" id="bind-instance_method">
   
-    #<strong>bind</strong>(result)  &#x21d2; <tt>Object</tt> 
+    #<strong>bind</strong>(result, track_completion: true)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -622,9 +622,9 @@ Domain runners carry this operation control, not execution scope internals.</p>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/execution/invocation_controls.rb', line 48</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_bind'>bind</span><span class='lparen'>(</span><span class='id identifier rubyid_result'>result</span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_bind'>bind</span><span class='lparen'>(</span><span class='id identifier rubyid_result'>result</span><span class='comma'>,</span> <span class='label'>track_completion:</span> <span class='kw'>true</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid___bind_execution'>__bind_execution</span><span class='lparen'>(</span><span class='ivar'>@scope</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_track'>track</span><span class='lparen'>(</span><span class='id identifier rubyid_result'>result</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_track'>track</span><span class='lparen'>(</span><span class='id identifier rubyid_result'>result</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_track_completion'>track_completion</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -772,9 +772,9 @@ closed scope must not acquire the domain's admission slot or start I/O.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:13 2026 by
+  Generated on Tue Dec  1 08:05:35 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

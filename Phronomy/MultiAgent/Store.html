@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::MultiAgent::Store
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -373,7 +373,7 @@ adapter implements storage; this framework never selects a DB or codec.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#forget_subagents-instance_method" title="#forget_subagents (instance method)">#<strong>forget_subagents</strong>(agent_id:, execution_id:)  &#x21d2; Object </a>
+      <a href="#forget_subagents-instance_method" title="#forget_subagents (instance method)">#<strong>forget_subagents</strong>(agent_id:, execution_id:, require_import: false)  &#x21d2; Object </a>
     
 
     
@@ -387,7 +387,7 @@ adapter implements storage; this framework never selects a DB or codec.</p>
   
 
   
-    <span class="summary_desc"><div class='inline'></div></span>
+    <span class="summary_desc"><div class='inline'><p>Applications that require business import can condition the deletion on the durable slot receipt in the same transaction that removes the holds.</p></div></span>
   
 </li>
 
@@ -1018,37 +1018,15 @@ a fallback. Team and Orchestrator retain their different fallback rules.</p>
       <pre class="lines">
 
 
-115
-116
-117
-118
-119
-120
-121
-122
-123
-124
-125
-126
-127
-128</pre>
+97
+98
+99</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/store.rb', line 115</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/store.rb', line 97</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_forget_handoff'>forget_handoff</span><span class='lparen'>(</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_transaction'>transaction</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='comma'>,</span> <span class='id identifier rubyid_scope'>scope</span><span class='op'>|</span>
-    <span class='id identifier rubyid_routing'>routing</span> <span class='op'>=</span> <span class='id identifier rubyid_records'>records</span><span class='period'>.</span><span class='id identifier rubyid_handoff_states'>handoff_states</span><span class='period'>.</span><span class='id identifier rubyid_load_locked'>load_locked</span><span class='lparen'>(</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/NotFoundError.html" title="Phronomy::Persistence::NotFoundError (class)">NotFoundError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Handoff history is absent</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_routing'>routing</span>
-    <span class='id identifier rubyid_ids'>ids</span> <span class='op'>=</span> <span class='lparen'>(</span><span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_routing'>routing</span><span class='period'>.</span><span class='id identifier rubyid_metadata'>metadata</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>retained_agent_ids</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='rparen'>)</span> <span class='op'>+</span> <span class='lbracket'>[</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='comma'>,</span> <span class='id identifier rubyid_routing'>routing</span><span class='period'>.</span><span class='id identifier rubyid_active_agent_id'>active_agent_id</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_sort'>sort</span>
-    <span class='id identifier rubyid_agent_store'>agent_store</span><span class='period'>.</span><span class='id identifier rubyid_guard_agents'>guard_agents</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='comma'>,</span> <span class='label'>agent_ids:</span> <span class='id identifier rubyid_ids'>ids</span><span class='rparen'>)</span>
-    <span class='kw'>unless</span> <span class='id identifier rubyid_routing'>routing</span><span class='period'>.</span><span class='id identifier rubyid_phase'>phase</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>stable</span><span class='tstring_end'>&quot;</span></span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_ids'>ids</span><span class='period'>.</span><span class='id identifier rubyid_all?'>all?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_id'>id</span><span class='op'>|</span> <span class='id identifier rubyid_agent_store'>agent_store</span><span class='period'>.</span><span class='id identifier rubyid_active_executions'>active_executions</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_id'>id</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='rbrace'>}</span>
-      <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentBusyError.html" title="Phronomy::AgentBusyError (class)">AgentBusyError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Handoff history retains unfinished work</span><span class='tstring_end'>&quot;</span></span>
-    <span class='kw'>end</span>
-    <span class='id identifier rubyid_records'>records</span><span class='period'>.</span><span class='id identifier rubyid_handoff_states'>handoff_states</span><span class='period'>.</span><span class='id identifier rubyid_delete'>delete</span><span class='lparen'>(</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='comma'>,</span> <span class='label'>expected_revision:</span> <span class='id identifier rubyid_routing'>routing</span><span class='period'>.</span><span class='id identifier rubyid_handoff_revision'>handoff_revision</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_ids'>ids</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_id'>id</span><span class='op'>|</span> <span class='id identifier rubyid_agent_store'>agent_store</span><span class='period'>.</span><span class='id identifier rubyid_release_retention'>release_retention</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_id'>id</span><span class='comma'>,</span> <span class='label'>owner_key:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>handoff:</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
-  <span class='kw'>end</span>
-  <span class='kw'>true</span>
+  <span class='const'><span class='object_link'><a href="HandoffHistoryRelease.html" title="Phronomy::MultiAgent::HandoffHistoryRelease (class)">HandoffHistoryRelease</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="HandoffHistoryRelease.html#initialize-instance_method" title="Phronomy::MultiAgent::HandoffHistoryRelease#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='kw'>self</span><span class='comma'>,</span> <span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_call'><span class='object_link'><a href="HandoffHistoryRelease.html#call-instance_method" title="Phronomy::MultiAgent::HandoffHistoryRelease#call (method)">call</a></span></span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1058,7 +1036,7 @@ a fallback. Team and Orchestrator retain their different fallback rules.</p>
       <div class="method_details ">
   <h3 class="signature " id="forget_subagents-instance_method">
   
-    #<strong>forget_subagents</strong>(agent_id:, execution_id:)  &#x21d2; <tt>Object</tt> 
+    #<strong>forget_subagents</strong>(agent_id:, execution_id:, require_import: false)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -1066,7 +1044,8 @@ a fallback. Team and Orchestrator retain their different fallback rules.</p>
   
 </h3><div class="docstring">
   <div class="discussion">
-    
+    <p>Applications that require business import can condition the deletion on
+the durable slot receipt in the same transaction that removes the holds.</p>
 
   </div>
 </div>
@@ -1079,55 +1058,15 @@ a fallback. Team and Orchestrator retain their different fallback rules.</p>
       <pre class="lines">
 
 
-91
-92
 93
 94
-95
-96
-97
-98
-99
-100
-101
-102
-103
-104
-105
-106
-107
-108
-109
-110
-111
-112
-113</pre>
+95</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/store.rb', line 91</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/store.rb', line 93</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_forget_subagents'>forget_subagents</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_transaction'>transaction</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='comma'>,</span> <span class='id identifier rubyid_scope'>scope</span><span class='op'>|</span>
-    <span class='id identifier rubyid_extension'>extension</span> <span class='op'>=</span> <span class='id identifier rubyid_agent_store'>agent_store</span><span class='period'>.</span><span class='id identifier rubyid_execution_extension'>execution_extension</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>execution_id:</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span>
-      <span class='label'>binding_key:</span> <span class='const'><span class='object_link'><a href="DurableSubagentCoordinator.html" title="Phronomy::MultiAgent::DurableSubagentCoordinator (class)">DurableSubagentCoordinator</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="DurableSubagentCoordinator.html#BINDING_KEY-constant" title="Phronomy::MultiAgent::DurableSubagentCoordinator::BINDING_KEY (constant)">BINDING_KEY</a></span></span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/NotFoundError.html" title="Phronomy::Persistence::NotFoundError (class)">NotFoundError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Subagent history is absent</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_extension'>extension</span><span class='op'>&amp;.</span><span class='id identifier rubyid_state_ref'>state_ref</span>
-    <span class='id identifier rubyid_snapshot'>snapshot</span> <span class='op'>=</span> <span class='id identifier rubyid_records'>records</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='period'>.</span><span class='id identifier rubyid_fetch_json'>fetch_json</span><span class='lparen'>(</span><span class='id identifier rubyid_extension'>extension</span><span class='period'>.</span><span class='id identifier rubyid_state_ref'>state_ref</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_children'>children</span> <span class='op'>=</span> <span class='id identifier rubyid_snapshot'>snapshot</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>children</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_ids'>ids</span> <span class='op'>=</span> <span class='lparen'>(</span><span class='lbracket'>[</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rbracket'>]</span> <span class='op'>+</span> <span class='id identifier rubyid_children'>children</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_child'>child</span><span class='op'>|</span> <span class='id identifier rubyid_child'>child</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>agent_id</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='rbrace'>}</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_sort'>sort</span><span class='period'>.</span><span class='id identifier rubyid_select'>select</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_id'>id</span><span class='op'>|</span> <span class='id identifier rubyid_agent_store'>agent_store</span><span class='period'>.</span><span class='id identifier rubyid_exist?'>exist?</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
-    <span class='id identifier rubyid_agent_store'>agent_store</span><span class='period'>.</span><span class='id identifier rubyid_guard_agents'>guard_agents</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='comma'>,</span> <span class='label'>agent_ids:</span> <span class='id identifier rubyid_ids'>ids</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_parent'>parent</span> <span class='op'>=</span> <span class='id identifier rubyid_agent_store'>agent_store</span><span class='period'>.</span><span class='id identifier rubyid_observe_execution'>observe_execution</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>execution_id:</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentBusyError.html" title="Phronomy::AgentBusyError (class)">AgentBusyError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Subagent history retains unfinished parent</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_parent'>parent</span><span class='period'>.</span><span class='id identifier rubyid_terminal?'>terminal?</span>
-    <span class='id identifier rubyid_children'>children</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_child'>child</span><span class='op'>|</span>
-      <span class='id identifier rubyid_observed'>observed</span> <span class='op'>=</span> <span class='id identifier rubyid_agent_store'>agent_store</span><span class='period'>.</span><span class='id identifier rubyid_observe_execution'>observe_execution</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_child'>child</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>agent_id</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='comma'>,</span> <span class='label'>execution_id:</span> <span class='id identifier rubyid_child'>child</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution_id</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span>
-      <span class='kw'>if</span> <span class='op'>!</span><span class='id identifier rubyid_observed'>observed</span><span class='period'>.</span><span class='id identifier rubyid_terminal?'>terminal?</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='lparen'>(</span><span class='id identifier rubyid_observed'>observed</span><span class='period'>.</span><span class='id identifier rubyid_absent?'>absent?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_snapshot'>snapshot</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cancel_requested</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='rparen'>)</span>
-        <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentBusyError.html" title="Phronomy::AgentBusyError (class)">AgentBusyError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Subagent history retains unfinished child</span><span class='tstring_end'>&quot;</span></span>
-      <span class='kw'>end</span>
-    <span class='kw'>end</span>
-    <span class='id identifier rubyid_agent_store'>agent_store</span><span class='period'>.</span><span class='id identifier rubyid_remove_execution_extension'>remove_execution_extension</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>execution_id:</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span>
-      <span class='label'>binding_key:</span> <span class='const'><span class='object_link'><a href="DurableSubagentCoordinator.html" title="Phronomy::MultiAgent::DurableSubagentCoordinator (class)">DurableSubagentCoordinator</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="DurableSubagentCoordinator.html#BINDING_KEY-constant" title="Phronomy::MultiAgent::DurableSubagentCoordinator::BINDING_KEY (constant)">BINDING_KEY</a></span></span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_ids'>ids</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_id'>id</span><span class='op'>|</span> <span class='id identifier rubyid_agent_store'>agent_store</span><span class='period'>.</span><span class='id identifier rubyid_release_retention'>release_retention</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_id'>id</span><span class='comma'>,</span> <span class='label'>owner_key:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>subagent:</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
-  <span class='kw'>end</span>
-  <span class='kw'>true</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_forget_subagents'>forget_subagents</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>require_import:</span> <span class='kw'>false</span><span class='rparen'>)</span>
+  <span class='const'><span class='object_link'><a href="SubagentHistoryRelease.html" title="Phronomy::MultiAgent::SubagentHistoryRelease (class)">SubagentHistoryRelease</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="SubagentHistoryRelease.html#initialize-instance_method" title="Phronomy::MultiAgent::SubagentHistoryRelease#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='kw'>self</span><span class='comma'>,</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='id identifier rubyid_require_import'>require_import</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_call'><span class='object_link'><a href="SubagentHistoryRelease.html#call-instance_method" title="Phronomy::MultiAgent::SubagentHistoryRelease#call (method)">call</a></span></span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1348,20 +1287,20 @@ a fallback. Team and Orchestrator retain their different fallback rules.</p>
       <pre class="lines">
 
 
-130
-131
-132
-133
-134
-135
-136
-137
-138
-139
-140</pre>
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/store.rb', line 130</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/store.rb', line 101</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_result'>result</span><span class='lparen'>(</span><span class='id identifier rubyid_team_execution_id'>team_execution_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_assert_observation_thread!'>assert_observation_thread!</span>
@@ -1403,13 +1342,13 @@ a fallback. Team and Orchestrator retain their different fallback rules.</p>
       <pre class="lines">
 
 
-142
-143
-144
-145</pre>
+113
+114
+115
+116</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/store.rb', line 142</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/store.rb', line 113</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_runs'>runs</span><span class='lparen'>(</span><span class='id identifier rubyid_team_id'>team_id</span><span class='comma'>,</span> <span class='label'>after:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>limit:</span> <span class='int'>100</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_assert_observation_thread!'>assert_observation_thread!</span>
@@ -1469,9 +1408,9 @@ can instead call participate with its existing shared scope.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:09 2026 by
+  Generated on Tue Dec  1 08:05:32 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

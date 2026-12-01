@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Concurrency::PoolRegistry
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -241,6 +241,28 @@ All pools are shut down together by <span class='object_link'><a href="#shutdown
 
   
     <span class="summary_desc"><div class='inline'><p>Closes registration and every pool before waiting, outside the registry lock.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#terminated%3F-instance_method" title="#terminated? (instance method)">#<strong>terminated?</strong>  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>Inspect every original pool without opening admission or joining workers.</p></div></span>
   
 </li>
 
@@ -570,20 +592,20 @@ All pools are shut down together by <span class='object_link'><a href="#shutdown
       <pre class="lines">
 
 
-52
-53
-54
-55
-56
-57
 58
 59
 60
 61
-62</pre>
+62
+63
+64
+65
+66
+67
+68</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/concurrency/pool_registry.rb', line 52</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/concurrency/pool_registry.rb', line 58</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_named_pool'>named_pool</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='label'>size:</span> <span class='int'>10</span><span class='comma'>,</span> <span class='label'>queue_size:</span> <span class='int'>100</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -647,12 +669,6 @@ cleanup even if one fails; report physical completion separately.</p>
       <pre class="lines">
 
 
-69
-70
-71
-72
-73
-74
 75
 76
 77
@@ -666,10 +682,16 @@ cleanup even if one fails; report physical completion separately.</p>
 85
 86
 87
-88</pre>
+88
+89
+90
+91
+92
+93
+94</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/concurrency/pool_registry.rb', line 69</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/concurrency/pool_registry.rb', line 75</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_shutdown'>shutdown</span><span class='lparen'>(</span><span class='label'>deadline:</span> <span class='const'>Process</span><span class='period'>.</span><span class='id identifier rubyid_clock_gettime'>clock_gettime</span><span class='lparen'>(</span><span class='const'>Process</span><span class='op'>::</span><span class='const'>CLOCK_MONOTONIC</span><span class='rparen'>)</span> <span class='op'>+</span> <span class='int'>30</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_pools'>pools</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -696,14 +718,70 @@ cleanup even if one fails; report physical completion separately.</p>
 </table>
 </div>
     
+      <div class="method_details ">
+  <h3 class="signature " id="terminated?-instance_method">
+  
+    #<strong>terminated?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>Inspect every original pool without opening admission or joining workers.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+48
+49
+50</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/concurrency/pool_registry.rb', line 48</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_terminated?'>terminated?</span>
+  <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@closed</span> <span class='op'>&amp;&amp;</span> <span class='lparen'>(</span><span class='op'>!</span><span class='ivar'>@default</span> <span class='op'>||</span> <span class='ivar'>@default</span><span class='period'>.</span><span class='id identifier rubyid_terminated?'>terminated?</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@pools</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_all?'>all?</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:terminated?</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
   </div>
 
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:14 2026 by
+  Generated on Tue Dec  1 08:05:37 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Runtime
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -115,7 +115,7 @@
     
   
     
-      <strong class="classes">Classes:</strong> <span class='object_link'><a href="Runtime/ShutdownResult.html" title="Phronomy::Runtime::ShutdownResult (class)">ShutdownResult</a></span>, <span class='object_link'><a href="Runtime/TimerQueue.html" title="Phronomy::Runtime::TimerQueue (class)">TimerQueue</a></span>, <span class='object_link'><a href="Runtime/TimerService.html" title="Phronomy::Runtime::TimerService (class)">TimerService</a></span>
+      <strong class="classes">Classes:</strong> <span class='object_link'><a href="Runtime/ShutdownManagementResult.html" title="Phronomy::Runtime::ShutdownManagementResult (class)">ShutdownManagementResult</a></span>, <span class='object_link'><a href="Runtime/ShutdownResult.html" title="Phronomy::Runtime::ShutdownResult (class)">ShutdownResult</a></span>, <span class='object_link'><a href="Runtime/TimerQueue.html" title="Phronomy::Runtime::TimerQueue (class)">TimerQueue</a></span>, <span class='object_link'><a href="Runtime/TimerService.html" title="Phronomy::Runtime::TimerService (class)">TimerService</a></span>
     
   
 </p>
@@ -301,6 +301,28 @@
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#__deferred_cleanup_finalized%3F-instance_method" title="#__deferred_cleanup_finalized? (instance method)">#<strong>__deferred_cleanup_finalized?</strong>  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>Explicit default reset may use a finalization already confirmed by management.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#__event_loop_failed-instance_method" title="#__event_loop_failed (instance method)">#<strong>__event_loop_failed</strong>(error)  &#x21d2; Object </a>
     
 
@@ -359,7 +381,7 @@
   <span class="private note title">private</span>
 
   
-    <span class="summary_desc"><div class='inline'><p>Lookup only; retained pools remain observable during and after shutdown.</p></div></span>
+    <span class="summary_desc"><div class='inline'></div></span>
   
 </li>
 
@@ -404,6 +426,28 @@
 
   
     <span class="summary_desc"><div class='inline'><p>Lookup only: never registers a participant or reopens its admission gate.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#__stopped_workers_quiescent%3F-instance_method" title="#__stopped_workers_quiescent? (instance method)">#<strong>__stopped_workers_quiescent?</strong>  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>Lookup only; retained pools remain observable during and after shutdown.</p></div></span>
   
 </li>
 
@@ -538,6 +582,28 @@
 
   
     <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#reconcile_shutdown-instance_method" title="#reconcile_shutdown (instance method)">#<strong>reconcile_shutdown</strong>  &#x21d2; ShutdownManagementResult </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Recheck this stopped Runtime on an external management thread.</p></div></span>
   
 </li>
 
@@ -922,7 +988,7 @@
   <span class='kw'>return</span> <span class='const'><span class='object_link'><a href="Runtime/ShutdownResult.html" title="Phronomy::Runtime::ShutdownResult (class)">ShutdownResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_not_started'><span class='object_link'><a href="Runtime/ShutdownResult.html#not_started-class_method" title="Phronomy::Runtime::ShutdownResult.not_started (method)">not_started</a></span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_runtime'>runtime</span>
 
   <span class='id identifier rubyid_result'>result</span> <span class='op'>=</span> <span class='id identifier rubyid_runtime'>runtime</span><span class='period'>.</span><span class='id identifier rubyid_shutdown'>shutdown</span><span class='lparen'>(</span><span class='label'>timeout:</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='rparen'>)</span>
-  <span class='kw'>unless</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_cleanup_complete?'>cleanup_complete?</span>
+  <span class='kw'>unless</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_cleanup_complete?'>cleanup_complete?</span> <span class='op'>||</span> <span class='id identifier rubyid_runtime'>runtime</span><span class='period'>.</span><span class='id identifier rubyid___deferred_cleanup_finalized?'>__deferred_cleanup_finalized?</span>
     <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="RuntimeShutdownError.html" title="Phronomy::RuntimeShutdownError (class)">RuntimeShutdownError</a></span></span><span class='comma'>,</span>
       <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Runtime cleanup is incomplete; default Runtime was retained</span><span class='tstring_end'>&quot;</span></span>
   <span class='kw'>end</span>
@@ -974,7 +1040,64 @@
 
     
       <div class="method_details first">
-  <h3 class="signature first" id="__event_loop_failed-instance_method">
+  <h3 class="signature first" id="__deferred_cleanup_finalized?-instance_method">
+  
+    #<strong>__deferred_cleanup_finalized?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>Explicit default reset may use a finalization already confirmed by
+management. This read cannot initiate cleanup or call participants.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+270
+271
+272</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 270</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid___deferred_cleanup_finalized?'>__deferred_cleanup_finalized?</span>
+  <span class='ivar'>@shutdown_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@participant_finalization_complete</span> <span class='op'>==</span> <span class='kw'>true</span> <span class='rbrace'>}</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="__event_loop_failed-instance_method">
   
     #<strong>__event_loop_failed</strong>(error)  &#x21d2; <tt>Object</tt> 
   
@@ -988,18 +1111,18 @@
       <pre class="lines">
 
 
-180
-181
-182
-183
-184
 185
 186
 187
-188</pre>
+188
+189
+190
+191
+192
+193</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 180</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 185</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___event_loop_failed'>__event_loop_failed</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1043,12 +1166,12 @@
       <pre class="lines">
 
 
-120
-121
-122</pre>
+125
+126
+127</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 120</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 125</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___event_loop_if_initialized'>__event_loop_if_initialized</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@event_loop</span> <span class='rbrace'>}</span>
@@ -1073,7 +1196,7 @@
   <strong>This method is part of a private API.</strong>
   You should avoid using this method if possible, as it may be removed or be changed in the future.
 </p>
-<p>Lookup only; retained pools remain observable during and after shutdown.</p>
+
 
   </div>
 </div>
@@ -1086,12 +1209,12 @@
       <pre class="lines">
 
 
-103
-104
-105</pre>
+108
+109
+110</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 103</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 108</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___offload_if_initialized'>__offload_if_initialized</span>
   <span class='ivar'>@pool_registry</span><span class='period'>.</span><span class='id identifier rubyid_default_pool_if_initialized'>default_pool_if_initialized</span>
@@ -1136,11 +1259,6 @@ This is a shutdown contract, not an application extension point.</p>
       <pre class="lines">
 
 
-133
-134
-135
-136
-137
 138
 139
 140
@@ -1148,10 +1266,15 @@ This is a shutdown contract, not an application extension point.</p>
 142
 143
 144
-145</pre>
+145
+146
+147
+148
+149
+150</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 133</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 138</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___register_shutdown_participant'>__register_shutdown_participant</span><span class='lparen'>(</span><span class='label'>key:</span><span class='comma'>,</span> <span class='label'>participant:</span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_participant'>participant</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:begin_draining</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_participant'>participant</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:wait_until_idle</span><span class='rparen'>)</span>
@@ -1200,15 +1323,71 @@ Retained participants remain available during and after shutdown.</p>
       <pre class="lines">
 
 
-150
-151
-152</pre>
+155
+156
+157</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 150</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 155</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___shutdown_participant'>__shutdown_participant</span><span class='lparen'>(</span><span class='label'>key:</span><span class='rparen'>)</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@shutdown_participants</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="__stopped_workers_quiescent?-instance_method">
+  
+    #<strong>__stopped_workers_quiescent?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>Lookup only; retained pools remain observable during and after shutdown.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+103
+104
+105</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 103</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid___stopped_workers_quiescent?'>__stopped_workers_quiescent?</span>
+  <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='op'>!</span><span class='ivar'>@shutdown_result</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='rbrace'>}</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@pool_registry</span><span class='period'>.</span><span class='id identifier rubyid_terminated?'>terminated?</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1230,12 +1409,12 @@ Retained participants remain available during and after shutdown.</p>
       <pre class="lines">
 
 
-114
-115
-116</pre>
+119
+120
+121</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 114</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 119</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___timer_queue'>__timer_queue</span>
   <span class='ivar'>@timer_service</span><span class='period'>.</span><span class='id identifier rubyid_timer_queue'>timer_queue</span>
@@ -1260,11 +1439,6 @@ Retained participants remain available during and after shutdown.</p>
       <pre class="lines">
 
 
-154
-155
-156
-157
-158
 159
 160
 161
@@ -1279,10 +1453,15 @@ Retained participants remain available during and after shutdown.</p>
 170
 171
 172
-173</pre>
+173
+174
+175
+176
+177
+178</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 154</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 159</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_event_loop'>event_loop</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1346,13 +1525,13 @@ Retained participants remain available during and after shutdown.</p>
       <pre class="lines">
 
 
-175
-176
-177
-178</pre>
+180
+181
+182
+183</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 175</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 180</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_event_loop_current?'>event_loop_current?</span>
   <span class='id identifier rubyid_loop_instance'>loop_instance</span> <span class='op'>=</span> <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@event_loop</span> <span class='rbrace'>}</span>
@@ -1434,6 +1613,152 @@ Retained participants remain available during and after shutdown.</p>
 </div>
     
       <div class="method_details ">
+  <h3 class="signature " id="reconcile_shutdown-instance_method">
+  
+    #<strong>reconcile_shutdown</strong>  &#x21d2; <tt><span class='object_link'><a href="Runtime/ShutdownManagementResult.html" title="Phronomy::Runtime::ShutdownManagementResult (class)">ShutdownManagementResult</a></span></tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Recheck this stopped Runtime on an external management thread. An original
+participant opts in with a nonblocking, read-only shutdown_cleanup_ready?
+that affirms its closed admission and permanent resolution of prior work.
+After positive physical and owner evidence, run deferred finalizers once.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt><span class='object_link'><a href="Runtime/ShutdownManagementResult.html" title="Phronomy::Runtime::ShutdownManagementResult (class)">ShutdownManagementResult</a></span></tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>a new report for this observation</p></div>
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+280
+281
+282
+283
+284
+285
+286
+287
+288
+289
+290
+291
+292
+293
+294
+295
+296
+297
+298
+299
+300
+301
+302
+303
+304
+305
+306
+307
+308
+309
+310
+311
+312
+313
+314
+315
+316
+317
+318
+319
+320
+321
+322
+323
+324
+325
+326</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 280</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_reconcile_shutdown'>reconcile_shutdown</span>
+  <span class='kw'>if</span> <span class='id identifier rubyid_event_loop_current?'>event_loop_current?</span>
+    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="RuntimeShutdownReentrancyError.html" title="Phronomy::RuntimeShutdownReentrancyError (class)">RuntimeShutdownReentrancyError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>shutdown reconciliation requires an external management thread</span><span class='tstring_end'>&quot;</span></span>
+  <span class='kw'>end</span>
+
+  <span class='ivar'>@shutdown_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
+    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="RuntimeShutdownError.html" title="Phronomy::RuntimeShutdownError (class)">RuntimeShutdownError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>shutdown has not finished</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='ivar'>@shutdown_result</span>
+
+    <span class='kw'>if</span> <span class='ivar'>@shutdown_result</span><span class='period'>.</span><span class='id identifier rubyid_cleanup_complete?'>cleanup_complete?</span> <span class='op'>||</span> <span class='ivar'>@participant_finalization_complete</span>
+      <span class='id identifier rubyid_states'>states</span> <span class='op'>=</span> <span class='ivar'>@shutdown_participants</span><span class='period'>.</span><span class='id identifier rubyid_transform_values'>transform_values</span> <span class='lbrace'>{</span> <span class='symbol'>:finalized</span> <span class='rbrace'>}</span>
+      <span class='kw'>return</span> <span class='const'><span class='object_link'><a href="Runtime/ShutdownManagementResult.html" title="Phronomy::Runtime::ShutdownManagementResult (class)">ShutdownManagementResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Runtime/ShutdownManagementResult.html#initialize-instance_method" title="Phronomy::Runtime::ShutdownManagementResult#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='ivar'>@shutdown_result</span><span class='comma'>,</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='id identifier rubyid_states'>states</span><span class='comma'>,</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='kw'>nil</span><span class='rparen'>)</span>
+    <span class='kw'>end</span>
+
+    <span class='id identifier rubyid_barriers'>barriers</span> <span class='op'>=</span> <span class='ivar'>@shutdown_barriers</span><span class='period'>.</span><span class='id identifier rubyid_dup'>dup</span>
+    <span class='id identifier rubyid_barriers'>barriers</span> <span class='op'>&lt;&lt;</span> <span class='symbol'>:workers_active</span> <span class='kw'>unless</span> <span class='ivar'>@pool_registry</span><span class='period'>.</span><span class='id identifier rubyid_terminated?'>terminated?</span>
+    <span class='kw'>if</span> <span class='ivar'>@event_loop</span>
+      <span class='kw'>if</span> <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___stopped_cleanup_verified?'>__stopped_cleanup_verified?</span>
+        <span class='id identifier rubyid_barriers'>barriers</span><span class='period'>.</span><span class='id identifier rubyid_delete'>delete</span><span class='lparen'>(</span><span class='symbol'>:event_loop_incomplete</span><span class='rparen'>)</span>
+      <span class='kw'>else</span>
+        <span class='id identifier rubyid_barriers'>barriers</span> <span class='op'>&lt;&lt;</span> <span class='symbol'>:receiver_custody_unverified</span>
+      <span class='kw'>end</span>
+    <span class='kw'>end</span>
+    <span class='id identifier rubyid_errors'>errors</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
+    <span class='id identifier rubyid_participants'>participants</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
+    <span class='ivar'>@shutdown_participants</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_participant'>participant</span><span class='op'>|</span>
+      <span class='id identifier rubyid_participants'>participants</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_participant'>participant</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:shutdown_cleanup_ready?</span><span class='rparen'>)</span>
+        <span class='lparen'>(</span><span class='id identifier rubyid_participant'>participant</span><span class='period'>.</span><span class='id identifier rubyid_shutdown_cleanup_ready?'>shutdown_cleanup_ready?</span> <span class='op'>==</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='symbol'>:ready</span> <span class='op'>:</span> <span class='symbol'>:pending</span>
+      <span class='kw'>else</span>
+        <span class='symbol'>:unsupported</span>
+      <span class='kw'>end</span>
+    <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
+      <span class='id identifier rubyid_errors'>errors</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_error'>error</span>
+      <span class='id identifier rubyid_participants'>participants</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='symbol'>:error</span>
+    <span class='kw'>end</span>
+    <span class='id identifier rubyid_barriers'>barriers</span> <span class='op'>&lt;&lt;</span> <span class='symbol'>:participants_pending</span> <span class='kw'>unless</span> <span class='id identifier rubyid_participants'>participants</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_all?'>all?</span><span class='lparen'>(</span><span class='symbol'>:ready</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_barriers'>barriers</span> <span class='op'>&lt;&lt;</span> <span class='symbol'>:participant_failure</span> <span class='kw'>if</span> <span class='ivar'>@shutdown_participant_error</span>
+
+    <span class='kw'>if</span> <span class='id identifier rubyid_barriers'>barriers</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+      <span class='kw'>if</span> <span class='op'>!</span><span class='id identifier rubyid_close_stopped_admissions'>close_stopped_admissions</span><span class='lparen'>(</span><span class='id identifier rubyid_participants'>participants</span><span class='rparen'>)</span>
+        <span class='id identifier rubyid_barriers'>barriers</span> <span class='op'>&lt;&lt;</span> <span class='symbol'>:participants_pending</span>
+      <span class='kw'>elsif</span> <span class='op'>!</span><span class='id identifier rubyid_finalize_participants'>finalize_participants</span><span class='lparen'>(</span><span class='ivar'>@shutdown_participants</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='rparen'>)</span>
+        <span class='id identifier rubyid_barriers'>barriers</span> <span class='op'>&lt;&lt;</span> <span class='symbol'>:participant_failure</span>
+      <span class='kw'>end</span>
+    <span class='kw'>end</span>
+    <span class='const'><span class='object_link'><a href="Runtime/ShutdownManagementResult.html" title="Phronomy::Runtime::ShutdownManagementResult (class)">ShutdownManagementResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Runtime/ShutdownManagementResult.html#initialize-instance_method" title="Phronomy::Runtime::ShutdownManagementResult#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='ivar'>@shutdown_result</span><span class='comma'>,</span> <span class='id identifier rubyid_barriers'>barriers</span><span class='comma'>,</span> <span class='id identifier rubyid_participants'>participants</span><span class='comma'>,</span> <span class='id identifier rubyid_errors'>errors</span><span class='comma'>,</span> <span class='ivar'>@shutdown_participant_error</span><span class='rparen'>)</span>
+  <span class='kw'>end</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
   <h3 class="signature " id="shutdown-instance_method">
   
     #<strong>shutdown</strong>(timeout: Phronomy::RuntimeSettings.current.event_loop_stop_grace_seconds, cancel_grace: timeout)  &#x21d2; <tt>Object</tt> 
@@ -1448,11 +1773,6 @@ Retained participants remain available during and after shutdown.</p>
       <pre class="lines">
 
 
-190
-191
-192
-193
-194
 195
 196
 197
@@ -1513,10 +1833,20 @@ Retained participants remain available during and after shutdown.</p>
 252
 253
 254
-255</pre>
+255
+256
+257
+258
+259
+260
+261
+262
+263
+264
+265</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 190</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 195</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_shutdown'>shutdown</span><span class='lparen'>(</span>
   <span class='label'>timeout:</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="RuntimeSettings.html" title="Phronomy::RuntimeSettings (class)">RuntimeSettings</a></span></span><span class='period'>.</span><span class='id identifier rubyid_current'><span class='object_link'><a href="RuntimeSettings.html#current-class_method" title="Phronomy::RuntimeSettings.current (method)">current</a></span></span><span class='period'>.</span><span class='id identifier rubyid_event_loop_stop_grace_seconds'><span class='object_link'><a href="RuntimeSettings.html#event_loop_stop_grace_seconds-instance_method" title="Phronomy::RuntimeSettings#event_loop_stop_grace_seconds (method)">event_loop_stop_grace_seconds</a></span></span><span class='comma'>,</span>
@@ -1552,18 +1882,23 @@ Retained participants remain available during and after shutdown.</p>
     <span class='id identifier rubyid_event_loop_status'>event_loop_status</span><span class='comma'>,</span> <span class='id identifier rubyid_pools_stopped'>pools_stopped</span><span class='comma'>,</span> <span class='id identifier rubyid_timers_idle'>timers_idle</span><span class='comma'>,</span> <span class='id identifier rubyid_subsystem_error'>subsystem_error</span> <span class='op'>=</span>
       <span class='id identifier rubyid_shutdown_resources'>shutdown_resources</span><span class='lparen'>(</span><span class='id identifier rubyid_loop_instance'>loop_instance</span><span class='comma'>,</span> <span class='label'>deadline:</span> <span class='id identifier rubyid_stop_deadline'>stop_deadline</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_participant_error'>participant_error</span> <span class='op'>=</span> <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@shutdown_participant_error</span> <span class='rbrace'>}</span>
-    <span class='id identifier rubyid_cleanup_complete'>cleanup_complete</span> <span class='op'>=</span> <span class='id identifier rubyid_participants_idle'>participants_idle</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_participant_error'>participant_error</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>&amp;&amp;</span>
-      <span class='id identifier rubyid_loop_idle'>loop_idle</span> <span class='op'>&amp;&amp;</span>
+    <span class='id identifier rubyid_loop_cleanup_complete'>loop_cleanup_complete</span> <span class='op'>=</span> <span class='id identifier rubyid_loop_idle'>loop_idle</span> <span class='op'>&amp;&amp;</span>
       <span class='lparen'>(</span><span class='op'>!</span><span class='id identifier rubyid_loop_instance'>loop_instance</span> <span class='op'>||</span> <span class='op'>!</span><span class='id identifier rubyid_loop_instance'>loop_instance</span><span class='period'>.</span><span class='id identifier rubyid_thread_alive?'>thread_alive?</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span>
       <span class='id identifier rubyid_event_loop_status'>event_loop_status</span> <span class='op'>!=</span> <span class='symbol'>:cancel_timeout</span> <span class='op'>&amp;&amp;</span>
-      <span class='lparen'>(</span><span class='op'>!</span><span class='id identifier rubyid_loop_instance'>loop_instance</span> <span class='op'>||</span> <span class='id identifier rubyid_loop_instance'>loop_instance</span><span class='period'>.</span><span class='id identifier rubyid___receiver_cleanup_complete?'>__receiver_cleanup_complete?</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span>
-      <span class='id identifier rubyid_pools_stopped'>pools_stopped</span> <span class='op'>&amp;&amp;</span>
-      <span class='id identifier rubyid_timers_idle'>timers_idle</span> <span class='op'>&amp;&amp;</span>
-      <span class='id identifier rubyid_subsystem_error'>subsystem_error</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
+      <span class='lparen'>(</span><span class='op'>!</span><span class='id identifier rubyid_loop_instance'>loop_instance</span> <span class='op'>||</span> <span class='id identifier rubyid_loop_instance'>loop_instance</span><span class='period'>.</span><span class='id identifier rubyid___receiver_cleanup_complete?'>__receiver_cleanup_complete?</span><span class='rparen'>)</span>
+    <span class='ivar'>@shutdown_barriers</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
+    <span class='ivar'>@shutdown_barriers</span> <span class='op'>&lt;&lt;</span> <span class='symbol'>:event_loop_incomplete</span> <span class='kw'>unless</span> <span class='id identifier rubyid_loop_cleanup_complete'>loop_cleanup_complete</span>
+    <span class='ivar'>@shutdown_barriers</span> <span class='op'>&lt;&lt;</span> <span class='symbol'>:timer_delivery_incomplete</span> <span class='kw'>unless</span> <span class='id identifier rubyid_timers_idle'>timers_idle</span>
+    <span class='ivar'>@shutdown_barriers</span> <span class='op'>&lt;&lt;</span> <span class='symbol'>:subsystem_error</span> <span class='kw'>if</span> <span class='id identifier rubyid_subsystem_error'>subsystem_error</span>
+    <span class='id identifier rubyid_cleanup_complete'>cleanup_complete</span> <span class='op'>=</span> <span class='id identifier rubyid_participants_idle'>participants_idle</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_participant_error'>participant_error</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>&amp;&amp;</span>
+      <span class='id identifier rubyid_pools_stopped'>pools_stopped</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@shutdown_barriers</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
 
-    <span class='id identifier rubyid_cleanup_complete'>cleanup_complete</span> <span class='op'>=</span> <span class='id identifier rubyid_finalize_participants'>finalize_participants</span><span class='lparen'>(</span><span class='id identifier rubyid_participants'>participants</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_cleanup_complete'>cleanup_complete</span>
+    <span class='kw'>if</span> <span class='id identifier rubyid_cleanup_complete'>cleanup_complete</span>
+      <span class='id identifier rubyid_cleanup_complete'>cleanup_complete</span> <span class='op'>=</span> <span class='id identifier rubyid_close_stopped_admissions'>close_stopped_admissions</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_finalize_participants'>finalize_participants</span><span class='lparen'>(</span><span class='id identifier rubyid_participants'>participants</span><span class='rparen'>)</span>
+    <span class='kw'>end</span>
     <span class='id identifier rubyid_failure'>failure</span> <span class='op'>=</span> <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@failure</span> <span class='rbrace'>}</span> <span class='op'>||</span> <span class='id identifier rubyid_subsystem_error'>subsystem_error</span>
     <span class='id identifier rubyid_runtime_outcome'>runtime_outcome</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_failure'>failure</span> <span class='op'>||</span> <span class='id identifier rubyid_event_loop_status'>event_loop_status</span> <span class='op'>==</span> <span class='symbol'>:failed</span>
+      <span class='ivar'>@shutdown_barriers</span> <span class='op'>&lt;&lt;</span> <span class='symbol'>:runtime_failure</span>
       <span class='symbol'>:failed</span>
     <span class='kw'>else</span>
       <span class='symbol'>:terminated</span>
@@ -1634,15 +1969,15 @@ Retained participants remain available during and after shutdown.</p>
       <pre class="lines">
 
 
-107
-108
-109
-110
-111
-112</pre>
+112
+113
+114
+115
+116
+117</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 107</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 112</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_timer_queue'>timer_queue</span>
   <span class='id identifier rubyid_ensure_accepting_work!'>ensure_accepting_work!</span>
@@ -1660,9 +1995,9 @@ Retained participants remain available during and after shutdown.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:09 2026 by
+  Generated on Tue Dec  1 08:05:32 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

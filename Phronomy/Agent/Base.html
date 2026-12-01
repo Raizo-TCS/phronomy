@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Agent::Base
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -91,7 +91,7 @@
   
   <dl>
       <dt>Includes:</dt>
-      <dd><span class='object_link'><a href="AsyncEventApi.html" title="Phronomy::Agent::AsyncEventApi (module)">AsyncEventApi</a></span>, <span class='object_link'><a href="BeforeLLMInput.html" title="Phronomy::Agent::BeforeLLMInput (module)">BeforeLLMInput</a></span>, <span class='object_link'><a href="Filterable.html" title="Phronomy::Agent::Filterable (module)">Filterable</a></span>, <span class='object_link'><a href="LifetimeApi.html" title="Phronomy::Agent::LifetimeApi (module)">LifetimeApi</a></span>, <span class='object_link'><a href="../Concurrency/WorkerInputRestricted.html" title="Phronomy::Concurrency::WorkerInputRestricted (module)">Concurrency::WorkerInputRestricted</a></span>, <span class='object_link'><a href="../Runnable.html" title="Phronomy::Runnable (module)">Runnable</a></span></dd>
+      <dd><span class='object_link'><a href="ApprovalRecoveryApi.html" title="Phronomy::Agent::ApprovalRecoveryApi (module)">ApprovalRecoveryApi</a></span>, <span class='object_link'><a href="AsyncEventApi.html" title="Phronomy::Agent::AsyncEventApi (module)">AsyncEventApi</a></span>, <span class='object_link'><a href="BeforeLLMInput.html" title="Phronomy::Agent::BeforeLLMInput (module)">BeforeLLMInput</a></span>, <span class='object_link'><a href="DispatchRecoveryApi.html" title="Phronomy::Agent::DispatchRecoveryApi (module)">DispatchRecoveryApi</a></span>, <span class='object_link'><a href="Filterable.html" title="Phronomy::Agent::Filterable (module)">Filterable</a></span>, <span class='object_link'><a href="InitialPreparationRecoveryApi.html" title="Phronomy::Agent::InitialPreparationRecoveryApi (module)">InitialPreparationRecoveryApi</a></span>, <span class='object_link'><a href="LifetimeApi.html" title="Phronomy::Agent::LifetimeApi (module)">LifetimeApi</a></span>, <span class='object_link'><a href="OutcomeRecoveryApi.html" title="Phronomy::Agent::OutcomeRecoveryApi (module)">OutcomeRecoveryApi</a></span>, <span class='object_link'><a href="TerminalRecoveryApi.html" title="Phronomy::Agent::TerminalRecoveryApi (module)">TerminalRecoveryApi</a></span>, <span class='object_link'><a href="../Concurrency/WorkerInputRestricted.html" title="Phronomy::Concurrency::WorkerInputRestricted (module)">Concurrency::WorkerInputRestricted</a></span>, <span class='object_link'><a href="../Runnable.html" title="Phronomy::Runnable (module)">Runnable</a></span></dd>
   </dl>
   
   
@@ -484,6 +484,28 @@ and execution hooks. Instance methods handle invocation.</p>
 
   
     <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#reconcile_identity-class_method" title="reconcile_identity (class method)">.<strong>reconcile_identity</strong>(agent_id, persistence:)  &#x21d2; Symbol<sup>?</sup> </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Observe the original unconfirmed create or purge without replaying it.</p></div></span>
   
 </li>
 
@@ -1119,8 +1141,68 @@ and execution hooks. Instance methods handle invocation.</p>
   
   
   
+  <h3 class="inherited">Methods included from <span class='object_link'><a href="TerminalRecoveryApi.html" title="Phronomy::Agent::TerminalRecoveryApi (module)">TerminalRecoveryApi</a></span></h3>
+  <p class="inherited"><span class='object_link'><a href="TerminalRecoveryApi.html#pending_terminal_recovery-instance_method" title="Phronomy::Agent::TerminalRecoveryApi#pending_terminal_recovery (method)">#pending_terminal_recovery</a></span>, <span class='object_link'><a href="TerminalRecoveryApi.html#reconcile_terminal-instance_method" title="Phronomy::Agent::TerminalRecoveryApi#reconcile_terminal (method)">#reconcile_terminal</a></span>, <span class='object_link'><a href="TerminalRecoveryApi.html#reconcile_terminal_async-instance_method" title="Phronomy::Agent::TerminalRecoveryApi#reconcile_terminal_async (method)">#reconcile_terminal_async</a></span>, <span class='object_link'><a href="TerminalRecoveryApi.html#retry_terminal-instance_method" title="Phronomy::Agent::TerminalRecoveryApi#retry_terminal (method)">#retry_terminal</a></span>, <span class='object_link'><a href="TerminalRecoveryApi.html#retry_terminal_async-instance_method" title="Phronomy::Agent::TerminalRecoveryApi#retry_terminal_async (method)">#retry_terminal_async</a></span>, <span class='object_link'><a href="TerminalRecoveryApi.html#retry_terminal_submission-instance_method" title="Phronomy::Agent::TerminalRecoveryApi#retry_terminal_submission (method)">#retry_terminal_submission</a></span>, <span class='object_link'><a href="TerminalRecoveryApi.html#retry_terminal_submission_async-instance_method" title="Phronomy::Agent::TerminalRecoveryApi#retry_terminal_submission_async (method)">#retry_terminal_submission_async</a></span></p>
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  <h3 class="inherited">Methods included from <span class='object_link'><a href="OutcomeRecoveryApi.html" title="Phronomy::Agent::OutcomeRecoveryApi (module)">OutcomeRecoveryApi</a></span></h3>
+  <p class="inherited"><span class='object_link'><a href="OutcomeRecoveryApi.html#pending_outcome_recovery-instance_method" title="Phronomy::Agent::OutcomeRecoveryApi#pending_outcome_recovery (method)">#pending_outcome_recovery</a></span>, <span class='object_link'><a href="OutcomeRecoveryApi.html#reconcile_outcome-instance_method" title="Phronomy::Agent::OutcomeRecoveryApi#reconcile_outcome (method)">#reconcile_outcome</a></span>, <span class='object_link'><a href="OutcomeRecoveryApi.html#reconcile_outcome_async-instance_method" title="Phronomy::Agent::OutcomeRecoveryApi#reconcile_outcome_async (method)">#reconcile_outcome_async</a></span>, <span class='object_link'><a href="OutcomeRecoveryApi.html#retry_outcome-instance_method" title="Phronomy::Agent::OutcomeRecoveryApi#retry_outcome (method)">#retry_outcome</a></span>, <span class='object_link'><a href="OutcomeRecoveryApi.html#retry_outcome_async-instance_method" title="Phronomy::Agent::OutcomeRecoveryApi#retry_outcome_async (method)">#retry_outcome_async</a></span>, <span class='object_link'><a href="OutcomeRecoveryApi.html#retry_outcome_submission-instance_method" title="Phronomy::Agent::OutcomeRecoveryApi#retry_outcome_submission (method)">#retry_outcome_submission</a></span>, <span class='object_link'><a href="OutcomeRecoveryApi.html#retry_outcome_submission_async-instance_method" title="Phronomy::Agent::OutcomeRecoveryApi#retry_outcome_submission_async (method)">#retry_outcome_submission_async</a></span>, <span class='object_link'><a href="OutcomeRecoveryApi.html#supply_outcome_text-instance_method" title="Phronomy::Agent::OutcomeRecoveryApi#supply_outcome_text (method)">#supply_outcome_text</a></span></p>
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  <h3 class="inherited">Methods included from <span class='object_link'><a href="ApprovalRecoveryApi.html" title="Phronomy::Agent::ApprovalRecoveryApi (module)">ApprovalRecoveryApi</a></span></h3>
+  <p class="inherited"><span class='object_link'><a href="ApprovalRecoveryApi.html#pending_approval_recovery-instance_method" title="Phronomy::Agent::ApprovalRecoveryApi#pending_approval_recovery (method)">#pending_approval_recovery</a></span>, <span class='object_link'><a href="ApprovalRecoveryApi.html#reconcile_approval-instance_method" title="Phronomy::Agent::ApprovalRecoveryApi#reconcile_approval (method)">#reconcile_approval</a></span>, <span class='object_link'><a href="ApprovalRecoveryApi.html#reconcile_approval_async-instance_method" title="Phronomy::Agent::ApprovalRecoveryApi#reconcile_approval_async (method)">#reconcile_approval_async</a></span></p>
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  <h3 class="inherited">Methods included from <span class='object_link'><a href="DispatchRecoveryApi.html" title="Phronomy::Agent::DispatchRecoveryApi (module)">DispatchRecoveryApi</a></span></h3>
+  <p class="inherited"><span class='object_link'><a href="DispatchRecoveryApi.html#pending_dispatch_recovery-instance_method" title="Phronomy::Agent::DispatchRecoveryApi#pending_dispatch_recovery (method)">#pending_dispatch_recovery</a></span>, <span class='object_link'><a href="DispatchRecoveryApi.html#reconcile_dispatch-instance_method" title="Phronomy::Agent::DispatchRecoveryApi#reconcile_dispatch (method)">#reconcile_dispatch</a></span>, <span class='object_link'><a href="DispatchRecoveryApi.html#reconcile_dispatch_async-instance_method" title="Phronomy::Agent::DispatchRecoveryApi#reconcile_dispatch_async (method)">#reconcile_dispatch_async</a></span>, <span class='object_link'><a href="DispatchRecoveryApi.html#retry_dispatch-instance_method" title="Phronomy::Agent::DispatchRecoveryApi#retry_dispatch (method)">#retry_dispatch</a></span>, <span class='object_link'><a href="DispatchRecoveryApi.html#retry_dispatch_async-instance_method" title="Phronomy::Agent::DispatchRecoveryApi#retry_dispatch_async (method)">#retry_dispatch_async</a></span></p>
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
   <h3 class="inherited">Methods included from <span class='object_link'><a href="LifetimeApi.html" title="Phronomy::Agent::LifetimeApi (module)">LifetimeApi</a></span></h3>
   <p class="inherited"><span class='object_link'><a href="LifetimeApi.html#unload!-instance_method" title="Phronomy::Agent::LifetimeApi#unload! (method)">#unload!</a></span>, <span class='object_link'><a href="LifetimeApi.html#unload_async-instance_method" title="Phronomy::Agent::LifetimeApi#unload_async (method)">#unload_async</a></span></p>
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  <h3 class="inherited">Methods included from <span class='object_link'><a href="InitialPreparationRecoveryApi.html" title="Phronomy::Agent::InitialPreparationRecoveryApi (module)">InitialPreparationRecoveryApi</a></span></h3>
+  <p class="inherited"><span class='object_link'><a href="InitialPreparationRecoveryApi.html#pending_initial_preparation_recovery-instance_method" title="Phronomy::Agent::InitialPreparationRecoveryApi#pending_initial_preparation_recovery (method)">#pending_initial_preparation_recovery</a></span>, <span class='object_link'><a href="InitialPreparationRecoveryApi.html#reconcile_initial_preparation-instance_method" title="Phronomy::Agent::InitialPreparationRecoveryApi#reconcile_initial_preparation (method)">#reconcile_initial_preparation</a></span>, <span class='object_link'><a href="InitialPreparationRecoveryApi.html#reconcile_initial_preparation_async-instance_method" title="Phronomy::Agent::InitialPreparationRecoveryApi#reconcile_initial_preparation_async (method)">#reconcile_initial_preparation_async</a></span>, <span class='object_link'><a href="InitialPreparationRecoveryApi.html#retry_initial_preparation-instance_method" title="Phronomy::Agent::InitialPreparationRecoveryApi#retry_initial_preparation (method)">#retry_initial_preparation</a></span>, <span class='object_link'><a href="InitialPreparationRecoveryApi.html#retry_initial_preparation_async-instance_method" title="Phronomy::Agent::InitialPreparationRecoveryApi#retry_initial_preparation_async (method)">#retry_initial_preparation_async</a></span></p>
 <div id="constructor_details" class="method_details_list">
   <h2>Constructor Details</h2>
   
@@ -1161,18 +1243,6 @@ and execution hooks. Instance methods handle invocation.</p>
       <pre class="lines">
 
 
-362
-363
-364
-365
-366
-367
-368
-369
-370
-371
-372
-373
 374
 375
 376
@@ -1230,10 +1300,22 @@ and execution hooks. Instance methods handle invocation.</p>
 428
 429
 430
-431</pre>
+431
+432
+433
+434
+435
+436
+437
+438
+439
+440
+441
+442
+443</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 362</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 374</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span>
   <span class='label'>agent_id:</span> <span class='kw'>nil</span><span class='comma'>,</span>
@@ -1288,8 +1370,8 @@ and execution hooks. Instance methods handle invocation.</p>
   <span class='kw'>end</span>
 
   <span class='kw'>begin</span>
-    <span class='const'><span class='object_link'><a href="OwnershipRegistry.html" title="Phronomy::Agent::OwnershipRegistry (class)">OwnershipRegistry</a></span></span><span class='period'>.</span><span class='id identifier rubyid_current'><span class='object_link'><a href="OwnershipRegistry.html#current-class_method" title="Phronomy::Agent::OwnershipRegistry.current (method)">current</a></span></span><span class='period'>.</span><span class='id identifier rubyid_create'>create</span><span class='lparen'>(</span><span class='id identifier rubyid_effective_agent_id'>effective_agent_id</span><span class='comma'>,</span> <span class='label'>expected_class:</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_class'>class</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_owner_runtime'>owner_runtime</span><span class='op'>|</span>
-      <span class='id identifier rubyid___prepare_runtime_owner!'>__prepare_runtime_owner!</span><span class='lparen'>(</span><span class='id identifier rubyid_owner_runtime'>owner_runtime</span><span class='comma'>,</span> <span class='id identifier rubyid_effective_agent_id'>effective_agent_id</span><span class='rparen'>)</span>
+    <span class='const'><span class='object_link'><a href="OwnershipRegistry.html" title="Phronomy::Agent::OwnershipRegistry (class)">OwnershipRegistry</a></span></span><span class='period'>.</span><span class='id identifier rubyid_current'><span class='object_link'><a href="OwnershipRegistry.html#current-class_method" title="Phronomy::Agent::OwnershipRegistry.current (method)">current</a></span></span><span class='period'>.</span><span class='id identifier rubyid_create'>create</span><span class='lparen'>(</span><span class='id identifier rubyid_effective_agent_id'>effective_agent_id</span><span class='comma'>,</span> <span class='label'>expected_class:</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_class'>class</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_owner_runtime'>owner_runtime</span><span class='comma'>,</span> <span class='id identifier rubyid_write'>write</span><span class='op'>|</span>
+      <span class='id identifier rubyid___prepare_runtime_owner!'>__prepare_runtime_owner!</span><span class='lparen'>(</span><span class='id identifier rubyid_owner_runtime'>owner_runtime</span><span class='comma'>,</span> <span class='id identifier rubyid_effective_agent_id'>effective_agent_id</span><span class='comma'>,</span> <span class='label'>identity_write:</span> <span class='id identifier rubyid_write'>write</span><span class='rparen'>)</span>
       <span class='id identifier rubyid_initialize_owned_state'>initialize_owned_state</span><span class='lparen'>(</span>
         <span class='label'>agent_id:</span> <span class='id identifier rubyid_effective_agent_id'>effective_agent_id</span><span class='comma'>,</span>
         <span class='label'>context:</span> <span class='id identifier rubyid_context'>context</span><span class='comma'>,</span>
@@ -1341,12 +1423,12 @@ and execution hooks. Instance methods handle invocation.</p>
       <pre class="lines">
 
 
-360
-361
-362</pre>
+372
+373
+374</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 360</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 372</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_id'>agent_id</span>
   <span class='ivar'>@agent_id</span>
@@ -1382,12 +1464,12 @@ and execution hooks. Instance methods handle invocation.</p>
       <pre class="lines">
 
 
-360
-361
-362</pre>
+372
+373
+374</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 360</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 372</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_persistence'>persistence</span>
   <span class='ivar'>@persistence</span>
@@ -1693,15 +1775,15 @@ Persistence and returns nil when this Runtime has no live owner.</p>
       <pre class="lines">
 
 
-263
-264
-265
-266
-267
-268</pre>
+275
+276
+277
+278
+279
+280</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 263</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 275</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
@@ -1780,24 +1862,24 @@ mutable Agent execution state remains EventLoop-owned.</p>
       <pre class="lines">
 
 
-273
-274
-275
-276
-277
-278
-279
-280
-281
-282
-283
-284
 285
 286
-287</pre>
+287
+288
+289
+290
+291
+292
+293
+294
+295
+296
+297
+298
+299</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 273</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 285</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_live_for_execution'>live_for_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_owner'>owner</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Agent.html" title="Phronomy::Agent (module)">Agent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="ExecutionRegistry.html" title="Phronomy::Agent::ExecutionRegistry (class)">ExecutionRegistry</a></span></span><span class='period'>.</span><span class='id identifier rubyid_existing_current'><span class='object_link'><a href="ExecutionRegistry.html#existing_current-class_method" title="Phronomy::Agent::ExecutionRegistry.existing_current (method)">existing_current</a></span></span><span class='op'>&amp;.</span><span class='id identifier rubyid_agent_execution_owner'>agent_execution_owner</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
@@ -1913,7 +1995,7 @@ without a Persistence reload; otherwise the durable Agent is hydrated.</p>
   <span class='id identifier rubyid_listener_supplied'>listener_supplied</span> <span class='op'>=</span> <span class='op'>!</span><span class='id identifier rubyid_on_event'>on_event</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>||</span> <span class='op'>!</span><span class='id identifier rubyid_event_block'>event_block</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
   <span class='id identifier rubyid_materialized'>materialized</span> <span class='op'>=</span> <span class='kw'>false</span>
 
-  <span class='id identifier rubyid_agent'>agent</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="OwnershipRegistry.html" title="Phronomy::Agent::OwnershipRegistry (class)">OwnershipRegistry</a></span></span><span class='period'>.</span><span class='id identifier rubyid_current'><span class='object_link'><a href="OwnershipRegistry.html#current-class_method" title="Phronomy::Agent::OwnershipRegistry.current (method)">current</a></span></span><span class='period'>.</span><span class='id identifier rubyid_load'>load</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='label'>expected_class:</span> <span class='kw'>self</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_owner_runtime'>owner_runtime</span><span class='op'>|</span>
+  <span class='id identifier rubyid_agent'>agent</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="OwnershipRegistry.html" title="Phronomy::Agent::OwnershipRegistry (class)">OwnershipRegistry</a></span></span><span class='period'>.</span><span class='id identifier rubyid_current'><span class='object_link'><a href="OwnershipRegistry.html#current-class_method" title="Phronomy::Agent::OwnershipRegistry.current (method)">current</a></span></span><span class='period'>.</span><span class='id identifier rubyid_load'>load</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='label'>expected_class:</span> <span class='kw'>self</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_owner_runtime'>owner_runtime</span><span class='comma'>,</span> <span class='id identifier rubyid_before_install'>before_install</span><span class='op'>|</span>
     <span class='id identifier rubyid_materialized'>materialized</span> <span class='op'>=</span> <span class='kw'>true</span>
     <span class='id identifier rubyid_instance'>instance</span> <span class='op'>=</span> <span class='id identifier rubyid___construct_owned_agent'>__construct_owned_agent</span><span class='lparen'>(</span>
       <span class='id identifier rubyid_owner_runtime'>owner_runtime</span><span class='comma'>,</span>
@@ -1925,7 +2007,7 @@ without a Persistence reload; otherwise the durable Agent is hydrated.</p>
       <span class='label'>on_event:</span> <span class='id identifier rubyid_on_event'>on_event</span><span class='comma'>,</span>
       <span class='op'>&amp;</span><span class='id identifier rubyid_event_block'>event_block</span>
     <span class='rparen'>)</span>
-    <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Agent.html" title="Phronomy::Agent (module)">Agent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="RecoveryCoordinator.html" title="Phronomy::Agent::RecoveryCoordinator (class)">RecoveryCoordinator</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="RecoveryCoordinator.html#initialize-instance_method" title="Phronomy::Agent::RecoveryCoordinator#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_instance'>instance</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_recover_on_load!'><span class='object_link'><a href="RecoveryCoordinator.html#recover_on_load!-instance_method" title="Phronomy::Agent::RecoveryCoordinator#recover_on_load! (method)">recover_on_load!</a></span></span>
+    <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Agent.html" title="Phronomy::Agent (module)">Agent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="RecoveryCoordinator.html" title="Phronomy::Agent::RecoveryCoordinator (class)">RecoveryCoordinator</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="RecoveryCoordinator.html#initialize-instance_method" title="Phronomy::Agent::RecoveryCoordinator#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_instance'>instance</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_recover_on_load!'><span class='object_link'><a href="RecoveryCoordinator.html#recover_on_load!-instance_method" title="Phronomy::Agent::RecoveryCoordinator#recover_on_load! (method)">recover_on_load!</a></span></span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='id identifier rubyid_before_install'>before_install</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_instance'>instance</span>
   <span class='kw'>end</span>
 
@@ -2109,6 +2191,69 @@ The limit is captured at admission; zero admits no LLM call.</p>
     <span class='kw'>return</span> <span class='ivar'>@provider</span> <span class='kw'>if</span> <span class='id identifier rubyid_instance_variable_defined?'>instance_variable_defined?</span><span class='lparen'>(</span><span class='symbol'>:@provider</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_superclass'>superclass</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:provider</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='id identifier rubyid_superclass'>superclass</span><span class='period'>.</span><span class='id identifier rubyid_provider'>provider</span> <span class='op'>:</span> <span class='kw'>nil</span>
   <span class='kw'>end</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="reconcile_identity-class_method">
+  
+    .<strong>reconcile_identity</strong>(agent_id, persistence:)  &#x21d2; <tt>Symbol</tt><sup>?</sup> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Observe the original unconfirmed create or purge without replaying it.
+Requires the same Store and concrete Agent definition in this Runtime.
+Returns nil when there is no retained identity operation to observe.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Symbol</tt>, <tt>nil</tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>:committed, :not_committed, :superseded, :unknown, or nil</p></div>
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+266
+267
+268
+269
+270
+271</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 266</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_reconcile_identity'>reconcile_identity</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>persistence:</span><span class='rparen'>)</span>
+  <span class='kw'>if</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_blocking_forbidden?'><span class='object_link'><a href="../WaitPolicy.html#blocking_forbidden%3F-class_method" title="Phronomy::WaitPolicy.blocking_forbidden? (method)">blocking_forbidden?</a></span></span>
+    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../EventLoopReentrancyError.html" title="Phronomy::EventLoopReentrancyError (class)">EventLoopReentrancyError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Agent identity reconciliation requires an external thread</span><span class='tstring_end'>&quot;</span></span>
+  <span class='kw'>end</span>
+  <span class='const'><span class='object_link'><a href="OwnershipRegistry.html" title="Phronomy::Agent::OwnershipRegistry (class)">OwnershipRegistry</a></span></span><span class='period'>.</span><span class='id identifier rubyid_existing_current'><span class='object_link'><a href="OwnershipRegistry.html#existing_current-class_method" title="Phronomy::Agent::OwnershipRegistry.existing_current (method)">existing_current</a></span></span><span class='op'>&amp;.</span><span class='id identifier rubyid_reconcile_identity'>reconcile_identity</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>expected_class:</span> <span class='kw'>self</span><span class='comma'>,</span> <span class='label'>persistence:</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -2406,12 +2551,12 @@ No Agent instance or Runtime resource is created by this factory.</p>
       <pre class="lines">
 
 
-329
-330
-331</pre>
+341
+342
+343</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 329</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 341</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___execution_environment'>__execution_environment</span>
   <span class='ivar'>@_phronomy_runtime_owner</span> <span class='op'>||</span> <span class='const'><span class='object_link'><a href="ExecutionEnvironment.html" title="Phronomy::Agent::ExecutionEnvironment (class)">ExecutionEnvironment</a></span></span><span class='period'>.</span><span class='id identifier rubyid_current'><span class='object_link'><a href="ExecutionEnvironment.html#current-class_method" title="Phronomy::Agent::ExecutionEnvironment.current (method)">current</a></span></span>
@@ -2449,12 +2594,12 @@ No Agent instance or Runtime resource is created by this factory.</p>
       <pre class="lines">
 
 
-334
-335
-336</pre>
+346
+347
+348</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 334</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 346</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___execution_wiring'>__execution_wiring</span>
   <span class='ivar'>@_phronomy_execution_wiring</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
@@ -2505,12 +2650,12 @@ No Agent instance or Runtime resource is created by this factory.</p>
       <pre class="lines">
 
 
-343
-344
-345</pre>
+355
+356
+357</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 343</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 355</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___framework_call?'>__framework_call?</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='rparen'>)</span>
   <span class='id identifier rubyid___framework_tool_replayable?'>__framework_tool_replayable?</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='rparen'>)</span> <span class='op'>||</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid___execution_wiring'>__execution_wiring</span><span class='lbracket'>[</span><span class='symbol'>:phronomy_control_bindings</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_binding'>binding</span><span class='op'>|</span> <span class='id identifier rubyid_binding'>binding</span><span class='period'>.</span><span class='id identifier rubyid_tool_name'>tool_name</span> <span class='op'>==</span> <span class='id identifier rubyid_name'>name</span> <span class='rbrace'>}</span>
@@ -2561,10 +2706,10 @@ No Agent instance or Runtime resource is created by this factory.</p>
       <pre class="lines">
 
 
-340</pre>
+352</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 340</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 352</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___framework_tool_replayable?'>__framework_tool_replayable?</span><span class='lparen'>(</span><span class='id identifier rubyid__name'>_name</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='kw'>false</span></pre>
     </td>
@@ -2600,10 +2745,10 @@ No Agent instance or Runtime resource is created by this factory.</p>
       <pre class="lines">
 
 
-349</pre>
+361</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 349</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 361</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___invocation_config'>__invocation_config</span><span class='lparen'>(</span><span class='id identifier rubyid_config'>config</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span></pre>
     </td>
@@ -2636,12 +2781,12 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-659
-660
-661</pre>
+682
+683
+684</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 659</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 682</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___replace_root'>__replace_root</span><span class='lparen'>(</span><span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span><span class='rparen'>)</span>
   <span class='ivar'>@root</span> <span class='op'>=</span> <span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span>
@@ -2666,18 +2811,18 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-504
-505
-506
-507
-508
-509
-510
-511
-512</pre>
+516
+517
+518
+519
+520
+521
+522
+523
+524</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 504</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 516</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_add_knowledge'>add_knowledge</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='label'>metadata:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='kw'>do</span>
@@ -2708,15 +2853,15 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-433
-434
-435
-436
-437
-438</pre>
+445
+446
+447
+448
+449
+450</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 433</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 445</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_root'>agent_root</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>read_only:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -2744,19 +2889,19 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-493
-494
-495
-496
-497
-498
-499
-500
-501
-502</pre>
+505
+506
+507
+508
+509
+510
+511
+512
+513
+514</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 493</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 505</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_clear_knowledge!'>clear_knowledge!</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='kw'>do</span>
@@ -2788,20 +2933,20 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-481
-482
-483
-484
-485
-486
-487
-488
-489
-490
-491</pre>
+493
+494
+495
+496
+497
+498
+499
+500
+501
+502
+503</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 481</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 493</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_clear_transcript!'>clear_transcript!</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='kw'>do</span>
@@ -2834,19 +2979,19 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-526
-527
-528
-529
-530
-531
-532
-533
-534
-535</pre>
+538
+539
+540
+541
+542
+543
+544
+545
+546
+547</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 526</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 538</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_close!'>close!</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='kw'>do</span>
@@ -2887,12 +3032,12 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-356
-357
-358</pre>
+368
+369
+370</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 356</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 368</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_event_listener'>event_listener</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>read_only:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='id identifier rubyid__phronomy_event_listener'>_phronomy_event_listener</span> <span class='rbrace'>}</span>
@@ -2917,18 +3062,18 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-440
-441
-442
-443
-444
-445
-446
-447
-448</pre>
+452
+453
+454
+455
+456
+457
+458
+459
+460</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 440</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 452</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_journal_projection'>journal_projection</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>read_only:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -2959,12 +3104,12 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-351
-352
-353</pre>
+363
+364
+365</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 351</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 363</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_knowledge_snapshot'>knowledge_snapshot</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='period'>.</span><span class='id identifier rubyid_knowledge_snapshot'>knowledge_snapshot</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -2989,18 +3134,6 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-537
-538
-539
-540
-541
-542
-543
-544
-545
-546
-547
-548
 549
 550
 551
@@ -3030,10 +3163,18 @@ operation result has been validated by ExecutionCoordinator.</p>
 575
 576
 577
-578</pre>
+578
+579
+580
+581
+582
+583
+584
+585
+586</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 537</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 549</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_purge!'>purge!</span>
   <span class='kw'>return</span> <span class='kw'>true</span> <span class='kw'>if</span> <span class='ivar'>@_phronomy_runtime_owner_state</span> <span class='op'>==</span> <span class='symbol'>:purged</span>
@@ -3041,40 +3182,36 @@ operation result has been validated by ExecutionCoordinator.</p>
   <span class='id identifier rubyid___assert_live_agent!'>__assert_live_agent!</span>
   <span class='id identifier rubyid_runtime'>runtime</span> <span class='op'>=</span> <span class='ivar'>@_phronomy_runtime_owner</span>
   <span class='id identifier rubyid_registry'>registry</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="OwnershipRegistry.html" title="Phronomy::Agent::OwnershipRegistry (class)">OwnershipRegistry</a></span></span><span class='period'>.</span><span class='id identifier rubyid_for'><span class='object_link'><a href="OwnershipRegistry.html#for-class_method" title="Phronomy::Agent::OwnershipRegistry.for (method)">for</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_runtime'>runtime</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_token'>token</span> <span class='op'>=</span> <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_begin_purge'>begin_purge</span><span class='lparen'>(</span><span class='kw'>self</span><span class='rparen'>)</span>
-  <span class='kw'>if</span> <span class='id identifier rubyid_runtime'>runtime</span><span class='period'>.</span><span class='id identifier rubyid_existing_registry'>existing_registry</span><span class='op'>&amp;.</span><span class='id identifier rubyid_agent_execution_admitted?'>agent_execution_admitted?</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_abort_purge'>abort_purge</span><span class='lparen'>(</span><span class='kw'>self</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentBusyError.html" title="Phronomy::AgentBusyError (class)">AgentBusyError</a></span></span><span class='comma'>,</span>
-      <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Agent </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_inspect'>inspect</span><span class='embexpr_end'>}</span><span class='tstring_content'> has a nonterminal top-level execution</span><span class='tstring_end'>&quot;</span></span>
-  <span class='kw'>end</span>
-
-  <span class='kw'>begin</span>
-    <span class='id identifier rubyid_persistence'>persistence</span><span class='period'>.</span><span class='id identifier rubyid_transaction'>transaction</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_tx'>tx</span><span class='op'>|</span>
-      <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_executions'>executions</span><span class='period'>.</span><span class='id identifier rubyid_assert_idle!'>assert_idle!</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
-      <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_guard_agent!'>guard_agent!</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
-      <span class='kw'>unless</span> <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_retentions'>retentions</span><span class='period'>.</span><span class='id identifier rubyid_list'>list</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
-        <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentBusyError.html" title="Phronomy::AgentBusyError (class)">AgentBusyError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Agent </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='embexpr_end'>}</span><span class='tstring_content'> is retained by durable coordination history</span><span class='tstring_end'>&quot;</span></span>
+  <span class='id identifier rubyid_write'>write</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="IdentityWrite.html" title="Phronomy::Agent::IdentityWrite (class)">IdentityWrite</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="IdentityWrite.html#initialize-instance_method" title="Phronomy::Agent::IdentityWrite#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>kind:</span> <span class='symbol'>:purge</span><span class='comma'>,</span> <span class='label'>agent_class:</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_class'>class</span><span class='comma'>,</span>
+    <span class='label'>generation:</span> <span class='ivar'>@_phronomy_identity_generation</span><span class='rparen'>)</span>
+  <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_handle_interrupt'>handle_interrupt</span><span class='lparen'>(</span><span class='const'>Object</span> <span class='op'>=&gt;</span> <span class='symbol'>:never</span><span class='rparen'>)</span> <span class='kw'>do</span>
+    <span class='id identifier rubyid_token'>token</span> <span class='op'>=</span> <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_begin_purge'>begin_purge</span><span class='lparen'>(</span><span class='kw'>self</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_disposition'>disposition</span> <span class='op'>=</span> <span class='symbol'>:abort_purge</span>
+    <span class='kw'>begin</span>
+      <span class='kw'>if</span> <span class='id identifier rubyid_runtime'>runtime</span><span class='period'>.</span><span class='id identifier rubyid_existing_registry'>existing_registry</span><span class='op'>&amp;.</span><span class='id identifier rubyid_agent_execution_admitted?'>agent_execution_admitted?</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
+        <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentBusyError.html" title="Phronomy::AgentBusyError (class)">AgentBusyError</a></span></span><span class='comma'>,</span>
+          <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Agent </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_inspect'>inspect</span><span class='embexpr_end'>}</span><span class='tstring_content'> has a nonterminal top-level execution</span><span class='tstring_end'>&quot;</span></span>
       <span class='kw'>end</span>
-      <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_cancellations'>cancellations</span><span class='period'>.</span><span class='id identifier rubyid_delete_for_agent'>delete_for_agent</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
-      <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_journals'>journals</span><span class='period'>.</span><span class='id identifier rubyid_delete'>delete</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
-      <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_executions'>executions</span><span class='period'>.</span><span class='id identifier rubyid_delete_for_agent'>delete_for_agent</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
-      <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_agents'>agents</span><span class='period'>.</span><span class='id identifier rubyid_delete'>delete</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
+      <span class='id identifier rubyid_disposition'>disposition</span> <span class='op'>=</span> <span class='symbol'>:leave_purge_uncertain</span>
+      <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_handle_interrupt'>handle_interrupt</span><span class='lparen'>(</span><span class='const'>Object</span> <span class='op'>=&gt;</span> <span class='symbol'>:immediate</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_purge_durable_records!'>purge_durable_records!</span><span class='lparen'>(</span><span class='id identifier rubyid_write'>write</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+      <span class='id identifier rubyid_disposition'>disposition</span> <span class='op'>=</span> <span class='symbol'>:complete_purge</span>
+    <span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentBusyError.html" title="Phronomy::AgentBusyError (class)">AgentBusyError</a></span></span><span class='comma'>,</span>
+      <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/ConflictError.html" title="Phronomy::Persistence::ConflictError (class)">ConflictError</a></span></span><span class='comma'>,</span>
+      <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/NotFoundError.html" title="Phronomy::Persistence::NotFoundError (class)">NotFoundError</a></span></span><span class='comma'>,</span>
+      <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/SerializationError.html" title="Phronomy::Persistence::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
+      <span class='const'>ArgumentError</span>
+      <span class='id identifier rubyid_disposition'>disposition</span> <span class='op'>=</span> <span class='symbol'>:abort_purge</span> <span class='kw'>unless</span> <span class='id identifier rubyid_write'>write</span><span class='period'>.</span><span class='id identifier rubyid_prepared?'>prepared?</span>
+      <span class='id identifier rubyid_raise'>raise</span>
+    <span class='kw'>ensure</span>
+      <span class='kw'>if</span> <span class='id identifier rubyid_disposition'>disposition</span> <span class='op'>==</span> <span class='symbol'>:complete_purge</span> <span class='op'>||</span> <span class='id identifier rubyid_write'>write</span><span class='period'>.</span><span class='id identifier rubyid_committed?'>committed?</span>
+        <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_complete_purge'>complete_purge</span><span class='lparen'>(</span><span class='kw'>self</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
+      <span class='kw'>elsif</span> <span class='id identifier rubyid_write'>write</span><span class='period'>.</span><span class='id identifier rubyid_rolled_back?'>rolled_back?</span> <span class='op'>||</span> <span class='id identifier rubyid_disposition'>disposition</span> <span class='op'>==</span> <span class='symbol'>:abort_purge</span>
+        <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_abort_purge'>abort_purge</span><span class='lparen'>(</span><span class='kw'>self</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
+      <span class='kw'>else</span>
+        <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_leave_purge_uncertain'>leave_purge_uncertain</span><span class='lparen'>(</span><span class='kw'>self</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='comma'>,</span> <span class='label'>write:</span> <span class='id identifier rubyid_write'>write</span><span class='rparen'>)</span>
+      <span class='kw'>end</span>
     <span class='kw'>end</span>
-  <span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentBusyError.html" title="Phronomy::AgentBusyError (class)">AgentBusyError</a></span></span><span class='comma'>,</span>
-    <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/ConflictError.html" title="Phronomy::Persistence::ConflictError (class)">ConflictError</a></span></span><span class='comma'>,</span>
-    <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/NotFoundError.html" title="Phronomy::Persistence::NotFoundError (class)">NotFoundError</a></span></span><span class='comma'>,</span>
-    <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/SerializationError.html" title="Phronomy::Persistence::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
-    <span class='const'>ArgumentError</span>
-    <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_abort_purge'>abort_purge</span><span class='lparen'>(</span><span class='kw'>self</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span>
-  <span class='kw'>rescue</span>
-    <span class='comment'># Without F1 reconciliation support we cannot infer that a failed
-</span>    <span class='comment'># durable delete did not commit. Keep the identity fail-closed.
-</span>    <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_leave_purge_uncertain'>leave_purge_uncertain</span><span class='lparen'>(</span><span class='kw'>self</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span>
   <span class='kw'>end</span>
-
-  <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_complete_purge'>complete_purge</span><span class='lparen'>(</span><span class='kw'>self</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
   <span class='kw'>true</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -3097,20 +3234,20 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-514
-515
-516
-517
-518
-519
-520
-521
-522
-523
-524</pre>
+526
+527
+528
+529
+530
+531
+532
+533
+534
+535
+536</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 514</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 526</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_reset_context!'>reset_context!</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='kw'>do</span>
@@ -3143,18 +3280,18 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-764
-765
-766
-767
-768
-769
-770
-771
-772</pre>
+792
+793
+794
+795
+796
+797
+798
+799
+800</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 764</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 792</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tool_approval_policy'>tool_approval_policy</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='kw'>do</span>
@@ -3185,14 +3322,14 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
-450
-451
-452
-453
-454</pre>
+462
+463
+464
+465
+466</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 450</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 462</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transcript'>transcript</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>read_only:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -3242,13 +3379,13 @@ Application authorization and presentation filtering remain caller-owned.</p>
       <pre class="lines">
 
 
-460
-461
-462
-463</pre>
+472
+473
+474
+475</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 460</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 472</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transcript_messages'>transcript_messages</span>
   <span class='id identifier rubyid__check_event_loop_reentrancy'>_check_event_loop_reentrancy</span><span class='lparen'>(</span><span class='symbol'>:transcript_messages</span><span class='comma'>,</span> <span class='symbol'>:transcript_messages_async</span><span class='rparen'>)</span>
@@ -3296,21 +3433,21 @@ Application authorization and presentation filtering remain caller-owned.</p>
       <pre class="lines">
 
 
-468
-469
-470
-471
-472
-473
-474
-475
-476
-477
-478
-479</pre>
+480
+481
+482
+483
+484
+485
+486
+487
+488
+489
+490
+491</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 468</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 480</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transcript_messages_async'>transcript_messages_async</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>async:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>read_only:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -3334,9 +3471,9 @@ Application authorization and presentation filtering remain caller-owned.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:08 2026 by
+  Generated on Tue Dec  1 08:05:32 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

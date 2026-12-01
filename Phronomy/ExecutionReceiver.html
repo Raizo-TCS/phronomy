@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::ExecutionReceiver
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -261,6 +261,50 @@ shutdown runs on the failing owner or exclusively after it joins.</p>
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#acknowledge_retained_retirement-instance_method" title="#acknowledge_retained_retirement (instance method)">#<strong>acknowledge_retained_retirement</strong>(_retirement)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>Teardown may request a fresh acknowledgement for a retirement whose original reply was lost.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#adopt_retirement-instance_method" title="#adopt_retirement (instance method)">#<strong>adopt_retirement</strong>(retirement)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>Opt-in completion custody.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#deliver-instance_method" title="#deliver (instance method)">#<strong>deliver</strong>(message)  &#x21d2; Object </a>
     
 
@@ -352,6 +396,72 @@ shutdown runs on the failing owner or exclusively after it joins.</p>
   <span class="summary_signature">
     
       <a href="#shutdown-instance_method" title="#shutdown (instance method)">#<strong>shutdown</strong>(error:)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#stopped_cleanup_ready_locked%3F-instance_method" title="#stopped_cleanup_ready_locked? (instance method)">#<strong>stopped_cleanup_ready_locked?</strong>  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>Called with the channel lock held after dispatcher termination.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#stopped_terminal_owner_locked-instance_method" title="#stopped_terminal_owner_locked (instance method)">#<strong>stopped_terminal_owner_locked</strong>(_session_id)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>A domain may identify the exact pending terminal operation of a still registered, started session during teardown under the channel lock.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#stopped_workers_quiescent%3F-instance_method" title="#stopped_workers_quiescent? (instance method)">#<strong>stopped_workers_quiescent?</strong>  &#x21d2; Boolean </a>
     
 
     
@@ -677,6 +787,92 @@ shutdown runs on the failing owner or exclusively after it joins.</p>
 </div>
     
       <div class="method_details ">
+  <h3 class="signature " id="acknowledge_retained_retirement-instance_method">
+  
+    #<strong>acknowledge_retained_retirement</strong>(_retirement)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>Teardown may request a fresh acknowledgement for a retirement whose
+original reply was lost. Only a receiver retaining the identical object
+can acknowledge it, before the original dispatcher settles its waiter.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+50</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 50</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_acknowledge_retained_retirement'>acknowledge_retained_retirement</span><span class='lparen'>(</span><span class='id identifier rubyid__retirement'>_retirement</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='kw'>nil</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="adopt_retirement-instance_method">
+  
+    #<strong>adopt_retirement</strong>(retirement)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>Opt-in completion custody. A receiver must retain its domain obligation
+before returning retirement.acceptance. nil, booleans, and acceptance of
+another retirement are refusals, not successful adoption.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+70
+71
+72</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 70</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_adopt_retirement'>adopt_retirement</span><span class='lparen'>(</span><span class='id identifier rubyid_retirement'>retirement</span><span class='rparen'>)</span>
+  <span class='const'><span class='object_link'><a href="ExecutionRetirement.html" title="Phronomy::ExecutionRetirement (class)">ExecutionRetirement</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="ExecutionRetirement.html#UNSUPPORTED-constant" title="Phronomy::ExecutionRetirement::UNSUPPORTED (constant)">UNSUPPORTED</a></span></span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
   <h3 class="signature " id="deliver-instance_method">
   
     #<strong>deliver</strong>(message)  &#x21d2; <tt>Object</tt> 
@@ -717,12 +913,12 @@ shutdown runs on the failing owner or exclusively after it joins.</p>
       <pre class="lines">
 
 
-40
-41
-42</pre>
+56
+57
+58</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 40</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 56</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_deliver'>deliver</span><span class='lparen'>(</span><span class='id identifier rubyid_message'>message</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>NotImplementedError</span>
@@ -786,12 +982,12 @@ shutdown runs on the failing owner or exclusively after it joins.</p>
       <pre class="lines">
 
 
-36
-37
-38</pre>
+52
+53
+54</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 36</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 52</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_idle?'>idle?</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>NotImplementedError</span>
@@ -829,11 +1025,11 @@ shutdown runs on the failing owner or exclusively after it joins.</p>
       <pre class="lines">
 
 
-48
-49</pre>
+64
+65</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 48</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 64</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_session_retired'>session_retired</span><span class='lparen'>(</span><span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span><span class='comma'>,</span> <span class='label'>reason:</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -883,15 +1079,163 @@ shutdown runs on the failing owner or exclusively after it joins.</p>
       <pre class="lines">
 
 
-44
-45
-46</pre>
+60
+61
+62</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 44</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 60</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_shutdown'>shutdown</span><span class='lparen'>(</span><span class='label'>error:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>NotImplementedError</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="stopped_cleanup_ready_locked?-instance_method">
+  
+    #<strong>stopped_cleanup_ready_locked?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>Called with the channel lock held after dispatcher termination.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+41</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 41</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_stopped_cleanup_ready_locked?'>stopped_cleanup_ready_locked?</span> <span class='op'>=</span> <span class='kw'>false</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="stopped_terminal_owner_locked-instance_method">
+  
+    #<strong>stopped_terminal_owner_locked</strong>(_session_id)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>A domain may identify the exact pending terminal operation of a still
+registered, started session during teardown under the channel lock.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+45</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 45</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_stopped_terminal_owner_locked'>stopped_terminal_owner_locked</span><span class='lparen'>(</span><span class='id identifier rubyid__session_id'>_session_id</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='kw'>nil</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="stopped_workers_quiescent?-instance_method">
+  
+    #<strong>stopped_workers_quiescent?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+36
+37
+38</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_receiver.rb', line 36</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_stopped_workers_quiescent?'>stopped_workers_quiescent?</span>
+  <span class='ivar'>@channel</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:stopped_workers_quiescent?</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@channel</span><span class='period'>.</span><span class='id identifier rubyid_stopped_workers_quiescent?'>stopped_workers_quiescent?</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -903,9 +1247,9 @@ shutdown runs on the failing owner or exclusively after it joins.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:13 2026 by
+  Generated on Tue Dec  1 08:05:35 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

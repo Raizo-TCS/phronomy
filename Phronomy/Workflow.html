@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Workflow
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -245,6 +245,72 @@
 
   
     <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#pending_terminal_recovery-instance_method" title="#pending_terminal_recovery (instance method)">#<strong>pending_terminal_recovery</strong>(workflow_instance_id:)  &#x21d2; WorkflowTerminalRecovery<sup>?</sup> </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Finds a retained uncertain terminal operation belonging to this Workflow.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#reconcile_terminal-instance_method" title="#reconcile_terminal (instance method)">#<strong>reconcile_terminal</strong>(recovery:)  &#x21d2; WorkflowTerminalRecoveryResult </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Waits for an explicit terminal-reconciliation observation on a host thread.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#reconcile_terminal_async-instance_method" title="#reconcile_terminal_async (instance method)">#<strong>reconcile_terminal_async</strong>(recovery:)  &#x21d2; TaskResult&lt;WorkflowTerminalRecoveryResult&gt; </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Observes a retained terminal operation through its original Workflow owner.</p></div></span>
   
 </li>
 
@@ -536,6 +602,244 @@
 </div>
     
       <div class="method_details ">
+  <h3 class="signature " id="pending_terminal_recovery-instance_method">
+  
+    #<strong>pending_terminal_recovery</strong>(workflow_instance_id:)  &#x21d2; <tt><span class='object_link'><a href="WorkflowTerminalRecovery.html" title="Phronomy::WorkflowTerminalRecovery (class)">WorkflowTerminalRecovery</a></span></tt><sup>?</sup> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Finds a retained uncertain terminal operation belonging to this Workflow.
+This local lookup performs no persistence I/O and does not start a Runtime.
+Use it when the initial observation was cancelled or its error was dropped.
+Resolved operations leave the index; a previously held capability remains
+usable for repeat observation of its retained receipt.</p>
+
+  </div>
+</div>
+<div class="tags">
+  <p class="tag_title">Parameters:</p>
+<ul class="param">
+  
+    <li>
+      
+        <span class='name'>workflow_instance_id</span>
+      
+      
+        <span class='type'>(<tt>String</tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>nonempty Workflow identity</p></div>
+      
+    </li>
+  
+</ul>
+
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt><span class='object_link'><a href="WorkflowTerminalRecovery.html" title="Phronomy::WorkflowTerminalRecovery (class)">WorkflowTerminalRecovery</a></span></tt>, <tt>nil</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+87
+88
+89</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 87</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_pending_terminal_recovery'>pending_terminal_recovery</span><span class='lparen'>(</span><span class='label'>workflow_instance_id:</span><span class='rparen'>)</span>
+  <span class='ivar'>@runner</span><span class='period'>.</span><span class='id identifier rubyid_pending_terminal_recovery'>pending_terminal_recovery</span><span class='lparen'>(</span><span class='label'>workflow_instance_id:</span> <span class='id identifier rubyid_workflow_instance_id'>workflow_instance_id</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="reconcile_terminal-instance_method">
+  
+    #<strong>reconcile_terminal</strong>(recovery:)  &#x21d2; <tt><span class='object_link'><a href="WorkflowTerminalRecoveryResult.html" title="Phronomy::WorkflowTerminalRecoveryResult (class)">WorkflowTerminalRecoveryResult</a></span></tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Waits for an explicit terminal-reconciliation observation on a host thread.
+The original failed observation is never reopened by this operation.</p>
+
+  </div>
+</div>
+<div class="tags">
+  <p class="tag_title">Parameters:</p>
+<ul class="param">
+  
+    <li>
+      
+        <span class='name'>recovery</span>
+      
+      
+        <span class='type'>(<tt><span class='object_link'><a href="WorkflowTerminalRecovery.html" title="Phronomy::WorkflowTerminalRecovery (class)">WorkflowTerminalRecovery</a></span></tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>capability from a recovery error</p></div>
+      
+    </li>
+  
+</ul>
+
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt><span class='object_link'><a href="WorkflowTerminalRecoveryResult.html" title="Phronomy::WorkflowTerminalRecoveryResult (class)">WorkflowTerminalRecoveryResult</a></span></tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+<p class="tag_title">Raises:</p>
+<ul class="raise">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt><span class='object_link'><a href="EventLoopReentrancyError.html" title="Phronomy::EventLoopReentrancyError (class)">EventLoopReentrancyError</a></span></tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>when called on EventLoop</p></div>
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+75
+76
+77</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 75</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_reconcile_terminal'>reconcile_terminal</span><span class='lparen'>(</span><span class='label'>recovery:</span><span class='rparen'>)</span>
+  <span class='ivar'>@runner</span><span class='period'>.</span><span class='id identifier rubyid_reconcile_terminal'>reconcile_terminal</span><span class='lparen'>(</span><span class='label'>recovery:</span> <span class='id identifier rubyid_recovery'>recovery</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="reconcile_terminal_async-instance_method">
+  
+    #<strong>reconcile_terminal_async</strong>(recovery:)  &#x21d2; <tt><span class='object_link'><a href="TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span>&lt;<span class='object_link'><a href="WorkflowTerminalRecoveryResult.html" title="Phronomy::WorkflowTerminalRecoveryResult (class)">WorkflowTerminalRecoveryResult</a></span>&gt;</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Observes a retained terminal operation through its original Workflow owner.
+Reads persistence only while its disposition remains unknown; never saves
+again or resumes graph actions. The capability is local to this process.
+Live reconciliation reports unavailable on a stopped retained owner. A
+terminal receipt transferred to StoppedTerminalCustody reports transferred.</p>
+
+  </div>
+</div>
+<div class="tags">
+  <p class="tag_title">Parameters:</p>
+<ul class="param">
+  
+    <li>
+      
+        <span class='name'>recovery</span>
+      
+      
+        <span class='type'>(<tt><span class='object_link'><a href="WorkflowTerminalRecovery.html" title="Phronomy::WorkflowTerminalRecovery (class)">WorkflowTerminalRecovery</a></span></tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>capability from a recovery error</p></div>
+      
+    </li>
+  
+</ul>
+
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt><span class='object_link'><a href="TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span>&lt;<span class='object_link'><a href="WorkflowTerminalRecoveryResult.html" title="Phronomy::WorkflowTerminalRecoveryResult (class)">WorkflowTerminalRecoveryResult</a></span>&gt;</tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>a fresh observation</p></div>
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+65
+66
+67</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 65</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_reconcile_terminal_async'>reconcile_terminal_async</span><span class='lparen'>(</span><span class='label'>recovery:</span><span class='rparen'>)</span>
+  <span class='ivar'>@runner</span><span class='period'>.</span><span class='id identifier rubyid_reconcile_terminal_async'>reconcile_terminal_async</span><span class='lparen'>(</span><span class='label'>recovery:</span> <span class='id identifier rubyid_recovery'>recovery</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
   <h3 class="signature " id="resume-instance_method">
   
     #<strong>resume</strong>(state:, input: nil)  &#x21d2; <tt>Object</tt> 
@@ -697,16 +1001,16 @@ or Runtime shutdown has begun</p></div>
       <pre class="lines">
 
 
-66
-67
-68
-69
-70
-71
-72</pre>
+100
+101
+102
+103
+104
+105
+106</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 66</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 100</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_signal'>signal</span><span class='lparen'>(</span><span class='label'>workflow_instance_id:</span><span class='comma'>,</span> <span class='label'>event:</span><span class='comma'>,</span> <span class='label'>payload:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@runner</span><span class='period'>.</span><span class='id identifier rubyid_signal'>signal</span><span class='lparen'>(</span>
@@ -757,9 +1061,9 @@ or Runtime shutdown has begun</p></div>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:10 2026 by
+  Generated on Tue Dec  1 08:05:33 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

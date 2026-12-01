@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Agent::Persistence::Records
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -323,6 +323,28 @@
   <span class="summary_signature">
     
       <a href="#guard_agent!-instance_method" title="#guard_agent! (instance method)">#<strong>guard_agent!</strong>(agent_id)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#identity_receipts-instance_method" title="#identity_receipts (instance method)">#<strong>identity_receipts</strong>  &#x21d2; Object </a>
     
 
     
@@ -780,14 +802,14 @@
       <pre class="lines">
 
 
-25
-26
 27
 28
-29</pre>
+29
+30
+31</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/records.rb', line 25</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/records.rb', line 27</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_guard_agent!'>guard_agent!</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_call'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#call-class_method" title="Phronomy::Persistence::StorageBoundary.call (method)">call</a></span></span> <span class='kw'>do</span>
@@ -799,14 +821,53 @@
 </table>
 </div>
     
+      <div class="method_details ">
+  <h3 class="signature " id="identity_receipts-instance_method">
+  
+    #<strong>identity_receipts</strong>  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+25</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/records.rb', line 25</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_identity_receipts'>identity_receipts</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="IdentityReceiptRepository.html" title="Phronomy::Agent::Persistence::IdentityReceiptRepository (class)">IdentityReceiptRepository</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="IdentityReceiptRepository.html#initialize-instance_method" title="Phronomy::Agent::Persistence::IdentityReceiptRepository#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='ivar'>@view</span><span class='rparen'>)</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
   </div>
 
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:11 2026 by
+  Generated on Tue Dec  1 08:05:34 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

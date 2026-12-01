@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Agent::OwnershipRegistry
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -366,6 +366,28 @@ create/load so concurrent callers cannot materialize independent objects.</p>
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#close_stopped_admission-instance_method" title="#close_stopped_admission (instance method)">#<strong>close_stopped_admission</strong>(deferred:)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>Reads admitted during drain may finish.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#complete_purge-instance_method" title="#complete_purge (instance method)">#<strong>complete_purge</strong>(agent, token)  &#x21d2; Object </a>
     
 
@@ -500,7 +522,7 @@ create/load so concurrent callers cannot materialize independent objects.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#leave_purge_uncertain-instance_method" title="#leave_purge_uncertain (instance method)">#<strong>leave_purge_uncertain</strong>(agent, token)  &#x21d2; Object </a>
+      <a href="#leave_purge_uncertain-instance_method" title="#leave_purge_uncertain (instance method)">#<strong>leave_purge_uncertain</strong>(agent, token, write: nil)  &#x21d2; Object </a>
     
 
     
@@ -545,6 +567,28 @@ create/load so concurrent callers cannot materialize independent objects.</p>
   <span class="summary_signature">
     
       <a href="#owned%3F-instance_method" title="#owned? (instance method)">#<strong>owned?</strong>(agent)  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#reconcile_identity-instance_method" title="#reconcile_identity (instance method)">#<strong>reconcile_identity</strong>(agent_id, expected_class:, persistence:)  &#x21d2; Object </a>
     
 
     
@@ -632,6 +676,28 @@ create/load so concurrent callers cannot materialize independent objects.</p>
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#shutdown_cleanup_ready%3F-instance_method" title="#shutdown_cleanup_ready? (instance method)">#<strong>shutdown_cleanup_ready?</strong>  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>Independent stopped observation.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#unload_idle_pair-instance_method" title="#unload_idle_pair (instance method)">#<strong>unload_idle_pair</strong>(parent, peer_id)  &#x21d2; Object </a>
     
 
@@ -673,6 +739,28 @@ create/load so concurrent callers cannot materialize independent objects.</p>
 </li>
 
       
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#with_idle_owners-instance_method" title="#with_idle_owners (instance method)">#<strong>with_idle_owners</strong>(anchor, ids, unload: false)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>Reserve every identity across the durable operation, including unloaded identities.</p></div></span>
+  
+</li>
+
+      
     </ul>
     
   
@@ -708,18 +796,18 @@ create/load so concurrent callers cannot materialize independent objects.</p>
       <pre class="lines">
 
 
-23
-24
 25
 26
 27
 28
 29
 30
-31</pre>
+31
+32
+33</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 23</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 25</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>environment:</span><span class='rparen'>)</span>
   <span class='ivar'>@environment</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span>
@@ -772,10 +860,10 @@ after admission closes; their own gate rejects new ownership changes.</p>
       <pre class="lines">
 
 
-15</pre>
+17</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 15</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 17</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_current'>current</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="ExecutionEnvironment.html" title="Phronomy::Agent::ExecutionEnvironment (class)">ExecutionEnvironment</a></span></span><span class='period'>.</span><span class='id identifier rubyid_current'><span class='object_link'><a href="ExecutionEnvironment.html#current-class_method" title="Phronomy::Agent::ExecutionEnvironment.current (method)">current</a></span></span><span class='period'>.</span><span class='id identifier rubyid_ownership'>ownership</span></pre>
     </td>
@@ -811,10 +899,10 @@ after admission closes; their own gate rejects new ownership changes.</p>
       <pre class="lines">
 
 
-16</pre>
+18</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 16</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 18</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_existing_current'>existing_current</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="ExecutionEnvironment.html" title="Phronomy::Agent::ExecutionEnvironment (class)">ExecutionEnvironment</a></span></span><span class='period'>.</span><span class='id identifier rubyid_current'><span class='object_link'><a href="ExecutionEnvironment.html#current-class_method" title="Phronomy::Agent::ExecutionEnvironment.current (method)">current</a></span></span><span class='period'>.</span><span class='id identifier rubyid_existing_ownership'>existing_ownership</span></pre>
     </td>
@@ -850,10 +938,10 @@ after admission closes; their own gate rejects new ownership changes.</p>
       <pre class="lines">
 
 
-18</pre>
+20</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 18</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 20</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_existing_for'>existing_for</span><span class='lparen'>(</span><span class='id identifier rubyid_environment'>environment</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_existing_ownership'>existing_ownership</span></pre>
     </td>
@@ -889,10 +977,10 @@ after admission closes; their own gate rejects new ownership changes.</p>
       <pre class="lines">
 
 
-17</pre>
+19</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 17</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 19</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='kw'>for</span><span class='lparen'>(</span><span class='id identifier rubyid_environment'>environment</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_ownership'>ownership</span></pre>
     </td>
@@ -934,20 +1022,20 @@ after admission closes; their own gate rejects new ownership changes.</p>
       <pre class="lines">
 
 
-315
-316
-317
-318
-319
-320
-321
-322
-323
-324
-325</pre>
+346
+347
+348
+349
+350
+351
+352
+353
+354
+355
+356</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 315</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 346</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_abort_purge'>abort_purge</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_agent_id'>normalize_agent_id</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
@@ -994,29 +1082,29 @@ operation is called while it is held.</p>
       <pre class="lines">
 
 
-142
-143
-144
-145
-146
-147
-148
-149
-150
-151
-152
-153
-154
-155
-156</pre>
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 142</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 165</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_acquire_operation'>acquire_operation</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='label'>read_only:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>wait_on_shutdown:</span> <span class='kw'>true</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_token'>token</span> <span class='op'>=</span> <span class='const'>Object</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
-    <span class='id identifier rubyid_ensure_running!'>ensure_running!</span> <span class='kw'>unless</span> <span class='id identifier rubyid_read_only'>read_only</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@state</span> <span class='op'>==</span> <span class='symbol'>:draining</span>
+    <span class='id identifier rubyid_ensure_running!'>ensure_running!</span> <span class='kw'>unless</span> <span class='id identifier rubyid_read_only'>read_only</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@state</span> <span class='op'>==</span> <span class='symbol'>:draining</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='ivar'>@stopped_admission_closed</span>
     <span class='id identifier rubyid_entry'>entry</span> <span class='op'>=</span> <span class='ivar'>@entries</span><span class='lbracket'>[</span><span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rbracket'>]</span>
     <span class='kw'>if</span> <span class='id identifier rubyid_entry'>entry</span><span class='op'>&amp;.</span><span class='id identifier rubyid_agent'>agent</span><span class='op'>&amp;.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_entry'>entry</span><span class='period'>.</span><span class='id identifier rubyid_state'>state</span> <span class='op'>==</span> <span class='symbol'>:unloading</span>
       <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentBusyError.html" title="Phronomy::AgentBusyError (class)">AgentBusyError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Agent </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_inspect'>inspect</span><span class='embexpr_end'>}</span><span class='tstring_content'> is unloading</span><span class='tstring_end'>&quot;</span></span>
@@ -1024,7 +1112,7 @@ operation is called while it is held.</p>
     <span class='kw'>unless</span> <span class='id identifier rubyid_entry'>entry</span><span class='op'>&amp;.</span><span class='id identifier rubyid_state'>state</span> <span class='op'>==</span> <span class='symbol'>:live</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_entry'>entry</span><span class='period'>.</span><span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='rparen'>)</span>
       <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../RuntimeShutdownError.html" title="Phronomy::RuntimeShutdownError (class)">RuntimeShutdownError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Agent is no longer the live Runtime owner</span><span class='tstring_end'>&quot;</span></span>
     <span class='kw'>end</span>
-    <span class='lparen'>(</span><span class='ivar'>@operations</span><span class='lbracket'>[</span><span class='id identifier rubyid_agent'>agent</span><span class='rbracket'>]</span> <span class='op'>||=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span><span class='lbracket'>[</span><span class='id identifier rubyid_token'>token</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_wait_on_shutdown'>wait_on_shutdown</span>
+    <span class='lparen'>(</span><span class='ivar'>@operations</span><span class='lbracket'>[</span><span class='id identifier rubyid_agent'>agent</span><span class='rbracket'>]</span> <span class='op'>||=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span><span class='lbracket'>[</span><span class='id identifier rubyid_token'>token</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_wait_on_shutdown'>wait_on_shutdown</span> <span class='op'>||</span> <span class='id identifier rubyid_read_only'>read_only</span>
   <span class='kw'>end</span>
   <span class='const'><span class='object_link'><a href="OperationLease.html" title="Phronomy::Agent::OperationLease (class)">OperationLease</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="OperationLease.html#initialize-instance_method" title="Phronomy::Agent::OperationLease#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='kw'>self</span><span class='comma'>,</span> <span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -1061,22 +1149,22 @@ operation is called while it is held.</p>
       <pre class="lines">
 
 
-375
-376
-377
-378
-379
-380
-381
-382
-383
-384
-385
-386
-387</pre>
+428
+429
+430
+431
+432
+433
+434
+435
+436
+437
+438
+439
+440</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 375</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 428</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_after_runtime_shutdown'>after_runtime_shutdown</span>
   <span class='id identifier rubyid_agents'>agents</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1124,16 +1212,16 @@ operation is called while it is held.</p>
       <pre class="lines">
 
 
-345
-346
-347
-348
-349
-350
-351</pre>
+376
+377
+378
+379
+380
+381
+382</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 345</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 376</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_begin_draining'>begin_draining</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1176,29 +1264,29 @@ The returned opaque token must be supplied to complete/abort.</p>
       <pre class="lines">
 
 
-280
-281
-282
-283
-284
-285
-286
-287
-288
-289
-290
-291
-292
-293
-294
-295
-296
-297
-298
-299</pre>
+311
+312
+313
+314
+315
+316
+317
+318
+319
+320
+321
+322
+323
+324
+325
+326
+327
+328
+329
+330</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 280</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 311</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_begin_purge'>begin_purge</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_agent_id'>normalize_agent_id</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
@@ -1254,19 +1342,19 @@ clear an accepted transition or a newer owner while removing the marker.</p>
       <pre class="lines">
 
 
-185
-186
-187
-188
-189
-190
-191
-192
-193
-194</pre>
+208
+209
+210
+211
+212
+213
+214
+215
+216
+217</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 185</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 208</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_cancel_expected_unload'>cancel_expected_unload</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1277,6 +1365,64 @@ clear an accepted transition or a newer owner while removing the marker.</p>
     <span class='kw'>end</span>
   <span class='kw'>end</span>
   <span class='kw'>true</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="close_stopped_admission-instance_method">
+  
+    #<strong>close_stopped_admission</strong>(deferred:)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>Reads admitted during drain may finish. No new read may slip between a
+positive stopped observation and a deferred finalizer detaching owners.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+408
+409
+410
+411
+412
+413
+414
+415
+416
+417</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 408</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_close_stopped_admission'>close_stopped_admission</span><span class='lparen'>(</span><span class='label'>deferred:</span><span class='rparen'>)</span>
+  <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
+    <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='ivar'>@state</span> <span class='op'>==</span> <span class='symbol'>:draining</span>
+    <span class='comment'># Normal drain already verified the execution receiver, pools and
+</span>    <span class='comment'># timers. A passive observer of a durable wait carries no local write.
+</span>    <span class='id identifier rubyid_busy'>busy</span> <span class='op'>=</span> <span class='id identifier rubyid_deferred'>deferred</span> <span class='op'>?</span> <span class='op'>!</span><span class='ivar'>@operations</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>:</span> <span class='ivar'>@operations</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_leases'>leases</span><span class='op'>|</span> <span class='id identifier rubyid_leases'>leases</span><span class='period'>.</span><span class='id identifier rubyid_value?'>value?</span><span class='lparen'>(</span><span class='kw'>true</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+    <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>if</span> <span class='id identifier rubyid_busy'>busy</span>
+    <span class='ivar'>@stopped_admission_closed</span> <span class='op'>=</span> <span class='kw'>true</span>
+  <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1311,21 +1457,21 @@ clear an accepted transition or a newer owner while removing the marker.</p>
       <pre class="lines">
 
 
-301
-302
-303
-304
-305
-306
-307
-308
-309
-310
-311
-312</pre>
+332
+333
+334
+335
+336
+337
+338
+339
+340
+341
+342
+343</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 301</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 332</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_complete_purge'>complete_purge</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_agent_id'>normalize_agent_id</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
@@ -1372,8 +1518,6 @@ clear an accepted transition or a newer owner while removing the marker.</p>
       <pre class="lines">
 
 
-33
-34
 35
 36
 37
@@ -1401,40 +1545,42 @@ clear an accepted transition or a newer owner while removing the marker.</p>
 59
 60
 61
-62</pre>
+62
+63
+64</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 33</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 35</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_create'>create</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>expected_class:</span><span class='comma'>,</span> <span class='label'>scope_owner:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_agent_id'>normalize_agent_id</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_token'>token</span> <span class='op'>=</span> <span class='id identifier rubyid_reserve_create!'>reserve_create!</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='label'>scope_owner:</span> <span class='id identifier rubyid_scope_owner'>scope_owner</span><span class='rparen'>)</span>
-
-  <span class='kw'>begin</span>
-    <span class='id identifier rubyid_agent'>agent</span> <span class='op'>=</span> <span class='kw'>yield</span><span class='lparen'>(</span><span class='ivar'>@environment</span><span class='rparen'>)</span>
-  <span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentAlreadyExistsError.html" title="Phronomy::AgentAlreadyExistsError (class)">AgentAlreadyExistsError</a></span></span><span class='comma'>,</span>
-    <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/ConflictError.html" title="Phronomy::Persistence::ConflictError (class)">ConflictError</a></span></span><span class='comma'>,</span>
-    <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/NotFoundError.html" title="Phronomy::Persistence::NotFoundError (class)">NotFoundError</a></span></span><span class='comma'>,</span>
-    <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/SerializationError.html" title="Phronomy::Persistence::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
-    <span class='const'>ArgumentError</span><span class='comma'>,</span>
-    <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../ConfigurationError.html" title="Phronomy::ConfigurationError (class)">ConfigurationError</a></span></span>
-    <span class='id identifier rubyid_release_construction!'>release_construction!</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span>
-  <span class='kw'>rescue</span>
-    <span class='comment'># A generic backend/transport failure can be an indeterminate commit.
-</span>    <span class='comment'># Do not make the same identity creatable again until recovery proves
-</span>    <span class='comment'># which durable lineage exists.
-</span>    <span class='id identifier rubyid_fail_construction_closed!'>fail_construction_closed!</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span>
+  <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_handle_interrupt'>handle_interrupt</span><span class='lparen'>(</span><span class='const'>Object</span> <span class='op'>=&gt;</span> <span class='symbol'>:never</span><span class='rparen'>)</span> <span class='kw'>do</span>
+    <span class='id identifier rubyid_token'>token</span> <span class='op'>=</span> <span class='id identifier rubyid_reserve_create!'>reserve_create!</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='label'>scope_owner:</span> <span class='id identifier rubyid_scope_owner'>scope_owner</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_write'>write</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="IdentityWrite.html" title="Phronomy::Agent::IdentityWrite (class)">IdentityWrite</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="IdentityWrite.html#initialize-instance_method" title="Phronomy::Agent::IdentityWrite#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='label'>kind:</span> <span class='symbol'>:create</span><span class='comma'>,</span> <span class='label'>agent_class:</span> <span class='id identifier rubyid_expected_class'>expected_class</span><span class='rparen'>)</span>
+    <span class='kw'>begin</span>
+      <span class='id identifier rubyid_agent'>agent</span> <span class='op'>=</span> <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_handle_interrupt'>handle_interrupt</span><span class='lparen'>(</span><span class='const'>Object</span> <span class='op'>=&gt;</span> <span class='symbol'>:immediate</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='kw'>yield</span><span class='lparen'>(</span><span class='ivar'>@environment</span><span class='comma'>,</span> <span class='id identifier rubyid_write'>write</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+    <span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentAlreadyExistsError.html" title="Phronomy::AgentAlreadyExistsError (class)">AgentAlreadyExistsError</a></span></span><span class='comma'>,</span>
+      <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/ConflictError.html" title="Phronomy::Persistence::ConflictError (class)">ConflictError</a></span></span><span class='comma'>,</span>
+      <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/NotFoundError.html" title="Phronomy::Persistence::NotFoundError (class)">NotFoundError</a></span></span><span class='comma'>,</span>
+      <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Persistence/SerializationError.html" title="Phronomy::Persistence::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
+      <span class='const'>ArgumentError</span><span class='comma'>,</span>
+      <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../ConfigurationError.html" title="Phronomy::ConfigurationError (class)">ConfigurationError</a></span></span>
+      <span class='id identifier rubyid_release_construction!'>release_construction!</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span> <span class='kw'>unless</span> <span class='id identifier rubyid_write'>write</span><span class='period'>.</span><span class='id identifier rubyid_prepared?'>prepared?</span>
+      <span class='id identifier rubyid_raise'>raise</span>
+    <span class='kw'>else</span>
+      <span class='id identifier rubyid_published'>published</span> <span class='op'>=</span> <span class='id identifier rubyid_publish_constructed!'>publish_constructed!</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='comma'>,</span> <span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='id identifier rubyid_expected_class'>expected_class</span><span class='rparen'>)</span>
+    <span class='kw'>ensure</span>
+      <span class='kw'>unless</span> <span class='id identifier rubyid_published'>published</span>
+        <span class='comment'># An interrupted constructor cannot publish its incomplete receiver.
+</span>        <span class='comment'># A confirmed root can be hydrated later through ordinary load.
+</span>        <span class='kw'>if</span> <span class='id identifier rubyid_write'>write</span><span class='period'>.</span><span class='id identifier rubyid_committed?'>committed?</span> <span class='op'>||</span> <span class='id identifier rubyid_write'>write</span><span class='period'>.</span><span class='id identifier rubyid_rolled_back?'>rolled_back?</span>
+          <span class='id identifier rubyid_release_construction!'>release_construction!</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
+        <span class='kw'>else</span>
+          <span class='id identifier rubyid_fail_construction_closed!'>fail_construction_closed!</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='comma'>,</span> <span class='label'>agent:</span> <span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='label'>write:</span> <span class='id identifier rubyid_write'>write</span><span class='rparen'>)</span>
+        <span class='kw'>end</span>
+      <span class='kw'>end</span>
+    <span class='kw'>end</span>
   <span class='kw'>end</span>
-
-  <span class='id identifier rubyid_publish_constructed!'>publish_constructed!</span><span class='lparen'>(</span>
-    <span class='id identifier rubyid_key'>key</span><span class='comma'>,</span>
-    <span class='id identifier rubyid_token'>token</span><span class='comma'>,</span>
-    <span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span>
-    <span class='id identifier rubyid_expected_class'>expected_class</span><span class='comma'>,</span>
-    <span class='label'>fail_closed:</span> <span class='kw'>true</span>
-  <span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1471,20 +1617,20 @@ obligation on the existing owner entry, not in a second registry.</p>
       <pre class="lines">
 
 
-171
-172
-173
-174
-175
-176
-177
-178
-179
-180
-181</pre>
+194
+195
+196
+197
+198
+199
+200
+201
+202
+203
+204</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 171</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 194</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_expect_unload'>expect_unload</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1530,14 +1676,14 @@ obligation on the existing owner entry, not in a second registry.</p>
       <pre class="lines">
 
 
-242
-243
-244
-245
-246</pre>
+265
+266
+267
+268
+269</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 242</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 265</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_finish_unload'>finish_unload</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='id identifier rubyid_transition'>transition</span><span class='comma'>,</span> <span class='label'>success:</span><span class='comma'>,</span> <span class='label'>parent:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_owners'>owners</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_agent'>agent</span><span class='rbrace'>}</span>
@@ -1577,8 +1723,6 @@ obligation on the existing owner entry, not in a second registry.</p>
       <pre class="lines">
 
 
-120
-121
 122
 123
 124
@@ -1595,10 +1739,12 @@ obligation on the existing owner entry, not in a second registry.</p>
 135
 136
 137
-138</pre>
+138
+139
+140</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 120</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 122</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>expected_class:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_agent_id'>normalize_agent_id</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
@@ -1607,7 +1753,7 @@ obligation on the existing owner entry, not in a second registry.</p>
     <span class='kw'>case</span> <span class='id identifier rubyid_entry'>entry</span><span class='op'>&amp;.</span><span class='id identifier rubyid_state'>state</span>
     <span class='kw'>when</span> <span class='symbol'>:live</span>
       <span class='id identifier rubyid_entry'>entry</span><span class='period'>.</span><span class='id identifier rubyid_agent'>agent</span>
-    <span class='kw'>when</span> <span class='symbol'>:recovery_required</span>
+    <span class='kw'>when</span> <span class='symbol'>:recovery_required</span><span class='comma'>,</span> <span class='symbol'>:reconciling_identity</span>
       <span class='id identifier rubyid_raise'>raise</span> <span class='id identifier rubyid_ownership_recovery_error'>ownership_recovery_error</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span>
     <span class='comment'># :nocov:
 </span>    <span class='kw'>when</span> <span class='symbol'>:purging</span><span class='comma'>,</span> <span class='symbol'>:unloading</span>
@@ -1627,7 +1773,7 @@ obligation on the existing owner entry, not in a second registry.</p>
       <div class="method_details ">
   <h3 class="signature " id="leave_purge_uncertain-instance_method">
   
-    #<strong>leave_purge_uncertain</strong>(agent, token)  &#x21d2; <tt>Object</tt> 
+    #<strong>leave_purge_uncertain</strong>(agent, token, write: nil)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -1654,25 +1800,25 @@ recovery-required state and wake all waiters.</p>
       <pre class="lines">
 
 
-330
-331
-332
-333
-334
-335
-336
-337
-338
-339
-340
-341
-342
-343</pre>
+361
+362
+363
+364
+365
+366
+367
+368
+369
+370
+371
+372
+373
+374</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 330</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 361</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_leave_purge_uncertain'>leave_purge_uncertain</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_leave_purge_uncertain'>leave_purge_uncertain</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='comma'>,</span> <span class='label'>write:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_agent_id'>normalize_agent_id</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_validate_purge_entry!'>validate_purge_entry!</span><span class='lparen'>(</span><span class='ivar'>@entries</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='comma'>,</span> <span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span>
@@ -1680,7 +1826,7 @@ recovery-required state and wake all waiters.</p>
     <span class='ivar'>@entries</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='const'>Entry</span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::Agent::OwnershipRegistry#initialize (method)">new</a></span></span><span class='lparen'>(</span>
       <span class='label'>state:</span> <span class='symbol'>:recovery_required</span><span class='comma'>,</span>
       <span class='label'>agent:</span> <span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span>
-      <span class='label'>token:</span> <span class='kw'>nil</span>
+      <span class='label'>token:</span> <span class='id identifier rubyid_write'>write</span><span class='op'>&amp;.</span><span class='id identifier rubyid_retain_observation'>retain_observation</span>
     <span class='rparen'>)</span>
     <span class='ivar'>@condition</span><span class='period'>.</span><span class='id identifier rubyid_broadcast'>broadcast</span>
   <span class='kw'>end</span>
@@ -1719,8 +1865,6 @@ recovery-required state and wake all waiters.</p>
       <pre class="lines">
 
 
-64
-65
 66
 67
 68
@@ -1773,14 +1917,17 @@ recovery-required state and wake all waiters.</p>
 115
 116
 117
-118</pre>
+118
+119
+120</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 64</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 66</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_load'>load</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>expected_class:</span><span class='comma'>,</span> <span class='label'>scope_owner:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_agent_id'>normalize_agent_id</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_token'>token</span> <span class='op'>=</span> <span class='kw'>nil</span>
+  <span class='id identifier rubyid_installing'>installing</span> <span class='op'>=</span> <span class='kw'>nil</span>
 
   <span class='id identifier rubyid_loop'>loop</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_existing'>existing</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1797,7 +1944,7 @@ recovery-required state and wake all waiters.</p>
       <span class='kw'>when</span> <span class='symbol'>:constructing</span><span class='comma'>,</span> <span class='symbol'>:purging</span>
         <span class='ivar'>@condition</span><span class='period'>.</span><span class='id identifier rubyid_wait'>wait</span><span class='lparen'>(</span><span class='ivar'>@mutex</span><span class='rparen'>)</span>
         <span class='symbol'>:retry</span>
-      <span class='kw'>when</span> <span class='symbol'>:recovery_required</span>
+      <span class='kw'>when</span> <span class='symbol'>:recovery_required</span><span class='comma'>,</span> <span class='symbol'>:reconciling_identity</span>
         <span class='id identifier rubyid_raise'>raise</span> <span class='id identifier rubyid_ownership_recovery_error'>ownership_recovery_error</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span>
       <span class='kw'>when</span> <span class='kw'>nil</span>
         <span class='id identifier rubyid_token'>token</span> <span class='op'>=</span> <span class='const'>Object</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
@@ -1817,20 +1964,19 @@ recovery-required state and wake all waiters.</p>
     <span class='kw'>break</span>
   <span class='kw'>end</span>
 
-  <span class='kw'>begin</span>
-    <span class='id identifier rubyid_agent'>agent</span> <span class='op'>=</span> <span class='kw'>yield</span><span class='lparen'>(</span><span class='ivar'>@environment</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_publish_constructed!'>publish_constructed!</span><span class='lparen'>(</span>
-      <span class='id identifier rubyid_key'>key</span><span class='comma'>,</span>
-      <span class='id identifier rubyid_token'>token</span><span class='comma'>,</span>
-      <span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span>
-      <span class='id identifier rubyid_expected_class'>expected_class</span><span class='comma'>,</span>
-      <span class='label'>fail_closed:</span> <span class='kw'>false</span>
-    <span class='rparen'>)</span>
-  <span class='kw'>rescue</span>
-    <span class='comment'># Hydration is read-only. A failed load does not establish a new
-</span>    <span class='comment'># durable Agent lineage, so the reservation can safely be released.
-</span>    <span class='id identifier rubyid_release_construction!'>release_construction!</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span>
+  <span class='id identifier rubyid_agent'>agent</span> <span class='op'>=</span> <span class='kw'>yield</span><span class='lparen'>(</span><span class='ivar'>@environment</span><span class='comma'>,</span> <span class='tlambda'>-&gt;</span><span class='lparen'>(</span><span class='id identifier rubyid_owner'>owner</span><span class='rparen'>)</span> <span class='tlambeg'>{</span> <span class='id identifier rubyid_installing'>installing</span> <span class='op'>=</span> <span class='id identifier rubyid_owner'>owner</span> <span class='rbrace'>}</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_published'>published</span> <span class='op'>=</span> <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_handle_interrupt'>handle_interrupt</span><span class='lparen'>(</span><span class='const'>Object</span> <span class='op'>=&gt;</span> <span class='symbol'>:never</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_publish_constructed!'>publish_constructed!</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='comma'>,</span> <span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='id identifier rubyid_expected_class'>expected_class</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+<span class='kw'>ensure</span>
+  <span class='kw'>if</span> <span class='id identifier rubyid_token'>token</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_published'>published</span>
+    <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_handle_interrupt'>handle_interrupt</span><span class='lparen'>(</span><span class='const'>Object</span> <span class='op'>=&gt;</span> <span class='symbol'>:never</span><span class='rparen'>)</span> <span class='kw'>do</span>
+      <span class='comment'># Pure hydration has no pending command. Once recovery may have
+</span>      <span class='comment'># reached the dispatcher, only its exact incarnation owns that work.
+</span>      <span class='kw'>if</span> <span class='id identifier rubyid_installing'>installing</span>
+        <span class='id identifier rubyid_fail_construction_closed!'>fail_construction_closed!</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='comma'>,</span> <span class='label'>agent:</span> <span class='id identifier rubyid_installing'>installing</span><span class='rparen'>)</span>
+      <span class='kw'>else</span>
+        <span class='id identifier rubyid_release_construction!'>release_construction!</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
+      <span class='kw'>end</span>
+    <span class='kw'>end</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -1879,20 +2025,20 @@ recovery-required state and wake all waiters.</p>
       <pre class="lines">
 
 
-266
-267
-268
-269
-270
-271
-272
-273
-274
-275
-276</pre>
+297
+298
+299
+300
+301
+302
+303
+304
+305
+306
+307</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 266</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 297</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_owned?'>owned?</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_agent'>agent</span>
@@ -1904,6 +2050,83 @@ recovery-required state and wake all waiters.</p>
   <span class='kw'>end</span>
 <span class='kw'>rescue</span> <span class='const'>ArgumentError</span>
   <span class='kw'>false</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="reconcile_identity-instance_method">
+  
+    #<strong>reconcile_identity</strong>(agent_id, expected_class:, persistence:)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 142</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_reconcile_identity'>reconcile_identity</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>expected_class:</span><span class='comma'>,</span> <span class='label'>persistence:</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_agent_id'>normalize_agent_id</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
+  <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_handle_interrupt'>handle_interrupt</span><span class='lparen'>(</span><span class='const'>Object</span> <span class='op'>=&gt;</span> <span class='symbol'>:never</span><span class='rparen'>)</span> <span class='kw'>do</span>
+    <span class='id identifier rubyid_entry'>entry</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
+      <span class='id identifier rubyid_ensure_running!'>ensure_running!</span>
+      <span class='id identifier rubyid_current'>current</span> <span class='op'>=</span> <span class='ivar'>@entries</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span>
+      <span class='id identifier rubyid_raise'>raise</span> <span class='id identifier rubyid_ownership_recovery_error'>ownership_recovery_error</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_current'>current</span><span class='op'>&amp;.</span><span class='id identifier rubyid_state'>state</span> <span class='op'>==</span> <span class='symbol'>:reconciling_identity</span>
+      <span class='kw'>return</span> <span class='kw'>unless</span> <span class='id identifier rubyid_current'>current</span><span class='op'>&amp;.</span><span class='id identifier rubyid_state'>state</span> <span class='op'>==</span> <span class='symbol'>:recovery_required</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_current'>current</span><span class='period'>.</span><span class='id identifier rubyid_token'>token</span>
+      <span class='kw'>unless</span> <span class='id identifier rubyid_current'>current</span><span class='period'>.</span><span class='id identifier rubyid_token'>token</span><span class='period'>.</span><span class='id identifier rubyid_matches?'>matches?</span><span class='lparen'>(</span><span class='id identifier rubyid_persistence'>persistence</span><span class='comma'>,</span> <span class='id identifier rubyid_expected_class'>expected_class</span><span class='rparen'>)</span>
+        <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Agent identity reconciliation requires the original class and Store</span><span class='tstring_end'>&quot;</span></span>
+      <span class='kw'>end</span>
+      <span class='ivar'>@entries</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_current'>current</span><span class='period'>.</span><span class='id identifier rubyid_with'>with</span><span class='lparen'>(</span><span class='label'>state:</span> <span class='symbol'>:reconciling_identity</span><span class='rparen'>)</span>
+    <span class='kw'>end</span>
+    <span class='kw'>begin</span>
+      <span class='id identifier rubyid_result'>result</span> <span class='op'>=</span> <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_handle_interrupt'>handle_interrupt</span><span class='lparen'>(</span><span class='const'>Object</span> <span class='op'>=&gt;</span> <span class='symbol'>:immediate</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_entry'>entry</span><span class='period'>.</span><span class='id identifier rubyid_token'>token</span><span class='period'>.</span><span class='id identifier rubyid_observe'>observe</span> <span class='rbrace'>}</span>
+    <span class='kw'>ensure</span>
+      <span class='id identifier rubyid_finish_identity_reconciliation'>finish_identity_reconciliation</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_entry'>entry</span><span class='comma'>,</span> <span class='id identifier rubyid_result'>result</span><span class='rparen'>)</span>
+    <span class='kw'>end</span>
+  <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1938,18 +2161,18 @@ recovery-required state and wake all waiters.</p>
       <pre class="lines">
 
 
-158
-159
-160
-161
-162
-163
-164
-165
-166</pre>
+181
+182
+183
+184
+185
+186
+187
+188
+189</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 158</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 181</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_operation'>release_operation</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1994,29 +2217,29 @@ the same admission gate used by all other Agent operations.</p>
       <pre class="lines">
 
 
-198
-199
-200
-201
-202
-203
-204
-205
-206
-207
-208
-209
-210
-211
-212
-213
-214
-215
-216
-217</pre>
+221
+222
+223
+224
+225
+226
+227
+228
+229
+230
+231
+232
+233
+234
+235
+236
+237
+238
+239
+240</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 198</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 221</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_reserve_approval_detach!'>reserve_approval_detach!</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='id identifier rubyid_operation_token'>operation_token</span><span class='comma'>,</span> <span class='id identifier rubyid_transition'>transition</span><span class='comma'>,</span> <span class='label'>parent:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2071,30 +2294,30 @@ the same admission gate used by all other Agent operations.</p>
       <pre class="lines">
 
 
-220
-221
-222
-223
-224
-225
-226
-227
-228
-229
-230
-231
-232
-233
-234
-235
-236
-237
-238
-239
-240</pre>
+243
+244
+245
+246
+247
+248
+249
+250
+251
+252
+253
+254
+255
+256
+257
+258
+259
+260
+261
+262
+263</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 220</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 243</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_reserve_unload'>reserve_unload</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2115,6 +2338,69 @@ the same admission gate used by all other Agent operations.</p>
     <span class='id identifier rubyid_transition'>transition</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="UnloadTransition.html" title="Phronomy::Agent::UnloadTransition (class)">UnloadTransition</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="UnloadTransition.html#initialize-instance_method" title="Phronomy::Agent::UnloadTransition#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>agent:</span> <span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='label'>environment:</span> <span class='ivar'>@environment</span><span class='comma'>,</span> <span class='label'>ownership:</span> <span class='kw'>self</span><span class='rparen'>)</span>
     <span class='ivar'>@entries</span><span class='lbracket'>[</span><span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='const'>Entry</span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::Agent::OwnershipRegistry#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>state:</span> <span class='symbol'>:unloading</span><span class='comma'>,</span> <span class='label'>agent:</span> <span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='label'>token:</span> <span class='id identifier rubyid_transition'>transition</span><span class='rparen'>)</span>
     <span class='lbracket'>[</span><span class='id identifier rubyid_transition'>transition</span><span class='comma'>,</span> <span class='kw'>true</span><span class='rbracket'>]</span>
+  <span class='kw'>end</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="shutdown_cleanup_ready?-instance_method">
+  
+    #<strong>shutdown_cleanup_ready?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>Independent stopped observation. A retained construction or live scope
+needs its own resolution; ordinary quiescent Agent objects may detach.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+421
+422
+423
+424
+425
+426</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 421</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_shutdown_cleanup_ready?'>shutdown_cleanup_ready?</span>
+  <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
+    <span class='ivar'>@state</span> <span class='op'>==</span> <span class='symbol'>:draining</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@operations</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@scope_owners</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>&amp;&amp;</span>
+      <span class='ivar'>@entries</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_all?'>all?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_entry'>entry</span><span class='op'>|</span> <span class='id identifier rubyid_entry'>entry</span><span class='period'>.</span><span class='id identifier rubyid_state'>state</span> <span class='op'>==</span> <span class='symbol'>:live</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_entry'>entry</span><span class='period'>.</span><span class='id identifier rubyid_token'>token</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='rbrace'>}</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -2164,38 +2450,22 @@ is then stable until the caller's durable checks commit or roll back.</p>
       <pre class="lines">
 
 
-250
-251
-252
-253
-254
-255
-256
-257
-258
-259
-260
-261
-262
-263
-264</pre>
+273
+274
+275
+276
+277
+278
+279</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 250</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 273</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_unload_idle_pair'>unload_idle_pair</span><span class='lparen'>(</span><span class='id identifier rubyid_parent'>parent</span><span class='comma'>,</span> <span class='id identifier rubyid_peer_id'>peer_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentBusyError.html" title="Phronomy::AgentBusyError (class)">AgentBusyError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Expected distinct Agent identities</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>if</span> <span class='id identifier rubyid_parent'>parent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span> <span class='op'>==</span> <span class='id identifier rubyid_peer_id'>peer_id</span>
-  <span class='id identifier rubyid_transition'>transition</span> <span class='op'>=</span> <span class='const'>Object</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
-  <span class='comment'># A host thread may exit during verification. Keep the short two-owner
-</span>  <span class='comment'># registry changes indivisible even in the presence of an async interrupt.
-</span>  <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_handle_interrupt'>handle_interrupt</span><span class='lparen'>(</span><span class='const'>Object</span> <span class='op'>=&gt;</span> <span class='symbol'>:never</span><span class='rparen'>)</span> <span class='kw'>do</span>
-    <span class='id identifier rubyid_owners'>owners</span> <span class='op'>=</span> <span class='id identifier rubyid_reserve_idle_pair!'>reserve_idle_pair!</span><span class='lparen'>(</span><span class='id identifier rubyid_parent'>parent</span><span class='comma'>,</span> <span class='id identifier rubyid_peer_id'>peer_id</span><span class='comma'>,</span> <span class='id identifier rubyid_transition'>transition</span><span class='rparen'>)</span>
-    <span class='kw'>begin</span>
-      <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_handle_interrupt'>handle_interrupt</span><span class='lparen'>(</span><span class='const'>Object</span> <span class='op'>=&gt;</span> <span class='symbol'>:immediate</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='kw'>yield</span> <span class='id identifier rubyid_owners'>owners</span><span class='lbracket'>[</span><span class='id identifier rubyid_peer_id'>peer_id</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
-      <span class='id identifier rubyid_success'>success</span> <span class='op'>=</span> <span class='kw'>true</span>
-    <span class='kw'>ensure</span>
-      <span class='id identifier rubyid_finish_unload_entries'>finish_unload_entries</span><span class='lparen'>(</span><span class='id identifier rubyid_owners'>owners</span><span class='comma'>,</span> <span class='id identifier rubyid_transition'>transition</span><span class='comma'>,</span> <span class='label'>success:</span> <span class='id identifier rubyid_success'>success</span><span class='rparen'>)</span>
-    <span class='kw'>end</span>
+  <span class='id identifier rubyid_with_idle_owners'>with_idle_owners</span><span class='lparen'>(</span><span class='id identifier rubyid_parent'>parent</span><span class='comma'>,</span> <span class='lbracket'>[</span><span class='id identifier rubyid_parent'>parent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='id identifier rubyid_peer_id'>peer_id</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>unload:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_owners'>owners</span><span class='op'>|</span>
+    <span class='kw'>yield</span> <span class='id identifier rubyid_owners'>owners</span><span class='lbracket'>[</span><span class='id identifier rubyid_peer_id'>peer_id</span><span class='rbracket'>]</span>
+    <span class='kw'>true</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -2236,29 +2506,29 @@ unloading, so shutdown cannot observe an idle gap between the two.</p>
       <pre class="lines">
 
 
-359
-360
-361
-362
-363
-364
-365
-366
-367
-368
-369
-370
-371
-372
-373</pre>
+390
+391
+392
+393
+394
+395
+396
+397
+398
+399
+400
+401
+402
+403
+404</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 359</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 390</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_wait_until_idle'>wait_until_idle</span><span class='lparen'>(</span><span class='id identifier rubyid_deadline'>deadline</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='kw'>while</span> <span class='ivar'>@operations</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_operations'>operations</span><span class='op'>|</span> <span class='id identifier rubyid_operations'>operations</span><span class='period'>.</span><span class='id identifier rubyid_value?'>value?</span><span class='lparen'>(</span><span class='kw'>true</span><span class='rparen'>)</span> <span class='rbrace'>}</span> <span class='op'>||</span> <span class='ivar'>@entries</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_entry'>entry</span><span class='op'>|</span>
-      <span class='qsymbols_beg'>%i[</span><span class='tstring_content'>constructing</span><span class='words_sep'> </span><span class='tstring_content'>purging</span><span class='words_sep'> </span><span class='tstring_content'>unloading</span><span class='tstring_end'>]</span></span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_entry'>entry</span><span class='period'>.</span><span class='id identifier rubyid_state'>state</span><span class='rparen'>)</span> <span class='op'>||</span>
+      <span class='qsymbols_beg'>%i[</span><span class='tstring_content'>constructing</span><span class='words_sep'> </span><span class='tstring_content'>purging</span><span class='words_sep'> </span><span class='tstring_content'>unloading</span><span class='words_sep'> </span><span class='tstring_content'>reconciling_identity</span><span class='tstring_end'>]</span></span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_entry'>entry</span><span class='period'>.</span><span class='id identifier rubyid_state'>state</span><span class='rparen'>)</span> <span class='op'>||</span>
           <span class='lparen'>(</span><span class='id identifier rubyid_entry'>entry</span><span class='period'>.</span><span class='id identifier rubyid_state'>state</span> <span class='op'>==</span> <span class='symbol'>:live</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_entry'>entry</span><span class='period'>.</span><span class='id identifier rubyid_token'>token</span> <span class='op'>==</span> <span class='symbol'>:pending_unload</span><span class='rparen'>)</span>
     <span class='rbrace'>}</span>
       <span class='id identifier rubyid_remaining'>remaining</span> <span class='op'>=</span> <span class='id identifier rubyid_deadline'>deadline</span> <span class='op'>-</span> <span class='id identifier rubyid_monotonic_now'>monotonic_now</span>
@@ -2275,14 +2545,78 @@ unloading, so shutdown cannot observe an idle gap between the two.</p>
 </table>
 </div>
     
+      <div class="method_details ">
+  <h3 class="signature " id="with_idle_owners-instance_method">
+  
+    #<strong>with_idle_owners</strong>(anchor, ids, unload: false)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>Reserve every identity across the durable operation, including unloaded
+identities. The mutex protects only reservation and restoration.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+283
+284
+285
+286
+287
+288
+289
+290
+291
+292
+293
+294
+295</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/lifecycle/ownership_registry.rb', line 283</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_with_idle_owners'>with_idle_owners</span><span class='lparen'>(</span><span class='id identifier rubyid_anchor'>anchor</span><span class='comma'>,</span> <span class='id identifier rubyid_ids'>ids</span><span class='comma'>,</span> <span class='label'>unload:</span> <span class='kw'>false</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_transition'>transition</span> <span class='op'>=</span> <span class='const'>Object</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
+  <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_handle_interrupt'>handle_interrupt</span><span class='lparen'>(</span><span class='const'>Object</span> <span class='op'>=&gt;</span> <span class='symbol'>:never</span><span class='rparen'>)</span> <span class='kw'>do</span>
+    <span class='id identifier rubyid_owners'>owners</span> <span class='op'>=</span> <span class='id identifier rubyid_reserve_idle_owners!'>reserve_idle_owners!</span><span class='lparen'>(</span><span class='id identifier rubyid_anchor'>anchor</span><span class='comma'>,</span> <span class='id identifier rubyid_ids'>ids</span><span class='comma'>,</span> <span class='id identifier rubyid_transition'>transition</span><span class='rparen'>)</span>
+    <span class='kw'>begin</span>
+      <span class='id identifier rubyid_result'>result</span> <span class='op'>=</span> <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_handle_interrupt'>handle_interrupt</span><span class='lparen'>(</span><span class='const'>Object</span> <span class='op'>=&gt;</span> <span class='symbol'>:immediate</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='kw'>yield</span> <span class='id identifier rubyid_owners'>owners</span> <span class='rbrace'>}</span>
+      <span class='id identifier rubyid_success'>success</span> <span class='op'>=</span> <span class='kw'>true</span>
+      <span class='id identifier rubyid_result'>result</span>
+    <span class='kw'>ensure</span>
+      <span class='id identifier rubyid_finish_unload_entries'>finish_unload_entries</span><span class='lparen'>(</span><span class='id identifier rubyid_owners'>owners</span><span class='comma'>,</span> <span class='id identifier rubyid_transition'>transition</span><span class='comma'>,</span> <span class='label'>success:</span> <span class='id identifier rubyid_unload'>unload</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_success'>success</span><span class='rparen'>)</span>
+    <span class='kw'>end</span>
+  <span class='kw'>end</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
   </div>
 
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:15 2026 by
+  Generated on Tue Dec  1 08:05:37 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

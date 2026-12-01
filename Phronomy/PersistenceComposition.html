@@ -6,7 +6,7 @@
 <title>
   Module: Phronomy::PersistenceComposition
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -184,7 +184,29 @@
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#in_memory-class_method" title="in_memory (class method)">.<strong>in_memory</strong>  &#x21d2; Object </a>
+      <a href="#identity_receipt_resource-class_method" title="identity_receipt_resource (class method)">.<strong>identity_receipt_resource</strong>  &#x21d2; Storage::Resource </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Optional resource for resolving unconfirmed Agent create and purge writes.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#in_memory-class_method" title="in_memory (class method)">.<strong>in_memory</strong>(identity_receipts: true)  &#x21d2; Object </a>
     
 
     
@@ -260,22 +282,22 @@ instantiate Team/Workflow implementations merely to construct an Agent.</p>
       <pre class="lines">
 
 
-23
-24
-25
-26
-27
-28
 29
 30
-31</pre>
+31
+32
+33
+34
+35
+36
+37</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/persistence_composition/stores.rb', line 23</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/persistence_composition/stores.rb', line 29</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_agent'>agent</span><span class='lparen'>(</span><span class='label'>backend:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_resources'>resources</span> <span class='op'>=</span> <span class='id identifier rubyid_agent_resources'>agent_resources</span>
-  <span class='id identifier rubyid_backend'>backend</span> <span class='op'>||=</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Storage/Backends.html" title="Phronomy::Storage::Backends (module)">Backends</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Storage/Backends/InMemory.html" title="Phronomy::Storage::Backends::InMemory (class)">InMemory</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Storage/Backends/InMemory.html#initialize-instance_method" title="Phronomy::Storage::Backends::InMemory#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>resources:</span> <span class='id identifier rubyid_resources'>resources</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_backend'>backend</span> <span class='op'>||=</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Storage/Backends.html" title="Phronomy::Storage::Backends (module)">Backends</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Storage/Backends/InMemory.html" title="Phronomy::Storage::Backends::InMemory (class)">InMemory</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Storage/Backends/InMemory.html#initialize-instance_method" title="Phronomy::Storage::Backends::InMemory#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>resources:</span> <span class='id identifier rubyid_resources'>resources</span> <span class='op'>+</span> <span class='lbracket'>[</span><span class='id identifier rubyid_identity_receipt_resource'>identity_receipt_resource</span><span class='rbracket'>]</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_coordinator'>coordinator</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Persistence.html#initialize-instance_method" title="Phronomy::Persistence#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>backend:</span> <span class='id identifier rubyid_backend'>backend</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_call'><span class='object_link'><a href="Persistence/StorageBoundary.html#call-class_method" title="Phronomy::Persistence::StorageBoundary.call (method)">call</a></span></span> <span class='kw'>do</span>
     <span class='id identifier rubyid_resources'>resources</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_resource'>resource</span><span class='op'>|</span> <span class='id identifier rubyid_backend'>backend</span><span class='period'>.</span><span class='id identifier rubyid_view'>view</span><span class='period'>.</span><span class='id identifier rubyid_public_send'>public_send</span><span class='lparen'>(</span><span class='id identifier rubyid_resource'>resource</span><span class='period'>.</span><span class='id identifier rubyid_kind'>kind</span><span class='comma'>,</span> <span class='id identifier rubyid_resource'>resource</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -354,17 +376,17 @@ includes Agent and content resources without loading Team or Workflow schemas.</
       <pre class="lines">
 
 
-33
-34
-35
-36
-37
-38
 39
-40</pre>
+40
+41
+42
+43
+44
+45
+46</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/persistence_composition/stores.rb', line 33</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/persistence_composition/stores.rb', line 39</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_build'>build</span><span class='lparen'>(</span><span class='label'>backend:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_coordinator'>coordinator</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Persistence.html#initialize-instance_method" title="Phronomy::Persistence#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>backend:</span> <span class='id identifier rubyid_backend'>backend</span><span class='rparen'>)</span>
@@ -380,9 +402,58 @@ includes Agent and content resources without loading Team or Workflow schemas.</
 </div>
     
       <div class="method_details ">
+  <h3 class="signature " id="identity_receipt_resource-class_method">
+  
+    .<strong>identity_receipt_resource</strong>  &#x21d2; <tt><span class='object_link'><a href="Storage/Resource.html" title="Phronomy::Storage::Resource (class)">Storage::Resource</a></span></tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Optional resource for resolving unconfirmed Agent create and purge writes.
+Drivers must serialize its guards even when an Agent key has no receipt.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt><span class='object_link'><a href="Storage/Resource.html" title="Phronomy::Storage::Resource (class)">Storage::Resource</a></span></tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+25</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/persistence_composition/stores.rb', line 25</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_identity_receipt_resource'>identity_receipt_resource</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Agent.html" title="Phronomy::Agent (module)">Agent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Agent/Persistence.html" title="Phronomy::Agent::Persistence (module)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Agent/Persistence/StorageSchema.html" title="Phronomy::Agent::Persistence::StorageSchema (module)">StorageSchema</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Agent/Persistence/StorageSchema.html#IDENTITY_RECEIPTS-constant" title="Phronomy::Agent::Persistence::StorageSchema::IDENTITY_RECEIPTS (constant)">IDENTITY_RECEIPTS</a></span></span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
   <h3 class="signature " id="in_memory-class_method">
   
-    .<strong>in_memory</strong>  &#x21d2; <tt>Object</tt> 
+    .<strong>in_memory</strong>(identity_receipts: true)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -394,15 +465,17 @@ includes Agent and content resources without loading Team or Workflow schemas.</
       <pre class="lines">
 
 
-42
-43
-44</pre>
+48
+49
+50
+51</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/persistence_composition/stores.rb', line 42</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/persistence_composition/stores.rb', line 48</span>
 
-<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_in_memory'>in_memory</span>
-  <span class='id identifier rubyid_build'>build</span><span class='lparen'>(</span><span class='label'>backend:</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Storage/Backends.html" title="Phronomy::Storage::Backends (module)">Backends</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Storage/Backends/InMemory.html" title="Phronomy::Storage::Backends::InMemory (class)">InMemory</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Storage/Backends/InMemory.html#initialize-instance_method" title="Phronomy::Storage::Backends::InMemory#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>resources:</span> <span class='id identifier rubyid_resources'>resources</span><span class='rparen'>)</span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_in_memory'>in_memory</span><span class='lparen'>(</span><span class='label'>identity_receipts:</span> <span class='kw'>true</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_catalog'>catalog</span> <span class='op'>=</span> <span class='id identifier rubyid_identity_receipts'>identity_receipts</span> <span class='op'>?</span> <span class='id identifier rubyid_resources'>resources</span> <span class='op'>+</span> <span class='lbracket'>[</span><span class='id identifier rubyid_identity_receipt_resource'>identity_receipt_resource</span><span class='rbracket'>]</span> <span class='op'>:</span> <span class='id identifier rubyid_resources'>resources</span>
+  <span class='id identifier rubyid_build'>build</span><span class='lparen'>(</span><span class='label'>backend:</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Storage/Backends.html" title="Phronomy::Storage::Backends (module)">Backends</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Storage/Backends/InMemory.html" title="Phronomy::Storage::Backends::InMemory (class)">InMemory</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Storage/Backends/InMemory.html#initialize-instance_method" title="Phronomy::Storage::Backends::InMemory#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>resources:</span> <span class='id identifier rubyid_catalog'>catalog</span><span class='rparen'>)</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -466,9 +539,9 @@ preserves Resource identity without constructing stores, a backend or Runtime.</
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:07 2026 by
+  Generated on Tue Dec  1 08:05:31 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::ExecutionReceiverBinding
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -321,7 +321,51 @@
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#stopped_workers_quiescent%3F-instance_method" title="#stopped_workers_quiescent? (instance method)">#<strong>stopped_workers_quiescent?</strong>  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#synchronize-instance_method" title="#synchronize (instance method)">#<strong>synchronize</strong>(&amp;block)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#transfer_stopped_session-instance_method" title="#transfer_stopped_session (instance method)">#<strong>transfer_stopped_session</strong>(receiver, session_id, operation, &amp;block)  &#x21d2; Object </a>
     
 
     
@@ -521,12 +565,12 @@
       <pre class="lines">
 
 
-28
-29
-30</pre>
+33
+34
+35</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 28</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 33</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_admit'>admit</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
   <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___admit_execution'>__admit_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
@@ -629,10 +673,10 @@
       <pre class="lines">
 
 
-22</pre>
+23</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 22</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 23</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_current?'>current?</span> <span class='op'>=</span> <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid_current?'>current?</span></pre>
     </td>
@@ -668,12 +712,12 @@
       <pre class="lines">
 
 
-32
-33
-34</pre>
+37
+38
+39</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 32</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 37</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_message'>message</span><span class='comma'>,</span> <span class='label'>admission:</span><span class='comma'>,</span> <span class='label'>completion:</span><span class='rparen'>)</span>
   <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___post_execution'>__post_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_message'>message</span><span class='comma'>,</span> <span class='label'>admission:</span> <span class='id identifier rubyid_admission'>admission</span><span class='comma'>,</span> <span class='label'>completion:</span> <span class='id identifier rubyid_completion'>completion</span><span class='rparen'>)</span>
@@ -711,15 +755,15 @@
       <pre class="lines">
 
 
-36
-37
-38
-39
-40
-41</pre>
+41
+42
+43
+44
+45
+46</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 36</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 41</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_route'>route</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='label'>type:</span><span class='comma'>,</span> <span class='label'>payload:</span><span class='rparen'>)</span>
   <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___route_execution_event'>__route_execution_event</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -727,6 +771,58 @@
     <span class='id identifier rubyid_target'>target</span> <span class='op'>&amp;&amp;</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Event.html" title="Phronomy::Event (class)">Event</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>type:</span> <span class='id identifier rubyid_type'>type</span><span class='comma'>,</span> <span class='label'>target_id:</span> <span class='id identifier rubyid_target'>target</span><span class='comma'>,</span> <span class='label'>payload:</span> <span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="stopped_workers_quiescent?-instance_method">
+  
+    #<strong>stopped_workers_quiescent?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+22</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 22</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_stopped_workers_quiescent?'>stopped_workers_quiescent?</span> <span class='op'>=</span> <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___stopped_workers_quiescent?'>__stopped_workers_quiescent?</span></pre>
     </td>
   </tr>
 </table>
@@ -760,15 +856,58 @@
       <pre class="lines">
 
 
-24
-25
-26</pre>
+29
+30
+31</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 24</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 29</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_synchronize'>synchronize</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
   <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___synchronize_execution_state'>__synchronize_execution_state</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="transfer_stopped_session-instance_method">
+  
+    #<strong>transfer_stopped_session</strong>(receiver, session_id, operation, &amp;block)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+25
+26
+27</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 25</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_transfer_stopped_session'>transfer_stopped_session</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_session_id'>session_id</span><span class='comma'>,</span> <span class='id identifier rubyid_operation'>operation</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
+  <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___transfer_stopped_session'>__transfer_stopped_session</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_session_id'>session_id</span><span class='comma'>,</span> <span class='id identifier rubyid_operation'>operation</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -780,9 +919,9 @@
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:15 2026 by
+  Generated on Tue Dec  1 08:05:37 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

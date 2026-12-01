@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::WorkflowEngineEnvironment
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -292,6 +292,28 @@ transition compilation do not start workers or register execution state.</p>
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#retire_session-instance_method" title="#retire_session (instance method)">#<strong>retire_session</strong>(fsm_session_id:, error:)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#submit-instance_method" title="#submit (instance method)">#<strong>submit</strong>(**options, &amp;operation)  &#x21d2; Object </a>
     
 
@@ -315,6 +337,28 @@ transition compilation do not start workers or register execution state.</p>
   <span class="summary_signature">
     
       <a href="#subscribe_cancellation-instance_method" title="#subscribe_cancellation (instance method)">#<strong>subscribe_cancellation</strong>(token, &amp;callback)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#supports_submission_rejection%3F-instance_method" title="#supports_submission_rejection? (instance method)">#<strong>supports_submission_rejection?</strong>  &#x21d2; Boolean </a>
     
 
     
@@ -430,8 +474,6 @@ transition compilation do not start workers or register execution state.</p>
       <pre class="lines">
 
 
-30
-31
 32
 33
 34
@@ -440,10 +482,12 @@ transition compilation do not start workers or register execution state.</p>
 37
 38
 39
-40</pre>
+40
+41
+42</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 30</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 32</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_build_session'>build_session</span><span class='lparen'>(</span><span class='label'>entry_actions:</span><span class='comma'>,</span> <span class='label'>persist:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>task_execution:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='comment'># Preserve nil/scalar results: initial entry must not re-adopt metadata
@@ -489,12 +533,12 @@ transition compilation do not start workers or register execution state.</p>
       <pre class="lines">
 
 
-26
-27
-28</pre>
+28
+29
+30</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 26</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 28</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_compile_transitions'>compile_transitions</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_definition'>definition</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="WorkflowPhaseMachineBuilder.html" title="Phronomy::WorkflowPhaseMachineBuilder (class)">WorkflowPhaseMachineBuilder</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="WorkflowPhaseMachineBuilder.html#initialize-instance_method" title="Phronomy::WorkflowPhaseMachineBuilder#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_definition'>definition</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_build'><span class='object_link'><a href="WorkflowPhaseMachineBuilder.html#build-instance_method" title="Phronomy::WorkflowPhaseMachineBuilder#build (method)">build</a></span></span>
@@ -550,7 +594,7 @@ transition compilation do not start workers or register execution state.</p>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 20</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_executing?'>executing?</span> <span class='op'>=</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_event_loop'>event_loop</span><span class='period'>.</span><span class='id identifier rubyid_current?'>current?</span></pre>
+<span class='kw'>def</span> <span class='id identifier rubyid_executing?'>executing?</span> <span class='op'>=</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_event_loop_current?'>event_loop_current?</span></pre>
     </td>
   </tr>
 </table>
@@ -623,12 +667,12 @@ transition compilation do not start workers or register execution state.</p>
       <pre class="lines">
 
 
-42
-43
-44</pre>
+44
+45
+46</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 42</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 44</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_register_session'>register_session</span><span class='lparen'>(</span><span class='id identifier rubyid_session'>session</span><span class='comma'>,</span> <span class='label'>completion:</span><span class='rparen'>)</span>
   <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_event_loop'>event_loop</span><span class='period'>.</span><span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='id identifier rubyid_session'>session</span><span class='comma'>,</span> <span class='label'>completion:</span> <span class='id identifier rubyid_completion'>completion</span><span class='comma'>,</span> <span class='label'>receiver:</span> <span class='id identifier rubyid_registry'>registry</span><span class='rparen'>)</span>
@@ -688,6 +732,55 @@ transition compilation do not start workers or register execution state.</p>
 </div>
     
       <div class="method_details ">
+  <h3 class="signature " id="retire_session-instance_method">
+  
+    #<strong>retire_session</strong>(fsm_session_id:, error:)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+48
+49
+50
+51
+52
+53</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 48</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_retire_session'>retire_session</span><span class='lparen'>(</span><span class='label'>fsm_session_id:</span><span class='comma'>,</span> <span class='label'>error:</span><span class='rparen'>)</span>
+  <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid___event_loop_if_initialized'>__event_loop_if_initialized</span><span class='op'>&amp;.</span><span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Event.html" title="Phronomy::Event (class)">Event</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span>
+    <span class='label'>type:</span> <span class='symbol'>:recovery_required</span><span class='comma'>,</span> <span class='label'>target_id:</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="EventLoop.html" title="Phronomy::EventLoop (class)">EventLoop</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="EventLoop.html#SYSTEM_CHANNEL_ID-constant" title="Phronomy::EventLoop::SYSTEM_CHANNEL_ID (constant)">SYSTEM_CHANNEL_ID</a></span></span><span class='comma'>,</span>
+    <span class='label'>payload:</span> <span class='lbrace'>{</span><span class='label'>fsm_session_id:</span> <span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span><span class='comma'>,</span> <span class='label'>error:</span> <span class='id identifier rubyid_error'>error</span><span class='rbrace'>}</span>
+  <span class='rparen'>)</span><span class='rparen'>)</span> <span class='op'>||</span> <span class='kw'>false</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
   <h3 class="signature " id="submit-instance_method">
   
     #<strong>submit</strong>(**options, &amp;operation)  &#x21d2; <tt>Object</tt> 
@@ -715,12 +808,12 @@ transition compilation do not start workers or register execution state.</p>
       <pre class="lines">
 
 
-22
-23
-24</pre>
+24
+25
+26</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 22</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 24</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Execution.html" title="Phronomy::Execution (class)">Execution</a></span></span><span class='period'>.</span><span class='id identifier rubyid_submit'><span class='object_link'><a href="Execution.html#submit-class_method" title="Phronomy::Execution.submit (method)">submit</a></span></span><span class='lparen'>(</span><span class='label'>runtime:</span> <span class='ivar'>@runtime</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
@@ -758,23 +851,23 @@ transition compilation do not start workers or register execution state.</p>
       <pre class="lines">
 
 
-46
-47
-48
-49
-50
-51
-52
-53
-54
 55
 56
 57
 58
-59</pre>
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 46</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 55</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_subscribe_cancellation'>subscribe_cancellation</span><span class='lparen'>(</span><span class='id identifier rubyid_token'>token</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_callback'>callback</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_subscriptions'>subscriptions</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Concurrency.html" title="Phronomy::Concurrency (module)">Concurrency</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Concurrency/ResultSubscriptions.html" title="Phronomy::Concurrency::ResultSubscriptions (class)">ResultSubscriptions</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Concurrency/ResultSubscriptions.html#initialize-instance_method" title="Phronomy::Concurrency::ResultSubscriptions#initialize (method)">new</a></span></span>
@@ -795,14 +888,66 @@ transition compilation do not start workers or register execution state.</p>
 </table>
 </div>
     
+      <div class="method_details ">
+  <h3 class="signature " id="supports_submission_rejection?-instance_method">
+  
+    #<strong>supports_submission_rejection?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+22</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_environment.rb', line 22</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_supports_submission_rejection?'>supports_submission_rejection?</span> <span class='op'>=</span> <span class='kw'>true</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
   </div>
 
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:19 2026 by
+  Generated on Tue Dec  1 08:05:41 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

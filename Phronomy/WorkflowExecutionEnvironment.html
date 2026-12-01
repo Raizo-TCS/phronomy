@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::WorkflowExecutionEnvironment
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -303,6 +303,28 @@ outcome interpretation remain in Workflow; composition selects transport.</p>
   <span class="summary_signature">
     
       <a href="#registry-instance_method" title="#registry (instance method)">#<strong>registry</strong>  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#retire_session-instance_method" title="#retire_session (instance method)">#<strong>retire_session</strong>(fsm_session_id:, error:)  &#x21d2; Object </a>
     
 
     
@@ -808,6 +830,58 @@ outcome interpretation remain in Workflow; composition selects transport.</p>
 </div>
     
       <div class="method_details ">
+  <h3 class="signature " id="retire_session-instance_method">
+  
+    #<strong>retire_session</strong>(fsm_session_id:, error:)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Raises:</p>
+<ul class="raise">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>NotImplementedError</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+26</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_execution_environment.rb', line 26</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_retire_session'>retire_session</span><span class='lparen'>(</span><span class='label'>fsm_session_id:</span><span class='comma'>,</span> <span class='label'>error:</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='id identifier rubyid_raise'>raise</span><span class='lparen'>(</span><span class='const'>NotImplementedError</span><span class='rparen'>)</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
   <h3 class="signature " id="submit-instance_method">
   
     #<strong>submit</strong>(**options, &amp;operation)  &#x21d2; <tt>Object</tt> 
@@ -900,10 +974,10 @@ outcome interpretation remain in Workflow; composition selects transport.</p>
       <pre class="lines">
 
 
-26</pre>
+27</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_execution_environment.rb', line 26</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_execution_environment.rb', line 27</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_subscribe_cancellation'>subscribe_cancellation</span><span class='lparen'>(</span><span class='id identifier rubyid_token'>token</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_callback'>callback</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='id identifier rubyid_raise'>raise</span><span class='lparen'>(</span><span class='const'>NotImplementedError</span><span class='rparen'>)</span></pre>
     </td>
@@ -916,9 +990,9 @@ outcome interpretation remain in Workflow; composition selects transport.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:19 2026 by
+  Generated on Tue Dec  1 08:05:41 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

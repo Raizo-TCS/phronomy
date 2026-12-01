@@ -6,7 +6,7 @@
 <title>
   Module: Phronomy::Agent::RuntimeRecordEncoder
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -118,7 +118,7 @@ It neither opens a transaction nor changes durable or live execution state.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#encode-class_method" title="encode (class method)">.<strong>encode</strong>(execution, agent_id:, tx:, snapshot:, context_candidate:, agent_root:)  &#x21d2; Object </a>
+      <a href="#encode-class_method" title="encode (class method)">.<strong>encode</strong>(execution, agent_id:, tx:, snapshot:, context_candidate:, agent_root:, &amp;diagnostic)  &#x21d2; Object </a>
     
 
     
@@ -194,7 +194,7 @@ It neither opens a transaction nor changes durable or live execution state.</p>
       <div class="method_details first">
   <h3 class="signature first" id="encode-class_method">
   
-    .<strong>encode</strong>(execution, agent_id:, tx:, snapshot:, context_candidate:, agent_root:)  &#x21d2; <tt>Object</tt> 
+    .<strong>encode</strong>(execution, agent_id:, tx:, snapshot:, context_candidate:, agent_root:, &amp;diagnostic)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -371,7 +371,10 @@ It neither opens a transaction nor changes durable or live execution state.</p>
 160
 161
 162
-163</pre>
+163
+164
+165
+166</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/runtime_record_encoder.rb', line 11</span>
@@ -382,7 +385,8 @@ It neither opens a transaction nor changes durable or live execution state.</p>
   <span class='label'>tx:</span><span class='comma'>,</span>
   <span class='label'>snapshot:</span><span class='comma'>,</span>
   <span class='label'>context_candidate:</span><span class='comma'>,</span>
-  <span class='label'>agent_root:</span>
+  <span class='label'>agent_root:</span><span class='comma'>,</span>
+  <span class='op'>&amp;</span><span class='id identifier rubyid_diagnostic'>diagnostic</span>
 <span class='rparen'>)</span>
   <span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span> <span class='op'>=</span> <span class='id identifier rubyid_agent_root'>agent_root</span>
   <span class='id identifier rubyid_records'>records</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -397,10 +401,12 @@ It neither opens a transaction nor changes durable or live execution state.</p>
     <span class='id identifier rubyid_output_ref'>output_ref</span> <span class='op'>=</span> <span class='id identifier rubyid_assistant_output_ref'>assistant_output_ref</span><span class='lparen'>(</span><span class='id identifier rubyid_tx'>tx</span><span class='comma'>,</span> <span class='id identifier rubyid_outcome'>outcome</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_assistant_ref'>assistant_ref</span> <span class='op'>=</span> <span class='id identifier rubyid_assistant_message_ref'>assistant_message_ref</span><span class='lparen'>(</span><span class='id identifier rubyid_tx'>tx</span><span class='comma'>,</span> <span class='id identifier rubyid_outcome'>outcome</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_error_ref'>error_ref</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_call_error'>call_error</span>
-      <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='period'>.</span><span class='id identifier rubyid_put_json'>put_json</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Error.html" title="Phronomy::Error (class)">Error</a></span></span><span class='period'>.</span><span class='id identifier rubyid_diagnostic'><span class='object_link'><a href="../Error.html#diagnostic-class_method" title="Phronomy::Error.diagnostic (method)">diagnostic</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_call_error'>call_error</span><span class='rparen'>)</span><span class='rparen'>)</span>
+      <span class='id identifier rubyid_value'>value</span> <span class='op'>=</span> <span class='id identifier rubyid_diagnostic'>diagnostic</span> <span class='op'>?</span> <span class='id identifier rubyid_diagnostic'>diagnostic</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='id identifier rubyid_call_error'>call_error</span><span class='rparen'>)</span> <span class='op'>:</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Error.html" title="Phronomy::Error (class)">Error</a></span></span><span class='period'>.</span><span class='id identifier rubyid_diagnostic'><span class='object_link'><a href="../Error.html#diagnostic-class_method" title="Phronomy::Error.diagnostic (method)">diagnostic</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_call_error'>call_error</span><span class='rparen'>)</span>
+      <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='period'>.</span><span class='id identifier rubyid_put_json'>put_json</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
     <span class='kw'>end</span>
-    <span class='id identifier rubyid_usage_ref'>usage_ref</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_outcome'>outcome</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_outcome'>outcome</span><span class='period'>.</span><span class='id identifier rubyid_usage'>usage</span><span class='period'>.</span><span class='id identifier rubyid_to_h'>to_h</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_value'>value</span><span class='op'>|</span> <span class='op'>!</span><span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='rbrace'>}</span>
-      <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='period'>.</span><span class='id identifier rubyid_put_json'>put_json</span><span class='lparen'>(</span><span class='id identifier rubyid_json_value'>json_value</span><span class='lparen'>(</span><span class='id identifier rubyid_outcome'>outcome</span><span class='period'>.</span><span class='id identifier rubyid_usage'>usage</span><span class='period'>.</span><span class='id identifier rubyid_to_h'>to_h</span><span class='rparen'>)</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_usage'>usage</span> <span class='op'>=</span> <span class='id identifier rubyid_outcome'>outcome</span><span class='op'>&amp;.</span><span class='id identifier rubyid_usage'>usage</span><span class='op'>&amp;.</span><span class='id identifier rubyid_to_h'>to_h</span>
+    <span class='id identifier rubyid_usage_ref'>usage_ref</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_usage'>usage</span><span class='op'>&amp;.</span><span class='id identifier rubyid_any?'>any?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid__name'>_name</span><span class='comma'>,</span> <span class='id identifier rubyid_value'>value</span><span class='op'>|</span> <span class='op'>!</span><span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='rbrace'>}</span>
+      <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='period'>.</span><span class='id identifier rubyid_put_json'>put_json</span><span class='lparen'>(</span><span class='id identifier rubyid_json_value'>json_value</span><span class='lparen'>(</span><span class='id identifier rubyid_usage'>usage</span><span class='rparen'>)</span><span class='rparen'>)</span>
     <span class='kw'>end</span>
     <span class='id identifier rubyid_call'>call</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="LLMCallRecord.html" title="Phronomy::Agent::LLMCallRecord (class)">LLMCallRecord</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="LLMCallRecord.html#initialize-instance_method" title="Phronomy::Agent::LLMCallRecord#initialize (method)">new</a></span></span><span class='lparen'>(</span>
       <span class='label'>llm_call_id:</span> <span class='id identifier rubyid_llm_call_id'>llm_call_id</span><span class='comma'>,</span>
@@ -562,13 +568,13 @@ It neither opens a transaction nor changes durable or live execution state.</p>
       <pre class="lines">
 
 
-201
-202
-203
-204</pre>
+204
+205
+206
+207</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/runtime_record_encoder.rb', line 201</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/runtime_record_encoder.rb', line 204</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_json_value'>json_value</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Values.html" title="Phronomy::Values (module)">Values</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Values/Serializable.html" title="Phronomy::Values::Serializable (module)">Serializable</a></span></span><span class='period'>.</span><span class='id identifier rubyid_convert'><span class='object_link'><a href="../Values/Serializable.html#convert-class_method" title="Phronomy::Values::Serializable.convert (method)">convert</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span>
@@ -607,13 +613,13 @@ It neither opens a transaction nor changes durable or live execution state.</p>
       <pre class="lines">
 
 
-196
-197
-198
-199</pre>
+199
+200
+201
+202</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/runtime_record_encoder.rb', line 196</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/runtime_record_encoder.rb', line 199</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_put_runtime_content'>put_runtime_content</span><span class='lparen'>(</span><span class='id identifier rubyid_tx'>tx</span><span class='comma'>,</span> <span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>String</span><span class='rparen'>)</span> <span class='op'>?</span>
@@ -629,9 +635,9 @@ It neither opens a transaction nor changes durable or live execution state.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:08 2026 by
+  Generated on Tue Dec  1 08:05:31 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

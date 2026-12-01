@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::WorkflowTerminalPolicy
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -334,13 +334,15 @@ The session owns pending state; Runner owns persistence and reconciliation.</p>
 35
 36
 37
-38</pre>
+38
+39</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_terminal_policy.rb', line 22</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_decision_for'>decision_for</span><span class='lparen'>(</span><span class='id identifier rubyid_event'>event</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_result'>result</span> <span class='op'>=</span> <span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_payload'>payload</span>
+  <span class='ivar'>@operation</span><span class='period'>.</span><span class='id identifier rubyid_accept_terminal_result'>accept_terminal_result</span><span class='lparen'>(</span><span class='id identifier rubyid_result'>result</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='ivar'>@operation</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="WorkflowTerminalOperation.html" title="Phronomy::WorkflowTerminalOperation (class)">WorkflowTerminalOperation</a></span></span><span class='rparen'>)</span>
   <span class='kw'>case</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_outcome'>outcome</span>
   <span class='kw'>when</span> <span class='symbol'>:success</span>
     <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="TerminalDecision.html" title="Phronomy::TerminalDecision (class)">TerminalDecision</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>action:</span> <span class='symbol'>:complete</span><span class='comma'>,</span> <span class='label'>error:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
@@ -453,7 +455,7 @@ The session owns pending state; Runner owns persistence and reconciliation.</p>
       <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_terminal_policy.rb', line 14</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_start'>start</span><span class='lparen'>(</span><span class='label'>terminal_type:</span><span class='comma'>,</span> <span class='label'>context:</span><span class='comma'>,</span> <span class='label'>event_sink:</span><span class='rparen'>)</span>
-  <span class='ivar'>@persist</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='label'>terminal_type:</span> <span class='id identifier rubyid_terminal_type'>terminal_type</span><span class='comma'>,</span> <span class='label'>context:</span> <span class='id identifier rubyid_context'>context</span><span class='comma'>,</span> <span class='label'>event_sink:</span> <span class='id identifier rubyid_event_sink'>event_sink</span><span class='rparen'>)</span>
+  <span class='ivar'>@operation</span> <span class='op'>=</span> <span class='ivar'>@persist</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='label'>terminal_type:</span> <span class='id identifier rubyid_terminal_type'>terminal_type</span><span class='comma'>,</span> <span class='label'>context:</span> <span class='id identifier rubyid_context'>context</span><span class='comma'>,</span> <span class='label'>event_sink:</span> <span class='id identifier rubyid_event_sink'>event_sink</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -465,9 +467,9 @@ The session owns pending state; Runner owns persistence and reconciliation.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:19 2026 by
+  Generated on Tue Dec  1 08:05:41 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>

@@ -6,7 +6,7 @@
 <title>
   Module: Phronomy::ExecutionBinding
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -140,7 +140,29 @@ binding does not acquire any resources; default Runtime is resolved on use.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#submit-class_method" title="submit (class method)">.<strong>submit</strong>(pool: nil, runtime: nil, pool_name: nil, size: 10, queue_size: 100, **options, &amp;operation)  &#x21d2; Object </a>
+      <a href="#submit-class_method" title="submit (class method)">.<strong>submit</strong>(pool: nil, runtime: nil, pool_name: nil, size: 10, queue_size: 100, on_rejected: nil, **options, &amp;operation)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#supports_submission_rejection%3F-class_method" title="supports_submission_rejection? (class method)">.<strong>supports_submission_rejection?</strong>  &#x21d2; Boolean </a>
     
 
     
@@ -197,14 +219,14 @@ binding does not acquire any resources; default Runtime is resolved on use.</p>
       <pre class="lines">
 
 
-17
-18
 19
 20
-21</pre>
+21
+22
+23</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_binding.rb', line 17</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_binding.rb', line 19</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_after'>after</span><span class='lparen'>(</span><span class='id identifier rubyid_seconds'>seconds</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_callback'>callback</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_timer'>timer</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Runtime.html" title="Phronomy::Runtime (class)">Runtime</a></span></span><span class='period'>.</span><span class='id identifier rubyid_instance'><span class='object_link'><a href="Runtime.html#instance-class_method" title="Phronomy::Runtime.instance (method)">instance</a></span></span><span class='period'>.</span><span class='id identifier rubyid_timer_queue'>timer_queue</span>
@@ -219,7 +241,7 @@ binding does not acquire any resources; default Runtime is resolved on use.</p>
       <div class="method_details ">
   <h3 class="signature " id="submit-class_method">
   
-    .<strong>submit</strong>(pool: nil, runtime: nil, pool_name: nil, size: 10, queue_size: 100, **options, &amp;operation)  &#x21d2; <tt>Object</tt> 
+    .<strong>submit</strong>(pool: nil, runtime: nil, pool_name: nil, size: 10, queue_size: 100, on_rejected: nil, **options, &amp;operation)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -244,26 +266,78 @@ binding does not acquire any resources; default Runtime is resolved on use.</p>
       <pre class="lines">
 
 
-8
-9
 10
 11
 12
 13
 14
-15</pre>
+15
+16
+17</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_binding.rb', line 8</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_binding.rb', line 10</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>pool:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>runtime:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>pool_name:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>size:</span> <span class='int'>10</span><span class='comma'>,</span>
-  <span class='label'>queue_size:</span> <span class='int'>100</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
+  <span class='label'>queue_size:</span> <span class='int'>100</span><span class='comma'>,</span> <span class='label'>on_rejected:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_pool'>pool</span>
     <span class='id identifier rubyid_runtime'>runtime</span> <span class='op'>||=</span> <span class='const'><span class='object_link'><a href="Runtime.html" title="Phronomy::Runtime (class)">Runtime</a></span></span><span class='period'>.</span><span class='id identifier rubyid_instance'><span class='object_link'><a href="Runtime.html#instance-class_method" title="Phronomy::Runtime.instance (method)">instance</a></span></span>
     <span class='id identifier rubyid_pool'>pool</span> <span class='op'>=</span> <span class='id identifier rubyid_pool_name'>pool_name</span> <span class='op'>?</span> <span class='id identifier rubyid_runtime'>runtime</span><span class='period'>.</span><span class='id identifier rubyid_pool'>pool</span><span class='lparen'>(</span><span class='id identifier rubyid_pool_name'>pool_name</span><span class='comma'>,</span> <span class='label'>size:</span> <span class='id identifier rubyid_size'>size</span><span class='comma'>,</span> <span class='label'>queue_size:</span> <span class='id identifier rubyid_queue_size'>queue_size</span><span class='rparen'>)</span> <span class='op'>:</span> <span class='id identifier rubyid_runtime'>runtime</span><span class='period'>.</span><span class='id identifier rubyid_offload'>offload</span>
   <span class='kw'>end</span>
-  <span class='id identifier rubyid_pool'>pool</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
+  <span class='const'><span class='object_link'><a href="Execution.html" title="Phronomy::Execution (class)">Execution</a></span></span><span class='period'>.</span><span class='id identifier rubyid_submit_with_rejection_evidence'><span class='object_link'><a href="Execution.html#submit_with_rejection_evidence-class_method" title="Phronomy::Execution.submit_with_rejection_evidence (method)">submit_with_rejection_evidence</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_pool'>pool</span><span class='comma'>,</span> <span class='label'>on_rejected:</span> <span class='id identifier rubyid_on_rejected'>on_rejected</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="supports_submission_rejection?-class_method">
+  
+    .<strong>supports_submission_rejection?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+8</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_binding.rb', line 8</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_supports_submission_rejection?'>supports_submission_rejection?</span> <span class='op'>=</span> <span class='kw'>true</span></pre>
     </td>
   </tr>
 </table>
@@ -274,9 +348,9 @@ binding does not acquire any resources; default Runtime is resolved on use.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Nov 21 10:18:07 2026 by
+  Generated on Tue Dec  1 08:05:31 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.14).
+  0.9.46 (ruby-3.3.14).
 </div>
 
     </div>
