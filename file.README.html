@@ -95,8 +95,7 @@ tracking <code>main</code> directly.</p>
 <li><strong>Journal / Context Policy / Manifest</strong> — canonical history plus per-LLM-call context selection.</li>
 </ul>
 <p>See <a href="docs/features.md">Features and Application Programming Interface (API) stability</a> for the full feature matrix.</p>
-<p>The following table describes application APIs in v0.37.0 and the current
-development version. Entries marked Unreleased are not available in v0.37.0.
+<p>The following table describes application API availability and stability for v0.38.0.
 The public persistence resource catalogs are available starting with v0.35.0.
 The sharing, Tool composition and Context budgeting operations remain
 Experimental; their introduction version is shown below.
@@ -126,6 +125,11 @@ the current saved representation.</p>
 <td>Supply canonical frozen resource catalogs to an application-selected backend for <code>.build(backend:)</code> or <code>.agent(backend:)</code>, without creating a backend, stores or Runtime. <a href="docs/persistence-backends.md#supplying-a-backend-catalog">Backend catalog</a></td>
 </tr>
 <tr>
+<td><code>PersistenceComposition.identity_receipt_resource</code></td>
+<td>Since v0.38.0</td>
+<td>Supply the optional Agent identity receipt resource for reconciling uncertain create or purge commits. Enable it only after all Store writers can update it. <a href="docs/runtime-and-concurrency.md#process-local-agent-identity-ownership-and-admission">Identity recovery</a></td>
+</tr>
+<tr>
 <td><code>Persistence::Migration::InitialFormatMigration</code></td>
 <td>Removed (v0.34.0)</td>
 <td>The pre-S3 conversion API is retired without a replacement. Current domain codecs and the separate Unit4 snapshot migration remain. <a href="docs/migrations/legacy-format-removal.md">Legacy-format cleanup</a></td>
@@ -152,7 +156,7 @@ the current saved representation.</p>
 </tr>
 <tr>
 <td><code>Agent::ExecutionChange#prepare_approval_in(scope)</code> and <code>commit_in(..., fail_unavailable_approval:)</code></td>
-<td>Beta (Unreleased)</td>
+<td>Beta (since v0.38.0)</td>
 <td>An opting-in synchronous participant checks the original display before committing an approval, a durable coordination wait, or an explicit preparation failure. <a href="docs/architecture/synchronous-participant-contract.md#prepare-an-approval-before-choosing-its-outcome">Participant contract</a></td>
 </tr>
 <tr>
@@ -162,27 +166,27 @@ the current saved representation.</p>
 </tr>
 <tr>
 <td><code>Agent#supply_outcome_text</code>, <code>OutcomeRecovery#output_text_required?</code> and <code>#expected_execution_revision</code></td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>Bind an independently verified plain-text result to its original execution and revision after the native text conversion fails. Reconcile the original operation before a guarded retry. <a href="docs/architecture/retained-outcome-materialization.md">Retained outcome preparation</a></td>
 </tr>
 <tr>
 <td><code>Agent::TerminalRecovery#new_stopped_recipient</code>, <code>Agent::OutcomeRecovery#new_stopped_recipient</code>, <code>WorkflowTerminalRecovery#new_stopped_recipient</code> and <code>StoppedTerminalCustody#reconcile</code> / <code>#retry_save</code></td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>A designated in-process recipient accepts a verified terminal disposition after the original dispatcher and workers stop. Native Agent outcomes support read-only transfer of a verified terminal result. A standalone Agent can explicitly retry its exact captured save. Keep the recipient across retries. <a href="docs/runtime-and-concurrency.md">Shutdown management</a></td>
 </tr>
 <tr>
 <td><code>Runtime#reconcile_shutdown</code> and <code>Runtime::ShutdownManagementResult</code></td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>Check outstanding cleanup on the original Runtime after shutdown. The report identifies blockers and participant errors and retains the original shutdown result. <a href="docs/runtime-and-concurrency.md">Shutdown management</a></td>
 </tr>
 <tr>
 <td><code>Tools::Mcp.cleanup_handles</code>, <code>#cleanup_handle</code>, <code>CleanupHandle</code>, <code>CleanupTransfer</code> and <code>CleanupError</code></td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>Inspect pending transports, finish a queued close, or transfer a failed close to the designated recipient with <code>accept!</code>. <a href="docs/mcp-client.md#management-after-a-failed-close">MCP cleanup</a></td>
 </tr>
 <tr>
 <td><code>MultiAgent::Store#forget_subagents(require_import: true)</code></td>
-<td>Unreleased option</td>
+<td>Since v0.38.0</td>
 <td>Require matching durable child-result import before deleting subagent history. <a href="docs/runtime-and-concurrency.md">History removal</a></td>
 </tr>
 <tr>
@@ -207,62 +211,62 @@ the current saved representation.</p>
 </tr>
 <tr>
 <td><code>Agent::ExecutionRejectedError</code> and Team rejection handling</td>
-<td>Beta (Unreleased)</td>
+<td>Beta (since v0.38.0)</td>
 <td>Distinguish reserved-start validation rejection from uncertain execution outcomes. Team validates durable input before admission and records a confirmed child-start rejection as its own failure after a guarded absence check; <a href="docs/architecture/team-admission-rejection.md">rejection contract</a></td>
 </tr>
 <tr>
 <td><code>MultiAgent::TeamCoordinator#invoke / #stream / #resume / #result</code></td>
 <td>Beta</td>
-<td>Terminal runs retire internally owned child Agents after physical work completes; saved outcomes remain authoritative. <code>result</code> stays read-only and terminal <code>resume</code> can retry failed retirement. Automatic retirement is Unreleased; <a href="docs/architecture/team-child-retirement.md">child lifetime</a></td>
+<td>Terminal runs retire internally owned child Agents after physical work completes; saved outcomes remain authoritative. <code>result</code> stays read-only and terminal <code>resume</code> can retry failed retirement. Automatic retirement is available since v0.38.0; <a href="docs/architecture/team-child-retirement.md">child lifetime</a></td>
 </tr>
 <tr>
 <td><code>MultiAgent::TeamCancellationDeliveryError</code></td>
-<td>Beta (Unreleased)</td>
+<td>Beta (since v0.38.0)</td>
 <td>Exact Team/run identities for unresolved token-originated cancellation delivery. Retained intent can be retried with the same run's <code>resume</code> or <code>cancel</code>; <a href="docs/architecture/team-cancellation-delivery.md">control delivery and lifetime</a>.</td>
 </tr>
 <tr>
 <td>Agent <code>pending_terminal_recovery(execution_id:)</code>, <code>reconcile_terminal[_async](recovery:)</code>, <code>retry_terminal[_async](recovery:)</code>, <code>Agent::TerminalRecovery</code>, <code>Agent::TerminalRecoveryResult</code> and <code>Agent::TerminalRecoveryError</code></td>
-<td>Unreleased</td>
-<td>Observe retained terminal saves on the original running or draining Runtime. Reconciliation performs no persistence writes; explicit retry saves captured records without replaying application work. Saved outcome, owner application and release remain separate; no stopped-owner or process-crash recovery. <a href="docs/architecture/agent-terminal-recovery.md">Recovery contract</a></td>
+<td>Since v0.38.0</td>
+<td>Observe retained terminal saves on the original running or draining Runtime. Reconciliation performs no persistence writes; explicit retry saves captured records without replaying application work. Saved outcome, owner application and release remain separate. The original-owner APIs require a running or draining Runtime; the separate stopped-recipient operation is described above. <a href="docs/architecture/agent-terminal-recovery.md">Recovery contract</a></td>
 </tr>
 <tr>
 <td>Agent <code>.reconcile_identity(agent_id, persistence:)</code></td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>Re-read an unconfirmed Agent create or purge on its original Store and running Runtime. Release or restore local ownership only after matching the original durable evidence. <a href="docs/runtime-and-concurrency.md">Runtime and concurrency</a></td>
 </tr>
 <tr>
 <td>Agent <code>retry_terminal_submission[_async](recovery:)</code> and <code>Agent::TerminalRecoveryResult#submission_state</code></td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>Explicitly resubmit terminal work only after the execution mechanism proves it was not admitted. Validation and encoding may run for the first time; provider/Tool work is not repeated. Captured-write retry stays separate. <a href="docs/architecture/agent-terminal-submission-recovery.md">Submission recovery</a></td>
 </tr>
 <tr>
 <td>Agent <code>pending_outcome_recovery(execution_id:)</code>, <code>reconcile_outcome[_async](recovery:)</code>, <code>retry_outcome[_async](recovery:)</code>, <code>retry_outcome_submission[_async](recovery:)</code>, <code>Agent::OutcomeRecovery</code>, <code>Agent::OutcomeRecoveryResult</code> and <code>Agent::OutcomeRecoveryError</code></td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>Recover a native parent's captured final, coordination-wait or approval-wait save through its original owner. Readback and explicit captured-write retry remain separate; <code>saved_outcome</code> identifies the saved kind. Releasing recovery custody does not finish a waiting job. Existing terminal recovery remains actual-final only; no process-loss takeover. <a href="docs/architecture/native-parent-outcome-recovery.md">Native outcome contract</a></td>
 </tr>
 <tr>
 <td>Agent <code>pending_approval_recovery(execution_id:)</code>, <code>reconcile_approval[_async](recovery:)</code>, <code>Agent::ApprovalRecovery</code>, <code>Agent::ApprovalRecoveryResult</code> and <code>Agent::ApprovalRecoveryError</code></td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>Read retained supported standalone, child/restored and native-parent approval decisions on the original running or draining Runtime without retrying approval writes. Confirmed pre-state restores the same wait; confirmed post-state can start the authorized continuation with a fresh execution observation. Native decisions require fresh child authority. Approval worker completion does not mean execution completion; no stopped-owner or process-crash recovery. <a href="docs/architecture/agent-approval-recovery.md">Approval recovery</a>, <a href="docs/architecture/native-parent-outcome-recovery.md#recover-the-native-parents-own-approval-decision">native decisions</a></td>
 </tr>
 <tr>
 <td>Agent <code>pending_dispatch_recovery(execution_id:)</code>, <code>reconcile_dispatch[_async](recovery:)</code>, <code>retry_dispatch[_async](recovery:)</code>, <code>Agent::DispatchRecovery</code>, <code>Agent::DispatchRecoveryResult</code> and <code>Agent::DispatchRecoveryError</code></td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>Reconcile retained pre-dispatch preparation through the original live Agent. Explicit retry writes only the captured persistence proposal; preparation and external work are not replayed. Saved permission, continuation handoff and physical completion remain separate; includes bounded <a href="docs/architecture/native-parent-dispatch-recovery.md">native parent dispatch</a> with fresh child-authority checks. No stopped-owner or process-crash recovery. <a href="docs/architecture/agent-dispatch-recovery.md">Dispatch recovery</a></td>
 </tr>
 <tr>
 <td>Agent <code>pending_initial_preparation_recovery</code>, <code>reconcile_initial_preparation[_async](recovery:)</code>, <code>retry_initial_preparation[_async](recovery:)</code>, <code>Agent::InitialPreparationRecovery</code>, <code>Agent::InitialPreparationRecoveryResult</code> and <code>Agent::InitialPreparationRecoveryError</code></td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>Recover admission, the first manifest or preparation failure through one original initial owner. Confirmed admission may start preparation once; explicit retry repeats captured writes only. Original controls survive observer failure, and same-execution observation is separate from custody release. Standalone and framework reservations are supported; opaque admission uncertainty and stopped-owner recovery remain outside this contract. <a href="docs/architecture/initial-preparation-recovery.md">Initial preparation recovery</a></td>
 </tr>
 <tr>
 <td><code>MultiAgent::HandoffRunner#resume(execution_id, config: {})</code></td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>Continue the exact recorded Handoff chain after explicit Agent dispatch recovery. Terminal history returns durable execution fields plus <code>agent</code> without starting another turn; unresolved retained dispatch requires the original Agent recovery API. Ordinary <code>invoke</code> remains turn entry. <a href="docs/architecture/handoff-dispatch-recovery.md">Handoff recovery</a></td>
 </tr>
 <tr>
 <td>Handoff initial Target terminal finalization and <code>MultiAgent::HandoffFinalizationError</code></td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>Explicit <code>invoke</code>, <code>resume</code> or <code>cancel</code> completes current pending routing for an exact failed, cancelled or blocked Target after original Source/Target custody is released. Saved failure stays failure; <code>result</code> remains read-only. A finalization error preserves the saved outcome and routing error; a later explicit call retries only guarded routing work. <a href="docs/architecture/handoff-initial-terminal-application.md">Complete application</a></td>
 </tr>
 <tr>
@@ -297,13 +301,13 @@ the current saved representation.</p>
 </tr>
 <tr>
 <td><code>Agent::ApprovalRecoveryResult#hosted_invocation</code> and child/restored approval recovery</td>
-<td>Unreleased</td>
+<td>Since v0.38.0</td>
 <td>Reconcile the original decision on a direct correlated child or restored wait. A recovered hosted continuation can return an independent handle for its next approval detach; original failed observations remain closed. <a href="docs/architecture/agent-child-approval-recovery.md">Child approval recovery</a></td>
 </tr>
 <tr>
 <td><code>MultiAgent::Orchestrator#unload_with_completed_child!</code></td>
 <td>Beta</td>
-<td>Added in v0.32.0. Release local owners after a direct child result has been imported and the parent has finished. Unreleased: a separate acknowledgement by the terminal parent can also establish child custody. The saved executions, transcripts and coordination history remain available. <a href="docs/runtime-and-concurrency.md#releasing-a-completed-orchestrator-and-child">Contract</a></td>
+<td>Added in v0.32.0. Release local owners after a direct child result has been imported and the parent has finished. Since v0.38.0, a separate acknowledgement by the terminal parent can also establish child custody. The saved executions, transcripts and coordination history remain available. <a href="docs/runtime-and-concurrency.md#releasing-a-completed-orchestrator-and-child">Contract</a></td>
 </tr>
 <tr>
 <td><code>MultiAgent::Orchestrator::ChildCleanupError</code></td>
@@ -313,7 +317,7 @@ the current saved representation.</p>
 <tr>
 <td><code>Tools::Agent.from_agent</code> and generated Tool <code>call_async</code></td>
 <td>Beta</td>
-<td>Fresh children inherit application context and cancellation/deadline controls while owning their own execution wiring. Parent-binding isolation is Unreleased; arguments and result formats are unchanged. <a href="docs/architecture/agent-tool-child-lifetime.md#child-invocation-context">Child invocation context</a></td>
+<td>Fresh children inherit application context and cancellation/deadline controls while owning their own execution wiring. Parent-binding isolation is available since v0.38.0; arguments and result formats are unchanged. <a href="docs/architecture/agent-tool-child-lifetime.md#child-invocation-context">Child invocation context</a></td>
 </tr>
 <tr>
 <td><code>Tools::Agent::CleanupError</code></td>
@@ -327,8 +331,8 @@ the current saved representation.</p>
 </tr>
 <tr>
 <td><code>Workflow#pending_terminal_recovery / #reconcile_terminal_async / #reconcile_terminal</code> and <code>WorkflowTerminalRecoveryError</code></td>
-<td>Beta (Unreleased)</td>
-<td>Explicit observation of retained terminal saves through the original running or draining Runtime; persistence, owner application and release remain separate. No stopped-owner takeover; <a href="docs/architecture/workflow-terminal-reconciliation.md">recovery contract</a></td>
+<td>Beta (since v0.38.0)</td>
+<td>Explicit observation of retained terminal saves through the original running or draining Runtime; persistence, owner application and release remain separate. The original-owner APIs require a running or draining Runtime; see the separate stopped-recipient operation above. <a href="docs/architecture/workflow-terminal-reconciliation.md">Recovery contract</a></td>
 </tr>
 <tr>
 <td><code>Workflow::Builder#task_state</code> and <code>WorkflowTaskResumeError</code></td>
@@ -507,7 +511,7 @@ bundle exec rspec spec/phronomy
 <a href="https://opensource.org/licenses/MIT">MIT License</a>.</p></div></div>
 
       <div id="footer">
-  Generated on Tue Dec  1 18:08:11 2026 by
+  Generated on Tue Dec  1 18:53:57 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.46 (ruby-3.3.14).
 </div>

@@ -67,8 +67,21 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <a href="docs/changelog/0.14-and-earlier.md"><code>docs/changelog/0.14-and-earlier.md</code></a>.</p>
 <hr />
 <h2 id="_Unreleased_">[Unreleased]</h2>
+<h2 id="_0_38_0____2026_12_02">[0.38.0] - 2026-12-02</h2>
 <h3 id="Added">Added</h3>
 <ul>
+<li>Add explicit recovery for retained Agent terminal, dispatch, approval, initial
+preparation and native outcome operations, and for Workflow terminal saves.
+Reconciliation observes the original operation; guarded retries use captured
+writes rather than replaying completed application work.</li>
+<li>Add in-process stopped-terminal custody and Runtime shutdown reconciliation
+for supported ownership transfers and deferred cleanup. These APIs do not
+provide general process-crash recovery.</li>
+<li>Add MCP cleanup handles and designated transfer receipts to retain unresolved
+transport ownership across interrupted or failed close operations.</li>
+<li>Add the optional Agent identity receipt resource and reconciliation API for
+unconfirmed create and purge commits. Add guarded Handoff resume and terminal
+routing, and synchronous participant approval preparation.</li>
 <li>Recover a transient native child or extension read without repeating completed
 Agent or Tool work. An explicit retry can finish the first outcome selection.
 After a failed plain-text conversion, the original owner can accept verified
@@ -140,6 +153,10 @@ uncertain. This also handles invalid input retained by earlier versions.</p>
 </ul>
 <h3 id="Compatibility">Compatibility</h3>
 <ul>
+<li>The optional Agent identity receipt resource stores one control record per
+Agent ID. Enable it for an existing Store only after all writers can update
+it; the built-in in-memory Store enables it by default. Stores without the
+resource retain the existing narrower recovery behavior.</li>
 <li>Team cancellation-delivery failures are now observable operation errors,
 separate from saved business cancellation. A new turn cannot bypass an older
 unresolved intent on the same Team. Existing call signatures and saved record
@@ -1491,7 +1508,7 @@ for work that can only be dispatched by that same EventLoop.</li>
 </ul></div></div>
 
       <div id="footer">
-  Generated on Tue Dec  1 18:08:12 2026 by
+  Generated on Tue Dec  1 18:53:57 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.46 (ruby-3.3.14).
 </div>
