@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "weakref"
 
 RSpec.describe "Agent Tool child lifetime" do
   let(:created) { [] }
@@ -66,19 +65,6 @@ RSpec.describe "Agent Tool child lifetime" do
     end
     Phronomy::Agent::ExecutionEnvironment.current.registry.post(Struct.new(:coordinator).new(handler), completion: result)
     result.wait_result(timeout: 3)
-  end
-
-  def drain_released_child_workers(agent_ids)
-    expect(agent_ids.map { |id| definition.get(id) }).to all(be_nil)
-    runtime = Phronomy::Runtime.instance
-    pool = runtime.__offload_if_initialized
-    expect(pool).not_to be_nil
-    # A result can be delivered before its worker frame returns. Join those
-    # frames without clearing Runtime ownership or completed result handles.
-    pool.shutdown(drain_timeout: 5)
-    expect(pool).to be_terminated
-    expect(runtime.state).to eq(:running)
-    on_loop { true }
   end
 
   [:sync, :async].each do |mode|
@@ -400,32 +386,35 @@ RSpec.describe "Agent Tool child lifetime" do
     end
   end
 
-  it "does not retain a released child through a completed Tool handle" do
-    reference, task, agent_id = Thread.new do
-      result = tool.call_async({"input" => "question"})
-      result.wait_result(timeout: 5)
-      child = created.pop.fetch(:agent)
-      [WeakRef.new(child), result, child.agent_id]
-    end.value
-    drain_released_child_workers([agent_id])
-    3.times { GC.start }
-    expect(reference.weakref_alive?).to be_falsey
-    expect(task.wait_result).to eq("answer")
-  end
-
-  it "does not retain earlier children across completed Tool calls" do
+  it "releases every child execution while completed Tool handles remain usable" do
     responses.replace(Array.new(6) { Phronomy::LLMAdapter::Response.new(content: "answer", finish_reason: :stop) })
-    references, tasks, agent_ids = Thread.new do
-      Array.new(6) do
-        result = tool.call_async({"input" => "question"})
-        result.wait_result(timeout: 5)
-        child = created.pop.fetch(:agent)
-        [WeakRef.new(child), result, child.agent_id]
-      end.transpose
-    end.value
-    drain_released_child_workers(agent_ids)
-    3.times { GC.start }
-    expect(references.none?(&:weakref_alive?)).to be(true)
+    tasks = Array.new(6) do
+      task = tool.call_async({"input" => "question"})
+      task.wait_result(timeout: 5)
+      task
+    end
+
+    runtime = Phronomy::Runtime.instance
+    environment = Phronomy::Agent::ExecutionEnvironment.current
+    registry = environment.registry
+    expect(created.size).to eq(tasks.size)
+    created.each do |entry|
+      child, store = entry.values_at(:agent, :store)
+      agent_id = child.agent_id
+      expect(definition.get(agent_id)).to be_nil
+      expect { child.transcript }.to raise_error(Phronomy::AgentUnloadedError)
+      expect(registry.agent_execution_admitted?(agent_id)).to be(false)
+      executions = store.executions.list(agent_id)
+      expect(executions.map(&:status)).to eq([:completed])
+      custody = registry.observe_execution_custody(agent_id: agent_id,
+        execution_id: executions.first.execution_id, environment: environment)
+      expect(custody.wait_result(timeout: 3)).to be(false)
+    end
+
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+    expect(runtime.event_loop.wait_until_idle(deadline)).to be(true)
+    expect(runtime.state).to eq(:running)
+    expect(tasks).to all(be_physical_complete)
     expect(tasks.map(&:wait_result)).to eq(Array.new(6, "answer"))
   end
 

@@ -50,6 +50,26 @@ RSpec.describe Phronomy::AsyncOperation, ".finalize" do
     expect(result.physical_complete?).to be(true)
   end
 
+  it "drops the source and cleanup callbacks before exposing completion" do
+    finalization = Phronomy::Concurrency::ResultFinalization.new(source, name: "owned",
+      cleanup: -> { cleanup }, on_cleanup_error: ->(*) { combined })
+    result = finalization.start
+    references_at_completion = nil
+    result.on_physical_complete do
+      references_at_completion = %i[@source @cleanup @on_cleanup_error].map do |field|
+        finalization.instance_variable_get(field)
+      end
+    end
+
+    source.complete("value")
+    source.mark_physical_complete!
+    cleanup.complete(true)
+    cleanup.mark_physical_complete!
+
+    expect(references_at_completion).to eq([nil, nil, nil])
+    expect(result.wait_result).to eq("value")
+  end
+
   it "preserves the original source failure after cleanup" do
     failure = RuntimeError.new("source")
     result = finalize
