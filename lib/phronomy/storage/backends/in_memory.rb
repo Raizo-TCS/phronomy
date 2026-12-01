@@ -42,7 +42,9 @@ module Phronomy
         end
 
         def lock_guard(state, resource, key:)
-          raise NotFoundError, "guard record not found: #{resource.id}/#{key}" unless bucket(state, resource).key?(key)
+          unless resource.guard_missing? || bucket(state, resource).key?(key)
+            raise NotFoundError, "guard record not found: #{resource.id}/#{key}"
+          end
           true
         end
 

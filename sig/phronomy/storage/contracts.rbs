@@ -50,7 +50,8 @@ module Phronomy
       attr_reader indexes: Hash[Symbol, Array[Symbol]]
       attr_reader unique: Array[Hash[Symbol, untyped]]
       attr_reader guard: Hash[Symbol, untyped]?
-      def initialize: (id: String, kind: Symbol, ?attributes: Hash[Symbol, Symbol], ?immutable_attributes: Array[Symbol], ?indexes: Hash[Symbol, Array[Symbol]], ?unique: Array[Hash[Symbol, untyped]], ?guard: Hash[Symbol, untyped]?) -> void
+      def initialize: (id: String, kind: Symbol, ?attributes: Hash[Symbol, Symbol], ?immutable_attributes: Array[Symbol], ?indexes: Hash[Symbol, Array[Symbol]], ?unique: Array[Hash[Symbol, untyped]], ?guard: Hash[Symbol, untyped]?, ?guard_missing: bool) -> void
+      def guard_missing?: () -> bool
       def validate_attributes: (attributes, ?partial: bool) -> attributes
       def index_values: (Symbol, attributes) -> attributes
     end

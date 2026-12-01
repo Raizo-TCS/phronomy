@@ -38,6 +38,11 @@ module Phronomy
         scope.participate(persistence: coordinator, adapter: @record_adapter, &operation)
       end
 
+      # @api private
+      def identity_receipts?
+        coordinator.backend.resources.key?("agent.identity_receipts")
+      end
+
       # Authoritative presence only. Failed reads propagate, never mean absent.
       def exist?(agent_id)
         assert_observation_thread!

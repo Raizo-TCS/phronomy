@@ -146,6 +146,27 @@ continuation acknowledges its rejection. A waiting load raises the original
 error and releases that construction for another explicit load. A failed or
 missing rollback acknowledgement keeps the original identity reserved.
 
+Stores that register the optional Agent identity receipt resource can also
+recover when the backend itself loses the commit reply. Create and purge save
+the latest operation ID in the same transaction as the root change. A key
+guard orders a fresh read after earlier changes even when the root and receipt
+are both absent. A matching receipt and root establish commit. A matching
+captured pre-state establishes rollback. A failed read keeps the reservation.
+When a different operation has superseded the original receipt, explicit
+reconciliation can report `:superseded` and retire the old reservation;
+this result does not assign a commit outcome to the superseded operation.
+After a failed first read, the same Agent class can call
+`reconcile_identity(agent_id, persistence:)` on the original Store and running
+Runtime. A confirmed abandoned create can then use ordinary `load`.
+
+The resource holds one control record per Agent ID, including purged IDs.
+It holds an operation ID and kind, with no transcript, input or output.
+Enable the resource only after all writers for the Store can update it.
+The built-in memory Store registers it by default. Existing Storage drivers
+can keep using the required catalog until they support the optional resource
+and its key guard. Process loss and stopped Runtime management use their own
+recovery contracts.
+
 Live Agent ownership and top-level Execution admission are separate lifetimes.
 For one live Agent, `Agent::ExecutionRegistry` admits at most one nonterminal
 top-level Execution on EventLoop.

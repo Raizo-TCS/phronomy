@@ -36,7 +36,7 @@ module Phronomy
         key = normalize_agent_id(agent_id)
         Thread.handle_interrupt(Object => :never) do
           token = reserve_create!(key, scope_owner: scope_owner)
-          write = IdentityWrite.new
+          write = IdentityWrite.new(agent_id: key, kind: :create, agent_class: expected_class)
           begin
             agent = Thread.handle_interrupt(Object => :immediate) { yield(@environment, write) }
           rescue Phronomy::AgentAlreadyExistsError,
@@ -53,10 +53,10 @@ module Phronomy
             unless published
               # An interrupted constructor cannot publish its incomplete receiver.
               # A confirmed root can be hydrated later through ordinary load.
-              if write.committed?
+              if write.committed? || write.rolled_back?
                 release_construction!(key, token)
               else
-                fail_construction_closed!(key, token, agent: agent)
+                fail_construction_closed!(key, token, agent: agent, write: write)
               end
             end
           end
@@ -83,7 +83,7 @@ module Phronomy
             when :constructing, :purging
               @condition.wait(@mutex)
               :retry
-            when :recovery_required
+            when :recovery_required, :reconciling_identity
               raise ownership_recovery_error(key)
             when nil
               token = Object.new.freeze
@@ -126,7 +126,7 @@ module Phronomy
           case entry&.state
           when :live
             entry.agent
-          when :recovery_required
+          when :recovery_required, :reconciling_identity
             raise ownership_recovery_error(key)
           # :nocov:
           when :purging, :unloading
@@ -137,6 +137,27 @@ module Phronomy
         return nil unless agent
 
         validate_expected_class!(agent, expected_class, key)
+      end
+
+      def reconcile_identity(agent_id, expected_class:, persistence:)
+        key = normalize_agent_id(agent_id)
+        Thread.handle_interrupt(Object => :never) do
+          entry = @mutex.synchronize do
+            ensure_running!
+            current = @entries[key]
+            raise ownership_recovery_error(key) if current&.state == :reconciling_identity
+            return unless current&.state == :recovery_required && current.token
+            unless current.token.matches?(persistence, expected_class)
+              raise ArgumentError, "Agent identity reconciliation requires the original class and Store"
+            end
+            @entries[key] = current.with(state: :reconciling_identity)
+          end
+          begin
+            result = Thread.handle_interrupt(Object => :immediate) { entry.token.observe }
+          ensure
+            finish_identity_reconciliation(key, entry, result)
+          end
+        end
       end
 
       # Admission and lifetime transitions share this mutex. No Runtime or Store
@@ -337,7 +358,7 @@ module Phronomy
       # Unknown durable outcome is fail-closed, but it must not leave load/shutdown
       # waiters blocked forever. Convert the transition into an explicit stable
       # recovery-required state and wake all waiters.
-      def leave_purge_uncertain(agent, token)
+      def leave_purge_uncertain(agent, token, write: nil)
         key = normalize_agent_id(agent.agent_id)
         @mutex.synchronize do
           validate_purge_entry!(@entries[key], agent, token, key)
@@ -345,7 +366,7 @@ module Phronomy
           @entries[key] = Entry.new(
             state: :recovery_required,
             agent: agent,
-            token: nil
+            token: write&.retain_observation
           )
           @condition.broadcast
         end
@@ -369,7 +390,7 @@ module Phronomy
       def wait_until_idle(deadline)
         @mutex.synchronize do
           while @operations.values.any? { |operations| operations.value?(true) } || @entries.values.any? { |entry|
-            %i[constructing purging unloading].include?(entry.state) ||
+            %i[constructing purging unloading reconciling_identity].include?(entry.state) ||
                 (entry.state == :live && entry.token == :pending_unload)
           }
             remaining = deadline - monotonic_now
@@ -420,6 +441,28 @@ module Phronomy
 
       private
 
+      def finish_identity_reconciliation(key, entry, result)
+        @mutex.synchronize do
+          case result
+          when :committed, :superseded
+            entry.agent&.send(:__mark_purged!, @environment)
+            @entries.delete(key)
+            @scope_owners.delete(key)
+          when :not_committed
+            if entry.agent
+              entry.agent.send(:__restore_live_after_purge_abort!, @environment)
+              @entries[key] = entry.with(state: :live, token: nil)
+            else
+              @entries.delete(key)
+              @scope_owners.delete(key)
+            end
+          else
+            @entries[key] = entry.with(state: :recovery_required)
+          end
+          @condition.broadcast
+        end
+      end
+
       def reserve_idle_owners!(anchor, ids, transition)
         @mutex.synchronize do
           ensure_running!
@@ -465,7 +508,7 @@ module Phronomy
         @mutex.synchronize do
           ensure_running!
           if (entry = @entries[key])
-            raise ownership_recovery_error(key) if entry.state == :recovery_required
+            raise ownership_recovery_error(key) if %i[recovery_required reconciling_identity].include?(entry.state)
 
             if scope_owner
               raise Phronomy::AgentBusyError, "Agent #{key.inspect} already has a Runtime owner"
@@ -513,7 +556,7 @@ module Phronomy
         end
       end
 
-      def fail_construction_closed!(key, token, agent: nil)
+      def fail_construction_closed!(key, token, agent: nil, write: nil)
         @mutex.synchronize do
           entry = @entries[key]
           # :nocov:
@@ -523,7 +566,7 @@ module Phronomy
           @entries[key] = Entry.new(
             state: :recovery_required,
             agent: agent,
-            token: nil
+            token: write&.retain_observation
           )
           @condition.broadcast
           agent&.send(:__mark_ownership_recovery_required!, @environment)

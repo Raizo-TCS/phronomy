@@ -18,11 +18,17 @@ module Phronomy
     # @api public
     def self.agent_resources = StorageSchema.agent_resources
 
+    # Optional resource for resolving unconfirmed Agent create and purge writes.
+    # Drivers must serialize its guards even when an Agent key has no receipt.
+    # @return [Storage::Resource]
+    # @api public
+    def self.identity_receipt_resource = Agent::Persistence::StorageSchema::IDENTITY_RECEIPTS
+
     # An ordinary Agent needs only its own records and content. Do not load or
     # instantiate Team/Workflow implementations merely to construct an Agent.
     def self.agent(backend: nil)
       resources = agent_resources
-      backend ||= Phronomy::Storage::Backends::InMemory.new(resources: resources)
+      backend ||= Phronomy::Storage::Backends::InMemory.new(resources: resources + [identity_receipt_resource])
       coordinator = Phronomy::Persistence.new(backend: backend)
       Phronomy::Persistence::StorageBoundary.call do
         resources.each { |resource| backend.view.public_send(resource.kind, resource) }
@@ -39,8 +45,9 @@ module Phronomy
       Stores.new(coordinator: coordinator, agent: agent, multi_agent: multi_agent, workflow: workflow)
     end
 
-    def self.in_memory
-      build(backend: Phronomy::Storage::Backends::InMemory.new(resources: resources))
+    def self.in_memory(identity_receipts: true)
+      catalog = identity_receipts ? resources + [identity_receipt_resource] : resources
+      build(backend: Phronomy::Storage::Backends::InMemory.new(resources: catalog))
     end
   end
 end

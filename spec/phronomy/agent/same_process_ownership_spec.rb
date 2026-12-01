@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe "Agent same-process live ownership" do
-  let(:persistence) { Phronomy::PersistenceComposition.in_memory.agent }
+  let(:persistence) { Phronomy::PersistenceComposition.in_memory(identity_receipts: false).agent }
   let(:agent_class) do
     Class.new(Phronomy::Agent::Base) do
       agent_definition id: "same-process-owner-test", version: 1

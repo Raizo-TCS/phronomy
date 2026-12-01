@@ -8,6 +8,10 @@ module Phronomy
       TYPES = [:string, :integer, :boolean, :nullable_string, :nullable_integer, :nullable_boolean].freeze
       attr_reader :id, :kind, :attributes, :immutable_attributes, :indexes, :unique, :guard
 
+      # A key remains lockable while its record is absent.
+      # @api public
+      def guard_missing? = @guard_missing
+
       # Normalize a schema object or ID before constructing guards and conditions.
       # @api private
       def self.normalize_reference(value)
@@ -15,7 +19,7 @@ module Phronomy
       end
 
       # @api public
-      def initialize(id:, kind:, attributes: {}, immutable_attributes: [], indexes: {}, unique: [], guard: nil)
+      def initialize(id:, kind:, attributes: {}, immutable_attributes: [], indexes: {}, unique: [], guard: nil, guard_missing: false)
         @id = Validation.key(id)
         @kind = kind
         @attributes = Validation.immutable(attributes)
@@ -23,6 +27,11 @@ module Phronomy
         @indexes = Validation.immutable(indexes)
         @unique = Validation.immutable(unique)
         @guard = Validation.immutable(guard)
+        valid_key_guard = guard_missing == false || (kind == :records && guard_missing == true)
+        unless valid_key_guard
+          raise ArgumentError, "only record resources can allow guards on missing keys"
+        end
+        @guard_missing = guard_missing
         validate_shape!
         validate_indexes!
         validate_guard!

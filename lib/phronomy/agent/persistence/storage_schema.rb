@@ -8,6 +8,8 @@ module Phronomy
       module StorageSchema
         ROOTS = Phronomy::Storage::Resource.new(id: "agent.roots", kind: :records,
           guard: {resource: "agent.roots", via: :key})
+        IDENTITY_RECEIPTS = Phronomy::Storage::Resource.new(id: "agent.identity_receipts", kind: :records,
+          guard_missing: true)
         EXECUTIONS = Phronomy::Storage::Resource.new(id: "agent.executions", kind: :records,
           attributes: {owner: :string, active: :boolean}, immutable_attributes: [:owner],
           indexes: {owner: [:owner], owner_active: [:owner, :active]},

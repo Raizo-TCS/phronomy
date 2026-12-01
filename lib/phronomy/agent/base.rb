@@ -258,6 +258,18 @@ module Phronomy
           agent
         end
 
+        # Observe the original unconfirmed create or purge without replaying it.
+        # Requires the same Store and concrete Agent definition in this Runtime.
+        # Returns nil when there is no retained identity operation to observe.
+        # @return [Symbol, nil] :committed, :not_committed, :superseded, :unknown, or nil
+        # @api public
+        def reconcile_identity(agent_id, persistence:)
+          if Phronomy::WaitPolicy.blocking_forbidden?
+            raise Phronomy::EventLoopReentrancyError, "Agent identity reconciliation requires an external thread"
+          end
+          OwnershipRegistry.existing_current&.reconcile_identity(agent_id, expected_class: self, persistence: persistence)
+        end
+
         # Returns only the process-local live Agent owner. Does not access
         # Persistence and returns nil when this Runtime has no live owner.
         def get(agent_id)
@@ -540,7 +552,8 @@ module Phronomy
         __assert_live_agent!
         runtime = @_phronomy_runtime_owner
         registry = OwnershipRegistry.for(runtime)
-        write = IdentityWrite.new
+        write = IdentityWrite.new(agent_id: agent_id, kind: :purge, agent_class: self.class,
+          generation: @_phronomy_identity_generation)
         Thread.handle_interrupt(Object => :never) do
           token = registry.begin_purge(self)
           disposition = :abort_purge
@@ -560,7 +573,13 @@ module Phronomy
             disposition = :abort_purge unless write.prepared?
             raise
           ensure
-            registry.public_send(write.committed? ? :complete_purge : disposition, self, token)
+            if disposition == :complete_purge || write.committed?
+              registry.complete_purge(self, token)
+            elsif write.rolled_back? || disposition == :abort_purge
+              registry.abort_purge(self, token)
+            else
+              registry.leave_purge_uncertain(self, token, write: write)
+            end
           end
         end
         true
@@ -618,7 +637,7 @@ module Phronomy
       # @api private
       def __restore_live_after_purge_abort!(runtime)
         unless @_phronomy_runtime_owner.equal?(runtime) &&
-            @_phronomy_runtime_owner_state == :purging
+            %i[purging recovery_required].include?(@_phronomy_runtime_owner_state)
           raise Phronomy::Error, "Agent Runtime ownership purge rollback state is invalid"
         end
         @_phronomy_runtime_owner_state = :live
@@ -638,7 +657,7 @@ module Phronomy
       # @api private
       def __mark_purged!(runtime)
         unless @_phronomy_runtime_owner.equal?(runtime) &&
-            @_phronomy_runtime_owner_state == :purging
+            %i[purging recovery_required].include?(@_phronomy_runtime_owner_state)
           raise Phronomy::Error, "Agent Runtime ownership purge completion state is invalid"
         end
         @root = nil
@@ -683,7 +702,9 @@ module Phronomy
 
         if load_existing
           root = records = nil
+          receipts = IdentityWrite.supported?(@persistence)
           @persistence.transaction do |tx|
+            tx.identity_receipts.guard!(@agent_id) if receipts
             begin
               root = tx.agents.load(@agent_id)
             rescue Phronomy::Persistence::NotFoundError => error
@@ -694,6 +715,7 @@ module Phronomy
               @agent_id,
               limit: root.journal_position
             )
+            @_phronomy_identity_generation = tx.identity_receipts.read(@agent_id)&.operation_id if receipts
           end
           validate_loaded_definition!(root)
           @root = root
@@ -706,6 +728,7 @@ module Phronomy
           )
           @root = update.root
           @_phronomy_journal_records = update.records
+          @_phronomy_identity_generation = @_phronomy_identity_write.generation
         end
       ensure
         @_phronomy_identity_write = nil
