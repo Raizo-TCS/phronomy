@@ -129,7 +129,14 @@ remain available under their existing read-only admission rule.
 
 If a caller leaves a create or purge operation while the commit outcome is
 unknown, the original registry keeps the identity in recovery-required state.
-This includes exceptions and nonlocal exits. A load interrupted during its
+This includes exceptions and nonlocal exits. If the original outer Store
+transaction confirmed its commit before its reply was lost, the original create
+or purge can finish using that confirmation. Create publishes its original
+Agent and the journal returned by that transaction. An interrupted constructor
+that cannot finish leaves the confirmed root available for ordinary load. A
+confirmed purge invalidates the old Agent even if its caller left.
+Only the original outer Store transaction can supply this confirmation.
+A provisional savepoint result cannot settle a lost reply. A load interrupted during its
 initial reads releases the reservation and may be retried. Once a recovery
 installation may have reached the dispatcher, an interrupted load keeps the
 identity reserved. An explicit dispatch refusal releases it. Quarantine is a

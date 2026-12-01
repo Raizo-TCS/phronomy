@@ -189,68 +189,98 @@ RSpec.describe "Agent same-process live ownership" do
     expect(agent_class.get("agent-a")).to equal(loaded)
   end
 
-  it "keeps an indeterminate create fail-closed instead of materializing a second owner" do
-    original_transaction = persistence.method(:transaction)
-    fail_after_commit = true
-    persistence.define_singleton_method(:transaction) do |&block|
-      result = original_transaction.call(&block)
-      if fail_after_commit
-        fail_after_commit = false
-        raise IOError, "connection lost after commit boundary"
-      end
-      result
-    end
-
-    expect {
-      agent_class.create(agent_id: "agent-uncertain", persistence: persistence)
-    }.to raise_error(IOError, /connection lost/)
-
-    expect { agent_class.get("agent-uncertain") }.to raise_error(
-      Phronomy::Error,
-      /requires durable recovery\/reconciliation/
-    )
-    expect {
-      agent_class.create(agent_id: "agent-uncertain", persistence: persistence)
-    }.to raise_error(Phronomy::Error, /requires durable recovery\/reconciliation/)
-  end
-
-  it "turns an indeterminate purge into a stable recovery-required state" do
-    agent = agent_class.create(agent_id: "agent-uncertain-purge", persistence: persistence)
-    original_transaction = persistence.method(:transaction)
-    fail_after_commit = true
-    persistence.define_singleton_method(:transaction) do |&block|
-      result = original_transaction.call(&block)
-      if fail_after_commit
-        fail_after_commit = false
-        raise IOError, "connection lost after purge commit boundary"
-      end
-      result
-    end
-
-    expect { agent.purge! }.to raise_error(IOError, /connection lost/)
-    expect { agent.transcript }.to raise_error(
-      Phronomy::Error,
-      /requires durable recovery\/reconciliation/
-    )
-    expect { agent_class.get("agent-uncertain-purge") }.to raise_error(
-      Phronomy::Error,
-      /requires durable recovery\/reconciliation/
-    )
-    expect {
-      agent_class.load("agent-uncertain-purge", persistence: persistence)
-    }.to raise_error(Phronomy::Error, /requires durable recovery\/reconciliation/)
-  end
-
-  it "quarantines a creation that leaves the caller after the durable commit" do
+  it "publishes the original Agent when only the confirmed Store reply is lost" do
     allow(persistence).to receive(:transaction).and_wrap_original do |transaction, &block|
       transaction.call(&block)
-      throw :caller_left, :interrupted
+      raise IOError, "reply lost after confirmed commit"
+    end
+
+    agent = agent_class.create(agent_id: "confirmed-create", persistence: persistence, knowledge: ["initial fact"])
+    expect(agent_class.get(agent.agent_id)).to equal(agent)
+    expect(agent.agent_root.journal_position).to eq(1)
+    expect(persistence.journals.read(agent.agent_id).map(&:sequence)).to eq([1])
+    expect(persistence).to have_received(:transaction).once
+  end
+
+  it "releases the purged Agent when only the confirmed Store reply is lost" do
+    agent = agent_class.create(agent_id: "confirmed-purge", persistence: persistence)
+    allow(persistence).to receive(:transaction).and_wrap_original do |transaction, &block|
+      transaction.call(&block)
+      raise ArgumentError, "reply lost after confirmed deletion"
+    end
+
+    expect(agent.purge!).to be(true)
+    expect(agent.purge!).to be(true)
+    expect(persistence).to have_received(:transaction).once
+    expect(agent_class.get(agent.agent_id)).to be_nil
+    expect(persistence.exist?(agent.agent_id)).to be(false)
+    expect { agent.transcript }.to raise_error(Phronomy::AgentPurgedError)
+  end
+
+  %i[create purge].each do |operation|
+    it "retains identity custody when the backend never acknowledges #{operation}" do
+      id = "unconfirmed-#{operation}"
+      agent = agent_class.create(agent_id: id, persistence: persistence) if operation == :purge
+      backend = persistence.coordinator.backend
+      lost = true
+      allow(backend).to receive(:transaction).and_wrap_original do |transaction, &block|
+        result = transaction.call(&block)
+        if lost
+          lost = false
+          raise ArgumentError, "reply lost before the Store could confirm its transaction"
+        end
+        result
+      end
+
+      expect do
+        (operation == :purge) ? agent.purge! : agent_class.create(agent_id: id, persistence: persistence)
+      end.to raise_error(ArgumentError, /could confirm/)
+      expect { agent_class.get(id) }.to raise_error(Phronomy::Error, /requires durable recovery/)
+      expect(persistence.exist?(id)).to eq(operation == :create)
+      expect { agent.transcript }.to raise_error(Phronomy::Error, /requires durable recovery/) if agent
+    end
+
+    it "retains identity custody when #{operation} loses a provisional savepoint reply" do
+      id = "nested-#{operation}"
+      agent = agent_class.create(agent_id: id, persistence: persistence) if operation == :purge
+      allow(persistence).to receive(:transaction).and_wrap_original do |transaction, &operation_body|
+        nested = false
+        result = transaction.call do |records, scope|
+          nested = !scope.outermost?
+          operation_body.call(records, scope)
+        end
+        raise ArgumentError, "reply lost after a provisional savepoint" if nested
+        result
+      end
+
+      expect do
+        persistence.transaction do
+          (operation == :purge) ? agent.purge! : agent_class.create(agent_id: id, persistence: persistence)
+        end
+      end.to raise_error(ArgumentError, /provisional savepoint/)
+
+      expect { agent_class.get(id) }.to raise_error(Phronomy::Error, /requires durable recovery/)
+      expect(persistence.exist?(id)).to eq(operation == :purge)
+    end
+  end
+
+  it "allows ordinary hydration after the create caller leaves a confirmed commit" do
+    interrupted = true
+    allow(persistence).to receive(:transaction).and_wrap_original do |transaction, &block|
+      result = transaction.call(&block)
+      if interrupted
+        interrupted = false
+        throw :caller_left, :interrupted
+      end
+      result
     end
 
     result = catch(:caller_left) { agent_class.create(agent_id: "interrupted-create", persistence: persistence) }
 
     expect(result).to eq(:interrupted)
-    expect { agent_class.get("interrupted-create") }.to raise_error(Phronomy::Error, /requires durable recovery/)
+    expect(agent_class.get("interrupted-create")).to be_nil
+    loaded = agent_class.load("interrupted-create", persistence: persistence)
+    expect(agent_class.get("interrupted-create")).to equal(loaded)
   end
 
   it "allows a fresh hydration after an interrupted read before recovery dispatch" do
@@ -268,7 +298,7 @@ RSpec.describe "Agent same-process live ownership" do
     expect(agent_class.get("interrupted-load")).to equal(loaded)
   end
 
-  it "quarantines a purge when control leaves after the durable deletion" do
+  it "detaches a purged Agent when the caller leaves after the confirmed deletion" do
     agent = agent_class.create(agent_id: "interrupted-purge", persistence: persistence)
     allow(persistence).to receive(:transaction).and_wrap_original do |transaction, &block|
       transaction.call(&block)
@@ -276,8 +306,8 @@ RSpec.describe "Agent same-process live ownership" do
     end
 
     expect(catch(:caller_left) { agent.purge! }).to eq(:interrupted)
-    expect { agent_class.get("interrupted-purge") }.to raise_error(Phronomy::Error, /requires durable recovery/)
-    expect { agent.transcript }.to raise_error(Phronomy::Error, /requires durable recovery/)
+    expect(agent_class.get("interrupted-purge")).to be_nil
+    expect { agent.transcript }.to raise_error(Phronomy::AgentPurgedError)
   end
 
   it "purges explicitly, releases the identity, and never lets the old object affect its replacement" do

@@ -316,9 +316,9 @@ module Phronomy
           _class_tool_result_filters.each { |filter| derived.tool_result_filter(filter) }
         end
 
-        def __construct_owned_agent(owner_runtime, reserved_agent_id, *args, **kwargs, &block)
+        def __construct_owned_agent(owner_runtime, reserved_agent_id, *args, identity_write: nil, **kwargs, &block)
           instance = allocate
-          instance.send(:__prepare_runtime_owner!, owner_runtime, reserved_agent_id)
+          instance.send(:__prepare_runtime_owner!, owner_runtime, reserved_agent_id, identity_write: identity_write)
           instance.send(:initialize, *args, **kwargs, &block)
           instance
         end
@@ -412,8 +412,8 @@ module Phronomy
         end
 
         begin
-          OwnershipRegistry.current.create(effective_agent_id, expected_class: self.class) do |owner_runtime|
-            __prepare_runtime_owner!(owner_runtime, effective_agent_id)
+          OwnershipRegistry.current.create(effective_agent_id, expected_class: self.class) do |owner_runtime, write|
+            __prepare_runtime_owner!(owner_runtime, effective_agent_id, identity_write: write)
             initialize_owned_state(
               agent_id: effective_agent_id,
               context: context,
@@ -540,6 +540,7 @@ module Phronomy
         __assert_live_agent!
         runtime = @_phronomy_runtime_owner
         registry = OwnershipRegistry.for(runtime)
+        write = IdentityWrite.new
         Thread.handle_interrupt(Object => :never) do
           token = registry.begin_purge(self)
           disposition = :abort_purge
@@ -549,17 +550,17 @@ module Phronomy
                 "Agent #{agent_id.inspect} has a nonterminal top-level execution"
             end
             disposition = :leave_purge_uncertain
-            Thread.handle_interrupt(Object => :immediate) { purge_durable_records! }
+            Thread.handle_interrupt(Object => :immediate) { purge_durable_records!(write) }
             disposition = :complete_purge
           rescue Phronomy::AgentBusyError,
             Phronomy::Persistence::ConflictError,
             Phronomy::Persistence::NotFoundError,
             Phronomy::Persistence::SerializationError,
             ArgumentError
-            disposition = :abort_purge
+            disposition = :abort_purge unless write.prepared?
             raise
           ensure
-            registry.public_send(disposition, self, token)
+            registry.public_send(write.committed? ? :complete_purge : disposition, self, token)
           end
         end
         true
@@ -569,8 +570,8 @@ module Phronomy
       # methods; application code must use new/create/load/get/purge!.
       private
 
-      def purge_durable_records!
-        persistence.transaction do |tx|
+      def purge_durable_records!(write)
+        write.perform(persistence) do |tx|
           tx.executions.assert_idle!(agent_id)
           tx.guard_agent!(agent_id)
           unless tx.retentions.list(agent_id).empty?
@@ -584,10 +585,11 @@ module Phronomy
       end
 
       # @api private
-      def __prepare_runtime_owner!(runtime, reserved_agent_id)
+      def __prepare_runtime_owner!(runtime, reserved_agent_id, identity_write: nil)
         @_phronomy_runtime_owner = runtime
         @_phronomy_runtime_owner_state = :constructing
         @_phronomy_reserved_agent_id = reserved_agent_id.to_s.freeze
+        @_phronomy_identity_write = identity_write
         self
       end
 
@@ -697,16 +699,16 @@ module Phronomy
           @root = root
           @_phronomy_journal_records = Array(records).dup.freeze
         else
-          @root = create_agent_root!(
+          update = create_agent_root!(
             context: context,
             knowledge: knowledge,
             metadata: metadata
           )
-          @_phronomy_journal_records = @persistence.journals.read(
-            @agent_id,
-            limit: @root.journal_position
-          ).dup.freeze
+          @root = update.root
+          @_phronomy_journal_records = update.records
         end
+      ensure
+        @_phronomy_identity_write = nil
       end
 
       def validate_loaded_definition!(loaded)
@@ -727,7 +729,8 @@ module Phronomy
       def create_agent_root!(context:, knowledge:, metadata:)
         definition = self.class.agent_definition
         state_writer.create_root(
-          definition: definition, context: context, knowledge: knowledge, metadata: metadata, retention: @initial_retention
+          definition: definition, context: context, knowledge: knowledge, metadata: metadata,
+          retention: @initial_retention, write: @_phronomy_identity_write
         )
       end
 

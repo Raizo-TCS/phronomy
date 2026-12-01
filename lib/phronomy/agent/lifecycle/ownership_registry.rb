@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "identity_write"
+
 module Phronomy
   module Agent
     # Process-local authoritative owner registry for mutable Agent instances.
@@ -34,21 +36,29 @@ module Phronomy
         key = normalize_agent_id(agent_id)
         Thread.handle_interrupt(Object => :never) do
           token = reserve_create!(key, scope_owner: scope_owner)
+          write = IdentityWrite.new
           begin
-            agent = Thread.handle_interrupt(Object => :immediate) { yield(@environment) }
+            agent = Thread.handle_interrupt(Object => :immediate) { yield(@environment, write) }
           rescue Phronomy::AgentAlreadyExistsError,
             Phronomy::Persistence::ConflictError,
             Phronomy::Persistence::NotFoundError,
             Phronomy::Persistence::SerializationError,
             ArgumentError,
             Phronomy::ConfigurationError
-            release_construction!(key, token)
+            release_construction!(key, token) unless write.prepared?
             raise
           else
             published = publish_constructed!(key, token, agent, expected_class)
           ensure
-            # A successful publication or a known rejection already consumed this token.
-            fail_construction_closed!(key, token, agent: agent) unless published
+            unless published
+              # An interrupted constructor cannot publish its incomplete receiver.
+              # A confirmed root can be hydrated later through ordinary load.
+              if write.committed?
+                release_construction!(key, token)
+              else
+                fail_construction_closed!(key, token, agent: agent)
+              end
+            end
           end
         end
       end
