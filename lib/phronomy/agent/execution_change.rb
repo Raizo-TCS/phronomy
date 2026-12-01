@@ -13,12 +13,13 @@ module Phronomy
 
       # Agent execution constructs changes; applications implement participants.
       # @api private
-      def initialize(agent:, current:, root:, kind:, updated: nil, terminal: nil, config: {}, prepare_outcome: nil, on_preparation: nil, on_prepared: nil, on_planning: nil, on_partial: nil, approval_selection: nil, &write)
+      def initialize(agent:, current:, root:, kind:, updated: nil, terminal: nil, config: {}, prepare_outcome: nil, on_preparation: nil, on_prepared: nil, on_planning: nil, on_partial: nil, approval_selection: nil, prepare_approval: nil, &write)
         @agent, @store, @current, @root = agent, agent.persistence, current, root
         @coordinator = @store.coordinator
         @kind, @updated, @write = kind, updated, write
         @prepare_outcome, @on_preparation, @on_prepared = prepare_outcome, on_preparation, on_prepared
         @on_planning, @on_partial, @approval_selection = on_planning, on_partial, approval_selection
+        @prepare_approval = prepare_approval
         @agent_id, @execution_id = current.agent_id, current.execution_id
         @extension = current.metadata["execution_extension"] && ExecutionExtensionState.from_h(current.metadata["execution_extension"])
         @correlation = Phronomy::Values::Immutable.copy(current.metadata["reservation"])
@@ -91,6 +92,7 @@ module Phronomy
         # A completed synchronous change may remain on a worker's native stack.
         # Release live execution wiring only after commit/readback has finished.
         @agent = @write = @participant = @prepare_outcome = @on_preparation = @on_prepared = @on_planning = @on_partial = @approval_selection = nil
+        @prepare_approval = @prepared_approval = nil
       end
 
       private :perform_once
@@ -130,11 +132,34 @@ module Phronomy
         nil
       end
 
+      # Validate one approval display before the participant chooses an outcome.
+      # The caller must hold its domain guards and use the original outer scope.
+      # @return [Symbol] :not_requested, :ready, :invalid, or :unavailable
+      # @api public
+      def prepare_approval_in(scope)
+        assert_prepared_scope!(scope)
+        return :not_requested unless @prepare_approval
+        return @prepared_approval.status if @prepared_approval
+        unless scope.outermost?
+          raise Phronomy::Persistence::TransactionError, "Approval preparation requires the original outer transaction"
+        end
+        @store.participate(scope) do |records|
+          assert_current_execution!(records)
+          evidence = Phronomy::Values::Immutable.json(@participant.change_evidence(self, scope))
+          unless evidence == @before.last
+            raise Phronomy::Persistence::StateConflictError, "Participant evidence changed before approval preparation"
+          end
+          @prepared_approval = @prepare_approval.call
+        end
+        @finishing = true if @prepared_approval.status == :invalid
+        @recovery_required = true if @prepared_approval.error
+        @prepared_approval.status
+      end
+
       # Must be called once in the participant's original synchronous context.
       # No arbitrary execution setter or callback is exposed to the participant.
-      def commit_in(scope, state: extension, transfer_receipt: nil, pending: false)
-        assert_active_context!
-        raise Phronomy::ConfigurationError, "Execution change must use its prepared scope exactly once" unless @scope.equal?(scope) && !@used
+      def commit_in(scope, state: extension, transfer_receipt: nil, pending: false, fail_unavailable_approval: false)
+        assert_prepared_scope!(scope)
         @used = true
         if state && (!extension || state.binding_key != extension.binding_key || state.binding_version != extension.binding_version)
           raise Phronomy::ConfigurationError, "Execution extension identity cannot change"
@@ -142,18 +167,19 @@ module Phronomy
         raise ArgumentError, "dispatch cannot choose a terminal outcome" if kind == :dispatch && (transfer_receipt || pending)
         raise ArgumentError, "only a control request can transfer responsibility" if transfer_receipt && !control_request
         raise ArgumentError, "pending work requires cancellation or recovery" if pending && !(cancel_requested || recovery_required)
+        unavailable = @prepared_approval&.status == :unavailable
+        if fail_unavailable_approval && (!unavailable || pending)
+          raise ArgumentError, "only an unavailable approval can be explicitly completed as a failure"
+        end
+        raise @prepared_approval.error if unavailable && !pending && !fail_unavailable_approval
         @store.participate(scope) do |records|
-          records.assert_agent_watermark!(agent_id: agent_id, agent_revision: @root.agent_revision, journal_position: @root.journal_position)
-          observed = records.executions.load(execution_id)
-          unless observed.agent_id == agent_id && observed.execution_revision == @current.execution_revision
-            raise Phronomy::Persistence::StateConflictError, "Execution changed before participation"
-          end
+          assert_current_execution!(records)
           if kind == :dispatch
             updated = attach_state(@updated, state)
             records.executions.save(execution_id, expected_revision: @current.execution_revision, execution: updated)
             @result = updated
           else
-            @result = @write.call(records, state, transfer_receipt, pending)
+            @result = @write.call(records, state, transfer_receipt, pending, @prepared_approval)
           end
         end
         @after = snapshot(scope)
@@ -171,6 +197,21 @@ module Phronomy
       end
 
       private
+
+      def assert_prepared_scope!(scope)
+        assert_active_context!
+        unless @scope&.equal?(scope) && !@used
+          raise Phronomy::ConfigurationError, "Execution change must use its prepared scope exactly once"
+        end
+      end
+
+      def assert_current_execution!(records)
+        records.assert_agent_watermark!(agent_id: agent_id, agent_revision: @root.agent_revision, journal_position: @root.journal_position)
+        observed = records.executions.load(execution_id)
+        unless observed.agent_id == agent_id && observed.execution_revision == @current.execution_revision
+          raise Phronomy::Persistence::StateConflictError, "Execution changed before participation"
+        end
+      end
 
       def assert_original_thread!
         raise Phronomy::Persistence::TransactionError, "Execution change belongs to another thread" unless @thread.equal?(Thread.current)

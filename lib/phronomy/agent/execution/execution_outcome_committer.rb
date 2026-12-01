@@ -28,6 +28,8 @@ module Phronomy
         :type, :execution, :root, :appended_records,
         :result, :error, :approval_request
       )
+      ApprovalPreparation = Data.define(:status, :bytes, :request, :error)
+      private_constant :ApprovalPreparation
 
       # @api private
       def initialize(agent:, persistence:)
@@ -63,6 +65,7 @@ module Phronomy
         change = nil
         prepare = terminal_plan_builder(operation, error) if prepared
         approval_selection = native_approval_selection(operation) if prepared && !error && view.phase == :suspended
+        prepare_approval = -> { prepare_participant_approval(view.approval_request) } if participant && !prepared && !error && view.phase == :suspended
         capture_preparation = preparation_collector(participant, on_preparation) if prepared
         publish = if prepared
           lambda do |input|
@@ -76,7 +79,8 @@ module Phronomy
         change = ExecutionChange.new(agent: @agent, current: operation.execution,
           root: operation.root, kind: :terminal, terminal: view, config: operation.wiring,
           prepare_outcome: prepare, on_preparation: capture_preparation, on_prepared: publish,
-          on_planning: on_planning, on_partial: on_preparation, approval_selection: approval_selection) do |tx, state, receipt, pending|
+          on_planning: on_planning, on_partial: on_preparation, approval_selection: approval_selection,
+          prepare_approval: prepare_approval) do |tx, state, receipt, pending, approval|
           outcome = if pending
             waiting = operation.execution.with(metadata: extension_metadata(operation.execution, state).merge(
               "cancellation_requested" => change.cancel_requested || operation.execution.metadata["cancellation_requested"] == true
@@ -84,11 +88,11 @@ module Phronomy
             save_execution(tx, operation.execution, waiting)
             Outcome.new(type: :coordination_wait, execution: waiting, root: operation.root,
               appended_records: [].freeze, result: nil,
-              error: error || Phronomy::ExecutionRehydrationRequiredError.new("Execution retains unfinished participant work"), approval_request: nil)
+              error: approval&.error || error || Phronomy::ExecutionRehydrationRequiredError.new("Execution retains unfinished participant work"), approval_request: nil)
           else
             raise error if error.is_a?(Phronomy::ExecutionRehydrationRequiredError)
             records = writes ? TerminalPersistenceEvidence.recording_scope(tx, writes) : tx
-            commit_terminal(records, operation, state, receipt, error)
+            commit_participant_terminal(records, operation, state, receipt, error, approval)
           end
           if on_observation
             # Retain computed facts before later participant evidence/readback
@@ -103,6 +107,45 @@ module Phronomy
       end
 
       private
+
+      def prepare_participant_approval(request)
+        bytes = serialize_approval_request(request).freeze
+        prepared = ToolApprovalRequest.from_h(Phronomy::CanonicalJSON.load(bytes))
+        unless approval_subject(prepared) == approval_subject(request) &&
+            prepared.items.all? { |item| [item.arguments, item.facts, item.metadata].all?(Hash) }
+          raise Phronomy::ConfigurationError, "Prepared approval does not match the original request"
+        end
+        ApprovalPreparation.new(status: :ready, bytes: bytes, request: prepared, error: nil)
+      rescue Phronomy::Values::Serializable::DuplicateKeyError
+        ApprovalPreparation.new(status: :invalid, bytes: nil, request: nil, error: ToolApprovalRequest.duplicate_display_error)
+      rescue => error
+        ApprovalPreparation.new(status: :unavailable, bytes: nil, request: nil, error: error)
+      end
+
+      def approval_subject(request)
+        [request.id, request.execution_id, request.items.map { |item|
+          [item.tool_invocation_id, item.tool_call_id, item.tool_name, item.origin]
+        }]
+      end
+
+      def commit_participant_terminal(records, operation, state, receipt, error, approval)
+        if approval&.bytes
+          operation = operation.with(terminal_view: operation.terminal_view.with(approval_request: approval.request, approval_bytes: approval.bytes))
+        end
+        error = case approval&.status
+        when :invalid then approval.error
+        when :unavailable then unavailable_approval_failure(approval.error)
+        else error
+        end
+        commit_terminal(records, operation, state, receipt, error)
+      end
+
+      def unavailable_approval_failure(error)
+        raise Phronomy::ConfigurationError.new("Approval display preparation failed",
+          code: "agent.approval_preparation_failed"), cause: error
+      rescue Phronomy::ConfigurationError => failure
+        failure
+      end
 
       # Keep retained preparation independent of the synchronous transaction's
       # call frame, including the original thread-bound ExecutionChange.

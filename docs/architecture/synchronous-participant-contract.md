@@ -108,6 +108,36 @@ journal, and physical completion. A replacement session or changed authority
 prevents release. Per-invocation participant wiring is preserved through setup
 failure instead of falling back to unrelated Agent-level configuration.
 
+## Prepare an approval before choosing its outcome
+
+An opting-in participant checks the approval display after its domain guards
+and `prepare_in(scope)`, while the original outer transaction is active and
+before changing its own records. `prepare_approval_in(scope)` verifies the
+Agent revision and the participant's captured evidence. The framework runs
+the original display projection once and uses the prepared display for the
+durable request and its notification. The original Tool arguments remain the
+authority for later execution.
+
+For example, a routing review can display a warehouse label while the approved
+Tool continues to receive the original destination. If the label projection
+fails, the participant can retain an outstanding routing hold or explicitly
+finish when its guarded records show it owns no remaining work.
+
+| Result | Choices in the same scope |
+| --- | --- |
+| `:not_requested` | Continue the ordinary participant protocol. A participant already waiting for cancellation of its own work can choose that wait before calling the display projection. |
+| `:ready` | Commit the original approval wait using its canonical display. |
+| `:invalid` | Finish with the established display validation failure, or commit `pending: true` to retain participant work. `finishing?` reflects the validation failure. |
+| `:unavailable` | Commit a wait with `pending: true`, or explicitly finish the display failure with `fail_unavailable_approval: true` once the participant has established its own completion. With neither choice, the original exception aborts the transaction and the execution is retained for observation. |
+
+An unavailable display establishes preparation failure, independent of the
+Tool's approval decision. An explicit terminal failure preserves the original
+exception as its cause. A coordination wait advances only its own durable
+records and keeps the job active. Neither produces an approval notification.
+Separate control paths still own any unfinished participant work. A lost save
+reply uses the existing guarded readback, without rerunning the projection or
+the participant callback. An unsupported ambiguous save retains custody.
+
 ## Lifecycle responsibilities and synchronization
 
 The five lifecycle viewpoints apply to these separate participants and owners.
