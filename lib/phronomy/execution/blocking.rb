@@ -2,13 +2,12 @@
 
 module Phronomy
   # Public adapter for synchronous application I/O or computation.
-  # This uses the existing bounded OffloadPool. It does not execute logical
-  # waits, persist work, force-stop a running block, or create a scheduler.
+  # Use it for synchronous work that can run independently of its caller.
   module Blocking
-    # Submits synchronous application work to the default Runtime OffloadPool.
-    # Admission never waits for queue space. Admission StandardError failures
-    # become failed results; accepted work retains the pool's TaskResult unchanged.
-    # A timeout/cancellation can settle that TaskResult before a running worker exits.
+    # Submits synchronous application work to the configured default destination.
+    # Admission never waits for capacity. Admission StandardError failures
+    # become failed results; accepted work retains its original TaskResult.
+    # A timeout or cancellation can settle the result before the block exits.
     # The block must not wait for another Agent, Workflow, or TaskResult.
     # @param timeout [Numeric, nil] operation deadline, including queue time
     # @param cancellation_token [Phronomy::Concurrency::CancellationToken, nil]
@@ -26,7 +25,7 @@ module Phronomy
             cancellation_token: cancellation_token)
         end
         result = Phronomy::Execution.submit(
-          on_full: :raise,
+          admission: :immediate,
           timeout: timeout,
           cancellation_token: binding ? binding.token : cancellation_token,
           &block

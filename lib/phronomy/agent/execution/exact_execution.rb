@@ -22,7 +22,7 @@ module Phronomy
       end
 
       def start
-        preparation = @environment.submit(on_full: :raise) do
+        preparation = @environment.submit(admission: :immediate) do
           execution = read_execution
           if execution&.terminal?
             [:terminal, materialize(execution)]
@@ -160,7 +160,7 @@ module Phronomy
         # A logically cancelled observer still needs physical acknowledgement.
         return if @completion.physical_complete?
 
-        task = @environment.submit(on_full: :raise) do
+        task = @environment.submit(admission: :immediate) do
           execution = read_execution
           if execution&.terminal?
             materialize(execution)

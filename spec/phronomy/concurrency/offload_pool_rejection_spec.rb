@@ -133,8 +133,9 @@ RSpec.describe Phronomy::Concurrency::OffloadPool, "positive submission refusal"
 
   it "forwards positive refusal through the configured Execution binding" do
     fill_queue
+    submitter = Phronomy::ExecutionBinding.new(runtime: nil, pool_provider: -> { pool })
     expect {
-      Phronomy::Execution.submit(pool: pool, on_full: :raise, on_rejected: receiver) { :unused }
+      Phronomy::Execution.submit(submitter: submitter, admission: :immediate, on_rejected: receiver) { :unused }
     }.to raise_error(Phronomy::BackpressureError) { |error|
       expect(refusals).to eq([[error, Thread.current]])
     }

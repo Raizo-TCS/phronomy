@@ -669,7 +669,7 @@ module Phronomy
           end
           define_method(:execute_async) do |config: {}, cancellation_token: nil, **arguments|
             key = config.fetch(:phronomy_tool_invocation_id)
-            Phronomy::Execution.submit(on_full: :raise) do
+            Phronomy::Execution.submit(admission: :immediate) do
               team.send(:apply_operation, run_id, key, operation, arguments)
             rescue OperationRejected => error
               raise Phronomy::ConfigurationError.new(error.message, code: error.code)

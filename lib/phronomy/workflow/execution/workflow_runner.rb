@@ -425,7 +425,7 @@ module Phronomy
         repository: repository,
         workflow_instance_id: workflow_instance_id.to_s.freeze
       )
-      task = @environment.submit(on_full: :raise) do
+      task = @environment.submit(admission: :immediate) do
         record = operation.repository.load(operation.workflow_instance_id)
         WorkflowLoadResult.new(
           repository: operation.repository,

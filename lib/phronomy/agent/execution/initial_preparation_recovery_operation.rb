@@ -444,7 +444,7 @@ module Phronomy
           task = (@continuation_request || request).result_task
           persistence, environment, id = @persistence, @environment, execution_id
           task.on_complete do |_value, failure|
-            read = environment.submit(on_full: :raise) do
+            read = environment.submit(admission: :immediate) do
               saved = persistence.result(id)
               unless %i[completed failed cancelled blocked rejected handed_off].include?(saved[:status])
                 raise(failure || Phronomy::ExecutionRehydrationRequiredError.new("Execution #{id} needs its next explicit continuation"))

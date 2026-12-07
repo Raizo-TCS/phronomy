@@ -144,7 +144,7 @@ module Phronomy
         operation = -> { acquire(kind, agent_class, key, options, listener) }
         if async
           begin
-            task = @environment.submit(on_full: :raise, &operation)
+            task = @environment.submit(admission: :immediate, &operation)
             task.on_physical_complete { finish_receipt(receipt) }
             task
           rescue

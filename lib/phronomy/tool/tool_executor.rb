@@ -42,11 +42,13 @@ module Phronomy
           end
           task
         when :offloaded
-          submitter.submit(
-            cancellation_token: cancellation_token,
-            on_full: on_full
-          ) do
-            synchronous_call.call(args, cancellation_token: cancellation_token)
+          work = -> { synchronous_call.call(args, cancellation_token: cancellation_token) }
+          if submitter.equal?(Phronomy::Execution)
+            admission = {raise: :immediate, timeout: :wait_up_to}.fetch(on_full, :wait)
+            Phronomy::Execution.submit(admission: admission,
+              cancellation_token: cancellation_token, &work)
+          else
+            submitter.submit(cancellation_token: cancellation_token, on_full: on_full, &work)
           end
         else
           raise Phronomy::ConfigurationError,

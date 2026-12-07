@@ -27,17 +27,16 @@ RSpec.describe Phronomy::Agent::EngineEnvironment do
         c.authorization_pool_size = 2
         c.authorization_queue_size = 3
       end
-      expect(Phronomy::Execution).to receive(:submit).with(runtime: runtime,
-        pool_name: :authorization, size: 2, queue_size: 3,
-        timeout: nil, cancellation_token: token, on_full: :raise).and_yield
+      pool = instance_double(Phronomy::Concurrency::OffloadPool)
+      expect(runtime).to receive(:pool).with(:authorization, size: 2, queue_size: 3).and_return(pool)
+      expect(pool).to receive(:submit).with(timeout: nil, cancellation_token: token, on_full: :raise).and_yield
       expect(connection.submit_authorization(timeout: nil, cancellation_token: token) { :first }).to eq(:first)
       Phronomy.configure do |c|
         c.authorization_pool_size = 4
         c.authorization_queue_size = 6
       end
-      expect(Phronomy::Execution).to receive(:submit).with(runtime: runtime,
-        pool_name: :authorization, size: 4, queue_size: 6,
-        timeout: 9, cancellation_token: token, on_full: :raise).and_yield
+      expect(runtime).to receive(:pool).with(:authorization, size: 4, queue_size: 6).and_return(pool)
+      expect(pool).to receive(:submit).with(timeout: 9, cancellation_token: token, on_full: :raise).and_yield
       expect(connection.submit_authorization(timeout: 9, cancellation_token: token) { :second }).to eq(:second)
     ensure
       runtime&.shutdown

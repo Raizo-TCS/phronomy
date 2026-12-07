@@ -7,6 +7,7 @@ module Phronomy
   class WorkflowEngineEnvironment < WorkflowExecutionEnvironment
     def initialize(runtime: Phronomy::Runtime.instance)
       @runtime = runtime
+      @submitter = Phronomy::ExecutionBinding.new(runtime: runtime)
     end
 
     def registry
@@ -22,7 +23,7 @@ module Phronomy
     def supports_submission_rejection? = true
 
     def submit(**options, &operation)
-      Phronomy::Execution.submit(runtime: @runtime, **options, &operation)
+      @submitter.submit(**options, &operation)
     end
 
     def compile_transitions(**definition)

@@ -48,11 +48,14 @@ RSpec.describe Phronomy::MultiAgent::EngineEnvironment do
     environment
     other = Phronomy::Runtime.new
     previous = Phronomy::Runtime.replace_default_for_test(other)
-    expect(Phronomy::Execution).to receive(:submit).with(runtime: original, on_full: :raise) do |&operation|
+    pool = instance_double(Phronomy::Concurrency::OffloadPool)
+    expect(original).to receive(:offload).and_return(pool)
+    expect(other).not_to receive(:offload)
+    expect(pool).to receive(:submit).with(on_full: :raise) do |&operation|
       expect(operation.call).to eq(:cancel_requested)
       :submitted
     end
-    expect(environment.submit(on_full: :raise) { :cancel_requested }).to eq(:submitted)
+    expect(environment.submit(admission: :immediate) { :cancel_requested }).to eq(:submitted)
   ensure
     Phronomy::Runtime.restore_default_for_test(previous)
     other&.shutdown
@@ -76,7 +79,7 @@ RSpec.describe Phronomy::MultiAgent::EngineEnvironment do
     previous = Phronomy::Runtime.replace_default_for_test(other)
     expect(original).to receive(:offload).and_call_original
     expect(other).not_to receive(:offload)
-    result = environment.submit(on_full: :raise) { :finished }
+    result = environment.submit(admission: :immediate) { :finished }
     expect(result.wait_result(timeout: 2)).to eq(:finished)
   ensure
     Phronomy::Runtime.restore_default_for_test(previous)

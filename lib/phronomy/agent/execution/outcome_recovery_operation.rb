@@ -204,7 +204,7 @@ module Phronomy
         refusal = lambda do |_error|
           @mutex.synchronize { @attempts.submission_rejected_locked(id) }
         end
-        task = Phronomy::Execution.submit_with_rejection_evidence(@environment, on_full: :raise, on_rejected: refusal) do
+        task = Phronomy::Execution.submit_with_rejection_evidence(@environment, admission: :immediate, on_rejected: refusal) do
           @mutex.synchronize do
             @submission_state = :admitted
             @attempts.worker_started_locked(id)

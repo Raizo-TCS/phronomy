@@ -377,7 +377,7 @@ module Phronomy
             ownership.cancel_expected_unload(agent)
             child_cleanup_failed(value, primary, [{agent: agent, error: cleanup}])
           }) do
-          materialized = environment.submit(on_full: :raise) do
+          materialized = environment.submit(admission: :immediate) do
             agent = child.agent_class.new
             ownership.expect_unload(agent)
             child.knowledge.each { |entry| agent.add_knowledge(entry.content, metadata: entry.metadata) }

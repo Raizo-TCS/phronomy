@@ -31,10 +31,7 @@ module Phronomy
       # @return [Phronomy::TaskResult]
       # @api public
       def add_async(id:, embedding:, metadata: {}, cancellation_token: nil, timeout: nil)
-        Phronomy::Execution.submit(pool: default_pool,
-          timeout: timeout,
-          cancellation_token: cancellation_token,
-          on_full: :raise) do
+        submit(timeout: timeout, cancellation_token: cancellation_token) do
           @backend.add(id: id, embedding: embedding, metadata: metadata, cancellation_token: cancellation_token)
         end
       end
@@ -48,10 +45,7 @@ module Phronomy
       # @return [Phronomy::TaskResult]
       # @api public
       def search_async(query_embedding:, k: 5, cancellation_token: nil, timeout: nil)
-        Phronomy::Execution.submit(pool: default_pool,
-          timeout: timeout,
-          cancellation_token: cancellation_token,
-          on_full: :raise) do
+        submit(timeout: timeout, cancellation_token: cancellation_token) do
           @backend.search(query_embedding: query_embedding, k: k, cancellation_token: cancellation_token)
         end
       end
@@ -64,10 +58,7 @@ module Phronomy
       # @return [Phronomy::TaskResult]
       # @api public
       def remove_async(id:, cancellation_token: nil, timeout: nil)
-        Phronomy::Execution.submit(pool: default_pool,
-          timeout: timeout,
-          cancellation_token: cancellation_token,
-          on_full: :raise) do
+        submit(timeout: timeout, cancellation_token: cancellation_token) do
           @backend.remove(id: id)
         end
       end
@@ -79,18 +70,21 @@ module Phronomy
       # @return [Phronomy::TaskResult]
       # @api public
       def clear_async(cancellation_token: nil, timeout: nil)
-        Phronomy::Execution.submit(pool: default_pool,
-          timeout: timeout,
-          cancellation_token: cancellation_token,
-          on_full: :raise) do
+        submit(timeout: timeout, cancellation_token: cancellation_token) do
           @backend.clear
         end
       end
 
       private
 
-      def default_pool
-        @pool
+      def submit(timeout:, cancellation_token:, &operation)
+        if @pool
+          @pool.submit(timeout: timeout, cancellation_token: cancellation_token,
+            on_full: :raise, &operation)
+        else
+          Phronomy::Execution.submit(admission: :immediate, timeout: timeout,
+            cancellation_token: cancellation_token, &operation)
+        end
       end
     end
   end

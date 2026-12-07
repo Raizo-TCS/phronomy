@@ -242,6 +242,39 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
     end
   end
 
+  it "separates dedicated admission from Blocking's default destination" do
+    runtime = Phronomy::Runtime.instance
+    submitter = Phronomy::ExecutionBinding.new(runtime: runtime,
+      pool_provider: -> { runtime.pool(:isolated_test, size: 1, queue_size: 1) })
+    started = Queue.new
+    release = Queue.new
+    running = Phronomy::Execution.submit(submitter: submitter, admission: :immediate) do
+      started << true
+      release.pop
+      :first
+    end
+    started.pop
+    waiting = Phronomy::Execution.submit(submitter: submitter, admission: :immediate) { :second }
+    refusals = []
+    expect {
+      Phronomy::Execution.submit(submitter: submitter, admission: :immediate,
+        on_rejected: ->(error) { refusals << error }) { raise "must not start" }
+    }.to raise_error(Phronomy::BackpressureError) { |error| expect(refusals).to eq([error]) }
+    expect {
+      Phronomy::Execution.submit(submitter: submitter, admission: :wait_up_to, admission_timeout: 0,
+        on_rejected: ->(error) { refusals << error }) { raise "must not start" }
+    }.to raise_error(Phronomy::TimeoutError)
+    expect(refusals.size).to eq(1)
+
+    expect(Phronomy::Blocking.call_async { :default }.wait_result(timeout: 3)).to eq(:default)
+    release << true
+    expect(running.wait_result(timeout: 3)).to eq(:first)
+    expect(waiting.wait_result(timeout: 3)).to eq(:second)
+  ensure
+    release << true
+    runtime.pool(:isolated_test, size: 1, queue_size: 1).shutdown(drain_timeout: 3)
+  end
+
   # -------------------------------------------------------------------------
   # TC-007: pool_shutdown — Submit after shutdown raises PoolShutdownError
   # -------------------------------------------------------------------------

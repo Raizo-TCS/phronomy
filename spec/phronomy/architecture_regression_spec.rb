@@ -97,6 +97,18 @@ RSpec.describe "EventLoop-first architecture regression guards" do
     expect(tool).not_to include(":session_id")
   end
 
+  it "keeps scheduling resources out of Execution submission" do
+    root = File.expand_path("../..", __dir__)
+    %w[
+      lib/phronomy/execution/execution.rb
+      lib/phronomy/execution/blocking.rb
+      lib/phronomy/execution/retained_attempts.rb
+      sig/phronomy/execution/execution.rbs
+    ].each do |file|
+      expect(File.read(File.join(root, file))).not_to match(/\b(?:Runtime|OffloadPool|on_full|pool_name|queue_size|_ExecutionRuntime|_ExecutionPool)\b/)
+    end
+  end
+
   it "keeps VectorStore and Embeddings contracts and implementations independent of execution" do
     %w[vector_store embeddings].each do |feature|
       paths = Dir[File.expand_path("../../lib/phronomy/#{feature}/*.rb", __dir__)] +
@@ -107,7 +119,7 @@ RSpec.describe "EventLoop-first architecture regression guards" do
         expect(source).not_to match(/def \w+_async/)
       end
       client = File.read(File.expand_path("../../lib/phronomy/#{feature}/async/async_client.rb", __dir__))
-      expect(client).to include("Phronomy::Execution.submit(pool: default_pool", "on_full: :raise", "@return [Phronomy::TaskResult]")
+      expect(client).to include("Phronomy::Execution.submit(admission: :immediate", "@pool.submit", "on_full: :raise", "@return [Phronomy::TaskResult]")
       expect(client).not_to include("RubyLLM", "InMemory", "Phronomy::Agent", "Phronomy.configuration")
     end
   end
@@ -136,7 +148,7 @@ RSpec.describe "EventLoop-first architecture regression guards" do
 
     client = File.read(File.expand_path("../../lib/phronomy/llm_adapter/async/async_client.rb", __dir__))
     expect(client).to match(/# @api private\n\s+class AsyncClient/)
-    expect(client).to include("Phronomy::Execution.submit(pool: pool", "on_full: :raise")
+    expect(client).to include("@submitter.submit", "admission: :immediate", "pool.submit", "on_full: :raise")
     expect(client).not_to include("RubyLLM", "Phronomy::Agent", "Phronomy.configuration")
   end
 

@@ -70,7 +70,7 @@ module Phronomy
             execution_id: current.execution_id,
             state: :recovery_required
           )
-          task = @environment.submit(on_full: :raise) do
+          task = @environment.submit(admission: :immediate) do
             prepare_resolution(operation)
           end
           request.completion.track(task) if request.completion.respond_to?(:track)

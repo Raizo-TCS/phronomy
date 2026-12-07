@@ -8,6 +8,7 @@ module Phronomy
     class EngineEnvironment < ExecutionEnvironment
       def initialize(runtime: Phronomy::Runtime.instance)
         @runtime = runtime
+        @submitter = Phronomy::ExecutionBinding.new(runtime: runtime)
       end
 
       def registry = ExecutionRegistry.for(@runtime.event_loop)
@@ -35,17 +36,19 @@ module Phronomy
       def session_admitted?(id) = @runtime.event_loop.admitted_fsm_session?(id)
       def supports_submission_rejection? = true
 
-      def submit(**options, &operation)
-        Phronomy::Execution.submit(runtime: @runtime, **options, &operation)
+      # Tool::Operation's public submitter protocol still uses on_full.
+      def submit(on_full: nil, **options, &operation)
+        options[:admission] = Phronomy::ExecutionBinding::ON_FULL.key(on_full) || :wait if on_full
+        @submitter.submit(**options, &operation)
       end
 
       # Pool sizing is an execution resource choice, separate from Agent's
       # authorization decision and timeout selection. Read at submission time.
       def submit_authorization(timeout:, cancellation_token:, &operation)
-        submit(pool_name: :authorization,
+        pool = @runtime.pool(:authorization,
           size: Phronomy::RuntimeSettings.current.authorization_pool_size,
-          queue_size: Phronomy::RuntimeSettings.current.authorization_queue_size,
-          timeout: timeout, cancellation_token: cancellation_token,
+          queue_size: Phronomy::RuntimeSettings.current.authorization_queue_size)
+        pool.submit(timeout: timeout, cancellation_token: cancellation_token,
           on_full: :raise, &operation)
       end
 

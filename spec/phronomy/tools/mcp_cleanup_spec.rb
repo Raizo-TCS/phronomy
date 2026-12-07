@@ -253,10 +253,9 @@ RSpec.describe Phronomy::Tools::Mcp, "transport ownership" do
     cancelled = MCP::CancelledError.new(reason: "remote")
     allow(client).to receive(:call_tool).and_raise(cancelled)
     delayed = nil
-    allow(Phronomy::Execution).to receive(:submit) do |runtime:, **, &work|
-      expect(runtime).to equal(Phronomy::Runtime.instance)
-      delayed = work
-    end
+    pool = instance_double(Phronomy::Concurrency::OffloadPool)
+    allow(runtime).to receive(:pool).with(:mcp_cleanup, size: 2, queue_size: 100).and_return(pool)
+    allow(pool).to receive(:submit).with(on_full: :raise) { |&work| delayed = work }
     tool = build_tool
     expect { tool.execute }.to raise_error(Phronomy::CancellationError)
     report = runtime.shutdown(timeout: 0)
@@ -279,7 +278,10 @@ RSpec.describe Phronomy::Tools::Mcp, "transport ownership" do
     replacement = Phronomy::Runtime.new
     Phronomy::Runtime.replace_default_for_test(replacement)
     allow(client).to receive(:call_tool).and_raise(MCP::CancelledError.new(reason: "remote"))
-    expect(Phronomy::Execution).to receive(:submit).with(hash_including(runtime: origin)) { |&work| work.call }
+    pool = instance_double(Phronomy::Concurrency::OffloadPool)
+    expect(origin).to receive(:pool).with(:mcp_cleanup, size: 2, queue_size: 100).and_return(pool)
+    expect(replacement).not_to receive(:pool)
+    expect(pool).to receive(:submit).with(on_full: :raise).and_yield
     expect { tool.execute }.to raise_error(Phronomy::CancellationError)
     expect(tool.cleanup_handle.pending).to be_empty
     expect(described_class.cleanup_handles(runtime: replacement)).to be_empty
