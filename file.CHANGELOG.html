@@ -67,6 +67,40 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <a href="docs/changelog/0.14-and-earlier.md"><code>docs/changelog/0.14-and-earlier.md</code></a>.</p>
 <hr />
 <h2 id="_Unreleased_">[Unreleased]</h2>
+<h2 id="_0_39_0____2026_12_14">[0.39.0] - 2026-12-14</h2>
+<h3 id="Changed">Changed</h3>
+<ul>
+<li>Separate job admission, cancellation, deadlines and result collection from
+Runtime and pool selection. Retained operations stay bound to the original
+Runtime when the application replaces the default.</li>
+<li>Keep invocation policies with the caller. Child operations inherit the
+approval policy, redaction policy and token budget while sharing the
+execution scope. Tool authorization still rejects live framework objects.</li>
+<li>Move session retirement and wait-error selection to Engine. Agent and
+Workflow verify their saved results when a designated recipient takes
+custody after shutdown. The public recovery methods and error types remain
+available under their existing names.</li>
+<li>Resolve the configured logger when delivering callback failures. An observer
+or logger raising a standard error does not prevent later observers from
+receiving the result.</li>
+</ul>
+<h3 id="Fixed">Fixed</h3>
+<ul>
+<li>Remove the original session waiter before delivering completion when
+recovering a lost retirement acknowledgement. This matches the order used
+when the first acknowledgement succeeds.</li>
+</ul>
+<h3 id="Upgrade_notes">Upgrade notes</h3>
+<ul>
+<li>Load the gem with <code>require &quot;phronomy&quot;</code>. The application entry points
+<code>Execution.run</code>, <code>Execution.run_async</code>, <code>Blocking.call_async</code> and
+<code>InvocationContext</code> keep their signatures. Direct requires of internal files
+under <code>phronomy/execution</code> may need to change because several files moved.</li>
+<li>Code using the private <code>Execution.submit</code> pool options should use
+<code>Blocking.call_async</code> for synchronous application work or pass a dedicated
+pool to the appropriate async client. Custom Tool submitters still accept
+<code>on_full:</code> and <code>cancellation_token:</code>.</li>
+</ul>
 <h2 id="_0_38_0____2026_12_02">[0.38.0] - 2026-12-02</h2>
 <h3 id="Added">Added</h3>
 <ul>
@@ -1508,7 +1542,7 @@ for work that can only be dispatched by that same EventLoop.</li>
 </ul></div></div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:10:30 2026 by
+  Generated on Sun Dec 13 18:20:28 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>
