@@ -12,6 +12,41 @@ Release history for 0.14.0 and earlier is archived in
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-14
+
+### Changed
+
+- Separate job admission, cancellation, deadlines and result collection from
+  Runtime and pool selection. Retained operations stay bound to the original
+  Runtime when the application replaces the default.
+- Keep invocation policies with the caller. Child operations inherit the
+  approval policy, redaction policy and token budget while sharing the
+  execution scope. Tool authorization still rejects live framework objects.
+- Move session retirement and wait-error selection to Engine. Agent and
+  Workflow verify their saved results when a designated recipient takes
+  custody after shutdown. The public recovery methods and error types remain
+  available under their existing names.
+- Resolve the configured logger when delivering callback failures. An observer
+  or logger raising a standard error does not prevent later observers from
+  receiving the result.
+
+### Fixed
+
+- Remove the original session waiter before delivering completion when
+  recovering a lost retirement acknowledgement. This matches the order used
+  when the first acknowledgement succeeds.
+
+### Upgrade notes
+
+- Load the gem with `require "phronomy"`. The application entry points
+  `Execution.run`, `Execution.run_async`, `Blocking.call_async` and
+  `InvocationContext` keep their signatures. Direct requires of internal files
+  under `phronomy/execution` may need to change because several files moved.
+- Code using the private `Execution.submit` pool options should use
+  `Blocking.call_async` for synchronous application work or pass a dedicated
+  pool to the appropriate async client. Custom Tool submitters still accept
+  `on_full:` and `cancellation_token:`.
+
 ## [0.38.0] - 2026-12-02
 
 ### Added

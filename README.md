@@ -37,7 +37,9 @@ tracking `main` directly.
 
 See [Features and Application Programming Interface (API) stability](docs/features.md) for the full feature matrix.
 
-The following table describes application API availability and stability for v0.38.0.
+The following table describes application API availability and stability for v0.39.0.
+The [execution changes in v0.39.0](CHANGELOG.md#0390---2026-12-14) keep the
+public entry points available through `require "phronomy"`.
 The public persistence resource catalogs are available starting with v0.35.0.
 The sharing, Tool composition and Context budgeting operations remain
 Experimental; their introduction version is shown below.
