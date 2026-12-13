@@ -41,7 +41,10 @@ RSpec.describe "Tool result transformation and internal async delegation" do
         tool_class.execution_mode mode
         if mode == :offloaded
           @pool = Phronomy::Concurrency::OffloadPool.new(pool_size: 2, queue_size: 4)
-          allow(Phronomy::Execution).to receive(:submit) { |**kwargs, &work| @pool.submit(**kwargs, &work) }
+          allow(Phronomy::Execution).to receive(:submit) { |admission:, **kwargs, &work|
+            expect(admission).to eq(:immediate)
+            @pool.submit(on_full: :raise, **kwargs, &work)
+          }
         end
       end
 
@@ -245,7 +248,10 @@ RSpec.describe "Tool result transformation and internal async delegation" do
     pool = Phronomy::Concurrency::OffloadPool.new(pool_size: 1, queue_size: 2)
     started = Queue.new
     release = Queue.new
-    allow(Phronomy::Execution).to receive(:submit) { |**kwargs, &work| pool.submit(**kwargs, &work) }
+    allow(Phronomy::Execution).to receive(:submit) { |admission:, **kwargs, &work|
+      expect(admission).to eq(:immediate)
+      pool.submit(on_full: :raise, **kwargs, &work)
+    }
     instance = decorate do |value, *|
       started << true
       release.pop

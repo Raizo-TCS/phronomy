@@ -128,7 +128,7 @@ module Phronomy
         @mutex.synchronize { submission_rejected_locked(id) if slot_locked(id).equal?(slot) }
       end
       task = Phronomy::Execution.submit_with_rejection_evidence(submitter,
-        on_full: :raise, on_rejected: refusal) do
+        admission: :immediate, on_rejected: refusal) do
         @mutex.synchronize { worker_started_locked(id) }
         result = yield
         @mutex.synchronize { record_worker_locked(id, result, nil) }

@@ -88,7 +88,7 @@ def check_boundaries(audit, phase, repo, architecture=None):
     forbidden_roles = {
         "backend_contracts": {"backend_implementations", "async_clients", "engine", "mixed_backend", "domain", "support", "content_service"},
         "backend_implementations": {"async_clients", "engine", "domain", "support", "content_service"},
-        "engine": {"backend_contracts", "backend_implementations", "async_clients", "mixed_backend", "domain", "content_service"},
+        "engine": {"backend_contracts", "backend_implementations", "async_clients", "mixed_backend", "domain", "content_service", "recovery_contract", "invocation_api"},
         "async_clients": {"backend_implementations", "mixed_backend", "domain", "support", "content_service"},
         "document_processing": {"engine", "async_clients"},
         "token_budget": {"engine", "async_clients"},
@@ -184,6 +184,21 @@ def check_boundaries(audit, phase, repo, architecture=None):
             route = path_to(graph, source, lambda t: roles.get(t) not in {"common", "execution_contracts", "execution_results"})
             if route:
                 violations.append({"kind": "execution-results-reaches-mechanism", "path": route})
+        if roles.get(source) == "recovery_contract":
+            route = path_to(graph, source, lambda t: roles.get(t) not in {"common", "recovery_contract"})
+            if route:
+                violations.append({"kind": "recovery-contract-reaches-implementation", "path": route})
+        if roles.get(source) == "invocation_api":
+            route = path_to(graph, source, lambda t: roles.get(t) not in {"invocation_api", "execution_contracts"}
+                            and not beneath(t, "lib/phronomy/common"))
+            if route:
+                violations.append({"kind": "invocation-api-reaches-implementation", "path": route})
+        if roles.get(source) in {"runtime_error_contract", "action_error_contract"}:
+            route = path_to(graph, source, lambda t: roles.get(t) != roles[source]
+                            and not beneath(t, "lib/phronomy/common"))
+            if route:
+                kind = roles[source].replace("_", "-") + "-reaches-implementation"
+                violations.append({"kind": kind, "path": route})
         if architecture.get("execution_abstraction_revision") and source in CLIENTS and any(beneath(target, ENGINE) for a, target in pairs if a == source):
             violations.append({"kind": "async-client-directly-reaches-engine", "source": source})
         if roles.get(source) == "content_service":
@@ -225,8 +240,8 @@ def check_boundaries(audit, phase, repo, architecture=None):
     for source, prohibited in {
         "lib/phronomy/context": ("lib/phronomy/agent", "lib/phronomy/engine"),
         "lib/phronomy/tool": ("lib/phronomy/agent", "lib/phronomy/engine", "lib/phronomy/llm_adapter", "lib/phronomy/multi_agent"),
-        "lib/phronomy/execution": ("lib/phronomy/engine", "lib/phronomy/tracing"),
-        "lib/phronomy/execution/concurrency": ("lib/phronomy/engine", "lib/phronomy/tracing"),
+        "lib/phronomy/execution": ("lib/phronomy/engine", "lib/phronomy/tracing", settings),
+        "lib/phronomy/execution/concurrency": ("lib/phronomy/engine", "lib/phronomy/tracing", settings),
     }.items():
         if source not in modules:
             continue

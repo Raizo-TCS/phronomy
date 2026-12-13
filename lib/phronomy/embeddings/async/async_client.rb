@@ -26,18 +26,21 @@ module Phronomy
       # @return [Phronomy::TaskResult] the pool's original completion handle
       # @api public
       def embed_async(text, cancellation_token = nil, timeout: nil)
-        Phronomy::Execution.submit(pool: default_pool,
-          timeout: timeout,
-          cancellation_token: cancellation_token,
-          on_full: :raise) do
+        submit(timeout: timeout, cancellation_token: cancellation_token) do
           @adapter.embed(text, cancellation_token)
         end
       end
 
       private
 
-      def default_pool
-        @pool
+      def submit(timeout:, cancellation_token:, &operation)
+        if @pool
+          @pool.submit(timeout: timeout, cancellation_token: cancellation_token,
+            on_full: :raise, &operation)
+        else
+          Phronomy::Execution.submit(admission: :immediate, timeout: timeout,
+            cancellation_token: cancellation_token, &operation)
+        end
       end
     end
   end

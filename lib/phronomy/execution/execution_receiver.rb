@@ -33,22 +33,6 @@ module Phronomy
       @channel.bound_to?(owner)
     end
 
-    def stopped_workers_quiescent?
-      @channel.respond_to?(:stopped_workers_quiescent?) && @channel.stopped_workers_quiescent?
-    end
-
-    # Called with the channel lock held after dispatcher termination.
-    def stopped_cleanup_ready_locked? = false
-
-    # A domain may identify the exact pending terminal operation of a still
-    # registered, started session during teardown under the channel lock.
-    def stopped_terminal_owner_locked(_session_id) = nil
-
-    # Teardown may request a fresh acknowledgement for a retirement whose
-    # original reply was lost. Only a receiver retaining the identical object
-    # can acknowledge it, before the original dispatcher settles its waiter.
-    def acknowledge_retained_retirement(_retirement) = nil
-
     def idle?
       raise NotImplementedError
     end
@@ -61,21 +45,7 @@ module Phronomy
       raise NotImplementedError
     end
 
-    def session_retired(fsm_session_id, reason:)
-    end
-
-    # Opt-in completion custody. A receiver must retain its domain obligation
-    # before returning retirement.acceptance. nil, booleans, and acceptance of
-    # another retirement are refusals, not successful adoption.
-    def adopt_retirement(retirement)
-      ExecutionRetirement::UNSUPPORTED
-    end
-
     private
-
-    def transfer_stopped_session(session_id, operation, &block)
-      @channel.transfer_stopped_session(self, session_id, operation, &block)
-    end
 
     def synchronize(&block)
       @channel.synchronize(&block)
@@ -95,11 +65,11 @@ module Phronomy
       @channel.route(self, type: type, payload: payload, &block)
     end
 
-    def assert_event_loop_thread!
+    def assert_serial_owner!
       return if @channel.current?
 
       raise Phronomy::Error,
-        "Phronomy-managed live execution state may only be mutated on EventLoop"
+        "Live execution state may only be mutated by its serial owner"
     end
   end
 end

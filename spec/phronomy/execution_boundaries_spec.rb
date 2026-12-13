@@ -5,6 +5,70 @@ require "open3"
 require "rbconfig"
 
 RSpec.describe "Execution responsibility boundaries" do
+  it "keeps the public invocation context outside execution" do
+    Phronomy.const_get(:InvocationContext)
+    expect(Phronomy.const_source_location(:InvocationContext).first).to end_with("/invocation/invocation_context.rb")
+  end
+
+  it "classifies live objects independently of execution and authorization" do
+    Phronomy.const_get(:ManagedObject)
+    expect(Phronomy.const_source_location(:ManagedObject).first).to end_with("/common/managed_object.rb")
+    expect(Phronomy::Concurrency::WorkerInputRestricted).to equal(Phronomy::ManagedObject)
+  end
+
+  it "can attach controls without a policy carrier while rejecting it at the public boundary" do
+    source = Phronomy::Concurrency::CancellationToken.new
+    context = Class.new { include Phronomy::ExecutionContext }.new(
+      task_id: "job", parent_task_id: nil, cancellation_token: source, deadline: nil
+    )
+    expect(context).not_to respond_to(:approval_policy, :redaction_policy, :token_budget, :user_id)
+    expect { Phronomy::Execution.run_async([], invocation_context: context) {} }
+      .to raise_error(TypeError, /InvocationContext/)
+    handle = Phronomy::Blocking.call_async(invocation_context: context) { raise "must not start" }
+    expect { handle.wait_result }.to raise_error(TypeError, /InvocationContext/)
+    controls = Phronomy::ExecutionControls.new(invocation_context: context, cancellation_token: nil)
+    expect(controls.token).not_to be_cancelled
+    source.cancel!
+    expect(controls.token).to be_cancelled
+  ensure
+    controls&.close
+  end
+
+  it "keeps the action error hierarchy outside execution" do
+    %i[InvalidAsyncWorkflowActionError InvalidAsyncEntryActionError InvalidAsyncTransitionActionError].each do |name|
+      Phronomy.const_get(name)
+      expect(Phronomy.const_source_location(name).first).to include("/action_errors/")
+    end
+  end
+
+  it "derives a scoped child without changing the caller or losing its non-execution values" do
+    policy = ->(_) { :require_approval }
+    redaction = Object.new
+    deadline = Phronomy::Concurrency::Deadline.in(60)
+    parent = Phronomy::InvocationContext.new(user_id: "reviewer", task_id: "task", parent_task_id: "root",
+      approval_policy: policy, redaction_policy: redaction, token_budget: 512, deadline: deadline)
+    run = child = nil
+    outcomes = Phronomy::Execution.run([1], invocation_context: parent) do |_, execution|
+      run = execution.invocation_context
+      execution.start_child(parent_task_id: "task") do |context, _|
+        child = context
+        Phronomy::TaskResult.completed(:ok)
+      end
+    end
+    expect(outcomes.first.value).to eq(:ok)
+    expect(child).to be_a(Phronomy::InvocationContext)
+    expect(child).not_to equal(run)
+    expect(child).to have_attributes(user_id: "reviewer", task_id: "task", parent_task_id: "task", token_budget: 512)
+    expect(child.approval_policy).to equal(policy)
+    expect(child.redaction_policy).to equal(redaction)
+    expect(child.deadline).to equal(deadline)
+    expect(child.cancellation_token).to equal(run.cancellation_token)
+    expect(child.__execution_scope).to equal(run.__execution_scope)
+    expect(child.__execution_scope.__open?).to be(false)
+    expect(run.parent_task_id).to eq("root")
+    expect(parent).to have_attributes(parent_task_id: "root", cancellation_token: nil, __execution_scope: nil)
+  end
+
   it "uses values and result composition without loading Engine" do
     source = <<~RUBY
       require "phronomy"
@@ -16,6 +80,24 @@ RSpec.describe "Execution responsibility boundaries" do
       abort "result changed" unless result.wait_result == 7
       outcomes = Phronomy::TaskResult.all_settled([result]).wait_result
       abort "collector changed" unless outcomes.first.value == 7
+      pending = Phronomy::TaskResult.deferred
+      Phronomy::WaitPolicy.without_blocking(error_for: ->(op) { IOError.new(op.to_s) }) do
+        begin
+          pending.wait_result(timeout: 0)
+          abort "pending wait accepted"
+        rescue IOError => error
+          abort "wrong operation" unless error.message == "task_result_wait"
+        end
+      end
+      abort "runtime errors loaded by Execution" if $LOADED_FEATURES.any? { |path| path.include?("/phronomy/runtime_errors/") }
+      abort "wrong error base" unless Phronomy::RuntimeShutdownReentrancyError.superclass == Phronomy::RuntimeShutdownError
+      [Phronomy::EventLoopReentrancyError, Phronomy::RuntimeShutdownError, Phronomy::PoolShutdownError].each do |type|
+        abort "wrong error base" unless type.superclass == Phronomy::Error
+      end
+      contract_file = Phronomy.const_source_location(:StoppedTerminalCustody).first
+      abort "recovery contract belongs to Execution" unless contract_file.include?("/phronomy/recovery/")
+      abort "stopped transfer loaded eagerly" unless Phronomy.autoload?(:StoppedTerminalTransfer)
+      abort "stopped transfer factory is public" if Phronomy::StoppedTerminalCustody.respond_to?(:build_transfer)
       loaded = $LOADED_FEATURES.grep(%r{/phronomy/engine/})
       abort "mechanism loaded: \#{loaded.inspect}" unless loaded.empty?
     RUBY
@@ -41,20 +123,30 @@ RSpec.describe "Execution responsibility boundaries" do
     expect(aggregate.wait_result.first.value).to eq(:done)
     expect(scope.__open?).to be(false)
   end
+end
 
-  it "restores nested blocking policy on exceptions without affecting another thread" do
-    expect(Phronomy::WaitPolicy.blocking_forbidden?).to be(false)
-    Phronomy::WaitPolicy.without_blocking do
-      expect(Phronomy::WaitPolicy.blocking_forbidden?).to be(true)
-      expect(Thread.new { Phronomy::WaitPolicy.blocking_forbidden? }.value).to be(false)
-      expect do
-        Phronomy::WaitPolicy.without_blocking { raise "probe" }
-      end.to raise_error("probe")
-      expect(Phronomy::WaitPolicy.blocking_forbidden?).to be(true)
-      expect { Phronomy::TaskResult.deferred.wait_result }
-        .to raise_error(Phronomy::EventLoopReentrancyError)
+RSpec.describe Phronomy::WaitPolicy do
+  it "checks for a pending wait only when blocking is forbidden" do
+    described_class.check!(:task_result_wait) { raise "unnecessary check" }
+    described_class.without_blocking(error_for: ->(_) { raise "unexpected rejection" }) do
+      expect(Phronomy::TaskResult.completed(42).wait_result).to eq(42)
     end
-    expect(Phronomy::WaitPolicy.blocking_forbidden?).to be(false)
+  end
+
+  it "restores nested refusal handlers on exceptions without affecting another thread" do
+    pending = Phronomy::TaskResult.deferred
+    described_class.without_blocking(error_for: ->(op) { IOError.new(op.to_s) }) do
+      expect(described_class.blocking_forbidden?).to be(true)
+      expect(Thread.new { described_class.blocking_forbidden? }.value).to be(false)
+      expect {
+        described_class.without_blocking(error_for: ->(op) { ArgumentError.new(op.to_s) }) { pending.join(0) }
+      }.to raise_error(ArgumentError, "task_result_join")
+      expect { described_class.without_blocking(error_for: nil) {} }.to raise_error(ArgumentError)
+      expect { pending.wait_result(timeout: 0) }.to raise_error(IOError, "task_result_wait")
+      expect { Phronomy::Execution.run([1]) { raise "must not start" } }.to raise_error(IOError, "execution_run")
+    end
+    expect(described_class.blocking_forbidden?).to be(false)
+    expect(pending.join(0)).to be_nil
   end
 end
 

@@ -146,6 +146,13 @@
       "group": "G14"
     },
     {
+      "id": "M94",
+      "directory": "lib/phronomy/runtime_errors",
+      "role": "Reentrancy and shutdown errors",
+      "mixed": false,
+      "group": "G67"
+    },
+    {
       "id": "M14",
       "directory": "lib/phronomy/filter",
       "role": "Input filters",
@@ -399,6 +406,13 @@
       "group": "G58"
     },
     {
+      "id": "M93",
+      "directory": "lib/phronomy/recovery",
+      "role": "Stopped terminal recipient and receipt contract",
+      "mixed": false,
+      "group": "G66"
+    },
+    {
       "id": "M77",
       "directory": "lib/phronomy/execution/concurrency",
       "role": "Cancellation / deadline / composition / subscriptions",
@@ -432,6 +446,20 @@
       "role": "Optional application event delivery over public execution APIs",
       "mixed": false,
       "group": "G65"
+    },
+    {
+      "id": "M95",
+      "directory": "lib/phronomy/invocation",
+      "role": "Invocation context / public execution entry points",
+      "mixed": false,
+      "group": "G68"
+    },
+    {
+      "id": "M96",
+      "directory": "lib/phronomy/action_errors",
+      "role": "Synchronous action errors",
+      "mixed": false,
+      "group": "G69"
     }
   ],
   "groups": [
@@ -789,6 +817,38 @@
         "M91"
       ],
       "kind": "application_integration"
+    },
+    {
+      "id": "G66",
+      "title": "STOPPED TERMINAL RECOVERY CONTRACT",
+      "kind": "recovery_contract",
+      "members": [
+        "M93"
+      ]
+    },
+    {
+      "id": "G67",
+      "title": "RUNTIME ERROR CONTRACT",
+      "kind": "runtime_error_contract",
+      "members": [
+        "M94"
+      ]
+    },
+    {
+      "id": "G68",
+      "title": "INVOCATION API",
+      "kind": "invocation_api",
+      "members": [
+        "M95"
+      ]
+    },
+    {
+      "id": "G69",
+      "title": "ACTION ERROR CONTRACT",
+      "kind": "action_error_contract",
+      "members": [
+        "M96"
+      ]
     }
   ],
   "matrix_order": [
@@ -818,6 +878,7 @@
     "M60",
     "M59",
     "M61",
+    "M93",
     "M08",
     "M25",
     "M40",
@@ -834,6 +895,7 @@
     "M11",
     "M12",
     "M13",
+    "M94",
     "M41",
     "M33",
     "M44",
@@ -852,12 +914,14 @@
     "M87",
     "M74",
     "M76",
-    "M77"
+    "M77",
+    "M95",
+    "M96"
   ],
   "group_number_semantics": "Stable identifiers only; no ordering or abstraction rank",
   "execution_abstraction_revision": 3,
   "execution_framework_unified": true,
-  "scope_note": "r8 unit 14: Agent owns recovery subjects and factual resolution rules; Persistence owns generic revision/snapshot evidence comparison. Workflow retains save interpretation and admission decisions. No independent Recovery Contract; durable Workflow children are deferred feature work.",
+  "scope_note": "Agent and Workflow own their recovery decisions. Persistence owns generic revision and snapshot comparisons. The stopped terminal recovery contract exposes the designated recipient and receipt; runtime composition coordinates their transfer.",
   "persistence_framework_separated": true,
   "r8_unit5_contracts": true,
   "r8_unit6_contracts": true,

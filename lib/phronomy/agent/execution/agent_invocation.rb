@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 require "securerandom"
 require "time"
@@ -8,7 +8,7 @@ require "time"
 module Phronomy
   module Agent
     class AgentInvocation
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       # execution_id is the logical Agent execution parent. Concrete Runtime
       # routing identity belongs only to the owning FSMSession incarnation.

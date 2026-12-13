@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 require "time"
 require "securerandom"
@@ -8,7 +8,7 @@ require "securerandom"
 module Phronomy
   module Agent
     class ExecutionCoordinator
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       # External/API -> EventLoop control messages.
       StartCommand = Data.define(
@@ -251,7 +251,7 @@ module Phronomy
         environment = @agent.__execution_environment
         return retain_dispatch_preparation(operation, :provider) if retained_dispatch_eligible?(operation)
 
-        task = environment.submit(on_full: :raise) do
+        task = environment.submit(admission: :immediate) do
           @dispatch_preparation.prepare_provider(operation)
         end
         task.on_complete do |result, error|
@@ -274,7 +274,7 @@ module Phronomy
         environment = @agent.__execution_environment
         return retain_dispatch_preparation(operation, :tool) if retained_dispatch_eligible?(operation)
 
-        task = environment.submit(on_full: :raise) do
+        task = environment.submit(admission: :immediate) do
           @dispatch_preparation.prepare_tools(operation)
         end
         task.on_complete do |result, error|
@@ -646,7 +646,7 @@ module Phronomy
           root: @agent.send(:__root_for_operation),
           journal_records: @agent.send(:_journal_records_snapshot)
         )
-        task = environment.submit(on_full: :raise) do
+        task = environment.submit(admission: :immediate) do
           @initial_preparation.recover(operation)
         end
         task.on_complete do |result, error|
@@ -1217,7 +1217,7 @@ module Phronomy
             invocation: state.invocation, suspended_cancellation: suspended_cancellation,
             committer: @approval_resume_commit).start
         end
-        task = environment.submit(on_full: :raise) do
+        task = environment.submit(admission: :immediate) do
           @approval_resume_commit.commit(operation)
         end
         submitted = true
@@ -1793,7 +1793,7 @@ module Phronomy
           return TerminalCustody.new(coordinator: self, operation: operation,
             task: nil, retained_owner: retained, error: nil)
         end
-        task = environment.submit(on_full: :raise) do
+        task = environment.submit(admission: :immediate) do
           # Only the operation-specific immutable durable snapshot crosses the
           # worker boundary. TaskResult/listener delivery state stays outside it.
           @outcome_committer.commit_outcome(operation)

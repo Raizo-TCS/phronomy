@@ -136,7 +136,7 @@ RSpec.describe "Workflow terminal save submission contract" do
     runner.instance_variable_set(:@recovery_identity, Object.new.freeze)
     registry.admit_workflow("workflow-save", owner_token: owner)
     registry.bind_workflow_session("workflow-save", owner_token: owner, fsm_session_id: "terminal-session")
-    expect(environment).to receive(:submit).with(on_full: :raise) do |&work|
+    expect(environment).to receive(:submit).with(admission: :immediate) do |&work|
       expect(registry.terminal_operation(owner)).to be_a(Phronomy::WorkflowTerminalOperation)
       stages[:work] = work
       offload_task

@@ -120,7 +120,7 @@ RSpec.describe "Team cancellation delivery through the owning host" do
     # The held provider already occupies the only ordinary worker.
     expect(runtime.offload.active_count).to eq(1)
     queued = Array.new(8) { runtime.offload.submit(on_full: :raise) { :queued_work } }
-    expect { environment.submit(on_full: :raise) { :must_not_run } }
+    expect { environment.submit(admission: :immediate) { :must_not_run } }
       .to raise_error(Phronomy::BackpressureError)
     allow(environment).to receive(:submit).and_call_original
 

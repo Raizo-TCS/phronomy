@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 require "securerandom"
 require "time"
@@ -12,7 +12,7 @@ module Phronomy
     # the execution owner. Per-operation state is kept in local variables.
     # @api private
     class InitialPreparation
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       Command = Data.define(
         :root, :journal_records, :input, :config, :preparation_replayable

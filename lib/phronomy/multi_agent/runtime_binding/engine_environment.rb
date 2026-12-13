@@ -8,6 +8,7 @@ module Phronomy
     class EngineEnvironment < ExecutionEnvironment
       def initialize(runtime: Phronomy::Runtime.instance)
         @runtime = runtime
+        @submitter = Phronomy::ExecutionBinding.new(runtime: runtime)
       end
 
       def admissions
@@ -28,7 +29,7 @@ module Phronomy
       def current? = @runtime.equal?(Phronomy::Runtime.instance)
 
       def submit(**options, &operation)
-        Phronomy::Execution.submit(runtime: @runtime, **options, &operation)
+        @submitter.submit(**options, &operation)
       end
     end
   end

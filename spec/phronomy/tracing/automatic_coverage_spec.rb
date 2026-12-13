@@ -217,8 +217,8 @@ RSpec.describe "D02-F03 automatic tracing coverage" do
 
   it "removes the unused InvocationContext tracer_span API without adding a replacement trace context" do
     invocation_context =
-      File.read(File.join(root, "lib/phronomy/execution/invocation_context.rb"))
-    runtime_rbs = File.read(File.join(root, "sig/phronomy/execution/invocation_context.rbs"))
+      File.read(File.join(root, "lib/phronomy/invocation/invocation_context.rb"))
+    runtime_rbs = File.read(File.join(root, "sig/phronomy/invocation/invocation_context.rbs"))
     api_snapshot =
       File.read(File.join(root, "spec/fixtures/api_snapshot.json"))
     automatic =

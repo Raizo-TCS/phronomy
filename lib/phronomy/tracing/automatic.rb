@@ -15,6 +15,10 @@ module Phronomy
       Handle = Data.define(:name, :tracer, :span, :trace_pii)
       private_constant :Handle
 
+      class << self
+        attr_writer :finish_submission
+      end
+
       module_function
 
       def start(name, input: nil, **metadata)
@@ -137,13 +141,7 @@ module Phronomy
 
       def submit_finish(handle, attributes)
         # Diagnostic completion must not occupy a business-work admission slot.
-        # The existing Runtime pool registry owns this bounded pool and shutdown.
-        Phronomy::Execution.submit(
-          pool_name: :automatic_tracing,
-          size: 1,
-          queue_size: 100,
-          on_full: :raise
-        ) do
+        @finish_submission.call do
           finish_now(handle, attributes)
         end.on_complete do |_value, error|
           if error

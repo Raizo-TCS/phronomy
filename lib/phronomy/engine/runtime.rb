@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../execution/concurrency/worker_input_restricted"
+require_relative "../common/managed_object"
 
 require_relative "runtime/timer_queue"
 require_relative "runtime/shutdown_result"
@@ -8,7 +8,7 @@ require_relative "runtime/timer_service"
 
 module Phronomy
   class Runtime
-    include Phronomy::Concurrency::WorkerInputRestricted
+    include Phronomy::ManagedObject
 
     @instance_mutex = Mutex.new
 

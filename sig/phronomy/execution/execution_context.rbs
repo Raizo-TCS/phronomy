@@ -1,0 +1,11 @@
+module Phronomy
+  module ExecutionContext
+    @execution_scope: _ExecutionScope?
+    def __bind_execution: (_ExecutionScope? scope) -> self
+    def __execution_scope: () -> _ExecutionScope?
+    attr_reader cancellation_token: Concurrency::CancellationToken?
+    attr_reader deadline: Concurrency::Deadline?
+    attr_reader task_id: String?
+    attr_reader parent_task_id: String?
+  end
+end

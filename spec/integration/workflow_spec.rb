@@ -33,6 +33,54 @@ RSpec.describe "Group 29: Phronomy::Workflow DSL", :integration do
     yield nil
   end
 
+  it "returns the accepted stopped terminal receipt after replacing the original Runtime" do
+    runtime = Phronomy::Runtime.instance
+    repository = Phronomy::PersistenceComposition.in_memory.workflow
+    fail_readback = false
+    allow(repository).to receive(:save).and_wrap_original do |save, *args, **options|
+      save.call(*args, **options)
+      fail_readback = true
+      raise IOError, "terminal save reply lost"
+    end
+    allow(repository).to receive(:load).and_wrap_original do |load, id|
+      if fail_readback
+        fail_readback = false
+        raise IOError, "terminal readback unavailable"
+      end
+      load.call(id)
+    end
+
+    workflow = Phronomy::Workflow.define(WorkflowTestContext, persistence: repository) do
+      initial :prepare
+      state :prepare
+      transition from: :prepare, to: :__finish__
+    end
+    operation = workflow.invoke_async({value: "retained"}, config: {workflow_instance_id: "stopped-receipt"})
+    diagnostic = nil
+    expect { operation.wait_result(timeout: 3) }.to raise_error(Phronomy::WorkflowTerminalRecoveryError) { |error|
+      diagnostic = error
+    }
+    recipient = diagnostic.recovery.new_stopped_recipient
+    dispatcher = runtime.event_loop
+    runtime.shutdown(timeout: 0, cancel_grace: 0.2)
+    Timeout.timeout(3) do
+      Thread.pass until !dispatcher.thread_alive? && runtime.__stopped_workers_quiescent?
+    end
+    receipt = recipient.reconcile
+    expect(receipt.outcome).to eq(:confirmed_post)
+    expect(receipt.value.fetch(:fields).fetch(:value)).to eq("retained")
+    expect(runtime.reconcile_shutdown).to be_cleanup_complete
+    Phronomy.reset_runtime!
+    expect(Phronomy::Runtime.instance).not_to equal(runtime)
+
+    expect(repository).not_to receive(:load)
+    expect(recipient.reconcile).to equal(receipt)
+    Phronomy::WaitPolicy.without_blocking(error_for: ->(op) { IOError.new("unexpected wait for #{op}") }) do
+      expect { recipient.reconcile }.to raise_error(Phronomy::EventLoopReentrancyError)
+    end
+    expect { operation.wait_result(timeout: 3) }.to raise_error { |error| expect(error).to equal(diagnostic) }
+  end
+
   # ---------------------------------------------------------------------------
   # Test cases
   # ---------------------------------------------------------------------------

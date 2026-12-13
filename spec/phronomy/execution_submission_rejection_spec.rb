@@ -13,7 +13,7 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
         @calls = 0
       end
 
-      def submit(on_full: :wait)
+      def submit(admission: :wait)
         @calls += 1
         Phronomy::TaskResult.completed(yield)
       end
@@ -28,19 +28,29 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
     described_class.backend_provider = previous
   end
 
+  it "passes the operation controls and returns the destination's original TaskResult" do
+    destination = Object.new
+    token = Phronomy::Concurrency::CancellationToken.new
+    task = Phronomy::TaskResult.completed(:completed)
+    expect(destination).to receive(:submit).once.with(admission: :wait_up_to,
+      admission_timeout: 1, timeout: 5, cancellation_token: token).and_return(task)
+    expect(described_class.submit(submitter: destination, admission: :wait_up_to,
+      admission_timeout: 1, timeout: 5, cancellation_token: token) { :unused }).to equal(task)
+  end
+
   it "preserves ordinary submission through a legacy fixed-keyword backend" do
     backend = legacy_class.new
     with_backend(backend) do
-      task = described_class.submit(on_full: :raise, on_rejected: receiver) { :completed }
+      task = described_class.submit(admission: :immediate, on_rejected: receiver) { :completed }
       expect(task.wait_result).to eq(:completed)
     end
     expect(backend.calls).to eq(1)
     expect(refusals).to be_empty
   end
 
-  it "preserves ordinary submission through a legacy fixed-keyword pool" do
+  it "preserves ordinary submission through a explicit fixed-keyword destination" do
     pool = legacy_class.new
-    task = Phronomy::ExecutionBinding.submit(pool: pool, on_full: :raise, on_rejected: receiver) { :completed }
+    task = described_class.submit(submitter: pool, admission: :immediate, on_rejected: receiver) { :completed }
     expect(task.wait_result).to eq(:completed)
     expect(pool.calls).to eq(1)
     expect(refusals).to be_empty
@@ -54,7 +64,7 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
         @calls = 0
       end
 
-      def submit(on_full: :wait)
+      def submit(admission: :wait)
         @calls += 1
         Phronomy::TaskResult.completed(yield)
       end
@@ -62,7 +72,7 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
     environment = environment_class.new
     expect(environment.supports_submission_rejection?).to be(true)
     task = described_class.submit_with_rejection_evidence(environment,
-      on_full: :raise, on_rejected: receiver) { :completed }
+      admission: :immediate, on_rejected: receiver) { :completed }
     expect(task.wait_result).to eq(:completed)
     expect(environment.calls).to eq(1)
     expect(refusals).to be_empty
@@ -73,7 +83,7 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
     failure = Phronomy::BackpressureError.new("legacy submission failed")
     with_backend(backend) do
       expect {
-        described_class.submit(on_full: :raise, on_rejected: receiver) { raise failure }
+        described_class.submit(admission: :immediate, on_rejected: receiver) { raise failure }
       }.to raise_error { |error| expect(error).to equal(failure) }
     end
     expect(backend.calls).to eq(1)
@@ -85,7 +95,7 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
     backend = Object.new
     backend.define_singleton_method(:submit) { |**options, &block| target.submit(**options, &block) }
     with_backend(backend) do
-      task = described_class.submit(on_full: :raise, on_rejected: receiver) { :completed }
+      task = described_class.submit(admission: :immediate, on_rejected: receiver) { :completed }
       expect(task.wait_result).to eq(:completed)
     end
     expect(target.calls).to eq(1)
@@ -96,7 +106,7 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
     backend = legacy_class.new
     backend.define_singleton_method(:supports_submission_rejection?) { false }
     with_backend(backend) do
-      task = described_class.submit(on_full: :raise, on_rejected: receiver) { :completed }
+      task = described_class.submit(admission: :immediate, on_rejected: receiver) { :completed }
       expect(task.wait_result).to eq(:completed)
     end
     expect(backend.calls).to eq(1)
@@ -107,14 +117,14 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
     backend = Object.new
     calls = 0
     backend.define_singleton_method(:supports_submission_rejection?) { true }
-    backend.define_singleton_method(:submit) do |on_full: :wait, on_rejected: nil, &block|
+    backend.define_singleton_method(:submit) do |admission: :wait, on_rejected: nil, &block|
       calls += 1
       on_rejected&.call(failure)
       raise failure
     end
     with_backend(backend) do
       expect {
-        described_class.submit(on_full: :raise, on_rejected: receiver) { raise "must not start" }
+        described_class.submit(admission: :immediate, on_rejected: receiver) { raise "must not start" }
       }.to raise_error { |error| expect(error).to equal(failure) }
     end
     expect(calls).to eq(1)
@@ -126,14 +136,14 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
     calls = 0
     ran = 0
     backend.define_singleton_method(:supports_submission_rejection?) { true }
-    backend.define_singleton_method(:submit) do |on_full: :wait, on_rejected: nil, &block|
+    backend.define_singleton_method(:submit) do |admission: :wait, on_rejected: nil, &block|
       calls += 1
       block.call
       raise ArgumentError, "wrapper failed after starting work"
     end
     with_backend(backend) do
       expect {
-        described_class.submit(on_full: :raise, on_rejected: receiver) { ran += 1 }
+        described_class.submit(admission: :immediate, on_rejected: receiver) { ran += 1 }
       }.to raise_error(ArgumentError, "wrapper failed after starting work")
     end
     expect(calls).to eq(1)
@@ -154,6 +164,6 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
     runtime = Object.new
     environment = Phronomy::Agent::EngineEnvironment.new(runtime: runtime)
     expect(environment.supports_submission_rejection?).to be(true)
-    expect(Phronomy::ExecutionBinding.supports_submission_rejection?).to be(true)
+    expect(Phronomy::ExecutionBinding.new(runtime: runtime).supports_submission_rejection?).to be(true)
   end
 end

@@ -80,7 +80,7 @@ module Phronomy
         __with_operation(async: true) do
           __assert_live_agent!
           environment = __execution_environment
-          environment.submit(on_full: :raise) do
+          environment.submit(admission: :immediate) do
             requested = persistence.request_cancellation(agent_id: agent_id, execution_id: execution_id)
             ExecutionCancellation.signal(execution_id, agent_id, environment: environment) if requested
             persistence.observe_execution(agent_id: agent_id, execution_id: execution_id)

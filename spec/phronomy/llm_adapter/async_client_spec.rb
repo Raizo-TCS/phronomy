@@ -136,9 +136,11 @@ RSpec.describe Phronomy::LLMAdapter::AsyncClient do
 
   %i[complete_async stream_async].each do |entry|
     it "uses a narrow injected submitter for #{entry} without selecting default Runtime" do
-      # OffloadPool conforms to the existing C13 submitter protocol. It does not
-      # accept a pool: or runtime: keyword; no Engine type is needed by the client.
-      instance = described_class.new(adapter: adapter, submitter: pool)
+      submitter = double("bound execution destination")
+      expect(submitter).to receive(:submit).with(cancellation_token: nil, admission: :immediate) do |&work|
+        pool.submit(on_full: :raise, &work)
+      end
+      instance = described_class.new(adapter: adapter, submitter: submitter)
       allow(adapter).to receive(:complete).and_return(:response)
       allow(adapter).to receive(:stream) { |*, &sink|
         sink.call(:chunk)
@@ -152,7 +154,7 @@ RSpec.describe Phronomy::LLMAdapter::AsyncClient do
     end
   end
 
-  it "lets an explicit pool override the injected submitter through the existing Execution protocol" do
+  it "lets an explicit pool override the injected submitter" do
     submitter = double("unused connection")
     expect(submitter).not_to receive(:submit)
     instance = described_class.new(adapter: adapter, submitter: submitter)
@@ -165,7 +167,7 @@ RSpec.describe Phronomy::LLMAdapter::AsyncClient do
     started = Queue.new
     release = Queue.new
     token = Phronomy::Concurrency::CancellationToken.new
-    instance = described_class.new(adapter: adapter, submitter: pool)
+    instance = described_class.new(adapter: adapter, pool: pool)
     allow(adapter).to receive(:complete) do
       started << true
       release.pop

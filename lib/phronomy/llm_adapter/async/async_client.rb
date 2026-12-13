@@ -36,10 +36,9 @@ module Phronomy
 
       def submit(pool, cancellation_token, &operation)
         if pool
-          Phronomy::Execution.submit(pool: pool, cancellation_token: cancellation_token,
-            on_full: :raise, &operation)
+          pool.submit(cancellation_token: cancellation_token, on_full: :raise, &operation)
         else
-          @submitter.submit(cancellation_token: cancellation_token, on_full: :raise, &operation)
+          @submitter.submit(cancellation_token: cancellation_token, admission: :immediate, &operation)
         end
       end
     end

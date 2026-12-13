@@ -22,7 +22,7 @@ RSpec.describe "Engine execution receiver lifecycle (ADR-042; F0/F3/F4, no X0)" 
       end
 
       def deliver(message)
-        assert_event_loop_thread!
+        assert_serial_owner!
         case message
         when :barrier
           @entered << :barrier
@@ -150,10 +150,10 @@ RSpec.describe "Engine execution receiver lifecycle (ADR-042; F0/F3/F4, no X0)" 
   it "does not grant a caller thread mutation authority" do
     registry = Phronomy::Agent::ExecutionRegistry.for(event_loop)
     expect { registry.admit_agent_execution("agent", owner_token: Object.new) }
-      .to raise_error(Phronomy::Error, /only be mutated on EventLoop/)
+      .to raise_error(Phronomy::Error, /only be mutated by its serial owner/)
     workflow = Phronomy::WorkflowExecutionRegistry.for(event_loop)
     expect { workflow.admit_workflow("workflow", owner_token: Object.new) }
-      .to raise_error(Phronomy::Error, /only be mutated on EventLoop/)
+      .to raise_error(Phronomy::Error, /only be mutated by its serial owner/)
     expect(event_loop).to be_idle
   end
 end

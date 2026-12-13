@@ -28,7 +28,7 @@ module Phronomy
       unless @operation.is_a?(WorkflowTerminalOperation) && @operation.recovery.equal?(self)
         raise ArgumentError, "recovery is not the exact original terminal capability"
       end
-      Phronomy::StoppedTerminalCustody.send(:new, @operation)
+      @operation.new_stopped_recipient
     end
 
     private

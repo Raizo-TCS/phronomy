@@ -33,15 +33,21 @@ module Phronomy
       def transaction_async(cancellation_token: nil, timeout: nil, &operation)
         raise ArgumentError, "transaction_async requires a block" unless operation
 
-        Phronomy::Execution.submit(pool: default_pool, timeout: timeout, cancellation_token: cancellation_token, on_full: :raise) do
+        submit(timeout: timeout, cancellation_token: cancellation_token) do
           @backend.transaction(&operation)
         end
       end
 
       private
 
-      def default_pool
-        @pool
+      def submit(timeout:, cancellation_token:, &operation)
+        if @pool
+          @pool.submit(timeout: timeout, cancellation_token: cancellation_token,
+            on_full: :raise, &operation)
+        else
+          Phronomy::Execution.submit(admission: :immediate, timeout: timeout,
+            cancellation_token: cancellation_token, &operation)
+        end
       end
     end
   end

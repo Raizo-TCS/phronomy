@@ -1,7 +1,7 @@
 module Phronomy
   class EventLoop
     def __execution_receiver: (key: untyped) -> ExecutionReceiver?
-    def __register_execution_receiver: (key: untyped, receiver: ExecutionReceiver) -> ExecutionReceiver
+    def __register_execution_receiver: (key: untyped, receiver: ExecutionReceiver, ?cleanup_ready: (^() -> bool)?) -> ExecutionReceiver
     def __synchronize_execution_state: [V] () { () -> V } -> V
     def __admit_execution: [V] (ExecutionReceiver receiver) { () -> V } -> V
     def __post_execution: (ExecutionReceiver receiver, untyped message, ?admission: bool, ?completion: TaskResult[untyped]?) -> bool

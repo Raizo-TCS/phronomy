@@ -55,6 +55,22 @@ RSpec.describe "Group 7: Workflow", :integration do
     field :label, type: :replace, default: "initial"
   end
 
+  it "preserves synchronous action failures across the workflow result boundary" do
+    %i[entry transition].each do |kind|
+      invalid = ->(_) { Phronomy::TaskResult.completed(:unexpected) }
+      app = Phronomy::Workflow.define(G7ReplaceState) do
+        initial :start
+        state :start
+        entry :start, invalid if kind == :entry
+        transition from: :start, to: :__finish__, action: ((kind == :transition) ? invalid : nil)
+      end
+      expected = (kind == :entry) ? Phronomy::InvalidAsyncEntryActionError : Phronomy::InvalidAsyncTransitionActionError
+      expect { app.invoke_async({}).wait_result(timeout: 5) }.to raise_error(Phronomy::InvalidAsyncWorkflowActionError) { |error|
+        expect(error).to be_an_instance_of(expected)
+      }
+    end
+  end
+
   # TC-001: linear; no interrupt; replace-type; stateless
   describe "TC-001" do
     it "executes both states in order" do

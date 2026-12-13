@@ -3,6 +3,8 @@
 require_relative "spec_helper"
 require_relative "support/factors"
 require_relative "support/llm_stub"
+require "logger"
+require "stringio"
 
 # Group 37: OffloadPool boundary
 #
@@ -242,6 +244,39 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
     end
   end
 
+  it "separates dedicated admission from Blocking's default destination" do
+    runtime = Phronomy::Runtime.instance
+    submitter = Phronomy::ExecutionBinding.new(runtime: runtime,
+      pool_provider: -> { runtime.pool(:isolated_test, size: 1, queue_size: 1) })
+    started = Queue.new
+    release = Queue.new
+    running = Phronomy::Execution.submit(submitter: submitter, admission: :immediate) do
+      started << true
+      release.pop
+      :first
+    end
+    started.pop
+    waiting = Phronomy::Execution.submit(submitter: submitter, admission: :immediate) { :second }
+    refusals = []
+    expect {
+      Phronomy::Execution.submit(submitter: submitter, admission: :immediate,
+        on_rejected: ->(error) { refusals << error }) { raise "must not start" }
+    }.to raise_error(Phronomy::BackpressureError) { |error| expect(refusals).to eq([error]) }
+    expect {
+      Phronomy::Execution.submit(submitter: submitter, admission: :wait_up_to, admission_timeout: 0,
+        on_rejected: ->(error) { refusals << error }) { raise "must not start" }
+    }.to raise_error(Phronomy::TimeoutError)
+    expect(refusals.size).to eq(1)
+
+    expect(Phronomy::Blocking.call_async { :default }.wait_result(timeout: 3)).to eq(:default)
+    release << true
+    expect(running.wait_result(timeout: 3)).to eq(:first)
+    expect(waiting.wait_result(timeout: 3)).to eq(:second)
+  ensure
+    release << true
+    runtime.pool(:isolated_test, size: 1, queue_size: 1).shutdown(drain_timeout: 3)
+  end
+
   # -------------------------------------------------------------------------
   # TC-007: pool_shutdown — Submit after shutdown raises PoolShutdownError
   # -------------------------------------------------------------------------
@@ -295,5 +330,86 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
     ensure
       release << true unless released
     end
+  end
+
+  it "reports cancellation and physical completion through the logger active at each failure" do
+    started = Queue.new
+    release = Queue.new
+    finished = Queue.new
+    cancellation_log = StringIO.new
+    completion_log = StringIO.new
+    Phronomy.with_configuration do |config|
+      config.logger = Logger.new(completion_log)
+      token = Phronomy::Concurrency::CancellationToken.new
+      token.on_cancel { raise IOError, "cancel observer" }
+      task = Phronomy::Blocking.call_async(cancellation_token: token) do
+        started << true
+        release.pop
+      end
+      expect(started.pop(timeout: 3)).to be(true)
+      task.on_complete { raise IOError, "result observer" }
+      task.on_physical_complete { raise IOError, "worker observer" }
+      task.on_physical_complete { finished << true }
+
+      Phronomy.with_configuration do |inner|
+        inner.logger = Logger.new(cancellation_log)
+        token.cancel!
+        expect { task.wait_result(timeout: 3) }.to raise_error(Phronomy::CancellationError)
+        expect(task).not_to be_physical_complete
+      end
+      release << true
+      expect(finished.pop(timeout: 3)).to be(true)
+      expect(task.status).to eq(:cancelled)
+      expect(cancellation_log.string).to include(
+        "[CancellationToken] on_cancel callback raised IOError: cancel observer",
+        "[TaskResult] on_complete callback raised IOError: result observer"
+      )
+      expect(cancellation_log.string).not_to include("worker observer")
+      expect(completion_log.string).to include("[PhysicalCompletionTask] callback raised IOError: worker observer")
+      expect(completion_log.string).not_to include("cancel observer", "result observer")
+    end
+  ensure
+    release.close
+  end
+end
+
+RSpec.describe "Group 37: waiting on the Runtime EventLoop", :integration do
+  let(:runtime) { Phronomy::Runtime.new }
+
+  after { runtime.shutdown }
+
+  def on_event_loop(&action)
+    observed = Phronomy::TaskResult.deferred
+    runtime.timer_queue.schedule(seconds: 0) do
+      observed.complete(action.call)
+    rescue => error
+      observed.fail(error)
+    end
+    observed.wait_result(timeout: 3)
+  end
+
+  it "rejects pending waits and synchronous execution with the existing diagnostics" do
+    pending = Phronomy::TaskResult.deferred
+    expect { on_event_loop { pending.wait_result(timeout: 0) } }
+      .to raise_error(Phronomy::EventLoopReentrancyError,
+        "TaskResult#wait_result cannot block the EventLoop thread; continue via an event")
+    expect { on_event_loop { pending.join(0) } }
+      .to raise_error(Phronomy::EventLoopReentrancyError,
+        "TaskResult#join cannot block the EventLoop thread; continue via an event")
+    expect { on_event_loop { Phronomy::Execution.run([]) {} } }
+      .to raise_error(Phronomy::EventLoopReentrancyError, "Execution.run cannot run on EventLoop; use run_async")
+    expect { pending.wait_result(timeout: 0) }.to raise_error(Phronomy::TimeoutError)
+    expect(pending.join(0)).to be_nil
+    expect(pending).not_to be_done
+  end
+
+  it "allows settled reads and preserves the original failure" do
+    completed = Phronomy::TaskResult.completed(42)
+    original = IOError.new("operation failed")
+    failed = Phronomy::TaskResult.failed(original)
+    expect(on_event_loop { completed.wait_result }).to eq(42)
+    expect(on_event_loop { completed.join }).to equal(completed)
+    expect { on_event_loop { failed.wait_result } }.to raise_error(IOError) { |error| expect(error).to equal(original) }
+    expect(on_event_loop { failed.join }).to equal(failed)
   end
 end

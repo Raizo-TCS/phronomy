@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../execution/concurrency/worker_input_restricted"
+require_relative "../common/managed_object"
 
 require "securerandom"
 require_relative "filterable"
@@ -32,7 +32,7 @@ module Phronomy
     #     max_iterations 15
     #   end
     class Base
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       include Phronomy::Runnable
       include Filterable
@@ -479,7 +479,7 @@ module Phronomy
       # @api public
       def transcript_messages_async
         __with_operation(async: true, read_only: true) do
-          __execution_environment.submit(on_full: :raise) do
+          __execution_environment.submit(admission: :immediate) do
             root, records = persistence.transaction do |tx|
               current = tx.agents.load(agent_id)
               [current, tx.journals.read(agent_id, limit: current.journal_position)]

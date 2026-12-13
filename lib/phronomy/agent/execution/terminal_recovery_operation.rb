@@ -22,7 +22,7 @@ module Phronomy
         else
           evidence.reconcile(persistence: store, original_error: failure)
         end
-        stopped_terminal_receipt(evidence, proof)
+        stopped_terminal_receipt_fields(evidence, proof)
       end
 
       def recovery_class = TerminalRecovery

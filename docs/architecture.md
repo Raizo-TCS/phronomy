@@ -107,8 +107,17 @@ The separately documented external backend-test entry
 `phronomy/testing/persistence_contract` retains its existing opt-in loading
 contract and is excluded from production automatic loading.
 
-Engine owns Event, Execution composition and its outcome exceptions, and the
-synchronous FSM callback exceptions. Recovery owns shared rehydration
+Execution owns result composition, deadlines, cancellation and scope binding.
+The public entry points in `invocation/` validate or create an
+`InvocationContext`. They pass its execution controls to the shared rules.
+For example, deriving a context for a child keeps the caller's approval policy
+while replacing the parent task ID. Only the approval path interprets that
+policy. The normal application entry loads these methods on the existing
+`Execution` class and exposes `Blocking.call_async` under its original name.
+
+Engine owns Event. Engine, Agent and Workflow each check synchronous action
+results and share the exception hierarchy in `action_errors/`.
+Recovery owns shared rehydration
 requirements. Workflow implementation lives under `workflow/execution/`;
 Agent namespace/event loading lives under `agent/api/`, separately from the shared
 Agent lifecycle exceptions in `agent/lifecycle_contract/`. LLM values and
@@ -124,11 +133,10 @@ The application entry loads both composition files; Agent execution and
 namespace loading do not delegate upward to them. See
 [ADR-044](decisions/044-agent-default-and-one-shot-composition.md).
 
-Types excluded from authorization worker inputs declare the internal,
-methodless `Concurrency::WorkerInputRestricted` contract at their own
-definitions. ToolInvocation checks that execution-boundary contract rather
-than concrete Workflow types. The original restriction set and opaque
-application-value behavior are preserved; see
+Live framework types include the methodless `ManagedObject` marker at their own
+definitions. `Tool::Authorization` rejects marked values in snapshots and
+behavior handles. The original restriction set and opaque application-value
+behavior are preserved. See
 [ADR-045](decisions/045-worker-input-restriction-ownership.md).
 
 Agent implementation files are grouped into lifecycle, execution, Tool execution,

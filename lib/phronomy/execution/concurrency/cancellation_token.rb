@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
-require_relative "worker_input_restricted"
+require_relative "../../common/managed_object"
+require_relative "../execution_notifications"
 
 module Phronomy
   module Concurrency
     # Cooperative cancellation token for Agent/Tool work.
     class CancellationToken
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       # Creates a token that expires after +seconds+ measured with the monotonic clock.
       # @api public
@@ -98,14 +99,7 @@ module Phronomy
       def deliver_cancel_callback(callback)
         callback.call
       rescue => error
-        begin
-          Phronomy::RuntimeSettings.current.logger&.error do
-            "[CancellationToken] on_cancel callback raised #{error.class}: #{error.message}"
-          end
-        rescue
-          # Reporting must not interrupt delivery to the remaining observers.
-          nil
-        end
+        ExecutionNotifications.report(:on_cancel, error)
       end
 
       # Removes an explicit-cancellation callback that is no longer needed.

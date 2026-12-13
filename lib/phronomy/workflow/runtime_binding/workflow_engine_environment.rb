@@ -7,6 +7,7 @@ module Phronomy
   class WorkflowEngineEnvironment < WorkflowExecutionEnvironment
     def initialize(runtime: Phronomy::Runtime.instance)
       @runtime = runtime
+      @submitter = Phronomy::ExecutionBinding.new(runtime: runtime)
     end
 
     def registry
@@ -22,7 +23,7 @@ module Phronomy
     def supports_submission_rejection? = true
 
     def submit(**options, &operation)
-      Phronomy::Execution.submit(runtime: @runtime, **options, &operation)
+      @submitter.submit(**options, &operation)
     end
 
     def compile_transitions(**definition)
@@ -42,7 +43,12 @@ module Phronomy
     end
 
     def register_session(session, completion:)
-      @runtime.event_loop.register(session, completion: completion, receiver: registry)
+      receiver = registry
+      @runtime.event_loop.register(session, completion: completion, receiver: receiver, retirement_handlers: {
+        adopt: receiver.method(:adopt_retirement),
+        acknowledge: receiver.method(:acknowledge_retained_retirement),
+        stopped_owner: receiver.method(:stopped_terminal_owner_locked)
+      })
     end
 
     def retire_session(fsm_session_id:, error:)

@@ -5,7 +5,22 @@ module Phronomy
   end
 
   class EventLoop
-    @execution_receivers: Hash[untyped, _ExecutionReceiver]
-    @session_receivers: Hash[String, _ExecutionReceiver]
+    class ReceiverRegistration < Data
+      attr_reader receiver: _ExecutionReceiver
+      attr_reader cleanup_ready: (^() -> bool)?
+    end
+
+    class SessionRegistration < Data
+      attr_reader receiver: _ExecutionReceiver
+      attr_reader retirement_handlers: {
+        ?adopt: ^(String, ExecutionRetirement) -> untyped,
+        ?acknowledge: ^(String, ExecutionRetirement) -> untyped,
+        ?stopped_owner: ^(String) -> untyped,
+        ?retired: ^(String, reason: Symbol) -> untyped
+      }
+    end
+
+    @execution_receivers: Hash[untyped, ReceiverRegistration]
+    @session_receivers: Hash[String, SessionRegistration]
   end
 end

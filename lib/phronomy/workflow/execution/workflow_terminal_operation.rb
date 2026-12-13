@@ -8,8 +8,6 @@ module Phronomy
   # Domain application and admission release stay on the captured serial owner.
   # @api private
   class WorkflowTerminalOperation
-    include Phronomy::StoppedTerminalCustody::Source
-
     Observe = Data.define(:operation, :observer)
     Ready = Data.define(:operation, :attempt_id)
 
@@ -51,6 +49,15 @@ module Phronomy
 
     def pending?
       @mutex.synchronize { @uncertain && @ownership_state == :retained }
+    end
+
+    def new_stopped_recipient
+      transfer = @mutex.synchronize do
+        @stopped_transfer ||= Phronomy::StoppedTerminalCustody.send(:build_transfer, owner: self, mutex: @mutex,
+          prepare_locked: method(:stopped_transfer_registry_locked!),
+          verify_locked: method(:verify_stopped_transfer_locked!), read: method(:read_stopped_terminal))
+      end
+      transfer.new_recipient
     end
 
     def start
@@ -96,8 +103,8 @@ module Phronomy
       end
     end
 
-    def adopt_retirement(retirement)
-      return false unless retirement.fsm_session_id.to_s == @fsm_session_id.to_s
+    def adopt_retirement(fsm_session_id, retirement)
+      return false unless fsm_session_id == @fsm_session_id
       @mutex.synchronize do
         @retirement = retirement
         @uncertain = true
@@ -164,7 +171,7 @@ module Phronomy
     end
 
     def observe
-      receipt = @mutex.synchronize { @stopped_receipt }
+      receipt = @mutex.synchronize { @stopped_transfer&.receipt_locked }
       if receipt
         return TaskResult.completed(WorkflowTerminalRecoveryResult.new(recovery: recovery, outcome: receipt.outcome,
           revision: receipt.revision, application_state: :pending, ownership_state: :transferred,
@@ -203,16 +210,26 @@ module Phronomy
 
     private
 
+    def stopped_transfer_registry_locked!
+      return @registry if @registry && @uncertain && @attempts.quiescent_locked?
+
+      raise Phronomy::RuntimeShutdownError, "terminal custody is busy or has no physical completion proof"
+    end
+
+    def verify_stopped_transfer_locked!
+      return if @attempts.quiescent_locked? && @ownership_state == :retained
+
+      raise Phronomy::RuntimeShutdownError, "original terminal authority changed"
+    end
+
     def read_stopped_terminal(retry_save:)
       raise Phronomy::Error, "stopped Workflow supports reconciliation only" if retry_save
       proof = WorkflowTerminalPersistence.reconcile(@command, @original_error || @last_error)
       case proof.outcome
       when :success
-        Phronomy::StoppedTerminalCustody::Receipt.new(recovery_id: recovery_id, outcome: :confirmed_post,
-          revision: proof.revision, value: @snapshot, error: nil)
+        {recovery_id: recovery_id, outcome: :confirmed_post, revision: proof.revision, value: @snapshot, error: nil}
       when :known_failure
-        Phronomy::StoppedTerminalCustody::Receipt.new(recovery_id: recovery_id, outcome: :confirmed_pre,
-          revision: nil, value: nil, error: proof.error)
+        {recovery_id: recovery_id, outcome: :confirmed_pre, revision: nil, value: nil, error: proof.error}
       else
         raise(proof.error || Phronomy::Error.new("original Workflow terminal disposition is unconfirmed"))
       end

@@ -10,16 +10,29 @@ module Phronomy
     class << self
       attr_writer :backend_provider
 
-      def submit(on_rejected: nil, **options, &operation)
+      # Submit once through a destination selected by the caller or composition.
+      # :wait_up_to uses admission_timeout to limit the wait for acceptance.
+      # timeout is the separate deadline for the submitted operation.
+      # @api private
+      def submit(submitter: nil, admission: :wait, admission_timeout: nil,
+        timeout: nil, cancellation_token: nil, on_rejected: nil, &operation)
         raise ArgumentError, "Execution.submit requires a block" unless operation
-        submit_with_rejection_evidence(backend, on_rejected: on_rejected, **options, &operation)
+        submit_with_rejection_evidence(submitter || backend, admission: admission,
+          admission_timeout: admission_timeout, timeout: timeout,
+          cancellation_token: cancellation_token, on_rejected: on_rejected, &operation)
       end
 
-      # Optional evidence must not change a legacy submitter's call contract.
       # The capability only permits sending the callback; only the callback's
-      # actual invocation supplies evidence. Never retry a failed submission.
+      # invocation supplies evidence. Never retry a failed submission.
       # @api private
-      def submit_with_rejection_evidence(submitter, on_rejected: nil, **options, &operation)
+      def submit_with_rejection_evidence(submitter, admission:, admission_timeout: nil,
+        timeout: nil, cancellation_token: nil, on_rejected: nil, &operation)
+        options = {
+          admission: admission,
+          admission_timeout: admission_timeout,
+          timeout: timeout,
+          cancellation_token: cancellation_token
+        }.compact
         if on_rejected && submitter.respond_to?(:supports_submission_rejection?) &&
             submitter.supports_submission_rejection? == true &&
             submitter.method(:submit).parameters.any? { |kind, name|
@@ -40,73 +53,6 @@ module Phronomy
       def backend
         @backend_provider&.call || raise(ConfigurationError, "Execution backend has not been configured")
       end
-    end
-
-    # @return [InvocationContext] this execution's explicit operation context
-    # @api public
-    attr_reader :invocation_context
-
-    # @param inputs [Array] shallowly snapshotted JOB inputs
-    # @param timeout [Numeric, nil] whole-execution deadline in seconds
-    # @param cancellation_token [Concurrency::CancellationToken, nil]
-    # @param invocation_context [InvocationContext, nil] existing information/controls
-    # @yield [input, execution] starts one JOB and returns its final TaskResult
-    # Starts the same execution once and waits outside EventLoop.
-    # @return [Array<TaskResult::Outcome>]
-    # @see run_async
-    # @api public
-    def self.run(inputs, timeout: nil, cancellation_token: nil,
-      invocation_context: nil, max_concurrency: nil, &block)
-      if WaitPolicy.blocking_forbidden?
-        raise EventLoopReentrancyError, "Execution.run cannot run on EventLoop; use run_async"
-      end
-      run_async(inputs, timeout: timeout, cancellation_token: cancellation_token,
-        invocation_context: invocation_context, max_concurrency: max_concurrency, &block).wait_result
-    end
-
-    # Starts bounded fan-out without exposing collector or child bindings.
-    # @param max_concurrency [Integer, nil] maximum concurrently admitted JOBs
-    # @return [TaskResult<Array<TaskResult::Outcome>>]
-    # @api public
-    def self.run_async(inputs, timeout: nil, cancellation_token: nil,
-      invocation_context: nil, max_concurrency: nil, &block)
-      raise TypeError, "inputs must be an Array" unless inputs.is_a?(Array)
-      raise ArgumentError, "Execution.run_async requires a block" unless block
-      if !cancellation_token.nil? && !cancellation_token.is_a?(Concurrency::CancellationToken)
-        raise TypeError, "cancellation_token must be a Phronomy::Concurrency::CancellationToken or nil"
-      end
-      if !invocation_context.nil? && !invocation_context.is_a?(InvocationContext)
-        raise TypeError, "invocation_context must be a Phronomy::InvocationContext or nil"
-      end
-      unless timeout.nil?
-        raise TypeError, "timeout must be Numeric or nil" unless timeout.is_a?(Numeric)
-        if timeout.is_a?(Complex) || !timeout.finite? || !timeout.to_f.finite?
-          raise ArgumentError, "timeout must be a finite real number"
-        end
-      end
-      if !max_concurrency.nil? && !(max_concurrency.is_a?(Integer) && max_concurrency.positive?)
-        raise ArgumentError, "max_concurrency must be a positive Integer"
-      end
-      new(inputs.dup, timeout: timeout, cancellation_token: cancellation_token,
-        invocation_context: invocation_context, concurrency_limit: max_concurrency,
-        &block).send(:start)
-    end
-
-    # Starts one child with this execution's controls and the child's explicit
-    # context. Subscriptions live until the child settles, including start errors.
-    # A child-specific context keeps its own controls; the supplied token adds
-    # this execution's cancellation without mutating either original token.
-    # @api private
-    def start_child(invocation_context: nil, cancellation_token: nil, parent_task_id: nil)
-      controls = InvocationControls.new(invocation_context: @invocation_context,
-        cancellation_token: cancellation_token)
-      controls.check_start!
-      child_context = invocation_context || @invocation_context.merge(parent_task_id: parent_task_id)
-      result = yield child_context, controls.token
-      controls.track(result)
-    rescue
-      controls&.close
-      raise
     end
 
     # A scoped observation copy. The source, its controls and its physical work
@@ -174,19 +120,18 @@ module Phronomy
         finish(kind, outcomes)
       end
       @scope = ExecutionScopeState.new(collector: @collector, token: @token)
-      @invocation_context = (invocation_context || InvocationContext.new)
-        .merge(cancellation_token: @token).__bind_execution(@scope)
+      @invocation_context = invocation_context.merge(cancellation_token: @token).__bind_execution(@scope)
     end
 
     def start
       # All slots and control state exist before any registration can fire.
-      [@parent_token, @parent_context&.cancellation_token].compact.uniq.each do |token|
+      [@parent_token, @parent_context.cancellation_token].compact.uniq.each do |token|
         @subscriptions.cancellation(token) { @collector.finish(:cancelled) }
       end
-      if @parent_context&.__execution_scope && !@parent_context.__execution_scope.__open?
+      if @parent_context.__execution_scope && !@parent_context.__execution_scope.__open?
         @collector.finish(:cancelled)
       end
-      if @parent_context&.deadline
+      if @parent_context.deadline
         @subscriptions.after(@parent_context.deadline.remaining_seconds) { @collector.finish(:cancelled) }
       end
       if @timeout

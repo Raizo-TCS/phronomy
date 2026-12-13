@@ -787,7 +787,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
     setup_agent
     start_unknown
     environment = @agent.__execution_environment
-    allow(environment).to receive(:submit) do |on_full:, on_rejected:, &operation|
+    allow(environment).to receive(:submit) do |admission:, on_rejected:, &operation|
       error = Phronomy::BackpressureError.new("recovery read rejected")
       on_rejected.call(error)
       raise error

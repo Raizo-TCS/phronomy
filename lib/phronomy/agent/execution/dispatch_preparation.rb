@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 module Phronomy
   module Agent
@@ -10,7 +10,7 @@ module Phronomy
     # execution owner. No operation-local state is retained between calls.
     # @api private
     class DispatchPreparation
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       ProviderCommand = Data.define(
         :execution_id, :fsm_session_id, :expected_execution_revision,

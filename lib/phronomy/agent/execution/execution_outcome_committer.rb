@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 module Phronomy
   module Agent
@@ -8,7 +8,7 @@ module Phronomy
     # Live state, admission and result delivery stay with ExecutionCoordinator.
     # @api private
     class ExecutionOutcomeCommitter
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       TerminalView = Data.define(
         :phase, :output, :usage, :approval_request, :rejected,

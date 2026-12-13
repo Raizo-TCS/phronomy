@@ -1,21 +1,31 @@
 # frozen_string_literal: true
 
 module Phronomy
-  # Neutral thread-local blocking policy. It owns no Runtime or scheduler.
-  # No invocation context is inferred from this marker.
+  # The caller supplies the refusal for each synchronous operation on this thread.
   # @api private
   module WaitPolicy
-    KEY = :phronomy_control_thread_depth
+    KEY = :phronomy_wait_error_factory
     private_constant :KEY
 
     def self.blocking_forbidden?
-      Thread.current.thread_variable_get(KEY).to_i > 0
+      !Thread.current.thread_variable_get(KEY).nil?
     end
 
-    def self.without_blocking
+    # A conditional wait can proceed if its result is already available.
+    def self.check!(operation)
+      error_for = Thread.current.thread_variable_get(KEY)
+      return unless error_for
+      return if block_given? && !yield
+
+      raise error_for.call(operation)
+    end
+
+    def self.without_blocking(error_for:)
       thread = Thread.current
       previous = thread.thread_variable_get(KEY)
-      thread.thread_variable_set(KEY, previous.to_i + 1)
+      raise ArgumentError, "Wait error factory must be callable" unless error_for.respond_to?(:call)
+
+      thread.thread_variable_set(KEY, error_for)
       yield
     ensure
       thread.thread_variable_set(KEY, previous)

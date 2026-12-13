@@ -29,7 +29,7 @@ module Phronomy
             raise Phronomy::AgentBusyError, "Agent #{@agent.agent_id.inspect} has a nonterminal execution"
           end
           agent_id, persistence = @agent.agent_id, @agent.persistence
-          task = @environment.submit(on_full: :raise) do
+          task = @environment.submit(admission: :immediate) do
             persistence.transaction do |tx|
               tx.executions.assert_idle!(agent_id)
               tx.guard_agent!(agent_id)

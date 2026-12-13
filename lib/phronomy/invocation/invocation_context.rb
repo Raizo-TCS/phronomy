@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "../execution/execution_context"
+
 module Phronomy
   # Carries per-invocation control, policy, and tracing context through the call stack.
   #
@@ -20,9 +22,9 @@ module Phronomy
   #
   # @api public
   class InvocationContext
-    attr_reader :user_id, :cancellation_token, :deadline,
-      :token_budget, :approval_policy, :redaction_policy, :task_id,
-      :parent_task_id
+    include ExecutionContext
+
+    attr_reader :user_id, :token_budget, :approval_policy, :redaction_policy
 
     # @api public
     def initialize(
@@ -35,40 +37,29 @@ module Phronomy
       task_id: nil,
       parent_task_id: nil
     )
+      super(
+        task_id: task_id, parent_task_id: parent_task_id,
+        cancellation_token: cancellation_token, deadline: deadline
+      )
       @user_id = user_id
-      @cancellation_token = cancellation_token
-      @deadline = deadline
       @token_budget = token_budget
       @approval_policy = approval_policy
       @redaction_policy = redaction_policy
-      @task_id = task_id
-      @parent_task_id = parent_task_id
     end
 
     # @api private
     def merge(**overrides)
-      InvocationContext.new(
+      copy = InvocationContext.new(
         user_id: overrides.fetch(:user_id, @user_id),
-        cancellation_token: overrides.fetch(:cancellation_token, @cancellation_token),
-        deadline: overrides.fetch(:deadline, @deadline),
+        cancellation_token: overrides.fetch(:cancellation_token, cancellation_token),
+        deadline: overrides.fetch(:deadline, deadline),
         token_budget: overrides.fetch(:token_budget, @token_budget),
         approval_policy: overrides.fetch(:approval_policy, @approval_policy),
         redaction_policy: overrides.fetch(:redaction_policy, @redaction_policy),
-        task_id: overrides.fetch(:task_id, @task_id),
-        parent_task_id: overrides.fetch(:parent_task_id, @parent_task_id)
-      ).__bind_execution(@execution_scope)
-    end
-
-    # Framework-owned metadata; not inferred from the executing Ruby thread.
-    # @api private
-    def __bind_execution(execution)
-      @execution_scope = execution
-      self
-    end
-
-    # @api private
-    def __execution_scope
-      @execution_scope
+        task_id: overrides.fetch(:task_id, task_id),
+        parent_task_id: overrides.fetch(:parent_task_id, parent_task_id)
+      )
+      inherit_scope(copy)
     end
   end
 end

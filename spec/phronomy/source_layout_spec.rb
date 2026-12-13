@@ -75,19 +75,25 @@ RSpec.describe "Responsibility-based source layout" do
   it "loads execution vocabulary alone and preserves its identity during eager application loading" do
     stdout, stderr, status = isolated_ruby(<<~RUBY)
       require "phronomy/execution/runnable"
-      require "phronomy/execution/invocation_context"
+      require "phronomy/invocation/invocation_context"
       require "phronomy/engine/fsm_protocol"
       require "phronomy/execution/cancellation_error"
       require "phronomy/execution/concurrency/cancellation_token"
-      marker = Phronomy::Concurrency::WorkerInputRestricted
+      marker = Phronomy::ManagedObject
       token_class = Phronomy::Concurrency::CancellationToken
-      token = token_class.new.cancel!
+      token = token_class.new
+      delivered = false
+      token.on_cancel { raise "observer failed" }
+      token.on_cancel { delivered = true }
+      token.cancel!
+      abort "cancellation callback skipped" unless delivered
       abort "cancellation changed" unless token.cancelled?
+      abort "settings eagerly loaded" if Phronomy.const_defined?(:RuntimeSettings, false)
       abort "runtime eagerly loaded" if Phronomy.const_defined?(:Runtime, false)
       abort "service eagerly loaded" if Phronomy.const_defined?(:TaskResult, false)
       require "phronomy"
       Zeitwerk::Loader.eager_load_all
-      abort "marker identity changed" unless Phronomy::Concurrency::WorkerInputRestricted.equal?(marker)
+      abort "marker identity changed" unless Phronomy::ManagedObject.equal?(marker)
       abort "token identity changed" unless Phronomy::Concurrency::CancellationToken.equal?(token_class)
       abort "unexpected namespace" if Phronomy.const_defined?(:ExecutionContract, false) || Phronomy.const_defined?(:ExecutionServices, false)
       abort "default Runtime started" if Phronomy::Runtime.default_if_initialized_for_test
@@ -96,6 +102,24 @@ RSpec.describe "Responsibility-based source layout" do
       agent = Phronomy::Agent::Base.allocate
       agent.send(:_check_event_loop_reentrancy, :invoke, :invoke_async)
       abort "guard started Runtime" if Phronomy::Runtime.default_if_initialized_for_test
+    RUBY
+    expect(status).to be_success, -> { "stdout:\n#{stdout}\nstderr:\n#{stderr}" }
+  end
+
+  it "isolates result notifications before the application installs a reporter" do
+    stdout, stderr, status = isolated_ruby(<<~RUBY)
+      require "phronomy/execution/task_result"
+      require "phronomy/execution/concurrency/physical_completion_task"
+      delivered = []
+      task = Phronomy::Concurrency::PhysicalCompletionTask.deferred
+      task.on_complete { raise "result observer failed" }
+      task.on_complete { |value, _| delivered << value }
+      task.on_physical_complete { raise "worker observer failed" }
+      task.on_physical_complete { delivered << :finished }
+      task.complete(42)
+      task.mark_physical_complete!
+      abort "notifications changed" unless delivered == [42, :finished]
+      abort "settings eagerly loaded" if Phronomy.const_defined?(:RuntimeSettings, false)
     RUBY
     expect(status).to be_success, -> { "stdout:\n#{stdout}\nstderr:\n#{stderr}" }
   end

@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-require_relative "concurrency/worker_input_restricted"
+require_relative "../common/managed_object"
+require_relative "execution_notifications"
 
 module Phronomy
   # A thread-free asynchronous completion handle.
   #
-  # TaskResult does not execute work. Execution belongs to EventLoop/FSMSession or
-  # OffloadPool. TaskResult represents completion, failure, cancellation, callbacks,
-  # and a blocking wait for callers outside EventLoop.
+  # TaskResult represents completion, failure, cancellation, callbacks, and
+  # synchronous observation of work started by its owner.
   #
   # Framework components own TaskResult settlement. Application code should observe a
   # TaskResult through {#wait_result}, {#on_complete}, {#map}, and state readers rather
@@ -15,7 +15,7 @@ module Phronomy
   # is supplied through the CancellationToken accepted by the API that created
   # the TaskResult.
   class TaskResult
-    include Phronomy::Concurrency::WorkerInputRestricted
+    include Phronomy::ManagedObject
 
     STATES = %i[pending completed failed cancelled].freeze
     TERMINAL_STATES = %i[completed failed cancelled].freeze
@@ -120,9 +120,8 @@ module Phronomy
 
     # Blocks the calling thread until settlement.
     #
-    # EventLoop is never allowed to wait for a TaskResult; framework continuation must
-    # proceed through explicit events. The optional timeout is waiter-local: it
-    # does not settle or cancel the TaskResult.
+    # Callers that cannot block can read settled results or register {#on_complete}.
+    # The optional timeout affects only this caller and leaves the result unchanged.
     #
     # @param timeout [Numeric, nil] maximum seconds this caller will block
     # @return [Object] the completed value
@@ -130,10 +129,7 @@ module Phronomy
     # @raise [Exception] the error that settled the TaskResult
     # @api public
     def wait_result(timeout: nil)
-      if Phronomy::WaitPolicy.blocking_forbidden? && !done?
-        raise Phronomy::EventLoopReentrancyError,
-          "TaskResult#wait_result cannot block the EventLoop thread; continue via an event"
-      end
+      Phronomy::WaitPolicy.check!(:task_result_wait) { !done? }
 
       deadline = timeout && monotonic_now + timeout.to_f
       value, error = @mutex.synchronize do
@@ -160,10 +156,7 @@ module Phronomy
     # Returns self when settled, nil on timeout.
     # @api private
     def join(limit = nil)
-      if Phronomy::WaitPolicy.blocking_forbidden? && !done?
-        raise Phronomy::EventLoopReentrancyError,
-          "TaskResult#join cannot block the EventLoop thread; continue via an event"
-      end
+      Phronomy::WaitPolicy.check!(:task_result_join) { !done? }
 
       deadline = limit && monotonic_now + limit.to_f
       @mutex.synchronize do
@@ -182,9 +175,8 @@ module Phronomy
 
     # Registers an independent completion notification.
     #
-    # The callback execution thread is not guaranteed. It may be the caller that
-    # registers after settlement, an OffloadPool worker, or a framework control
-    # thread. Callbacks must therefore be thread-safe and should complete quickly.
+    # The callback may run on the thread settling the result or on the thread
+    # registering after settlement. Callbacks must be thread-safe and return quickly.
     # A callback failure is logged and does not suppress delivery to other
     # completion callbacks or change the TaskResult's already-settled result.
     #
@@ -308,14 +300,7 @@ module Phronomy
     def deliver_completion_callback(callback, value, error)
       callback.call(value, error)
     rescue => callback_error
-      begin
-        Phronomy::RuntimeSettings.current.logger&.error do
-          "[TaskResult] on_complete callback raised #{callback_error.class}: #{callback_error.message}"
-        end
-      rescue
-        # Reporting must not interrupt delivery to the remaining observers.
-        nil
-      end
+      ExecutionNotifications.report(:on_complete, callback_error)
     end
 
     def monotonic_now

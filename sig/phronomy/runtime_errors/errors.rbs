@@ -1,0 +1,13 @@
+module Phronomy
+  class EventLoopReentrancyError < Error
+  end
+
+  class PoolShutdownError < Error
+  end
+
+  class RuntimeShutdownError < Error
+  end
+
+  class RuntimeShutdownReentrancyError < RuntimeShutdownError
+  end
+end

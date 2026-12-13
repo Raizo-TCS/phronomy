@@ -183,7 +183,7 @@ RSpec.describe "Agent Runtime admission" do
       .split("def capture_approval_resume", 2)
       .first
     expect(resume.index("state: :resuming")).to be <
-      resume.index("environment.submit(on_full: :raise)")
+      resume.index("environment.submit(admission: :immediate)")
 
     terminal = coordinator_source
       .split("def submit_terminal_operation", 2)
@@ -191,7 +191,7 @@ RSpec.describe "Agent Runtime admission" do
       .split("def terminal_view", 2)
       .first
     expect(terminal.index("state: :terminalizing")).to be <
-      terminal.index("environment.submit(on_full: :raise)")
+      terminal.index("environment.submit(admission: :immediate)")
   end
 
   it "returns false when agent_execution_admitted? is queried for an unknown agent" do

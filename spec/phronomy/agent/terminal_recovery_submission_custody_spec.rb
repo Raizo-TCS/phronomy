@@ -237,9 +237,9 @@ RSpec.describe "Agent readback and captured-save submission custody" do
       setup_recovery(kind)
       original = @environment.method(:submit)
       submissions = 0
-      @environment.define_singleton_method(:submit) do |on_full:, &work|
+      @environment.define_singleton_method(:submit) do |admission:, &work|
         submissions += 1
-        original.call(on_full: on_full, &work)
+        original.call(admission: admission, &work)
       end
 
       expect_released(result_of(request))
@@ -252,9 +252,9 @@ RSpec.describe "Agent readback and captured-save submission custody" do
       original = @environment.method(:submit)
       accepted = Queue.new
       submissions = 0
-      @environment.define_singleton_method(:submit) do |on_full:, &work|
+      @environment.define_singleton_method(:submit) do |admission:, &work|
         submissions += 1
-        accepted << original.call(on_full: on_full, &work)
+        accepted << original.call(admission: admission, &work)
         raise ArgumentError, "legacy wrapper lost an accepted handle"
       end
 

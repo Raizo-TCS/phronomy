@@ -1,7 +1,9 @@
 module Phronomy
-  module ExecutionBinding
-    def self.supports_submission_rejection?: () -> bool
-    def self.submit: [V] (?pool: _ExecutionPool?, ?runtime: _ExecutionRuntime?, ?pool_name: Symbol?, ?size: Integer, ?queue_size: Integer, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?, ?on_full: Symbol, ?on_rejected: (^(Exception) -> void)?) { () -> V } -> TaskResult[V]
-    def self.after: (Numeric seconds) { () -> void } -> ^() -> untyped
+  class ExecutionBinding
+    ON_FULL: Hash[execution_admission, Symbol]
+    def initialize: (runtime: Runtime, ?pool_provider: (^() -> Concurrency::OffloadPool)?) -> void
+    def supports_submission_rejection?: () -> bool
+    def submit: [V] (?admission: execution_admission, ?admission_timeout: Numeric?, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?, ?on_rejected: (^(Exception) -> void)?) { () -> V } -> TaskResult[V]
+    def after: (Numeric seconds) { () -> void } -> ^() -> untyped
   end
 end

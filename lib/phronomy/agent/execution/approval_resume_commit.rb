@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 require "digest"
 
 module Phronomy
@@ -9,7 +9,7 @@ module Phronomy
     # Admission, live state and session resumption stay with the execution owner.
     # @api private
     class ApprovalResumeCommit
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       Command = Data.define(
         :execution_id, :expected_execution_revision,

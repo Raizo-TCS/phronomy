@@ -275,11 +275,10 @@ Phronomy-managed live domain objects are rejected from that value data. A comple
 value-type/serialization contract for arbitrary Application-owned opaque objects is
 deferred; such objects remain Application-owned and must be worker-safe.
 
-The existing restricted types declare the internal methodless
-`Concurrency::WorkerInputRestricted` marker at their own definitions.
-ToolInvocation checks that execution-boundary contract instead of enumerating
-Agent/Workflow/Runtime classes. Frozen marked values and subclasses remain
-restricted; Hash keys and values, nested Arrays and behavior handles are all
+Live framework objects share the internal `ManagedObject` marker.
+`Tool::Authorization` checks it when preparing worker input.
+Frozen marked values and subclasses remain restricted. Hash keys and
+values, nested Arrays and behavior handles are all
 checked. The marker does not inspect opaque application fields or closure
 captures and is not a general restriction on every OffloadPool command.
 See [ADR-045](decisions/045-worker-input-restriction-ownership.md).
@@ -487,9 +486,10 @@ records.
 | Non-blocking streaming | `agent.stream_async(...)` |
 | Approval from EventLoop callback | Resolve with `live_for_execution`, call `agent.approve_async(...)`, and return immediately |
 
-Blocking synchronous APIs reject EventLoop re-entry with
-`Phronomy::EventLoopReentrancyError` when waiting would stall the same EventLoop
-needed for progress.
+On the EventLoop thread, `Execution.run` raises `Phronomy::EventLoopReentrancyError`
+before starting any work, even for empty input. Use `Execution.run_async` there.
+`TaskResult#wait_result` raises the same error for any pending result, even with
+`timeout: 0`. A settled result returns its value or raises its original error.
 
 ## TaskResult
 
@@ -512,6 +512,12 @@ worker, a timer/cancellation caller, an EventLoop-related control path, or the
 thread that registers after settlement. Callbacks must therefore be thread-safe
 and should complete quickly. Framework lifecycle code normally converts worker
 completion into an explicit EventLoop event before applying live state.
+
+If an `on_complete`, `on_cancel`, or internal `on_physical_complete` observer raises
+a `StandardError`, Execution reports the notification kind and the exception.
+The default reporter uses the logger configured at delivery time. A failure
+in the observer or reporter does not change the settled state or prevent
+delivery to the remaining observers.
 
 `TaskResult#map` is application-level composition. A transformation exception settles
 the mapped TaskResult as failed.
@@ -569,9 +575,8 @@ configuration (`offload_pool_size` / `offload_queue_size`).
 `Blocking.call_async` always uses non-waiting admission (`on_full: :raise`) and can
 be called from within the EventLoop thread. Admission `StandardError` failures (for
 example `BackpressureError` when the queue is full) are caught and returned as a
-failed `TaskResult`. Accepted work retains the pool's original `TaskResult` unchanged. Do not
-call `TaskResult#wait_result` on the returned `TaskResult` from within the EventLoop — waiting
-for a `TaskResult` that requires EventLoop progress will deadlock.
+failed `TaskResult`. Accepted work retains the pool's original `TaskResult` unchanged.
+On EventLoop, register `TaskResult#on_complete` to continue when the work settles.
 
 ## OffloadPool
 

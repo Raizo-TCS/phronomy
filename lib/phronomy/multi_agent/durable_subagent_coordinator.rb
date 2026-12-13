@@ -308,7 +308,7 @@ module Phronomy
 
       def self.start(parent:, tool_invocation_id:, parent_execution_id:, config:)
         completion = Phronomy::TaskResult.deferred(name: "durable-subagent:#{tool_invocation_id}")
-        preparation = Phronomy::Execution.submit(on_full: :raise) do
+        preparation = Phronomy::Execution.submit(admission: :immediate) do
           store = parent.coordination_store
           extension = parent.persistence.execution_extension(agent_id: parent.agent_id, execution_id: parent_execution_id, binding_key: BINDING_KEY)
           raise Phronomy::ExecutionRehydrationRequiredError, "Missing subagent reservation state" unless extension&.state_ref

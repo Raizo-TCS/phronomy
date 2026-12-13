@@ -171,10 +171,11 @@ RSpec.describe "Workflow terminal submission evidence through Runtime" do
       calls = 0
       fault = IOError.new("legacy submit did not report admission evidence")
       environment.singleton_class.undef_method(:supports_submission_rejection?)
-      environment.define_singleton_method(:submit) do |on_full: :raise, &operation|
+      environment.define_singleton_method(:submit) do |admission:, &operation|
         calls += 1
         raise fault if raise_on_submit
-        pool.submit(on_full: on_full, &operation)
+        raise ArgumentError, "expected immediate admission" unless admission == :immediate
+        pool.submit(on_full: :raise, &operation)
       end
       @workflow.signal(workflow_instance_id: @id, event: :finish)
       if raise_on_submit

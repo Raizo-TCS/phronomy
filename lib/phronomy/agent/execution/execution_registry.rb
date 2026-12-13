@@ -53,8 +53,9 @@ module Phronomy
       CustodyQuery = Data.define(:agent_id, :execution_id, :environment, :completion)
       private_constant :UNSET, :PhysicalCompletion, :CustodyQuery
 
-      def initialize(channel:)
-        super
+      def initialize(channel:, stopped_execution: nil)
+        super(channel: channel)
+        @stopped_execution = stopped_execution
         @agent_admissions = {}
         @agent_executions = {}
         @agent_completion_waiters = Hash.new { |hash, key| hash[key] = [] }
@@ -71,7 +72,7 @@ module Phronomy
       end
 
       def deliver(command)
-        assert_event_loop_thread!
+        assert_serial_owner!
         case command
         when PhysicalCompletion
           complete_agent_physical_work(command)
@@ -168,6 +169,8 @@ module Phronomy
           @agent_completion_waiters.empty? && idle?
       end
 
+      def stopped_workers_quiescent? = @stopped_execution&.workers_quiescent? || false
+
       # Check exact local custody before a stopped terminal retry can write.
       # The caller already owns the stopped-operation reservation and all
       # original workers are quiescent.
@@ -202,7 +205,7 @@ module Phronomy
       # remains on this receiver; workers may only record evidence in the owner.
       # @api private
       def retain_terminal_operation(operation)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = operation.execution_id.to_s
         synchronize do
           state = @agent_executions[key]
@@ -259,7 +262,7 @@ module Phronomy
       # One atomic custody release after live application and physical quiescence.
       # @api private
       def release_terminal_operation(operation)
-        assert_event_loop_thread!
+        assert_serial_owner!
         return false unless operation.release_permitted?
 
         released = synchronize do
@@ -282,7 +285,7 @@ module Phronomy
       # A committed approval wait resolves only the save owner. The logical
       # execution, admission and cancellation responsibility remain suspended.
       def resolve_outcome_approval_wait(operation)
-        assert_event_loop_thread!
+        assert_serial_owner!
         return false unless operation.release_permitted?
 
         released = synchronize do
@@ -306,7 +309,7 @@ module Phronomy
       # Approval decision custody ends at restored waiting or accepted continuation;
       # it never releases the Agent execution's admission.
       def retain_approval_operation(operation)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = operation.execution_id.to_s
         synchronize do
           state = @agent_executions[key]
@@ -338,7 +341,7 @@ module Phronomy
       end
 
       def resolve_approval_operation(operation)
-        assert_event_loop_thread!
+        assert_serial_owner!
         return false unless operation.resolution_permitted?
         synchronize do
           next false unless owns_approval_operation_locked?(operation)
@@ -351,7 +354,7 @@ module Phronomy
       # A dispatch barrier owns the captured preparation until it hands the same
       # invocation onward. Resolving it never releases execution admission.
       def retain_dispatch_operation(operation)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = operation.execution_id.to_s
         synchronize do
           state = @agent_executions[key]
@@ -384,7 +387,7 @@ module Phronomy
       end
 
       def resolve_dispatch_operation(operation)
-        assert_event_loop_thread!
+        assert_serial_owner!
         return false unless operation.resolution_permitted?
         synchronize do
           next false unless owns_dispatch_operation_locked?(operation)
@@ -395,7 +398,7 @@ module Phronomy
       end
 
       def retain_initial_preparation(operation)
-        assert_event_loop_thread!
+        assert_serial_owner!
         synchronize do
           admission = @agent_admissions[operation.agent_id]
           unless admission&.owner_token&.equal?(operation.request.admission_token) &&
@@ -412,7 +415,7 @@ module Phronomy
       end
 
       def bind_initial_preparation(operation)
-        assert_event_loop_thread!
+        assert_serial_owner!
         synchronize do
           unless owns_initial_preparation_locked?(operation)
             raise Phronomy::Error, "Initial preparation lost its original admission token"
@@ -425,7 +428,7 @@ module Phronomy
       # The caller has positively established that the cached session was never
       # admitted. Remove only this owner's exact, physically quiet projection.
       def discard_initial_projection(operation)
-        assert_event_loop_thread!
+        assert_serial_owner!
         synchronize do
           return false unless owns_initial_preparation_locked?(operation)
           state = @agent_executions[operation.execution_id]
@@ -449,7 +452,7 @@ module Phronomy
       # Transfer only the initial index. The exact admission token and any
       # live state/waiters remain owned by the existing terminal protocol.
       def transfer_initial_terminal_custody(operation, custody)
-        assert_event_loop_thread!
+        assert_serial_owner!
         synchronize do
           next false unless owns_initial_preparation_locked?(operation)
           admission = @agent_admissions.fetch(operation.agent_id)
@@ -469,7 +472,7 @@ module Phronomy
       end
 
       def resolve_initial_preparation(operation, state:)
-        assert_event_loop_thread!
+        assert_serial_owner!
         return false unless operation.resolution_permitted?
         synchronize do
           next false unless owns_initial_preparation_locked?(operation)
@@ -502,7 +505,7 @@ module Phronomy
       # Close only this failed installation, before continuation dispatch.
       # An unrelated owner's admission and state survive a rejected attempt.
       def rollback_recovery_installation(agent, execution_id:, owner_token:)
-        assert_event_loop_thread!
+        assert_serial_owner!
         synchronize do
           admission = @agent_admissions[agent.agent_id]
           state = @agent_executions[execution_id]
@@ -525,7 +528,7 @@ module Phronomy
       # Persistence execution admission is attempted.
       # @api private
       def admit_agent_execution(agent_id, owner_token:)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = agent_id.to_s
         raise ArgumentError, "agent_id must not be empty" if key.empty?
         raise ArgumentError, "owner_token is required" unless owner_token
@@ -549,7 +552,7 @@ module Phronomy
       # process-local admission.
       # @api private
       def bind_agent_execution_admission(agent_id, owner_token:, execution_id:)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = agent_id.to_s
         execution_key = execution_id.to_s
         synchronize do
@@ -571,7 +574,7 @@ module Phronomy
 
       # @api private
       def mark_agent_execution_admission(agent_id, execution_id:, state:, expected_state: nil)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = agent_id.to_s
         execution_key = execution_id.to_s
         next_state = state.to_sym
@@ -602,7 +605,7 @@ module Phronomy
 
       # @api private
       def mark_agent_admission_recovery_required(agent_id, owner_token:)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = agent_id.to_s
         synchronize do
           current = @agent_admissions.fetch(key) do
@@ -625,7 +628,7 @@ module Phronomy
       # terminal outcomes release by execution_id.
       # @api private
       def release_agent_execution_admission(agent_id, owner_token: nil, execution_id: nil)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = agent_id.to_s
         synchronize do
           current = @agent_admissions[key]
@@ -669,14 +672,14 @@ module Phronomy
       # Offload workers receive operation-specific immutable snapshots instead.
       # @api private
       def agent_execution_state(execution_id)
-        assert_event_loop_thread!
+        assert_serial_owner!
         @agent_executions[execution_id.to_s]
       end
 
       # Preserve the existing admission across a recovered preparing session's
       # replacement. The token stays on EventLoop and never enters worker input.
       def agent_execution_admission_token(execution_id, agent:, coordinator:)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = execution_id.to_s
         synchronize do
           state = @agent_executions[key]
@@ -700,7 +703,7 @@ module Phronomy
         invocation:,
         fsm_session_id:
       )
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = execution_id.to_s
         state = AgentExecutionState.new(
           execution_id: key.freeze,
@@ -729,7 +732,7 @@ module Phronomy
         invocation: UNSET,
         fsm_session_id: UNSET
       )
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = execution_id.to_s
         synchronize do
           current = @agent_executions.fetch(key) do
@@ -757,7 +760,7 @@ module Phronomy
       # never persisted or rehydrated.
       # @api private
       def register_agent_completion_waiter(execution_id, task)
-        assert_event_loop_thread!
+        assert_serial_owner!
         unless task.is_a?(Phronomy::TaskResult)
           raise ArgumentError, "Agent completion waiter must be a Phronomy::TaskResult"
         end
@@ -780,7 +783,7 @@ module Phronomy
       # paths that never acquired a live execution directory entry.
       # @api private
       def take_agent_completion_waiters(execution_id, fallback: nil)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = execution_id.to_s
         synchronize do
           waiters = @agent_completion_waiters.delete(key) || []
@@ -795,7 +798,7 @@ module Phronomy
       # ordinary completion mean that no residual execution-affecting work remains.
       # @api private
       def supervise_agent_operation(execution_id, operation)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = execution_id.to_s
         unless operation.respond_to?(:on_complete)
           raise ArgumentError, "supervised operation must expose on_complete"
@@ -837,7 +840,7 @@ module Phronomy
 
       # @api private
       def agent_execution_quiescent?(execution_id)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = execution_id.to_s
         synchronize do
           work = @agent_inflight_work.fetch(key, nil)
@@ -849,7 +852,7 @@ module Phronomy
       # revoked result authority but execution-owned physical work is still live.
       # @api private
       def defer_agent_terminal_until_quiescent(execution_id, command)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = execution_id.to_s
         synchronize do
           if @agent_deferred_terminals.key?(key)
@@ -870,7 +873,7 @@ module Phronomy
 
       # @api private
       def release_agent_execution(execution_id)
-        assert_event_loop_thread!
+        assert_serial_owner!
         key = execution_id.to_s
         synchronize do
           if @terminal_operations.key?(key) || @approval_operations.key?(key) || @dispatch_operations.key?(key)

@@ -25,7 +25,7 @@ module Phronomy
             @operation.recovery.equal?(self)
           raise ArgumentError, "recovery is not the exact original outcome capability"
         end
-        Phronomy::StoppedTerminalCustody.send(:new, @operation)
+        @operation.new_stopped_recipient
       end
 
       # @api private

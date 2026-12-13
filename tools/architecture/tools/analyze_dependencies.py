@@ -19,6 +19,7 @@ sources={str(p.relative_to(ROOT)):p.read_bytes() for p in sorted(ROOT.glob('lib/
 trees={f:parser.parse(b) for f,b in sources.items()}
 decls=defaultdict(list); uses=[]; requires=[]; parents={}; current=b''
 singleton_definitions=defaultdict(list)
+instance_definitions=defaultdict(list)
 
 def text(n): return current[n.start_byte:n.end_byte].decode() if n is not None else ''
 def children(n):
@@ -59,6 +60,15 @@ def scan(n,f,scopes=(),method=None):
                 ancestor = ancestor.parent
             if ancestor and ancestor.type == 'singleton_class' and text(ancestor.child_by_field_name('value')) == 'self':
                 singleton_definitions[(scopes[-1], method)].append({'file':f,'line':n.start_point.row+1})
+            elif ancestor and ancestor.type in ('class', 'module'):
+                instance_definitions[(scopes[-1], method)].append({'file':f,'line':n.start_point.row+1})
+    if (n.type == 'call' and scopes and method is None and n.child_by_field_name('receiver') is None
+            and text(n.child_by_field_name('method')) == 'attr_reader'
+            and n.parent.type == 'body_statement' and n.parent.parent.type in ('class', 'module')):
+        args = n.child_by_field_name('arguments')
+        for arg in args.named_children if args else []:
+            if arg.type == 'simple_symbol':
+                instance_definitions[(scopes[-1], text(arg)[1:])].append({'file': f, 'line': arg.start_point.row + 1})
     if n.type=='call' and text(n.child_by_field_name('method')) in ('require','require_relative'):
         a=n.child_by_field_name('arguments')
         arg=a.named_children[0] if a and a.named_children else None
@@ -109,6 +119,7 @@ def primary(k):
         'Phronomy::Agent': 'lib/phronomy/agent/api/agent.rb',
         'Phronomy::Workflow': 'lib/phronomy/workflow/execution/workflow.rb',
         'Phronomy::Persistence': 'lib/phronomy/persistence/persistence.rb',
+        'Phronomy::Execution': 'lib/phronomy/execution/execution.rb',
     }
     if k in canonical:
         matches = [d for d in decls[k] if d['file'] == canonical[k]]
@@ -138,7 +149,8 @@ for u in uses:
     d=primary(k)
     # These public singleton APIs have owners different from their namespace
     # reopening. Resolve the actual AST definition, including a moved run_once.
-    if (k, u['receiver_method']) in {('Phronomy', 'configuration'), ('Phronomy::Agent', 'run_once')}:
+    if (k, u['receiver_method']) in {('Phronomy', 'configuration'), ('Phronomy::Agent', 'run_once'),
+                                    ('Phronomy::Execution', 'run'), ('Phronomy::Execution', 'run_async')}:
         definitions = singleton_definitions[(k, u['receiver_method'])]
         assert len(definitions) == 1, (k, u['receiver_method'], definitions)
         d = definitions[0]
@@ -280,7 +292,7 @@ summary['nonblank_noncomment_lines'] = sum(sum(bool(line.strip()) and not line.l
 d['summary'] = summary
 (HERE/'module_audit_ruby_scoped.json').write_text(json.dumps(d, ensure_ascii=False, indent=2)+'\n')
 from rbs_dependencies import extract, integrate
-rbs = extract(ROOT, decls, singleton_definitions, primary)
+rbs = extract(ROOT, decls, singleton_definitions, primary, instance_definitions=instance_definitions)
 (HERE/'rbs_audit.json').write_text(json.dumps(rbs, ensure_ascii=False, indent=2)+'\n')
 d = integrate(d, rbs, components)
 summary = d['summary']

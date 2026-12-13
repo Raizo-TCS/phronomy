@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 require "time"
 
 module Phronomy
   module Agent
     class AgentRoot
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       LIFECYCLE_STATUSES = %i[idle active suspended closed invalidated].freeze
 
