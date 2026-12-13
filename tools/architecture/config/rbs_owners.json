@@ -21,6 +21,7 @@
   "Phronomy::_CompletionHandle": "lib/phronomy/execution",
   "Phronomy::_ExecutionBackend": "lib/phronomy/execution",
   "Phronomy::execution_admission": "lib/phronomy/execution",
+  "Phronomy::ExecutionNotifications::kind": "lib/phronomy/execution",
   "Phronomy::Tool::_ToolSubmitter": "lib/phronomy/tool",
   "Phronomy::Tool::_AuthorizationRequest": "lib/phronomy/tool",
   "Phronomy::Persistence::_Participant": "lib/phronomy/persistence",

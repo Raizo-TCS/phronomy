@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "concurrency/worker_input_restricted"
+require_relative "execution_notifications"
 
 module Phronomy
   # A thread-free asynchronous completion handle.
@@ -299,14 +300,7 @@ module Phronomy
     def deliver_completion_callback(callback, value, error)
       callback.call(value, error)
     rescue => callback_error
-      begin
-        Phronomy::RuntimeSettings.current.logger&.error do
-          "[TaskResult] on_complete callback raised #{callback_error.class}: #{callback_error.message}"
-        end
-      rescue
-        # Reporting must not interrupt delivery to the remaining observers.
-        nil
-      end
+      ExecutionNotifications.report(:on_complete, callback_error)
     end
 
     def monotonic_now

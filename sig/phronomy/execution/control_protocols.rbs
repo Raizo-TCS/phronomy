@@ -11,6 +11,13 @@ module Phronomy
     def __cancellation_error: () -> Exception
   end
 
+  module ExecutionNotifications
+    type kind = :on_complete | :on_cancel | :on_physical_complete
+
+    def self.install_reporter: () { (kind, StandardError) -> void } -> void
+    def self.report: (kind, StandardError) -> void
+  end
+
   module WaitPolicy
     def self.blocking_forbidden?: () -> bool
     def self.check!: (Symbol) ?{ () -> bool } -> void

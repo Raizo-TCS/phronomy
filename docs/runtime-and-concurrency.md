@@ -514,6 +514,12 @@ thread that registers after settlement. Callbacks must therefore be thread-safe
 and should complete quickly. Framework lifecycle code normally converts worker
 completion into an explicit EventLoop event before applying live state.
 
+If an `on_complete`, `on_cancel`, or internal `on_physical_complete` observer raises
+a `StandardError`, Execution reports the notification kind and the exception.
+The default reporter uses the logger configured at delivery time. A failure
+in the observer or reporter does not change the settled state or prevent
+delivery to the remaining observers.
+
 `TaskResult#map` is application-level composition. A transformation exception settles
 the mapped TaskResult as failed.
 

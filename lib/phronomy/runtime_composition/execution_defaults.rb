@@ -4,6 +4,19 @@ Phronomy::Execution.backend_provider = lambda {
   Phronomy::ExecutionBinding.new(runtime: Phronomy::Runtime.instance)
 }
 
+# Resolve the logger at delivery time so scoped configuration changes apply.
+notification_labels = {
+  on_complete: "[TaskResult] on_complete",
+  on_cancel: "[CancellationToken] on_cancel",
+  on_physical_complete: "[PhysicalCompletionTask]"
+}.freeze
+
+Phronomy::ExecutionNotifications.install_reporter do |kind, error|
+  Phronomy::RuntimeSettings.current.logger&.error do
+    "#{notification_labels.fetch(kind)} callback raised #{error.class}: #{error.message}"
+  end
+end
+
 Phronomy::Tracing::Automatic.finish_submission = lambda { |&operation|
   runtime = Phronomy::Runtime.instance
   submitter = Phronomy::ExecutionBinding.new(runtime: runtime,

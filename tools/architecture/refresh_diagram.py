@@ -234,8 +234,8 @@ def check_boundaries(audit, phase, repo, architecture=None):
     for source, prohibited in {
         "lib/phronomy/context": ("lib/phronomy/agent", "lib/phronomy/engine"),
         "lib/phronomy/tool": ("lib/phronomy/agent", "lib/phronomy/engine", "lib/phronomy/llm_adapter", "lib/phronomy/multi_agent"),
-        "lib/phronomy/execution": ("lib/phronomy/engine", "lib/phronomy/tracing"),
-        "lib/phronomy/execution/concurrency": ("lib/phronomy/engine", "lib/phronomy/tracing"),
+        "lib/phronomy/execution": ("lib/phronomy/engine", "lib/phronomy/tracing", settings),
+        "lib/phronomy/execution/concurrency": ("lib/phronomy/engine", "lib/phronomy/tracing", settings),
     }.items():
         if source not in modules:
             continue

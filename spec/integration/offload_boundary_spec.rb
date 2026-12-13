@@ -3,6 +3,8 @@
 require_relative "spec_helper"
 require_relative "support/factors"
 require_relative "support/llm_stub"
+require "logger"
+require "stringio"
 
 # Group 37: OffloadPool boundary
 #
@@ -328,6 +330,46 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
     ensure
       release << true unless released
     end
+  end
+
+  it "reports cancellation and physical completion through the logger active at each failure" do
+    started = Queue.new
+    release = Queue.new
+    finished = Queue.new
+    cancellation_log = StringIO.new
+    completion_log = StringIO.new
+    Phronomy.with_configuration do |config|
+      config.logger = Logger.new(completion_log)
+      token = Phronomy::Concurrency::CancellationToken.new
+      token.on_cancel { raise IOError, "cancel observer" }
+      task = Phronomy::Blocking.call_async(cancellation_token: token) do
+        started << true
+        release.pop
+      end
+      expect(started.pop(timeout: 3)).to be(true)
+      task.on_complete { raise IOError, "result observer" }
+      task.on_physical_complete { raise IOError, "worker observer" }
+      task.on_physical_complete { finished << true }
+
+      Phronomy.with_configuration do |inner|
+        inner.logger = Logger.new(cancellation_log)
+        token.cancel!
+        expect { task.wait_result(timeout: 3) }.to raise_error(Phronomy::CancellationError)
+        expect(task).not_to be_physical_complete
+      end
+      release << true
+      expect(finished.pop(timeout: 3)).to be(true)
+      expect(task.status).to eq(:cancelled)
+      expect(cancellation_log.string).to include(
+        "[CancellationToken] on_cancel callback raised IOError: cancel observer",
+        "[TaskResult] on_complete callback raised IOError: result observer"
+      )
+      expect(cancellation_log.string).not_to include("worker observer")
+      expect(completion_log.string).to include("[PhysicalCompletionTask] callback raised IOError: worker observer")
+      expect(completion_log.string).not_to include("cancel observer", "result observer")
+    end
+  ensure
+    release.close
   end
 end
 

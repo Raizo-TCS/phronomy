@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "worker_input_restricted"
+require_relative "../execution_notifications"
 
 module Phronomy
   module Concurrency
@@ -98,14 +99,7 @@ module Phronomy
       def deliver_cancel_callback(callback)
         callback.call
       rescue => error
-        begin
-          Phronomy::RuntimeSettings.current.logger&.error do
-            "[CancellationToken] on_cancel callback raised #{error.class}: #{error.message}"
-          end
-        rescue
-          # Reporting must not interrupt delivery to the remaining observers.
-          nil
-        end
+        ExecutionNotifications.report(:on_cancel, error)
       end
 
       # Removes an explicit-cancellation callback that is no longer needed.

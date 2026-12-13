@@ -160,6 +160,17 @@ class ProjectTests(unittest.TestCase):
                 violations = refresh.check_boundaries(changed, 'storage', REPO)['violations']
                 self.assertIn([source, target], [v.get('path') for v in violations])
 
+    def test_execution_notifications_cannot_reach_runtime_settings(self):
+        settings = 'lib/phronomy/configuration'
+        for source in ('lib/phronomy/execution', 'lib/phronomy/execution/concurrency'):
+            with self.subTest(source=source):
+                self.assertNotIn(settings, {p['to'] for p in self.audit['module_pairs'] if p['from'] == source})
+                changed = deepcopy(self.audit)
+                changed['module_pairs'].append({'from': source, 'to': settings, 'references': [],
+                                                'requires': [], 'rbs_references': [{'origin': 'rbs'}]})
+                violations = refresh.check_boundaries(changed, 'storage', REPO)['violations']
+                self.assertIn([source, settings], [v.get('path') for v in violations])
+
     def test_persistence_contracts_and_domain_consumers_reject_raw_storage_coupling(self):
         pairs = {(p['from'], p['to']) for p in self.audit['module_pairs']}
         contract = 'lib/phronomy/persistence'
