@@ -260,6 +260,11 @@
       "id": "G66",
       "title": "STOPPED TERMINAL RECOVERY CONTRACT",
       "kind": "recovery_contract"
+    },
+    {
+      "id": "G67",
+      "title": "RUNTIME ERROR CONTRACT",
+      "kind": "runtime_error_contract"
     }
   ],
   "retired_groups": {

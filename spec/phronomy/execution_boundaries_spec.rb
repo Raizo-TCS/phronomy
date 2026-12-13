@@ -16,6 +16,20 @@ RSpec.describe "Execution responsibility boundaries" do
       abort "result changed" unless result.wait_result == 7
       outcomes = Phronomy::TaskResult.all_settled([result]).wait_result
       abort "collector changed" unless outcomes.first.value == 7
+      pending = Phronomy::TaskResult.deferred
+      Phronomy::WaitPolicy.without_blocking(error_for: ->(op) { IOError.new(op.to_s) }) do
+        begin
+          pending.wait_result(timeout: 0)
+          abort "pending wait accepted"
+        rescue IOError => error
+          abort "wrong operation" unless error.message == "task_result_wait"
+        end
+      end
+      abort "runtime errors loaded by Execution" if $LOADED_FEATURES.any? { |path| path.include?("/phronomy/runtime_errors/") }
+      abort "wrong error base" unless Phronomy::RuntimeShutdownReentrancyError.superclass == Phronomy::RuntimeShutdownError
+      [Phronomy::EventLoopReentrancyError, Phronomy::RuntimeShutdownError, Phronomy::PoolShutdownError].each do |type|
+        abort "wrong error base" unless type.superclass == Phronomy::Error
+      end
       contract_file = Phronomy.const_source_location(:StoppedTerminalCustody).first
       abort "recovery contract belongs to Execution" unless contract_file.include?("/phronomy/recovery/")
       abort "stopped transfer loaded eagerly" unless Phronomy.autoload?(:StoppedTerminalTransfer)
@@ -45,20 +59,30 @@ RSpec.describe "Execution responsibility boundaries" do
     expect(aggregate.wait_result.first.value).to eq(:done)
     expect(scope.__open?).to be(false)
   end
+end
 
-  it "restores nested blocking policy on exceptions without affecting another thread" do
-    expect(Phronomy::WaitPolicy.blocking_forbidden?).to be(false)
-    Phronomy::WaitPolicy.without_blocking do
-      expect(Phronomy::WaitPolicy.blocking_forbidden?).to be(true)
-      expect(Thread.new { Phronomy::WaitPolicy.blocking_forbidden? }.value).to be(false)
-      expect do
-        Phronomy::WaitPolicy.without_blocking { raise "probe" }
-      end.to raise_error("probe")
-      expect(Phronomy::WaitPolicy.blocking_forbidden?).to be(true)
-      expect { Phronomy::TaskResult.deferred.wait_result }
-        .to raise_error(Phronomy::EventLoopReentrancyError)
+RSpec.describe Phronomy::WaitPolicy do
+  it "checks for a pending wait only when blocking is forbidden" do
+    described_class.check!(:task_result_wait) { raise "unnecessary check" }
+    described_class.without_blocking(error_for: ->(_) { raise "unexpected rejection" }) do
+      expect(Phronomy::TaskResult.completed(42).wait_result).to eq(42)
     end
-    expect(Phronomy::WaitPolicy.blocking_forbidden?).to be(false)
+  end
+
+  it "restores nested refusal handlers on exceptions without affecting another thread" do
+    pending = Phronomy::TaskResult.deferred
+    described_class.without_blocking(error_for: ->(op) { IOError.new(op.to_s) }) do
+      expect(described_class.blocking_forbidden?).to be(true)
+      expect(Thread.new { described_class.blocking_forbidden? }.value).to be(false)
+      expect {
+        described_class.without_blocking(error_for: ->(op) { ArgumentError.new(op.to_s) }) { pending.join(0) }
+      }.to raise_error(ArgumentError, "task_result_join")
+      expect { described_class.without_blocking(error_for: nil) {} }.to raise_error(ArgumentError)
+      expect { pending.wait_result(timeout: 0) }.to raise_error(IOError, "task_result_wait")
+      expect { Phronomy::Execution.run([1]) { raise "must not start" } }.to raise_error(IOError, "execution_run")
+    end
+    expect(described_class.blocking_forbidden?).to be(false)
+    expect(pending.join(0)).to be_nil
   end
 end
 

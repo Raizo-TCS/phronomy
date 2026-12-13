@@ -188,6 +188,11 @@ def check_boundaries(audit, phase, repo, architecture=None):
             route = path_to(graph, source, lambda t: roles.get(t) not in {"common", "recovery_contract"})
             if route:
                 violations.append({"kind": "recovery-contract-reaches-implementation", "path": route})
+        if roles.get(source) == "runtime_error_contract":
+            route = path_to(graph, source, lambda t: roles.get(t) != "runtime_error_contract"
+                            and not beneath(t, "lib/phronomy/common"))
+            if route:
+                violations.append({"kind": "runtime-error-contract-reaches-implementation", "path": route})
         if architecture.get("execution_abstraction_revision") and source in CLIENTS and any(beneath(target, ENGINE) for a, target in pairs if a == source):
             violations.append({"kind": "async-client-directly-reaches-engine", "source": source})
         if roles.get(source) == "content_service":

@@ -487,9 +487,10 @@ records.
 | Non-blocking streaming | `agent.stream_async(...)` |
 | Approval from EventLoop callback | Resolve with `live_for_execution`, call `agent.approve_async(...)`, and return immediately |
 
-Blocking synchronous APIs reject EventLoop re-entry with
-`Phronomy::EventLoopReentrancyError` when waiting would stall the same EventLoop
-needed for progress.
+On the EventLoop thread, `Execution.run` raises `Phronomy::EventLoopReentrancyError`
+before starting any work, even for empty input. Use `Execution.run_async` there.
+`TaskResult#wait_result` raises the same error for any pending result, even with
+`timeout: 0`. A settled result returns its value or raises its original error.
 
 ## TaskResult
 
@@ -569,9 +570,8 @@ configuration (`offload_pool_size` / `offload_queue_size`).
 `Blocking.call_async` always uses non-waiting admission (`on_full: :raise`) and can
 be called from within the EventLoop thread. Admission `StandardError` failures (for
 example `BackpressureError` when the queue is full) are caught and returned as a
-failed `TaskResult`. Accepted work retains the pool's original `TaskResult` unchanged. Do not
-call `TaskResult#wait_result` on the returned `TaskResult` from within the EventLoop — waiting
-for a `TaskResult` that requires EventLoop progress will deadlock.
+failed `TaskResult`. Accepted work retains the pool's original `TaskResult` unchanged.
+On EventLoop, register `TaskResult#on_complete` to continue when the work settles.
 
 ## OffloadPool
 

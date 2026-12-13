@@ -38,7 +38,7 @@ RSpec.describe "Automatic tracing finish resource isolation" do
 
   def finish_without_blocking(name)
     handle = Phronomy::Tracing::Automatic.start(name)
-    Phronomy::WaitPolicy.without_blocking do
+    Phronomy::WaitPolicy.without_blocking(error_for: ->(op) { IOError.new("unexpected wait for #{op}") }) do
       Phronomy::Tracing::Automatic.finish(handle, output: "observed")
     end
   end

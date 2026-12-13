@@ -13,6 +13,7 @@ module Phronomy
 
   module WaitPolicy
     def self.blocking_forbidden?: () -> bool
-    def self.without_blocking: [V] () { () -> V } -> V
+    def self.check!: (Symbol) ?{ () -> bool } -> void
+    def self.without_blocking: [V] (error_for: ^(Symbol) -> Exception) { () -> V } -> V
   end
 end

@@ -27,6 +27,14 @@ module Phronomy
     WAKE = Object.new.freeze
     private_constant :STOP, :WAKE
 
+    WAIT_ERRORS = {
+      task_result_wait: "TaskResult#wait_result cannot block the EventLoop thread; continue via an event",
+      task_result_join: "TaskResult#join cannot block the EventLoop thread; continue via an event",
+      execution_run: "Execution.run cannot run on EventLoop; use run_async"
+    }.freeze
+    WAIT_ERROR_FOR = ->(operation) { EventLoopReentrancyError.new(WAIT_ERRORS.fetch(operation)) }
+    private_constant :WAIT_ERRORS, :WAIT_ERROR_FOR
+
     def initialize(runtime:)
       @runtime = runtime
       @queue = Phronomy::Concurrency::AsyncQueue.new
@@ -59,7 +67,9 @@ module Phronomy
       @dispatch_count = 0
       @total_lag_ns = 0
 
-      @thread = Thread.new { Phronomy::WaitPolicy.without_blocking { run_loop } }
+      @thread = Thread.new do
+        Phronomy::WaitPolicy.without_blocking(error_for: WAIT_ERROR_FOR) { run_loop }
+      end
       @thread.name = "phronomy-event-loop"
     end
 

@@ -144,6 +144,22 @@ class ProjectTests(unittest.TestCase):
             with self.subTest(source=source, target=target):
                 self.assertFalse(refresh.check_boundaries(changed, 'storage', REPO)['passed'])
 
+    def test_runtime_errors_are_independent_of_engine_and_unreachable_from_execution(self):
+        errors = 'lib/phronomy/runtime_errors'
+        engine = 'lib/phronomy/engine'
+        execution = 'lib/phronomy/execution'
+        pairs = {(p['from'], p['to']) for p in self.audit['module_pairs']}
+        self.assertIn((engine, errors), pairs)
+        self.assertEqual({'lib/phronomy/common'}, {b for a, b in pairs if a == errors})
+        for source, target in ((errors, engine), (errors, execution), (execution, errors),
+                               (execution + '/concurrency', errors)):
+            changed = deepcopy(self.audit)
+            changed['module_pairs'].append({'from': source, 'to': target, 'references': [], 'requires': [],
+                                           'rbs_references': [{'origin': 'rbs'}]})
+            with self.subTest(source=source, target=target):
+                violations = refresh.check_boundaries(changed, 'storage', REPO)['violations']
+                self.assertIn([source, target], [v.get('path') for v in violations])
+
     def test_persistence_contracts_and_domain_consumers_reject_raw_storage_coupling(self):
         pairs = {(p['from'], p['to']) for p in self.audit['module_pairs']}
         contract = 'lib/phronomy/persistence'

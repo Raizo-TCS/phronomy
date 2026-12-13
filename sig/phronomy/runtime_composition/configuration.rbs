@@ -8,16 +8,10 @@ module Phronomy
   class CancellationError < Error
   end
 
-  class EventLoopReentrancyError < Error
-  end
-
   class AgentAlreadyExistsError < Error
   end
 
   class AgentPurgedError < Error
-  end
-
-  class PoolShutdownError < Error
   end
 
   class BackpressureError < Error

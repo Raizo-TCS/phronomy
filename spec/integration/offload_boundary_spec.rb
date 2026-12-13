@@ -330,3 +330,44 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
     end
   end
 end
+
+RSpec.describe "Group 37: waiting on the Runtime EventLoop", :integration do
+  let(:runtime) { Phronomy::Runtime.new }
+
+  after { runtime.shutdown }
+
+  def on_event_loop(&action)
+    observed = Phronomy::TaskResult.deferred
+    runtime.timer_queue.schedule(seconds: 0) do
+      observed.complete(action.call)
+    rescue => error
+      observed.fail(error)
+    end
+    observed.wait_result(timeout: 3)
+  end
+
+  it "rejects pending waits and synchronous execution with the existing diagnostics" do
+    pending = Phronomy::TaskResult.deferred
+    expect { on_event_loop { pending.wait_result(timeout: 0) } }
+      .to raise_error(Phronomy::EventLoopReentrancyError,
+        "TaskResult#wait_result cannot block the EventLoop thread; continue via an event")
+    expect { on_event_loop { pending.join(0) } }
+      .to raise_error(Phronomy::EventLoopReentrancyError,
+        "TaskResult#join cannot block the EventLoop thread; continue via an event")
+    expect { on_event_loop { Phronomy::Execution.run([]) {} } }
+      .to raise_error(Phronomy::EventLoopReentrancyError, "Execution.run cannot run on EventLoop; use run_async")
+    expect { pending.wait_result(timeout: 0) }.to raise_error(Phronomy::TimeoutError)
+    expect(pending.join(0)).to be_nil
+    expect(pending).not_to be_done
+  end
+
+  it "allows settled reads and preserves the original failure" do
+    completed = Phronomy::TaskResult.completed(42)
+    original = IOError.new("operation failed")
+    failed = Phronomy::TaskResult.failed(original)
+    expect(on_event_loop { completed.wait_result }).to eq(42)
+    expect(on_event_loop { completed.join }).to equal(completed)
+    expect { on_event_loop { failed.wait_result } }.to raise_error(IOError) { |error| expect(error).to equal(original) }
+    expect(on_event_loop { failed.join }).to equal(failed)
+  end
+end

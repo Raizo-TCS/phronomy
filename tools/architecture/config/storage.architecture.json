@@ -146,6 +146,13 @@
       "group": "G14"
     },
     {
+      "id": "M94",
+      "directory": "lib/phronomy/runtime_errors",
+      "role": "Reentrancy and shutdown errors",
+      "mixed": false,
+      "group": "G67"
+    },
+    {
       "id": "M14",
       "directory": "lib/phronomy/filter",
       "role": "Input filters",
@@ -804,6 +811,14 @@
       "members": [
         "M93"
       ]
+    },
+    {
+      "id": "G67",
+      "title": "RUNTIME ERROR CONTRACT",
+      "kind": "runtime_error_contract",
+      "members": [
+        "M94"
+      ]
     }
   ],
   "matrix_order": [
@@ -850,6 +865,7 @@
     "M11",
     "M12",
     "M13",
+    "M94",
     "M41",
     "M33",
     "M44",

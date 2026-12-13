@@ -75,7 +75,7 @@ RSpec.describe "Group 29: Phronomy::Workflow DSL", :integration do
 
     expect(repository).not_to receive(:load)
     expect(recipient.reconcile).to equal(receipt)
-    Phronomy::WaitPolicy.without_blocking do
+    Phronomy::WaitPolicy.without_blocking(error_for: ->(op) { IOError.new("unexpected wait for #{op}") }) do
       expect { recipient.reconcile }.to raise_error(Phronomy::EventLoopReentrancyError)
     end
     expect { operation.wait_result(timeout: 3) }.to raise_error { |error| expect(error).to equal(diagnostic) }

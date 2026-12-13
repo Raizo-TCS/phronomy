@@ -64,15 +64,13 @@ module Phronomy
     # @param cancellation_token [Concurrency::CancellationToken, nil]
     # @param invocation_context [InvocationContext, nil] existing information/controls
     # @yield [input, execution] starts one JOB and returns its final TaskResult
-    # Starts the same execution once and waits outside EventLoop.
+    # Starts the same execution once and waits when blocking is permitted.
     # @return [Array<TaskResult::Outcome>]
     # @see run_async
     # @api public
     def self.run(inputs, timeout: nil, cancellation_token: nil,
       invocation_context: nil, max_concurrency: nil, &block)
-      if WaitPolicy.blocking_forbidden?
-        raise EventLoopReentrancyError, "Execution.run cannot run on EventLoop; use run_async"
-      end
+      WaitPolicy.check!(:execution_run)
       run_async(inputs, timeout: timeout, cancellation_token: cancellation_token,
         invocation_context: invocation_context, max_concurrency: max_concurrency, &block).wait_result
     end
