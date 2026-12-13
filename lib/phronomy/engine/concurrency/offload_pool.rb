@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 module Phronomy
   module Concurrency
@@ -43,7 +43,7 @@ module Phronomy
     #   task = pool.submit(timeout: 30, cancellation_token: token) { expensive_call }
     #   result = task.wait_result
     class OffloadPool
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       # Private execution record for one submitted synchronous operation.
       #

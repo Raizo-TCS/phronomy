@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 require "securerandom"
 
@@ -18,7 +18,7 @@ module Phronomy
   # to the same FSMSession before that session becomes halted/completed.
   # @api private
   class WorkflowRunner
-    include Phronomy::Concurrency::WorkerInputRestricted
+    include Phronomy::ManagedObject
 
     include Phronomy::Runnable
 

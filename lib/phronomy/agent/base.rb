@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../execution/concurrency/worker_input_restricted"
+require_relative "../common/managed_object"
 
 require "securerandom"
 require_relative "filterable"
@@ -32,7 +32,7 @@ module Phronomy
     #     max_iterations 15
     #   end
     class Base
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       include Phronomy::Runnable
       include Filterable

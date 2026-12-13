@@ -5,9 +5,11 @@
 **Refines**: [024-event-loop-single-writer-agent-runtime](024-event-loop-single-writer-agent-runtime.md)
 and [038-responsibility-based-source-layout](038-responsibility-based-source-layout.md)
 
-Source placement is superseded by [ADR-063](063-execution-contracts-and-services.md):
-the same marker now lives in `execution/concurrency/`. Its namespace,
-18-type inventory and worker-input behavior remain unchanged.
+The source placement below is historical. Following
+[ADR-063](063-execution-contracts-and-services.md), the marker moved to
+`execution/concurrency/`. It now lives in `common/managed_object.rb` as
+`ManagedObject`. The application entry preserves the previous constant as an
+alias. `Tool::Authorization` owns the worker-input restrictions.
 
 ## Problem
 

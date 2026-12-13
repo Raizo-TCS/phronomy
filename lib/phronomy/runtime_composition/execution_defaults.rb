@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+# Preserve the previous private marker for existing integrations.
+Phronomy::Concurrency::WorkerInputRestricted = Phronomy::ManagedObject
+
 Phronomy::Execution.backend_provider = lambda {
   Phronomy::ExecutionBinding.new(runtime: Phronomy::Runtime.instance)
 }

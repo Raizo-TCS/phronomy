@@ -101,11 +101,23 @@ RSpec.describe "EventLoop-first architecture regression guards" do
     root = File.expand_path("../..", __dir__)
     %w[
       lib/phronomy/execution/execution.rb
-      lib/phronomy/execution/blocking.rb
+      lib/phronomy/invocation/blocking.rb
+      lib/phronomy/invocation/execution_api.rb
       lib/phronomy/execution/retained_attempts.rb
       sig/phronomy/execution/execution.rbs
     ].each do |file|
       expect(File.read(File.join(root, file))).not_to match(/\b(?:Runtime|OffloadPool|on_full|pool_name|queue_size|_ExecutionRuntime|_ExecutionPool)\b/)
+    end
+  end
+
+  it "keeps invocation policies and action-specific errors out of shared controls and types" do
+    root = File.expand_path("../..", __dir__)
+    paths = Dir[File.join(root, "{lib,sig}/phronomy/execution/**/*.{rb,rbs}")]
+    expect(paths).not_to be_empty
+    paths.each do |file|
+      expect(File.read(file)).not_to match(
+        /\b(?:InvocationContext|approval_policy|redaction_policy|token_budget|user_id|WorkerInputRestricted|InvalidAsync\w+ActionError)\b/
+      )
     end
   end
 

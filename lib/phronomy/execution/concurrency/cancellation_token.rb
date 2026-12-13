@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-require_relative "worker_input_restricted"
+require_relative "../../common/managed_object"
 require_relative "../execution_notifications"
 
 module Phronomy
   module Concurrency
     # Cooperative cancellation token for Agent/Tool work.
     class CancellationToken
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       # Creates a token that expires after +seconds+ measured with the monotonic clock.
       # @api public

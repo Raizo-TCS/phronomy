@@ -265,6 +265,16 @@
       "id": "G67",
       "title": "RUNTIME ERROR CONTRACT",
       "kind": "runtime_error_contract"
+    },
+    {
+      "id": "G68",
+      "title": "INVOCATION API",
+      "kind": "invocation_api"
+    },
+    {
+      "id": "G69",
+      "title": "ACTION ERROR CONTRACT",
+      "kind": "action_error_contract"
     }
   ],
   "retired_groups": {

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "concurrency/worker_input_restricted"
+require_relative "../common/managed_object"
 require_relative "execution_notifications"
 
 module Phronomy
@@ -15,7 +15,7 @@ module Phronomy
   # is supplied through the CancellationToken accepted by the API that created
   # the TaskResult.
   class TaskResult
-    include Phronomy::Concurrency::WorkerInputRestricted
+    include Phronomy::ManagedObject
 
     STATES = %i[pending completed failed cancelled].freeze
     TERMINAL_STATES = %i[completed failed cancelled].freeze

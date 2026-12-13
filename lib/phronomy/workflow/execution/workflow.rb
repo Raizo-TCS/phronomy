@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 require_relative "workflow_runner"
 require_relative "../../execution/runnable"
@@ -8,7 +8,7 @@ require_relative "../../execution/runnable"
 module Phronomy
   # StateChart-style Workflow definition DSL.
   class Workflow
-    include Phronomy::Concurrency::WorkerInputRestricted
+    include Phronomy::ManagedObject
 
     include Phronomy::Runnable
 

@@ -446,6 +446,20 @@
       "role": "Optional application event delivery over public execution APIs",
       "mixed": false,
       "group": "G65"
+    },
+    {
+      "id": "M95",
+      "directory": "lib/phronomy/invocation",
+      "role": "Invocation context / public execution entry points",
+      "mixed": false,
+      "group": "G68"
+    },
+    {
+      "id": "M96",
+      "directory": "lib/phronomy/action_errors",
+      "role": "Synchronous action errors",
+      "mixed": false,
+      "group": "G69"
     }
   ],
   "groups": [
@@ -819,6 +833,22 @@
       "members": [
         "M94"
       ]
+    },
+    {
+      "id": "G68",
+      "title": "INVOCATION API",
+      "kind": "invocation_api",
+      "members": [
+        "M95"
+      ]
+    },
+    {
+      "id": "G69",
+      "title": "ACTION ERROR CONTRACT",
+      "kind": "action_error_contract",
+      "members": [
+        "M96"
+      ]
     }
   ],
   "matrix_order": [
@@ -884,7 +914,9 @@
     "M87",
     "M74",
     "M76",
-    "M77"
+    "M77",
+    "M95",
+    "M96"
   ],
   "group_number_semantics": "Stable identifiers only; no ordering or abstraction rank",
   "execution_abstraction_revision": 3,

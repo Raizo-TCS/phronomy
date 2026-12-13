@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 require "securerandom"
 require "time"
@@ -8,7 +8,7 @@ require "time"
 module Phronomy
   module Agent
     class AgentExecution
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       ACTIVE_STATUSES = %i[preparing active suspended].freeze
       TERMINAL_STATUSES = %i[completed handed_off failed cancelled rejected blocked].freeze

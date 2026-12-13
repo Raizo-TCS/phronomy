@@ -5,7 +5,7 @@ module Phronomy
   # The session owns pending state; Runner owns persistence and reconciliation.
   # @api private
   class WorkflowTerminalPolicy
-    include Phronomy::Concurrency::WorkerInputRestricted
+    include Phronomy::ManagedObject
 
     def initialize(persist:)
       @persist = persist

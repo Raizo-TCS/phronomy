@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../execution/concurrency/worker_input_restricted"
+require_relative "../common/managed_object"
 
 module Phronomy
   # Runtime-owned FIFO event loop for FSMSession instances.
@@ -9,7 +9,7 @@ module Phronomy
   # lifecycle progression and Phronomy-managed live execution-state mutation
   # happens by short event dispatches on this thread.
   class EventLoop
-    include Phronomy::Concurrency::WorkerInputRestricted
+    include Phronomy::ManagedObject
 
     SYSTEM_CHANNEL_ID = "__event_loop__"
 

@@ -60,7 +60,7 @@ module Phronomy
       end
 
       def self.phronomy_managed_live_domain_object?(value)
-        value.is_a?(Phronomy::Concurrency::WorkerInputRestricted)
+        value.is_a?(Phronomy::ManagedObject)
       end
       private_class_method :phronomy_managed_live_domain_object?
 

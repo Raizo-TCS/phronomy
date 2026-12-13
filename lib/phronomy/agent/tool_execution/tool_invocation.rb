@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 require "digest"
 require "securerandom"
@@ -8,7 +8,7 @@ require "securerandom"
 module Phronomy
   module Agent
     class ToolInvocation
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       AuthorizationOutcome = Data.define(
         :tool_invocation_id, :decision, :facts, :reason, :error, :cancelled

@@ -7,7 +7,7 @@ import subprocess
 HERE = Path(__file__).resolve().parent
 
 
-def extract(root, declarations, singleton_definitions, primary, signature_owners=None):
+def extract(root, declarations, singleton_definitions, primary, signature_owners=None, *, instance_definitions=None):
     result = subprocess.run(
         ['bundle', 'exec', 'ruby', str(HERE / 'extract_rbs.rb'), str(root)],
         cwd=root, check=True, text=True, capture_output=True,
@@ -24,9 +24,15 @@ def extract(root, declarations, singleton_definitions, primary, signature_owners
 
     def owner(name, reference=None):
         if name in declarations:
-            choices = singleton_definitions.get((name, reference['member']), []) if reference and reference['member_kind'] == 'singleton' else []
+            choices = []
+            if reference and reference['member_kind'] == 'singleton':
+                choices = singleton_definitions.get((name, reference['member']), [])
+            elif reference and reference['member_kind'] == 'instance' and instance_definitions:
+                # A reopened class can define its public instance API separately
+                # from its core implementation. Attribute it to the Ruby method.
+                choices = instance_definitions.get((name, reference['member']), [])
             if len({d['file'] for d in choices}) > 1:
-                raise ValueError(f'Ambiguous Ruby singleton definition: {name}.{reference["member"]}')
+                raise ValueError(f'Ambiguous Ruby {reference["member_kind"]} definition: {name}.{reference["member"]}')
             definition = choices[0] if len(choices) == 1 else primary(name)
             return {'directory': str(Path(definition['file']).parent), **definition, 'resolution': 'ruby_declaration'}
         if name in overrides:

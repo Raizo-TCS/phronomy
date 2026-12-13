@@ -171,6 +171,39 @@ class ProjectTests(unittest.TestCase):
                 violations = refresh.check_boundaries(changed, 'storage', REPO)['violations']
                 self.assertIn([source, settings], [v.get('path') for v in violations])
 
+    def test_invocation_entry_points_own_the_concrete_context_in_ruby_and_rbs(self):
+        api = 'lib/phronomy/invocation'
+        execution = 'lib/phronomy/execution'
+        refs = self.audit['rbs']['references']
+        contexts = [r for r in refs if r['name'] == 'Phronomy::InvocationContext']
+        self.assertEqual({'run', 'run_async', 'invocation_context', 'start_child'},
+                         {r['member'] for r in contexts if r['owner'] == 'Phronomy::Execution'})
+        self.assertEqual({(api, api)}, {(r['from'], r['to']) for r in contexts})
+        self.assertEqual(execution, self.audit['rbs']['ownership']['Phronomy::Execution']['directory'])
+        pairs = {(p['from'], p['to']): p for p in self.audit['module_pairs']}
+        callers = pairs['lib/phronomy/multi_agent', api]['references']
+        self.assertTrue(any(r['receiver_method'] == 'run_async' for r in callers))
+        self.assertIn((api, execution), pairs)
+        self.assertNotIn((execution, api), pairs)
+
+    def test_invocation_and_action_errors_reject_reverse_dependencies_even_in_types(self):
+        execution = 'lib/phronomy/execution'
+        engine = 'lib/phronomy/engine'
+        api = 'lib/phronomy/invocation'
+        errors = 'lib/phronomy/action_errors'
+        pairs = {(p['from'], p['to']) for p in self.audit['module_pairs']}
+        self.assertEqual({'lib/phronomy/common'}, {b for a, b in pairs if a == errors})
+        for source in (engine, 'lib/phronomy/agent/runtime_binding', 'lib/phronomy/workflow/execution'):
+            self.assertIn((source, errors), pairs)
+        for source, target in ((execution, api), (execution, errors), (engine, api),
+                               (api, engine), (errors, execution), (errors, 'lib/phronomy/workflow/execution')):
+            with self.subTest(source=source, target=target):
+                changed = deepcopy(self.audit)
+                changed['module_pairs'].append({'from': source, 'to': target, 'references': [],
+                                                'requires': [], 'rbs_references': [{'origin': 'rbs'}]})
+                result = refresh.check_boundaries(changed, 'storage', REPO)
+                self.assertIn([source, target], [v.get('path') for v in result['violations']])
+
     def test_persistence_contracts_and_domain_consumers_reject_raw_storage_coupling(self):
         pairs = {(p['from'], p['to']) for p in self.audit['module_pairs']}
         contract = 'lib/phronomy/persistence'

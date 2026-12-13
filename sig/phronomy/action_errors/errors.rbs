@@ -1,0 +1,10 @@
+module Phronomy
+  class InvalidAsyncWorkflowActionError < Error
+  end
+
+  class InvalidAsyncEntryActionError < InvalidAsyncWorkflowActionError
+  end
+
+  class InvalidAsyncTransitionActionError < InvalidAsyncWorkflowActionError
+  end
+end

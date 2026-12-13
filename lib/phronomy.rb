@@ -20,7 +20,7 @@ loader.inflector.inflect("llm_input_build_context" => "LLMInputBuildContext")
 loader.inflector.inflect("llm_input_patch" => "LLMInputPatch")
 loader.inflector.inflect("before_llm_input" => "BeforeLLMInput")
 # These responsibility directories do not add a public Ruby namespace.
-%w[common configuration engine execution generation recovery runtime_composition runtime_errors].each do |directory|
+%w[action_errors common configuration engine execution generation invocation recovery runtime_composition runtime_errors].each do |directory|
   loader.collapse("#{__dir__}/phronomy/#{directory}")
 end
 # Backend contracts, execution clients and implementations have separate source
@@ -60,6 +60,7 @@ loader.ignore(
   "#{__dir__}/phronomy/persistence_composition/stores.rb",
   "#{__dir__}/phronomy/runtime_composition/global_configuration.rb",
   "#{__dir__}/phronomy/agent/composition",
+  "#{__dir__}/phronomy/invocation/execution_api.rb",
   "#{__dir__}/phronomy/runtime_composition/agent_defaults.rb",
   "#{__dir__}/phronomy/runtime_composition/evaluation_defaults.rb",
   "#{__dir__}/phronomy/runtime_composition/workflow_defaults.rb",
@@ -90,6 +91,7 @@ loader.ignore("#{__dir__}/phronomy/agent/agent_already_exists_error.rb")
 loader.ignore("#{__dir__}/phronomy/agent/agent_not_found_error.rb")
 loader.ignore("#{__dir__}/phronomy/agent/agent_unloaded_error.rb")
 loader.setup
+require_relative "phronomy/invocation/execution_api"
 require_relative "phronomy/persistence/transaction"
 require_relative "phronomy/persistence_composition/stores"
 require_relative "phronomy/tool/tool_error"

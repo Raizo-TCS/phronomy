@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../execution/concurrency/worker_input_restricted"
+require_relative "../common/managed_object"
 require_relative "../execution/cancellation_error"
 require_relative "../configuration/runtime_settings"
 require_relative "settings"
@@ -11,7 +11,7 @@ module Phronomy
   module Tool
     # Owns Tool declarations, argument validation and the execution template.
     class Base
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       Parameter = Data.define(:name, :type, :description, :required)
 

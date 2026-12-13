@@ -42,6 +42,44 @@ RSpec.describe "Group 30: Approval Resume", :integration do
       ])
     end
 
+    it "uses the caller's policy and derived identity at the tool approval boundary" do
+      evaluated = Queue.new
+      policy = ->(request) {
+        evaluated << request.invocation_context
+        :allow
+      }
+      parent = Phronomy::InvocationContext.new(user_id: "reviewer", token_budget: 512,
+        task_id: "job", approval_policy: policy)
+      aggregate = Phronomy::Execution.run_async([agent], invocation_context: parent) do |worker, execution|
+        execution.start_child(parent_task_id: "root") do |context, token|
+          worker.invoke_async("Please use the approval tool", invocation_context: context,
+            config: {cancellation_token: token})
+        end
+      end
+      outcome = aggregate.wait_result(timeout: 5).first
+      expect(outcome.error).to be_nil
+      expect(outcome.value.fetch(:output)).to eq("The tool ran successfully.")
+      expect(evaluated.pop(true)).to eq(user_id: "reviewer", task_id: "job", parent_task_id: "root", token_budget: 512)
+      expect(evaluated).to be_empty
+      expect(approvals).to be_empty
+    end
+
+    it "rejects a live execution handle before the approval policy runs" do
+      evaluated = Queue.new
+      policy = ->(request) {
+        evaluated << request
+        :allow
+      }
+      handle = Phronomy::TaskResult.completed(:value)
+      task = agent.invoke_async("Please use the approval tool",
+        invocation_context: Phronomy::InvocationContext.new(approval_policy: policy),
+        config: {approval_context: {nested: [handle]}})
+      expect { task.wait_result(timeout: 5) }
+        .to raise_error(Phronomy::ConfigurationError, /Phronomy-managed live domain object/)
+      expect(evaluated).to be_empty
+      expect(approvals).to be_empty
+    end
+
     it "keeps invoke_async pending while the execution is durably suspended" do
       task = agent.invoke_async("Please use the approval tool")
       request = approvals.pop

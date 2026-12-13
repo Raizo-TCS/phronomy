@@ -4,7 +4,7 @@ module Phronomy
   # Owns invocation control attachment through the observed result's lifetime.
   # Domain runners carry this operation control, not execution scope internals.
   # @api private
-  class InvocationControls
+  class ExecutionControls
     attr_reader :token
 
     def self.attach(result, invocation_context:, cancellation_token:)
@@ -17,9 +17,6 @@ module Phronomy
     end
 
     def initialize(invocation_context:, cancellation_token:)
-      if !invocation_context.nil? && !invocation_context.is_a?(InvocationContext)
-        raise TypeError, "invocation_context must be a Phronomy::InvocationContext or nil"
-      end
       @scope = invocation_context&.__execution_scope
       @subscriptions = Concurrency::Subscriptions.new
       @token = invocation_context ? Concurrency::CancellationToken.new : cancellation_token

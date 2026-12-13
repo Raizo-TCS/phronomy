@@ -73,7 +73,7 @@ RSpec.describe "Worker input restriction ownership (ADR-045)" do
   end
 
   it "rejects a previously unknown marked type without adding it to the evaluator" do
-    value = Class.new { include Phronomy::Concurrency::WorkerInputRestricted }.new
+    value = Class.new { include Phronomy::ManagedObject }.new
     expect { Phronomy::Tool::Authorization.snapshot({nested: [value]}) }
       .to raise_error(Phronomy::ConfigurationError, /Phronomy-managed live domain object/)
     expect { Phronomy::Tool::Authorization.behavior(value, "approval_policy") }
@@ -140,16 +140,16 @@ RSpec.describe "Worker input restriction ownership (ADR-045)" do
   [false, true].each do |preload|
     it "preserves normal/preloaded/eager identity without starting Runtime (preload: #{preload})" do
       source = <<~RUBY
-        require "phronomy/execution/concurrency/worker_input_restricted" if #{preload}
-        original = Phronomy::Concurrency::WorkerInputRestricted if #{preload}
+        require "phronomy/common/managed_object" if #{preload}
+        original = Phronomy::ManagedObject if #{preload}
         require "phronomy"
-        marker = Phronomy::Concurrency::WorkerInputRestricted
+        marker = Phronomy::ManagedObject
         abort "identity changed" if original && !original.equal?(marker)
         targets = [#{restricted_types.map(&:name).join(", ")}]
         2.times do
           require "phronomy"
           Zeitwerk::Loader.eager_load_all
-          abort "marker replaced" unless Phronomy::Concurrency::WorkerInputRestricted.equal?(marker)
+          abort "marker replaced" unless Phronomy::ManagedObject.equal?(marker)
           abort "marker missing or repeated" unless targets.all? { |type| type.ancestors.count(marker) == 1 }
         end
         abort "marker defines behavior" unless marker.instance_methods(false).empty?
@@ -167,12 +167,11 @@ RSpec.describe "Worker input restriction ownership (ADR-045)" do
 
   it "loads the methodless marker alone without Agent, Workflow or runtime implementation" do
     source = <<~RUBY
-      require "phronomy/execution/concurrency/worker_input_restricted"
-      marker = Phronomy::Concurrency::WorkerInputRestricted
+      require "phronomy/common/managed_object"
+      marker = Phronomy::ManagedObject
       abort "instance behavior" unless marker.instance_methods(false).empty?
       abort "singleton behavior" unless marker.singleton_methods(false).empty?
-      abort "unexpected framework constants" unless Phronomy.constants(false) == [:Concurrency]
-      abort "unexpected concurrency constants" unless Phronomy::Concurrency.constants(false) == [:WorkerInputRestricted]
+      abort "unexpected framework constants" unless Phronomy.constants(false) == [:ManagedObject]
       loaded = $LOADED_FEATURES.grep(%r{/phronomy/})
       abort loaded.inspect unless loaded.length == 1
     RUBY
@@ -188,10 +187,10 @@ RSpec.describe "Worker input restriction ownership (ADR-045)" do
       constants = Ripper.lex(File.read(path)).filter_map { |_, type, token, _| token if type == :on_const }
       expect(constants).not_to include("Workflow", "WorkflowRunner", "WorkflowContext")
     end
-    path = File.join(project_root, "lib/phronomy/execution/concurrency/worker_input_restricted.rb")
+    path = File.join(project_root, "lib/phronomy/common/managed_object.rb")
     source = File.read(path)
     constants = Ripper.lex(source).filter_map { |_, type, token, _| token if type == :on_const }
-    expect(constants.uniq).to match_array(%w[Phronomy Concurrency WorkerInputRestricted])
+    expect(constants.uniq).to match_array(%w[Phronomy ManagedObject])
     expect(source).not_to match(/^\s*require(?:_relative)?\s/)
   end
 end

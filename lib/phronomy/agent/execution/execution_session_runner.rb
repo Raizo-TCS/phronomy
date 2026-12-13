@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 module Phronomy
   module Agent
@@ -9,7 +9,7 @@ module Phronomy
     # only wires the live sessions and reports their completion to that owner.
     # @api private
     class ExecutionSessionRunner
-      include Phronomy::Concurrency::WorkerInputRestricted
+      include Phronomy::ManagedObject
 
       def initialize(environment:, on_complete:)
         @on_complete = on_complete

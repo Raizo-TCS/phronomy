@@ -75,11 +75,11 @@ RSpec.describe "Responsibility-based source layout" do
   it "loads execution vocabulary alone and preserves its identity during eager application loading" do
     stdout, stderr, status = isolated_ruby(<<~RUBY)
       require "phronomy/execution/runnable"
-      require "phronomy/execution/invocation_context"
+      require "phronomy/invocation/invocation_context"
       require "phronomy/engine/fsm_protocol"
       require "phronomy/execution/cancellation_error"
       require "phronomy/execution/concurrency/cancellation_token"
-      marker = Phronomy::Concurrency::WorkerInputRestricted
+      marker = Phronomy::ManagedObject
       token_class = Phronomy::Concurrency::CancellationToken
       token = token_class.new
       delivered = false
@@ -93,7 +93,7 @@ RSpec.describe "Responsibility-based source layout" do
       abort "service eagerly loaded" if Phronomy.const_defined?(:TaskResult, false)
       require "phronomy"
       Zeitwerk::Loader.eager_load_all
-      abort "marker identity changed" unless Phronomy::Concurrency::WorkerInputRestricted.equal?(marker)
+      abort "marker identity changed" unless Phronomy::ManagedObject.equal?(marker)
       abort "token identity changed" unless Phronomy::Concurrency::CancellationToken.equal?(token_class)
       abort "unexpected namespace" if Phronomy.const_defined?(:ExecutionContract, false) || Phronomy.const_defined?(:ExecutionServices, false)
       abort "default Runtime started" if Phronomy::Runtime.default_if_initialized_for_test

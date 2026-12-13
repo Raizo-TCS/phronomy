@@ -369,6 +369,13 @@ owned by `Tracing::Observation`; FSM-only values and receiver protocols belong
 to Engine. Engine depends on Execution; Execution has no source or type
 reference to Engine, Tracing or domain orchestration.
 
+G68/M95 owns the public invocation context and the entry points typed with it.
+The analyzer resolves the singleton and instance methods added by
+`invocation/execution_api.rb` to their definitions. The underlying Execution
+class, observer and submission API remain in G58. G69/M96 owns the synchronous
+action errors shared by Engine, Agent and Workflow and depends only on common
+definitions. Execution cannot reach either group through Ruby or RBS.
+
 G25/M40 owns `context/`: policy execution, canonical input, validation, budget
 and manifest handling. G06/M25 owns Tool definitions, authorization evaluation
 and calling. Their Agent lifecycle consumers remain separate. The complete

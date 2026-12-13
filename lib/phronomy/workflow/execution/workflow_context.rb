@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../execution/concurrency/worker_input_restricted"
+require_relative "../../common/managed_object"
 
 module Phronomy
   # Module for defining Workflow context data.
@@ -14,7 +14,7 @@ module Phronomy
   # evaluation, return a replacement WorkflowContext, or return +:consume+ to
   # discard a stale/unrelated event without firing a transition.
   module WorkflowContext
-    include Phronomy::Concurrency::WorkerInputRestricted
+    include Phronomy::ManagedObject
 
     def self.included(base)
       base.extend(ClassMethods)
