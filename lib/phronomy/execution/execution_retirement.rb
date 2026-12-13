@@ -6,14 +6,11 @@ module Phronomy
   # It does not establish a domain outcome or authorize domain-owner release.
   # @api private
   class ExecutionRetirement
-    UNSUPPORTED = Object.new.freeze
-
     Acceptance = Data.define(:retirement)
 
-    attr_reader :fsm_session_id, :reason, :error
+    attr_reader :reason, :error
 
-    def initialize(fsm_session_id:, reason:, error: nil)
-      @fsm_session_id = fsm_session_id.to_s.dup.freeze
+    def initialize(reason:, error: nil)
       @reason = reason
       @error = error
       freeze

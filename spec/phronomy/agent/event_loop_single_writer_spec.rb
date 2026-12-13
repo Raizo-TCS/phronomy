@@ -39,7 +39,7 @@ RSpec.describe "ACS-11 EventLoop single-writer Agent runtime" do
     expect(registry).to include("def install_agent_execution")
     expect(registry).to include("def replace_agent_execution")
     expect(registry).to include("def release_agent_execution")
-    expect(registry).to include("assert_event_loop_thread!")
+    expect(registry).to include("assert_serial_owner!")
 
     worker_sections = source("lib/phronomy/agent/execution/execution_outcome_committer.rb") +
       source("lib/phronomy/multi_agent/handoff_participant.rb")

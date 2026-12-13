@@ -15,8 +15,9 @@ module Phronomy
     StopTaskExecutions = Data.define(:error)
     private_constant :StopTaskExecutions
 
-    def initialize(channel:)
-      super
+    def initialize(channel:, stopped_execution: nil)
+      super(channel: channel)
+      @stopped_execution = stopped_execution
       @workflow_admissions = {}
       @task_executions = {}
       @terminal_operations = {}
@@ -28,7 +29,7 @@ module Phronomy
     end
 
     def deliver(command)
-      assert_event_loop_thread!
+      assert_serial_owner!
       case command
       when WorkflowTerminalOperation::Observe, WorkflowTerminalOperation::Ready
         command.operation.deliver(command)
@@ -49,26 +50,21 @@ module Phronomy
       !workflow_admission_transition_in_progress_locked?
     end
 
-    def session_retired(fsm_session_id, reason:)
-      assert_event_loop_thread!
-      mark_workflow_recovery_required_for_session(fsm_session_id) if reason == :recovery_required
-    end
-
-    def adopt_retirement(retirement)
-      assert_event_loop_thread!
+    def adopt_retirement(fsm_session_id, retirement)
+      assert_serial_owner!
       operation = synchronize do
-        @terminal_operations.values.find { |item| item.fsm_session_id == retirement.fsm_session_id.to_s }
+        @terminal_operations.values.find { |item| item.fsm_session_id == fsm_session_id }
       end
       return nil unless operation && owns_terminal_operation?(operation)
-      return nil unless operation.adopt_retirement(retirement)
-      mark_workflow_recovery_required_for_session(retirement.fsm_session_id)
+      return nil unless operation.adopt_retirement(fsm_session_id, retirement)
+      mark_workflow_recovery_required_for_session(fsm_session_id)
       retirement.acceptance
     end
 
-    def acknowledge_retained_retirement(retirement)
-      assert_event_loop_thread!
+    def acknowledge_retained_retirement(fsm_session_id, retirement)
+      assert_serial_owner!
       operation = synchronize do
-        candidate = @terminal_operations.values.find { |item| item.fsm_session_id == retirement.fsm_session_id }
+        candidate = @terminal_operations.values.find { |item| item.fsm_session_id == fsm_session_id }
         admission = @workflow_admissions[candidate.workflow_instance_id] if candidate
         candidate if admission&.state == :recovery_required && admission.owner_token.equal?(candidate.owner_token)
       end
@@ -76,7 +72,7 @@ module Phronomy
     end
 
     def retain_terminal_operation(operation)
-      assert_event_loop_thread!
+      assert_serial_owner!
       synchronize do
         admission = @workflow_admissions[operation.workflow_instance_id]
         unless admission&.owner_token&.equal?(operation.owner_token) &&
@@ -114,6 +110,8 @@ module Phronomy
       synchronize { @draining && stopped_cleanup_ready_locked? }
     end
 
+    def stopped_workers_quiescent? = @stopped_execution&.workers_quiescent? || false
+
     def stopped_terminal_owner_locked(session_id)
       admission = @workflow_admissions.values.find { |item| item.fsm_session_id == session_id }
       if admission&.state == :persisting_terminal
@@ -124,7 +122,7 @@ module Phronomy
     end
 
     def transfer_stopped_terminal(operation)
-      transfer_stopped_session(operation.fsm_session_id, operation) do |stopped_session|
+      @stopped_execution.transfer_session(self, operation.fsm_session_id, operation) do |stopped_session|
         admission = @workflow_admissions[operation.workflow_instance_id]
         retained = stopped_session ? admission&.state == :persisting_terminal && admission.fsm_session_id == operation.fsm_session_id :
           admission&.state == :recovery_required && operation.retirement_confirmed?
@@ -178,7 +176,7 @@ module Phronomy
     end
 
     def bind_task_execution(execution)
-      assert_event_loop_thread!
+      assert_serial_owner!
       synchronize { @task_executions[execution.owner_token] = execution }
     end
 
@@ -197,7 +195,7 @@ module Phronomy
     # hydration. The owner token is independent from any later FSMSession id.
     # @api private
     def admit_workflow(workflow_instance_id, owner_token:)
-      assert_event_loop_thread!
+      assert_serial_owner!
       key = workflow_instance_id.to_s
       raise ArgumentError, "workflow_instance_id must not be empty" if key.empty?
       raise ArgumentError, "owner_token is required" unless owner_token
@@ -220,7 +218,7 @@ module Phronomy
     # Binds the concrete routing identity after admission and durable hydration.
     # @api private
     def bind_workflow_session(workflow_instance_id, owner_token:, fsm_session_id:)
-      assert_event_loop_thread!
+      assert_serial_owner!
       key = workflow_instance_id.to_s
       fsm_key = fsm_session_id.to_s
       raise ArgumentError, "fsm_session_id must not be empty" if fsm_key.empty?
@@ -244,7 +242,7 @@ module Phronomy
 
     # @api private
     def mark_workflow_admission(workflow_instance_id, owner_token:, state:)
-      assert_event_loop_thread!
+      assert_serial_owner!
       key = workflow_instance_id.to_s
       next_state = state.to_sym
       unless %i[executing persisting_terminal recovery_required].include?(next_state)
@@ -272,7 +270,7 @@ module Phronomy
     # current Workflow execution segment.
     # @api private
     def release_workflow(workflow_instance_id, owner_token:)
-      assert_event_loop_thread!
+      assert_serial_owner!
       key = workflow_instance_id.to_s
       execution = nil
       operation = nil

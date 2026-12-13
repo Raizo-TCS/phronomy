@@ -19,6 +19,10 @@ module Phronomy
     TERMINAL_MANAGEMENT_EVENTS = %i[finished halted error recovery_required].freeze
     private_constant :TERMINAL_MANAGEMENT_EVENTS
 
+    ReceiverRegistration = Data.define(:receiver, :cleanup_ready)
+    SessionRegistration = Data.define(:receiver, :retirement_handlers)
+    private_constant :ReceiverRegistration, :SessionRegistration
+
     STOP = Object.new.freeze
     WAKE = Object.new.freeze
     private_constant :STOP, :WAKE
@@ -85,7 +89,7 @@ module Phronomy
     # Internal receiver registration is closed before shutdown tests idleness.
     # Feature constructors are side-effect free and run outside this lock.
     # @api private
-    def __register_execution_receiver(key:, receiver:)
+    def __register_execution_receiver(key:, receiver:, cleanup_ready: nil)
       unless receiver.is_a?(Phronomy::ExecutionReceiver) && receiver.__bound_to?(self)
         raise ArgumentError, "execution receiver must implement the Engine contract for this EventLoop"
       end
@@ -94,13 +98,14 @@ module Phronomy
           raise Phronomy::RuntimeShutdownError,
             "EventLoop is #{@state}; execution receivers cannot be registered"
         end
-        @execution_receivers[key] ||= receiver
+        registration = @execution_receivers[key] ||= ReceiverRegistration.new(receiver: receiver, cleanup_ready: cleanup_ready)
+        registration.receiver
       end
     end
 
     # @api private
     def __execution_receiver(key:)
-      @lifecycle_mutex.synchronize { @execution_receivers[key] }
+      @lifecycle_mutex.synchronize { @execution_receivers[key]&.receiver }
     end
 
     # The same lock covers feature state and Engine's idle decision. Blocks are
@@ -123,7 +128,7 @@ module Phronomy
         accepted_delivery = @dispatching_delivery &&
           @dispatching_delivery[:receiver].equal?(receiver) &&
           @dispatching_delivery[:admission]
-        accepting = @execution_receivers.value?(receiver) &&
+        accepting = receiver_registered_locked?(receiver) &&
           (@state == :running || (@state == :draining && accepted_delivery))
         unless accepting
           raise Phronomy::RuntimeShutdownError,
@@ -143,7 +148,7 @@ module Phronomy
         target_id: SYSTEM_CHANNEL_ID, payload: token)
       queued_depth = nil
       accepted = @lifecycle_mutex.synchronize do
-        next false unless accepting_events? && @execution_receivers.value?(receiver)
+        next false unless accepting_events? && receiver_registered_locked?(receiver)
         next false if admission && @state != :running
 
         @execution_deliveries[token] = {
@@ -199,11 +204,11 @@ module Phronomy
       @lifecycle_mutex.synchronize do
         !thread_alive? && @receivers_stopped && @receiver_shutdown_error.nil? && !@abandoned_transport &&
           !@stopped_session_owners&.any? && runtime_idle_locked? &&
-          @execution_receivers.values.all?(&:stopped_cleanup_ready_locked?)
+          @execution_receivers.each_value.all? { |registration| registration.cleanup_ready&.call }
       end
     end
 
-    def register(fsm_session, completion: nil, receiver: nil)
+    def register(fsm_session, completion: nil, receiver: nil, retirement_handlers: {})
       if current? && !completion.is_a?(Phronomy::TaskResult)
         raise Phronomy::Error,
           "Cannot call a synchronous invocation API from an EventLoop action. " \
@@ -226,10 +231,16 @@ module Phronomy
             "FSMSession #{fsm_session.id.inspect} is already registered"
         end
 
-        if receiver && !@execution_receivers.value?(receiver)
-          raise ArgumentError, "execution receiver is not registered on this EventLoop"
+        if receiver
+          unless receiver_registered_locked?(receiver)
+            raise ArgumentError, "execution receiver is not registered on this EventLoop"
+          end
+          @session_receivers[fsm_session.id] = SessionRegistration.new(
+            receiver: receiver, retirement_handlers: retirement_handlers.dup.freeze
+          )
+        elsif !retirement_handlers.empty?
+          raise ArgumentError, "retirement handlers require a registered execution receiver"
         end
-        @session_receivers[fsm_session.id] = receiver if receiver
         @admitted_fsm_session_ids.add(fsm_session.id)
         @outstanding_sessions += 1
         begin
@@ -298,7 +309,7 @@ module Phronomy
       event = nil
       queued_depth = nil
       accepted = @lifecycle_mutex.synchronize do
-        next false unless accepting_events? && @execution_receivers.value?(receiver)
+        next false unless accepting_events? && receiver_registered_locked?(receiver)
         event = yield
         next false unless event && @admitted_fsm_session_ids.include?(event.target_id)
 
@@ -503,16 +514,15 @@ module Phronomy
       session = @fsms.delete(fsm_session_id)
       return unless session || pending
 
-      receiver = pending ? pending.fetch(:receiver) :
+      registration = pending ? pending.fetch(:registration) :
         @lifecycle_mutex.synchronize { @session_receivers[fsm_session_id] }
-      unless receiver
+      unless registration
         decrement_outstanding if session
         return
       end
 
-      retirement = pending ? pending.fetch(:retirement) : ExecutionRetirement.new(
-        fsm_session_id: fsm_session_id, reason: :recovery_required, error: payload[:error]
-      )
+      retirement = pending ? pending.fetch(:retirement) :
+        ExecutionRetirement.new(reason: :recovery_required, error: payload[:error])
       # Retain the source and recipient before calling the recipient. Neither a
       # throw nor an untyped return may silently discharge completion custody.
       # Moving the session count to retained custody is one idle-accounting step.
@@ -520,38 +530,43 @@ module Phronomy
         @outstanding_sessions -= 1 if session && @outstanding_sessions.positive?
         @session_receivers.delete(fsm_session_id)
         @unaccepted_retirements[fsm_session_id] = {
-          retirement: retirement, receiver: receiver, error: nil
+          retirement: retirement, registration: registration, error: nil
         }.freeze
       end
+      handlers = registration.retirement_handlers
+      adopter = handlers[:adopt]
       acceptance = begin
-        value = receiver.adopt_retirement(retirement)
-        if value.equal?(ExecutionRetirement::UNSUPPORTED)
-          receiver.session_retired(fsm_session_id, reason: :recovery_required)
+        if adopter
+          adopter.call(fsm_session_id, retirement)
+        else
+          handlers[:retired]&.call(fsm_session_id, reason: retirement.reason)
         end
-        value
       rescue => error
-        retain_retirement(retirement, receiver, error)
+        record_retirement_error(fsm_session_id, error)
         return
       end
-      if acceptance.equal?(ExecutionRetirement::UNSUPPORTED)
+      if !adopter
         release_retirement_custody(fsm_session_id)
       elsif retirement.accepted_by?(acceptance)
-        waiter = @waiting.delete(fsm_session_id)
-        release_retirement_custody(fsm_session_id)
-        complete_waiter(waiter, retirement)
+        finish_retirement(fsm_session_id, retirement)
       else
-        retain_retirement(retirement, receiver, Phronomy::Error.new(
+        record_retirement_error(fsm_session_id, Phronomy::Error.new(
           "Execution receiver did not accept retirement custody for #{fsm_session_id.inspect}"
         ))
       end
     end
 
-    def retain_retirement(retirement, receiver, error = nil)
+    def record_retirement_error(fsm_session_id, error)
       @lifecycle_mutex.synchronize do
-        @unaccepted_retirements[retirement.fsm_session_id] = {
-          retirement: retirement, receiver: receiver, error: error
-        }.freeze
+        pending = @unaccepted_retirements.fetch(fsm_session_id)
+        @unaccepted_retirements[fsm_session_id] = pending.merge(error: error).freeze
       end
+    end
+
+    def finish_retirement(fsm_session_id, retirement)
+      waiter = @waiting.delete(fsm_session_id)
+      release_retirement_custody(fsm_session_id)
+      complete_waiter(waiter, retirement)
     end
 
     def release_retirement_custody(fsm_session_id)
@@ -582,16 +597,16 @@ module Phronomy
     def confirm_retained_retirements
       @unaccepted_retirements.dup.each do |id, pending|
         retirement = pending.fetch(:retirement)
-        receiver = pending.fetch(:receiver)
         waiter = @waiting[id]
         next unless waiter.is_a?(Phronomy::TaskResult) && !waiter.done?
-        next unless retirement.accepted_by?(receiver.acknowledge_retained_retirement(retirement))
-
-        complete_waiter(waiter, retirement)
-        @waiting.delete(id)
-        release_retirement_custody(id)
-      rescue => error
-        retain_retirement(retirement, receiver, error)
+        acknowledge = pending.fetch(:registration).retirement_handlers[:acknowledge]
+        acceptance = begin
+          acknowledge&.call(id, retirement)
+        rescue => error
+          record_retirement_error(id, error)
+          next
+        end
+        finish_retirement(id, retirement) if retirement.accepted_by?(acceptance)
       end
     end
 
@@ -602,9 +617,9 @@ module Phronomy
         @stopped_session_owners = {}
         @fsms.each_key do |id|
           next unless @waiting.key?(id)
-          receiver = @session_receivers[id]
-          operation = receiver&.stopped_terminal_owner_locked(id)
-          @stopped_session_owners[id] = [receiver, operation].freeze if operation
+          registration = @session_receivers[id]
+          operation = registration&.retirement_handlers&.fetch(:stopped_owner, nil)&.call(id)
+          @stopped_session_owners[id] = [registration.receiver, operation].freeze if operation
         end
         @abandoned_transport ||= @outstanding_sessions != @stopped_session_owners.size || !@execution_deliveries.empty? ||
           !@unaccepted_retirements.empty? || queued.any? { |item| !item.equal?(STOP) && !item.equal?(WAKE) }
@@ -685,7 +700,11 @@ module Phronomy
     def runtime_idle_locked?
       @outstanding_sessions.zero? && @execution_deliveries.empty? &&
         @unaccepted_retirements.empty? &&
-        @execution_receivers.values.all?(&:idle?)
+        @execution_receivers.each_value.all? { |registration| registration.receiver.idle? }
+    end
+
+    def receiver_registered_locked?(receiver)
+      @execution_receivers.each_value.any? { |registration| registration.receiver.equal?(receiver) }
     end
 
     def join_until(deadline)
@@ -709,8 +728,8 @@ module Phronomy
     end
 
     def shutdown_receivers(error)
-      @execution_receivers.each_value do |receiver|
-        receiver.shutdown(error: error)
+      @execution_receivers.each_value do |registration|
+        registration.receiver.shutdown(error: error)
       rescue => caught
         @receiver_shutdown_error ||= caught
       end

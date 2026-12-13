@@ -22,14 +22,14 @@ RSpec.describe "Execution retirement completion custody" do
       end
 
       def deliver(message)
-        assert_event_loop_thread!
+        assert_serial_owner!
         message.call
       end
 
       def idle? = @adopted.nil?
 
-      def adopt_retirement(retirement)
-        assert_event_loop_thread!
+      def adopt_retirement(_session_id, retirement)
+        assert_serial_owner!
         @attempts << retirement
         case mode
         when :accept
@@ -39,12 +39,14 @@ RSpec.describe "Execution retirement completion custody" do
         when :refuse then nil
         when :foreign
           Phronomy::ExecutionRetirement.new(
-            fsm_session_id: retirement.fsm_session_id,
             reason: retirement.reason, error: retirement.error
           ).acceptance
         when :raise then raise IOError, "custody adoption failed"
-        when :legacy then super
         end
+      end
+
+      def acknowledge_retained_retirement(_session_id, retirement)
+        Phronomy::ExecutionRetirement.new(reason: retirement.reason, error: retirement.error).acceptance
       end
 
       def session_retired(fsm_session_id, reason:)
@@ -53,7 +55,7 @@ RSpec.describe "Execution retirement completion custody" do
       end
 
       def release
-        assert_event_loop_thread!
+        assert_serial_owner!
         synchronize { @adopted = nil }
       end
 
@@ -76,7 +78,12 @@ RSpec.describe "Execution retirement completion custody" do
       def start = started << true
     end.new(id, started)
     source = Phronomy::TaskResult.deferred
-    event_loop.register(session, completion: source, receiver: receiver)
+    handlers = if receiver.mode == :legacy
+      {retired: receiver.method(:session_retired)}
+    else
+      {adopt: receiver.method(:adopt_retirement), acknowledge: receiver.method(:acknowledge_retained_retirement)}
+    end
+    event_loop.register(session, completion: source, receiver: receiver, retirement_handlers: handlers)
     Timeout.timeout(2) { started.pop }
     [source, id]
   end
@@ -107,20 +114,22 @@ RSpec.describe "Execution retirement completion custody" do
     observations = Queue.new
     source.on_complete do |value, error|
       observations << [value, error, receiver.adopted,
-        event_loop.instance_variable_get(:@waiting).key?(id)]
+        event_loop.instance_variable_get(:@waiting).key?(id),
+        event_loop.instance_variable_get(:@unaccepted_retirements).key?(id)]
     end
     original_error = IOError.new("readback unavailable")
     retire(id, original_error)
 
-    value, error, adopted, still_waiting = Timeout.timeout(2) { observations.pop }
+    value, error, adopted, still_waiting, still_retained = Timeout.timeout(2) { observations.pop }
     expect(value).to be_a(Phronomy::ExecutionRetirement)
     expect(value).to be_frozen
-    expect(value.fsm_session_id).to eq(id)
+    expect(value).not_to respond_to(:fsm_session_id)
     expect(value.reason).to eq(:recovery_required)
     expect(value.error).to equal(original_error)
     expect(value).to equal(adopted)
     expect(error).to be_nil
     expect(still_waiting).to be(false)
+    expect(still_retained).to be(false)
     expect(event_loop.admitted_fsm_session?(id)).to be(false)
     expect(event_loop).not_to be_idle
     expect(receiver.legacy_notifications).to be_empty
@@ -206,7 +215,7 @@ RSpec.describe "Execution retirement completion custody" do
     expect(event_loop).to be_idle
   end
 
-  it "stops cooperatively after the shutdown deadline while preserving refused custody" do
+  it "preserves refused custody after shutdown when acknowledgement is for a different retirement" do
     receiver.mode = :refuse
     source, id = register_source
     retire(id)

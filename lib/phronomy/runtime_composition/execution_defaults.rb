@@ -11,7 +11,12 @@ Phronomy::Tracing::Automatic.finish_submission = lambda { |&operation|
   Phronomy::Execution.submit(submitter: submitter, admission: :immediate, &operation)
 }
 
-Phronomy::ExecutionReceiver.install_binding(-> { Phronomy::ExecutionReceiverBinding })
+receiver_binding = nil
+Phronomy::ExecutionReceiver.install_binding(lambda {
+  receiver_binding ||= Phronomy::ExecutionReceiverBinding::Registry.new(
+    stopped_receivers: [Phronomy::Agent::ExecutionRegistry, Phronomy::WorkflowExecutionRegistry]
+  )
+})
 
 # Bind cleanup before discovery. Keep SDK code lazy and pin submission and
 # shutdown custody to the same Runtime even after the default changes.

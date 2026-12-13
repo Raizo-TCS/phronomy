@@ -848,8 +848,8 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     it "recovers a lost retirement reply only when the original receiver retained the exact retirement (adopted: #{adopted})" do
       setup_workflow
       attempts = Queue.new
-      allow(@registry).to receive(:adopt_retirement).and_wrap_original do |adopt, retirement|
-        adopt.call(retirement) if adopted
+      allow(@registry).to receive(:adopt_retirement).and_wrap_original do |adopt, session_id, retirement|
+        adopt.call(session_id, retirement) if adopted
         attempts << retirement
         raise IOError, "retirement response lost"
       end
@@ -860,11 +860,25 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
       retirement = take(attempts)
       dispatcher = @runtime.event_loop
       source_waiter = dispatcher.instance_variable_get(:@waiting).fetch(session.id)
+      completion_observations = Queue.new
+      source_waiter.on_complete do |value, error|
+        completion_observations << [value, error,
+          dispatcher.instance_variable_get(:@waiting).key?(session.id),
+          dispatcher.instance_variable_get(:@unaccepted_retirements).key?(session.id)]
+      end
       original = @runtime.shutdown(timeout: 0.02, cancel_grace: 0.2)
       eventually { !dispatcher.thread_alive? }
       expect(original.cleanup_complete?).to be(false)
       expect(source_waiter.done?).to be(adopted)
-      expect(source_waiter.wait_result(timeout: 0.1)).to equal(retirement) if adopted
+      if adopted
+        value, error, still_waiting, still_retained = take(completion_observations)
+        expect(value).to equal(retirement)
+        expect(error).to be_nil
+        expect([still_waiting, still_retained]).to eq([false, false])
+        expect(source_waiter.wait_result(timeout: 0.1)).to equal(retirement)
+      else
+        expect(completion_observations).to be_empty
+      end
       recovery = @workflow.pending_terminal_recovery(workflow_instance_id: @id)
       expect(recovery).not_to be_nil
       original_error = begin
@@ -891,8 +905,8 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     setup_workflow
     attempts = Queue.new
     first_adoption = true
-    allow(@registry).to receive(:adopt_retirement).and_wrap_original do |adopt, retirement|
-      acceptance = adopt.call(retirement)
+    allow(@registry).to receive(:adopt_retirement).and_wrap_original do |adopt, session_id, retirement|
+      acceptance = adopt.call(session_id, retirement)
       attempts << retirement
       if first_adoption
         first_adoption = false

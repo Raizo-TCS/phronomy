@@ -96,8 +96,8 @@ module Phronomy
       end
     end
 
-    def adopt_retirement(retirement)
-      return false unless retirement.fsm_session_id.to_s == @fsm_session_id.to_s
+    def adopt_retirement(fsm_session_id, retirement)
+      return false unless fsm_session_id == @fsm_session_id
       @mutex.synchronize do
         @retirement = retirement
         @uncertain = true
