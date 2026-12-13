@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::EventLoop
   
-    &mdash; Documentation by YARD 0.9.46
+    &mdash; Documentation by YARD 0.9.47
   
 </title>
 
@@ -91,7 +91,7 @@
   
   <dl>
       <dt>Includes:</dt>
-      <dd><span class='object_link'><a href="Concurrency/WorkerInputRestricted.html" title="Phronomy::Concurrency::WorkerInputRestricted (module)">Concurrency::WorkerInputRestricted</a></span></dd>
+      <dd><span class='object_link'><a href="ManagedObject.html" title="Phronomy::ManagedObject (module)">ManagedObject</a></span></dd>
   </dl>
   
   
@@ -251,7 +251,7 @@ happens by short event dispatches on this thread.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#__register_execution_receiver-instance_method" title="#__register_execution_receiver (instance method)">#<strong>__register_execution_receiver</strong>(key:, receiver:)  &#x21d2; Object </a>
+      <a href="#__register_execution_receiver-instance_method" title="#__register_execution_receiver (instance method)">#<strong>__register_execution_receiver</strong>(key:, receiver:, cleanup_ready: nil)  &#x21d2; Object </a>
     
 
     
@@ -671,7 +671,7 @@ happens by short event dispatches on this thread.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#register-instance_method" title="#register (instance method)">#<strong>register</strong>(fsm_session, completion: nil, receiver: nil)  &#x21d2; Object </a>
+      <a href="#register-instance_method" title="#register (instance method)">#<strong>register</strong>(fsm_session, completion: nil, receiver: nil, retirement_handlers: {})  &#x21d2; Object </a>
     
 
     
@@ -862,18 +862,6 @@ happens by short event dispatches on this thread.</p>
       <pre class="lines">
 
 
-26
-27
-28
-29
-30
-31
-32
-33
-34
-35
-36
-37
 38
 39
 40
@@ -896,10 +884,24 @@ happens by short event dispatches on this thread.</p>
 57
 58
 59
-60</pre>
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 26</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 38</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>runtime:</span><span class='rparen'>)</span>
   <span class='ivar'>@runtime</span> <span class='op'>=</span> <span class='id identifier rubyid_runtime'>runtime</span>
@@ -933,7 +935,9 @@ happens by short event dispatches on this thread.</p>
   <span class='ivar'>@dispatch_count</span> <span class='op'>=</span> <span class='int'>0</span>
   <span class='ivar'>@total_lag_ns</span> <span class='op'>=</span> <span class='int'>0</span>
 
-  <span class='ivar'>@thread</span> <span class='op'>=</span> <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span> <span class='lbrace'>{</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_without_blocking'><span class='object_link'><a href="WaitPolicy.html#without_blocking-class_method" title="Phronomy::WaitPolicy.without_blocking (method)">without_blocking</a></span></span> <span class='lbrace'>{</span> <span class='id identifier rubyid_run_loop'>run_loop</span> <span class='rbrace'>}</span> <span class='rbrace'>}</span>
+  <span class='ivar'>@thread</span> <span class='op'>=</span> <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span> <span class='kw'>do</span>
+    <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_without_blocking'><span class='object_link'><a href="WaitPolicy.html#without_blocking-class_method" title="Phronomy::WaitPolicy.without_blocking (method)">without_blocking</a></span></span><span class='lparen'>(</span><span class='label'>error_for:</span> <span class='const'>WAIT_ERROR_FOR</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_run_loop'>run_loop</span> <span class='rbrace'>}</span>
+  <span class='kw'>end</span>
   <span class='ivar'>@thread</span><span class='period'>.</span><span class='id identifier rubyid_name'>name</span> <span class='op'>=</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>phronomy-event-loop</span><span class='tstring_end'>&quot;</span></span>
 <span class='kw'>end</span></pre>
     </td>
@@ -977,24 +981,24 @@ during drain. A newly requested admission may not do so.</p>
       <pre class="lines">
 
 
-120
-121
-122
-123
-124
-125
-126
-127
-128
-129
-130
-131
-132
-133
-134</pre>
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 120</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 135</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___admit_execution'>__admit_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
@@ -1002,7 +1006,7 @@ during drain. A newly requested admission may not do so.</p>
     <span class='id identifier rubyid_accepted_delivery'>accepted_delivery</span> <span class='op'>=</span> <span class='ivar'>@dispatching_delivery</span> <span class='op'>&amp;&amp;</span>
       <span class='ivar'>@dispatching_delivery</span><span class='lbracket'>[</span><span class='symbol'>:receiver</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span>
       <span class='ivar'>@dispatching_delivery</span><span class='lbracket'>[</span><span class='symbol'>:admission</span><span class='rbracket'>]</span>
-    <span class='id identifier rubyid_accepting'>accepting</span> <span class='op'>=</span> <span class='ivar'>@execution_receivers</span><span class='period'>.</span><span class='id identifier rubyid_value?'>value?</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span>
+    <span class='id identifier rubyid_accepting'>accepting</span> <span class='op'>=</span> <span class='id identifier rubyid_receiver_registered_locked?'>receiver_registered_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span>
       <span class='lparen'>(</span><span class='ivar'>@state</span> <span class='op'>==</span> <span class='symbol'>:running</span> <span class='op'>||</span> <span class='lparen'>(</span><span class='ivar'>@state</span> <span class='op'>==</span> <span class='symbol'>:draining</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_accepted_delivery'>accepted_delivery</span><span class='rparen'>)</span><span class='rparen'>)</span>
     <span class='kw'>unless</span> <span class='id identifier rubyid_accepting'>accepting</span>
       <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="RuntimeShutdownError.html" title="Phronomy::RuntimeShutdownError (class)">RuntimeShutdownError</a></span></span><span class='comma'>,</span>
@@ -1044,15 +1048,15 @@ during drain. A newly requested admission may not do so.</p>
       <pre class="lines">
 
 
-102
-103
-104</pre>
+117
+118
+119</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 102</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 117</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___execution_receiver'>__execution_receiver</span><span class='lparen'>(</span><span class='label'>key:</span><span class='rparen'>)</span>
-  <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@execution_receivers</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
+  <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@execution_receivers</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span><span class='op'>&amp;.</span><span class='id identifier rubyid_receiver'>receiver</span> <span class='rbrace'>}</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1089,21 +1093,6 @@ receivers; new admissions require the running state.</p>
       <pre class="lines">
 
 
-140
-141
-142
-143
-144
-145
-146
-147
-148
-149
-150
-151
-152
-153
-154
 155
 156
 157
@@ -1113,10 +1102,25 @@ receivers; new admissions require the running state.</p>
 161
 162
 163
-164</pre>
+164
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 140</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 155</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___post_execution'>__post_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_message'>message</span><span class='comma'>,</span> <span class='label'>admission:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>completion:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_token'>token</span> <span class='op'>=</span> <span class='const'>Object</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
@@ -1124,7 +1128,7 @@ receivers; new admissions require the running state.</p>
     <span class='label'>target_id:</span> <span class='const'><span class='object_link'><a href="#SYSTEM_CHANNEL_ID-constant" title="Phronomy::EventLoop::SYSTEM_CHANNEL_ID (constant)">SYSTEM_CHANNEL_ID</a></span></span><span class='comma'>,</span> <span class='label'>payload:</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_queued_depth'>queued_depth</span> <span class='op'>=</span> <span class='kw'>nil</span>
   <span class='id identifier rubyid_accepted'>accepted</span> <span class='op'>=</span> <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
-    <span class='kw'>next</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_accepting_events?'>accepting_events?</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@execution_receivers</span><span class='period'>.</span><span class='id identifier rubyid_value?'>value?</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span>
+    <span class='kw'>next</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_accepting_events?'>accepting_events?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_receiver_registered_locked?'>receiver_registered_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span>
     <span class='kw'>next</span> <span class='kw'>false</span> <span class='kw'>if</span> <span class='id identifier rubyid_admission'>admission</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@state</span> <span class='op'>!=</span> <span class='symbol'>:running</span>
 
     <span class='ivar'>@execution_deliveries</span><span class='lbracket'>[</span><span class='id identifier rubyid_token'>token</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='lbrace'>{</span>
@@ -1189,14 +1193,14 @@ receivers; new admissions require the running state.</p>
       <pre class="lines">
 
 
-167
-168
-169
-170
-171</pre>
+182
+183
+184
+185
+186</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 167</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 182</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___receiver_cleanup_complete?'>__receiver_cleanup_complete?</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1211,7 +1215,7 @@ receivers; new admissions require the running state.</p>
       <div class="method_details ">
   <h3 class="signature " id="__register_execution_receiver-instance_method">
   
-    #<strong>__register_execution_receiver</strong>(key:, receiver:)  &#x21d2; <tt>Object</tt> 
+    #<strong>__register_execution_receiver</strong>(key:, receiver:, cleanup_ready: nil)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -1237,23 +1241,24 @@ Feature constructors are side-effect free and run outside this lock.</p>
       <pre class="lines">
 
 
-88
-89
-90
-91
-92
-93
-94
-95
-96
-97
-98
-99</pre>
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 88</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 102</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid___register_execution_receiver'>__register_execution_receiver</span><span class='lparen'>(</span><span class='label'>key:</span><span class='comma'>,</span> <span class='label'>receiver:</span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='id identifier rubyid___register_execution_receiver'>__register_execution_receiver</span><span class='lparen'>(</span><span class='label'>key:</span><span class='comma'>,</span> <span class='label'>receiver:</span><span class='comma'>,</span> <span class='label'>cleanup_ready:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_receiver'>receiver</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="ExecutionReceiver.html" title="Phronomy::ExecutionReceiver (class)">ExecutionReceiver</a></span></span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_receiver'>receiver</span><span class='period'>.</span><span class='id identifier rubyid___bound_to?'>__bound_to?</span><span class='lparen'>(</span><span class='kw'>self</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution receiver must implement the Engine contract for this EventLoop</span><span class='tstring_end'>&quot;</span></span>
   <span class='kw'>end</span>
@@ -1262,7 +1267,8 @@ Feature constructors are side-effect free and run outside this lock.</p>
       <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="RuntimeShutdownError.html" title="Phronomy::RuntimeShutdownError (class)">RuntimeShutdownError</a></span></span><span class='comma'>,</span>
         <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>EventLoop is </span><span class='embexpr_beg'>#{</span><span class='ivar'>@state</span><span class='embexpr_end'>}</span><span class='tstring_content'>; execution receivers cannot be registered</span><span class='tstring_end'>&quot;</span></span>
     <span class='kw'>end</span>
-    <span class='ivar'>@execution_receivers</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>||=</span> <span class='id identifier rubyid_receiver'>receiver</span>
+    <span class='id identifier rubyid_registration'>registration</span> <span class='op'>=</span> <span class='ivar'>@execution_receivers</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>||=</span> <span class='const'>ReceiverRegistration</span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::EventLoop#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>receiver:</span> <span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='label'>cleanup_ready:</span> <span class='id identifier rubyid_cleanup_ready'>cleanup_ready</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_registration'>registration</span><span class='period'>.</span><span class='id identifier rubyid_receiver'>receiver</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -1299,31 +1305,31 @@ receiver supplies only a short lookup; dispatch still uses the FIFO.</p>
       <pre class="lines">
 
 
-297
-298
-299
-300
-301
-302
-303
-304
-305
-306
-307
-308
-309
-310
-311
-312</pre>
+318
+319
+320
+321
+322
+323
+324
+325
+326
+327
+328
+329
+330
+331
+332
+333</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 297</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 318</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___route_execution_event'>__route_execution_event</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_event'>event</span> <span class='op'>=</span> <span class='kw'>nil</span>
   <span class='id identifier rubyid_queued_depth'>queued_depth</span> <span class='op'>=</span> <span class='kw'>nil</span>
   <span class='id identifier rubyid_accepted'>accepted</span> <span class='op'>=</span> <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
-    <span class='kw'>next</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_accepting_events?'>accepting_events?</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@execution_receivers</span><span class='period'>.</span><span class='id identifier rubyid_value?'>value?</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span>
+    <span class='kw'>next</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_accepting_events?'>accepting_events?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_receiver_registered_locked?'>receiver_registered_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_event'>event</span> <span class='op'>=</span> <span class='kw'>yield</span>
     <span class='kw'>next</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_event'>event</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@admitted_fsm_session_ids</span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_target_id'>target_id</span><span class='rparen'>)</span>
 
@@ -1381,22 +1387,22 @@ receiver supplies only a short lookup; dispatch still uses the FIFO.</p>
       <pre class="lines">
 
 
-198
-199
-200
-201
-202
-203
-204</pre>
+213
+214
+215
+216
+217
+218
+219</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 198</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 213</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___stopped_cleanup_verified?'>__stopped_cleanup_verified?</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='op'>!</span><span class='id identifier rubyid_thread_alive?'>thread_alive?</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@receivers_stopped</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@receiver_shutdown_error</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='ivar'>@abandoned_transport</span> <span class='op'>&amp;&amp;</span>
       <span class='op'>!</span><span class='ivar'>@stopped_session_owners</span><span class='op'>&amp;.</span><span class='id identifier rubyid_any?'>any?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_runtime_idle_locked?'>runtime_idle_locked?</span> <span class='op'>&amp;&amp;</span>
-      <span class='ivar'>@execution_receivers</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_all?'>all?</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:stopped_cleanup_ready_locked?</span><span class='rparen'>)</span>
+      <span class='ivar'>@execution_receivers</span><span class='period'>.</span><span class='id identifier rubyid_each_value'>each_value</span><span class='period'>.</span><span class='id identifier rubyid_all?'>all?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_registration'>registration</span><span class='op'>|</span> <span class='id identifier rubyid_registration'>registration</span><span class='period'>.</span><span class='id identifier rubyid_cleanup_ready'>cleanup_ready</span><span class='op'>&amp;.</span><span class='id identifier rubyid_call'>call</span> <span class='rbrace'>}</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -1446,13 +1452,13 @@ and domain-specific attempt completion are independent requirements.</p>
       <pre class="lines">
 
 
-176
-177
-178
-179</pre>
+191
+192
+193
+194</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 176</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 191</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___stopped_workers_quiescent?'>__stopped_workers_quiescent?</span>
   <span class='op'>!</span><span class='id identifier rubyid_thread_alive?'>thread_alive?</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@receivers_stopped</span> <span class='op'>==</span> <span class='kw'>true</span> <span class='rbrace'>}</span> <span class='op'>&amp;&amp;</span>
@@ -1492,16 +1498,16 @@ short state reads/writes, never I/O, delivery callbacks or Runtime calls.</p>
       <pre class="lines">
 
 
-109
-110
-111
-112
-113
-114
-115</pre>
+124
+125
+126
+127
+128
+129
+130</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 109</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 124</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___synchronize_execution_state'>__synchronize_execution_state</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1545,19 +1551,19 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-185
-186
-187
-188
-189
-190
-191
-192
-193
-194</pre>
+200
+201
+202
+203
+204
+205
+206
+207
+208
+209</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 185</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 200</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___transfer_stopped_session'>__transfer_stopped_session</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_session_id'>session_id</span><span class='comma'>,</span> <span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1611,12 +1617,12 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-327
-328
-329</pre>
+348
+349
+350</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 327</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 348</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_admitted_fsm_session?'>admitted_fsm_session?</span><span class='lparen'>(</span><span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span><span class='rparen'>)</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@admitted_fsm_session_ids</span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -1641,15 +1647,15 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-70
-71
-72
-73
-74
-75</pre>
+84
+85
+86
+87
+88
+89</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 70</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 84</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_average_lag_seconds'>average_lag_seconds</span>
   <span class='ivar'>@lag_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1677,15 +1683,15 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-339
-340
-341
-342
-343
-344</pre>
+360
+361
+362
+363
+364
+365</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 339</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 360</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_begin_draining'>begin_draining</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1735,12 +1741,12 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-331
-332
-333</pre>
+352
+353
+354</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 331</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 352</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_current?'>current?</span>
   <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_current'>current</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='ivar'>@thread</span><span class='rparen'>)</span>
@@ -1778,13 +1784,13 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-315
-316
-317
-318</pre>
+336
+337
+338
+339</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 315</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 336</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fsm_session_state'>fsm_session_state</span><span class='lparen'>(</span><span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
@@ -1832,12 +1838,12 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-346
-347
-348</pre>
+367
+368
+369</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 346</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 367</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_idle?'>idle?</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_runtime_idle_locked?'>runtime_idle_locked?</span> <span class='rbrace'>}</span>
@@ -1862,12 +1868,12 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-62
-63
-64</pre>
+76
+77
+78</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 62</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 76</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_last_lag_seconds'>last_lag_seconds</span>
   <span class='ivar'>@lag_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@last_lag_ns</span> <span class='rbrace'>}</span> <span class='op'>/</span> <span class='float'>1_000_000_000.0</span>
@@ -1892,12 +1898,12 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-66
-67
-68</pre>
+80
+81
+82</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 66</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 80</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_max_lag_seconds'>max_lag_seconds</span>
   <span class='ivar'>@lag_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@max_lag_ns</span> <span class='rbrace'>}</span> <span class='op'>/</span> <span class='float'>1_000_000_000.0</span>
@@ -1922,12 +1928,12 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-81
-82
-83</pre>
+95
+96
+97</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 81</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 95</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_max_queue_depth'>max_queue_depth</span>
   <span class='ivar'>@queue_metrics_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@max_queue_depth</span> <span class='rbrace'>}</span>
@@ -1952,33 +1958,33 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-250
-251
-252
-253
-254
-255
-256
-257
-258
-259
-260
-261
-262
-263
-264
-265
-266
-267
-268
-269
-270
 271
 272
-273</pre>
+273
+274
+275
+276
+277
+278
+279
+280
+281
+282
+283
+284
+285
+286
+287
+288
+289
+290
+291
+292
+293
+294</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 250</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 271</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='id identifier rubyid_event'>event</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_queued_depth'>queued_depth</span> <span class='op'>=</span> <span class='kw'>nil</span>
@@ -2024,27 +2030,27 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-275
-276
-277
-278
-279
-280
-281
-282
-283
-284
-285
-286
-287
-288
-289
-290
-291
-292</pre>
+296
+297
+298
+299
+300
+301
+302
+303
+304
+305
+306
+307
+308
+309
+310
+311
+312
+313</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 275</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 296</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_post_to_session'>post_to_session</span><span class='lparen'>(</span><span class='id identifier rubyid_event'>event</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_target_id'>target_id</span> <span class='op'>==</span> <span class='const'><span class='object_link'><a href="#SYSTEM_CHANNEL_ID-constant" title="Phronomy::EventLoop::SYSTEM_CHANNEL_ID (constant)">SYSTEM_CHANNEL_ID</a></span></span>
@@ -2084,12 +2090,12 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-77
-78
-79</pre>
+91
+92
+93</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 77</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 91</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_queue_depth'>queue_depth</span>
   <span class='ivar'>@queue_metrics_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@queue_depth</span> <span class='rbrace'>}</span>
@@ -2102,7 +2108,7 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <div class="method_details ">
   <h3 class="signature " id="register-instance_method">
   
-    #<strong>register</strong>(fsm_session, completion: nil, receiver: nil)  &#x21d2; <tt>Object</tt> 
+    #<strong>register</strong>(fsm_session, completion: nil, receiver: nil, retirement_handlers: {})  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -2114,21 +2120,6 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-206
-207
-208
-209
-210
-211
-212
-213
-214
-215
-216
-217
-218
-219
-220
 221
 222
 223
@@ -2156,12 +2147,33 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
 245
 246
 247
-248</pre>
+248
+249
+250
+251
+252
+253
+254
+255
+256
+257
+258
+259
+260
+261
+262
+263
+264
+265
+266
+267
+268
+269</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 206</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 221</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='id identifier rubyid_fsm_session'>fsm_session</span><span class='comma'>,</span> <span class='label'>completion:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>receiver:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='id identifier rubyid_fsm_session'>fsm_session</span><span class='comma'>,</span> <span class='label'>completion:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>receiver:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>retirement_handlers:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_current?'>current?</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_completion'>completion</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></span><span class='rparen'>)</span>
     <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Error.html" title="Phronomy::Error (class)">Error</a></span></span><span class='comma'>,</span>
       <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Cannot call a synchronous invocation API from an EventLoop action. </span><span class='tstring_end'>&quot;</span></span> \
@@ -2184,10 +2196,16 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
         <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>FSMSession </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_fsm_session'>fsm_session</span><span class='period'>.</span><span class='id identifier rubyid_id'>id</span><span class='period'>.</span><span class='id identifier rubyid_inspect'>inspect</span><span class='embexpr_end'>}</span><span class='tstring_content'> is already registered</span><span class='tstring_end'>&quot;</span></span>
     <span class='kw'>end</span>
 
-    <span class='kw'>if</span> <span class='id identifier rubyid_receiver'>receiver</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='ivar'>@execution_receivers</span><span class='period'>.</span><span class='id identifier rubyid_value?'>value?</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span>
-      <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution receiver is not registered on this EventLoop</span><span class='tstring_end'>&quot;</span></span>
+    <span class='kw'>if</span> <span class='id identifier rubyid_receiver'>receiver</span>
+      <span class='kw'>unless</span> <span class='id identifier rubyid_receiver_registered_locked?'>receiver_registered_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span>
+        <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution receiver is not registered on this EventLoop</span><span class='tstring_end'>&quot;</span></span>
+      <span class='kw'>end</span>
+      <span class='ivar'>@session_receivers</span><span class='lbracket'>[</span><span class='id identifier rubyid_fsm_session'>fsm_session</span><span class='period'>.</span><span class='id identifier rubyid_id'>id</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='const'>SessionRegistration</span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::EventLoop#initialize (method)">new</a></span></span><span class='lparen'>(</span>
+        <span class='label'>receiver:</span> <span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='label'>retirement_handlers:</span> <span class='id identifier rubyid_retirement_handlers'>retirement_handlers</span><span class='period'>.</span><span class='id identifier rubyid_dup'>dup</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
+      <span class='rparen'>)</span>
+    <span class='kw'>elsif</span> <span class='op'>!</span><span class='id identifier rubyid_retirement_handlers'>retirement_handlers</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+      <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>retirement handlers require a registered execution receiver</span><span class='tstring_end'>&quot;</span></span>
     <span class='kw'>end</span>
-    <span class='ivar'>@session_receivers</span><span class='lbracket'>[</span><span class='id identifier rubyid_fsm_session'>fsm_session</span><span class='period'>.</span><span class='id identifier rubyid_id'>id</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_receiver'>receiver</span> <span class='kw'>if</span> <span class='id identifier rubyid_receiver'>receiver</span>
     <span class='ivar'>@admitted_fsm_session_ids</span><span class='period'>.</span><span class='id identifier rubyid_add'>add</span><span class='lparen'>(</span><span class='id identifier rubyid_fsm_session'>fsm_session</span><span class='period'>.</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span>
     <span class='ivar'>@outstanding_sessions</span> <span class='op'>+=</span> <span class='int'>1</span>
     <span class='kw'>begin</span>
@@ -2224,12 +2242,12 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-393
-394
-395</pre>
+414
+415
+416</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 393</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 414</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_shutdown'>shutdown</span><span class='lparen'>(</span><span class='label'>deadline:</span><span class='comma'>,</span> <span class='label'>cancel_grace:</span> <span class='id identifier rubyid_deadline'>deadline</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_stop_and_join'>stop_and_join</span><span class='lparen'>(</span><span class='label'>deadline:</span> <span class='id identifier rubyid_deadline'>deadline</span><span class='rparen'>)</span>
@@ -2254,12 +2272,12 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-335
-336
-337</pre>
+356
+357
+358</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 335</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 356</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_state'>state</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@state</span> <span class='rbrace'>}</span>
@@ -2284,27 +2302,6 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-361
-362
-363
-364
-365
-366
-367
-368
-369
-370
-371
-372
-373
-374
-375
-376
-377
-378
-379
-380
-381
 382
 383
 384
@@ -2314,10 +2311,31 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
 388
 389
 390
-391</pre>
+391
+392
+393
+394
+395
+396
+397
+398
+399
+400
+401
+402
+403
+404
+405
+406
+407
+408
+409
+410
+411
+412</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 361</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 382</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_stop_and_join'>stop_and_join</span><span class='lparen'>(</span><span class='label'>deadline:</span><span class='rparen'>)</span>
   <span class='ivar'>@shutdown_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2396,12 +2414,12 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-397
-398
-399</pre>
+418
+419
+420</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 397</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 418</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_thread_alive?'>thread_alive?</span>
   <span class='ivar'>@thread</span><span class='op'>&amp;.</span><span class='id identifier rubyid_alive?'>alive?</span> <span class='op'>||</span> <span class='kw'>false</span>
@@ -2426,19 +2444,19 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-350
-351
-352
-353
-354
-355
-356
-357
-358
-359</pre>
+371
+372
+373
+374
+375
+376
+377
+378
+379
+380</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 350</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 371</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_wait_until_idle'>wait_until_idle</span><span class='lparen'>(</span><span class='id identifier rubyid_deadline'>deadline</span><span class='rparen'>)</span>
   <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2470,15 +2488,15 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
       <pre class="lines">
 
 
-320
-321
-322
-323
-324
-325</pre>
+341
+342
+343
+344
+345
+346</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 320</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop.rb', line 341</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_wake'>wake</span>
   <span class='ivar'>@queue</span><span class='period'>.</span><span class='id identifier rubyid_push'>push</span><span class='lparen'>(</span><span class='const'>WAKE</span><span class='rparen'>)</span>
@@ -2496,9 +2514,9 @@ the dispatcher drops its matching record. The block performs no I/O.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec  1 18:53:59 2026 by
+  Generated on Sun Dec 13 18:10:32 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.46 (ruby-3.3.14).
+  0.9.47 (ruby-3.3.14).
 </div>
 
     </div>

@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Agent::ExecutionCoordinator
   
-    &mdash; Documentation by YARD 0.9.46
+    &mdash; Documentation by YARD 0.9.47
   
 </title>
 
@@ -91,7 +91,7 @@
   
   <dl>
       <dt>Includes:</dt>
-      <dd><span class='object_link'><a href="../Concurrency/WorkerInputRestricted.html" title="Phronomy::Concurrency::WorkerInputRestricted (module)">Concurrency::WorkerInputRestricted</a></span></dd>
+      <dd><span class='object_link'><a href="../ManagedObject.html" title="Phronomy::ManagedObject (module)">ManagedObject</a></span></dd>
   </dl>
   
   
@@ -1164,7 +1164,7 @@ and sends only that snapshot to OffloadPool.</p>
   <span class='id identifier rubyid_environment'>environment</span> <span class='op'>=</span> <span class='ivar'>@agent</span><span class='period'>.</span><span class='id identifier rubyid___execution_environment'>__execution_environment</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_retain_dispatch_preparation'>retain_dispatch_preparation</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='comma'>,</span> <span class='symbol'>:provider</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_retained_dispatch_eligible?'>retained_dispatch_eligible?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
 
-  <span class='id identifier rubyid_task'>task</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>on_full:</span> <span class='symbol'>:raise</span><span class='rparen'>)</span> <span class='kw'>do</span>
+  <span class='id identifier rubyid_task'>task</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>admission:</span> <span class='symbol'>:immediate</span><span class='rparen'>)</span> <span class='kw'>do</span>
     <span class='ivar'>@dispatch_preparation</span><span class='period'>.</span><span class='id identifier rubyid_prepare_provider'>prepare_provider</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_task'>task</span><span class='period'>.</span><span class='id identifier rubyid_on_complete'>on_complete</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_result'>result</span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='op'>|</span>
@@ -1232,7 +1232,7 @@ and sends only that snapshot to OffloadPool.</p>
   <span class='id identifier rubyid_environment'>environment</span> <span class='op'>=</span> <span class='ivar'>@agent</span><span class='period'>.</span><span class='id identifier rubyid___execution_environment'>__execution_environment</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_retain_dispatch_preparation'>retain_dispatch_preparation</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='comma'>,</span> <span class='symbol'>:tool</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_retained_dispatch_eligible?'>retained_dispatch_eligible?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
 
-  <span class='id identifier rubyid_task'>task</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>on_full:</span> <span class='symbol'>:raise</span><span class='rparen'>)</span> <span class='kw'>do</span>
+  <span class='id identifier rubyid_task'>task</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>admission:</span> <span class='symbol'>:immediate</span><span class='rparen'>)</span> <span class='kw'>do</span>
     <span class='ivar'>@dispatch_preparation</span><span class='period'>.</span><span class='id identifier rubyid_prepare_tools'>prepare_tools</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_task'>task</span><span class='period'>.</span><span class='id identifier rubyid_on_complete'>on_complete</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_result'>result</span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='op'>|</span>
@@ -1260,9 +1260,9 @@ and sends only that snapshot to OffloadPool.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec  1 18:54:06 2026 by
+  Generated on Sun Dec 13 18:10:37 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.46 (ruby-3.3.14).
+  0.9.47 (ruby-3.3.14).
 </div>
 
     </div>

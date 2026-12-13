@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::ExecutionRetirement
   
-    &mdash; Documentation by YARD 0.9.46
+    &mdash; Documentation by YARD 0.9.47
   
 </title>
 
@@ -128,35 +128,6 @@ It does not establish a domain outcome or authorize domain-owner release.</p>
   
 </p>
 
-  
-    <h2>
-      Constant Summary
-      <small><a href="#" class="constants_summary_toggle">collapse</a></small>
-    </h2>
-
-    <dl class="constants">
-      
-        <dt id="UNSUPPORTED-constant" class="">UNSUPPORTED =
-          <div class="docstring">
-  <div class="discussion">
-    <p class="note private">
-  <strong>This constant is part of a private API.</strong>
-  You should avoid using this constant if possible, as it may be removed or be changed in the future.
-</p>
-
-
-  </div>
-</div>
-<div class="tags">
-  
-
-</div>
-        </dt>
-        <dd><pre class="code"><span class='const'>Object</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span></pre></dd>
-      
-    </dl>
-  
-
 
 
 
@@ -167,33 +138,6 @@ It does not establish a domain outcome or authorize domain-owner release.</p>
   <span class="summary_signature">
     
       <a href="#error-instance_method" title="#error (instance method)">#<strong>error</strong>  &#x21d2; Object </a>
-    
-
-    
-  </span>
-  
-  
-  
-    
-      <span class="note title readonly">readonly</span>
-    
-    
-  
-  
-  
-  
-  <span class="private note title">private</span>
-
-  
-    <span class="summary_desc"><div class='inline'></div></span>
-  
-</li>
-
-    
-      <li class="public ">
-  <span class="summary_signature">
-    
-      <a href="#fsm_session_id-instance_method" title="#fsm_session_id (instance method)">#<strong>fsm_session_id</strong>  &#x21d2; Object </a>
     
 
     
@@ -304,7 +248,7 @@ It does not establish a domain outcome or authorize domain-owner release.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(fsm_session_id:, reason:, error: nil)  &#x21d2; ExecutionRetirement </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(reason:, error: nil)  &#x21d2; ExecutionRetirement </a>
     
 
     
@@ -335,7 +279,7 @@ It does not establish a domain outcome or authorize domain-owner release.</p>
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(fsm_session_id:, reason:, error: nil)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::ExecutionRetirement (class)">ExecutionRetirement</a></span></tt> 
+    #<strong>initialize</strong>(reason:, error: nil)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::ExecutionRetirement (class)">ExecutionRetirement</a></span></tt> 
   
 
   
@@ -360,18 +304,16 @@ It does not establish a domain outcome or authorize domain-owner release.</p>
       <pre class="lines">
 
 
+13
+14
 15
 16
-17
-18
-19
-20</pre>
+17</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_retirement.rb', line 15</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_retirement.rb', line 13</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>fsm_session_id:</span><span class='comma'>,</span> <span class='label'>reason:</span><span class='comma'>,</span> <span class='label'>error:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
-  <span class='ivar'>@fsm_session_id</span> <span class='op'>=</span> <span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_dup'>dup</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>reason:</span><span class='comma'>,</span> <span class='label'>error:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@reason</span> <span class='op'>=</span> <span class='id identifier rubyid_reason'>reason</span>
   <span class='ivar'>@error</span> <span class='op'>=</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_freeze'>freeze</span>
@@ -416,60 +358,15 @@ It does not establish a domain outcome or authorize domain-owner release.</p>
       <pre class="lines">
 
 
-13
-14
-15</pre>
+11
+12
+13</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_retirement.rb', line 13</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_retirement.rb', line 11</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_error'>error</span>
   <span class='ivar'>@error</span>
-<span class='kw'>end</span></pre>
-    </td>
-  </tr>
-</table>
-</div>
-    
-      
-      <span id=""></span>
-      <div class="method_details ">
-  <h3 class="signature " id="fsm_session_id-instance_method">
-  
-    #<strong>fsm_session_id</strong>  &#x21d2; <tt>Object</tt>  <span class="extras">(readonly)</span>
-  
-
-  
-
-  
-</h3><div class="docstring">
-  <div class="discussion">
-    <p class="note private">
-  <strong>This method is part of a private API.</strong>
-  You should avoid using this method if possible, as it may be removed or be changed in the future.
-</p>
-
-
-  </div>
-</div>
-<div class="tags">
-  
-
-</div><table class="source_code">
-  <tr>
-    <td>
-      <pre class="lines">
-
-
-13
-14
-15</pre>
-    </td>
-    <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_retirement.rb', line 13</span>
-
-<span class='kw'>def</span> <span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span>
-  <span class='ivar'>@fsm_session_id</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -506,12 +403,12 @@ It does not establish a domain outcome or authorize domain-owner release.</p>
       <pre class="lines">
 
 
-13
-14
-15</pre>
+11
+12
+13</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_retirement.rb', line 13</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_retirement.rb', line 11</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_reason'>reason</span>
   <span class='ivar'>@reason</span>
@@ -556,12 +453,12 @@ It does not establish a domain outcome or authorize domain-owner release.</p>
       <pre class="lines">
 
 
-22
-23
-24</pre>
+19
+20
+21</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_retirement.rb', line 22</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_retirement.rb', line 19</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_acceptance'>acceptance</span>
   <span class='const'><span class='object_link'><a href="ExecutionRetirement/Acceptance.html" title="Phronomy::ExecutionRetirement::Acceptance (class)">Acceptance</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::ExecutionRetirement#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>retirement:</span> <span class='kw'>self</span><span class='rparen'>)</span>
@@ -612,12 +509,12 @@ It does not establish a domain outcome or authorize domain-owner release.</p>
       <pre class="lines">
 
 
-26
-27
-28</pre>
+23
+24
+25</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_retirement.rb', line 26</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_retirement.rb', line 23</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_accepted_by?'>accepted_by?</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="ExecutionRetirement/Acceptance.html" title="Phronomy::ExecutionRetirement::Acceptance (class)">Acceptance</a></span></span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_retirement'>retirement</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='kw'>self</span><span class='rparen'>)</span>
@@ -632,9 +529,9 @@ It does not establish a domain outcome or authorize domain-owner release.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec  1 18:54:03 2026 by
+  Generated on Sun Dec 13 18:10:35 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.46 (ruby-3.3.14).
+  0.9.47 (ruby-3.3.14).
 </div>
 
     </div>

@@ -6,7 +6,7 @@
 <title>
   Module: Phronomy::WaitPolicy
   
-    &mdash; Documentation by YARD 0.9.46
+    &mdash; Documentation by YARD 0.9.47
   
 </title>
 
@@ -92,8 +92,7 @@
   <strong>This module is part of a private API.</strong>
   You should avoid using this module if possible, as it may be removed or be changed in the future.
 </p>
-<p>Neutral thread-local blocking policy. It owns no Runtime or scheduler.
-No invocation context is inferred from this marker.</p>
+<p>The caller supplies the refusal for each synchronous operation on this thread.</p>
 
   </div>
 </div>
@@ -140,7 +139,29 @@ No invocation context is inferred from this marker.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#without_blocking-class_method" title="without_blocking (class method)">.<strong>without_blocking</strong>  &#x21d2; Object </a>
+      <a href="#check!-class_method" title="check! (class method)">.<strong>check!</strong>(operation)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>A conditional wait can proceed if its result is already available.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#without_blocking-class_method" title="without_blocking (class method)">.<strong>without_blocking</strong>(error_for:)  &#x21d2; Object </a>
     
 
     
@@ -210,15 +231,66 @@ No invocation context is inferred from this marker.</p>
       <pre class="lines">
 
 
+10
 11
-12
-13</pre>
+12</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/wait_policy.rb', line 11</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/wait_policy.rb', line 10</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_blocking_forbidden?'>blocking_forbidden?</span>
-  <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_current'>current</span><span class='period'>.</span><span class='id identifier rubyid_thread_variable_get'>thread_variable_get</span><span class='lparen'>(</span><span class='const'>KEY</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_to_i'>to_i</span> <span class='op'>&gt;</span> <span class='int'>0</span>
+  <span class='op'>!</span><span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_current'>current</span><span class='period'>.</span><span class='id identifier rubyid_thread_variable_get'>thread_variable_get</span><span class='lparen'>(</span><span class='const'>KEY</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="check!-class_method">
+  
+    .<strong>check!</strong>(operation)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>A conditional wait can proceed if its result is already available.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+15
+16
+17
+18
+19
+20
+21</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/wait_policy.rb', line 15</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_check!'>check!</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_error_for'>error_for</span> <span class='op'>=</span> <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_current'>current</span><span class='period'>.</span><span class='id identifier rubyid_thread_variable_get'>thread_variable_get</span><span class='lparen'>(</span><span class='const'>KEY</span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='kw'>unless</span> <span class='id identifier rubyid_error_for'>error_for</span>
+  <span class='kw'>return</span> <span class='kw'>if</span> <span class='id identifier rubyid_block_given?'>block_given?</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='kw'>yield</span>
+
+  <span class='id identifier rubyid_raise'>raise</span> <span class='id identifier rubyid_error_for'>error_for</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -228,7 +300,7 @@ No invocation context is inferred from this marker.</p>
       <div class="method_details ">
   <h3 class="signature " id="without_blocking-class_method">
   
-    .<strong>without_blocking</strong>  &#x21d2; <tt>Object</tt> 
+    .<strong>without_blocking</strong>(error_for:)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -253,22 +325,26 @@ No invocation context is inferred from this marker.</p>
       <pre class="lines">
 
 
-15
-16
-17
-18
-19
-20
-21
-22</pre>
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/wait_policy.rb', line 15</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/wait_policy.rb', line 23</span>
 
-<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_without_blocking'>without_blocking</span>
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_without_blocking'>without_blocking</span><span class='lparen'>(</span><span class='label'>error_for:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_thread'>thread</span> <span class='op'>=</span> <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_current'>current</span>
   <span class='id identifier rubyid_previous'>previous</span> <span class='op'>=</span> <span class='id identifier rubyid_thread'>thread</span><span class='period'>.</span><span class='id identifier rubyid_thread_variable_get'>thread_variable_get</span><span class='lparen'>(</span><span class='const'>KEY</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_thread'>thread</span><span class='period'>.</span><span class='id identifier rubyid_thread_variable_set'>thread_variable_set</span><span class='lparen'>(</span><span class='const'>KEY</span><span class='comma'>,</span> <span class='id identifier rubyid_previous'>previous</span><span class='period'>.</span><span class='id identifier rubyid_to_i'>to_i</span> <span class='op'>+</span> <span class='int'>1</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Wait error factory must be callable</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_error_for'>error_for</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:call</span><span class='rparen'>)</span>
+
+  <span class='id identifier rubyid_thread'>thread</span><span class='period'>.</span><span class='id identifier rubyid_thread_variable_set'>thread_variable_set</span><span class='lparen'>(</span><span class='const'>KEY</span><span class='comma'>,</span> <span class='id identifier rubyid_error_for'>error_for</span><span class='rparen'>)</span>
   <span class='kw'>yield</span>
 <span class='kw'>ensure</span>
   <span class='id identifier rubyid_thread'>thread</span><span class='period'>.</span><span class='id identifier rubyid_thread_variable_set'>thread_variable_set</span><span class='lparen'>(</span><span class='const'>KEY</span><span class='comma'>,</span> <span class='id identifier rubyid_previous'>previous</span><span class='rparen'>)</span>
@@ -283,9 +359,9 @@ No invocation context is inferred from this marker.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec  1 18:53:57 2026 by
+  Generated on Sun Dec 13 18:10:31 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.46 (ruby-3.3.14).
+  0.9.47 (ruby-3.3.14).
 </div>
 
     </div>

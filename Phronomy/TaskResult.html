@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::TaskResult
   
-    &mdash; Documentation by YARD 0.9.46
+    &mdash; Documentation by YARD 0.9.47
   
 </title>
 
@@ -91,7 +91,7 @@
   
   <dl>
       <dt>Includes:</dt>
-      <dd><span class='object_link'><a href="Concurrency/WorkerInputRestricted.html" title="Phronomy::Concurrency::WorkerInputRestricted (module)">Concurrency::WorkerInputRestricted</a></span></dd>
+      <dd><span class='object_link'><a href="ManagedObject.html" title="Phronomy::ManagedObject (module)">ManagedObject</a></span></dd>
   </dl>
   
   
@@ -110,9 +110,8 @@
 <h2>Overview</h2><div class="docstring">
   <div class="discussion">
     <p>A thread-free asynchronous completion handle.</p>
-<p>TaskResult does not execute work. Execution belongs to EventLoop/FSMSession or
-OffloadPool. TaskResult represents completion, failure, cancellation, callbacks,
-and a blocking wait for callers outside EventLoop.</p>
+<p>TaskResult represents completion, failure, cancellation, callbacks, and
+synchronous observation of work started by its owner.</p>
 <p>Framework components own TaskResult settlement. Application code should observe a
 TaskResult through <span class='object_link'><a href="#wait_result-instance_method" title="Phronomy::TaskResult#wait_result (method)">#wait_result</a></span>, <span class='object_link'><a href="#on_complete-instance_method" title="Phronomy::TaskResult#on_complete (method)">#on_complete</a></span>, <span class='object_link'><a href="#map-instance_method" title="Phronomy::TaskResult#map (method)">#map</a></span>, and state readers rather
 than calling <span class='object_link'><a href="#complete-instance_method" title="Phronomy::TaskResult#complete (method)">#complete</a></span>, <span class='object_link'><a href="#fail-instance_method" title="Phronomy::TaskResult#fail (method)">#fail</a></span>, or <span class='object_link'><a href="#cancel!-instance_method" title="Phronomy::TaskResult#cancel! (method)">#cancel!</a></span>. Operation-wide cancellation
@@ -1240,13 +1239,13 @@ Observation through wait_result raises it; on_complete receives it.</p>
       <pre class="lines">
 
 
-269
-270
-271
-272</pre>
+261
+262
+263
+264</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 269</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 261</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___bind_execution'>__bind_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_execution'>execution</span><span class='rparen'>)</span>
   <span class='ivar'>@execution_scope</span> <span class='op'>=</span> <span class='id identifier rubyid_execution'>execution</span>
@@ -1285,12 +1284,12 @@ Observation through wait_result raises it; on_complete receives it.</p>
       <pre class="lines">
 
 
-275
-276
-277</pre>
+267
+268
+269</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 275</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 267</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___execution_scope'>__execution_scope</span>
   <span class='ivar'>@execution_scope</span>
@@ -1328,12 +1327,12 @@ Observation through wait_result raises it; on_complete receives it.</p>
       <pre class="lines">
 
 
-258
-259
-260</pre>
+250
+251
+252</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 258</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 250</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___snapshot'>__snapshot</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='lbracket'>[</span><span class='ivar'>@status</span><span class='comma'>,</span> <span class='ivar'>@value</span><span class='comma'>,</span> <span class='ivar'>@error</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
@@ -1371,12 +1370,12 @@ Observation through wait_result raises it; on_complete receives it.</p>
       <pre class="lines">
 
 
-263
-264
-265</pre>
+255
+256
+257</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 263</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 255</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___unsubscribe'>__unsubscribe</span><span class='lparen'>(</span><span class='id identifier rubyid_callback'>callback</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@on_complete_callbacks</span><span class='period'>.</span><span class='id identifier rubyid_delete'>delete</span><span class='lparen'>(</span><span class='id identifier rubyid_callback'>callback</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -1472,17 +1471,17 @@ operation-wide cancellation is owned by the creating API.</p>
       <pre class="lines">
 
 
-228
-229
-230
-231
-232
-233
-234
-235</pre>
+220
+221
+222
+223
+224
+225
+226
+227</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 228</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 220</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_cancel!'>cancel!</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="CancellationError.html" title="Phronomy::CancellationError (class)">CancellationError</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Error.html#initialize-instance_method" title="Phronomy::Error#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>TaskResult cancelled</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_changed'>changed</span> <span class='op'>=</span> <span class='id identifier rubyid_settle!'>settle!</span><span class='lparen'>(</span><span class='symbol'>:cancelled</span><span class='comma'>,</span> <span class='label'>error:</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
@@ -1525,12 +1524,12 @@ operation-wide cancellation is owned by the creating API.</p>
       <pre class="lines">
 
 
-211
-212
-213</pre>
+203
+204
+205</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 211</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 203</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_complete'>complete</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_settle!'>settle!</span><span class='lparen'>(</span><span class='symbol'>:completed</span><span class='comma'>,</span> <span class='label'>value:</span> <span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
@@ -1636,13 +1635,13 @@ operation-wide cancellation is owned by the creating API.</p>
       <pre class="lines">
 
 
-217
-218
-219
-220</pre>
+209
+210
+211
+212</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 217</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 209</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fail'>fail</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>error is required</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_error'>error</span>
@@ -1705,14 +1704,14 @@ flattening is performed by map.</p>
       <pre class="lines">
 
 
-250
-251
-252
-253
-254</pre>
+242
+243
+244
+245
+246</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 250</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 242</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_flat_map'>flat_map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>flat_map requires a block</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_block'>block</span>
@@ -1753,6 +1752,10 @@ Returns self when settled, nil on timeout.</p>
       <pre class="lines">
 
 
+158
+159
+160
+161
 162
 163
 164
@@ -1765,23 +1768,13 @@ Returns self when settled, nil on timeout.</p>
 171
 172
 173
-174
-175
-176
-177
-178
-179
-180
-181</pre>
+174</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 162</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 158</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='id identifier rubyid_limit'>limit</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
-  <span class='kw'>if</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_blocking_forbidden?'><span class='object_link'><a href="WaitPolicy.html#blocking_forbidden%3F-class_method" title="Phronomy::WaitPolicy.blocking_forbidden? (method)">blocking_forbidden?</a></span></span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_done?'>done?</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="EventLoopReentrancyError.html" title="Phronomy::EventLoopReentrancyError (class)">EventLoopReentrancyError</a></span></span><span class='comma'>,</span>
-      <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>TaskResult#join cannot block the EventLoop thread; continue via an event</span><span class='tstring_end'>&quot;</span></span>
-  <span class='kw'>end</span>
+  <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_check!'><span class='object_link'><a href="WaitPolicy.html#check!-class_method" title="Phronomy::WaitPolicy.check! (method)">check!</a></span></span><span class='lparen'>(</span><span class='symbol'>:task_result_join</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='op'>!</span><span class='id identifier rubyid_done?'>done?</span> <span class='rbrace'>}</span>
 
   <span class='id identifier rubyid_deadline'>deadline</span> <span class='op'>=</span> <span class='id identifier rubyid_limit'>limit</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_monotonic_now'>monotonic_now</span> <span class='op'>+</span> <span class='id identifier rubyid_limit'>limit</span><span class='period'>.</span><span class='id identifier rubyid_to_f'>to_f</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1839,14 +1832,14 @@ Returns self when settled, nil on timeout.</p>
       <pre class="lines">
 
 
-239
-240
-241
-242
-243</pre>
+231
+232
+233
+234
+235</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 239</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 231</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>map requires a block</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_block'>block</span>
@@ -1870,9 +1863,8 @@ Returns self when settled, nil on timeout.</p>
 </h3><div class="docstring">
   <div class="discussion">
     <p>Registers an independent completion notification.</p>
-<p>The callback execution thread is not guaranteed. It may be the caller that
-registers after settlement, an OffloadPool worker, or a framework control
-thread. Callbacks must therefore be thread-safe and should complete quickly.
+<p>The callback may run on the thread settling the result or on the thread
+registering after settlement. Callbacks must be thread-safe and return quickly.
 A callback failure is logged and does not suppress delivery to other
 completion callbacks or change the TaskResult's already-settled result.</p>
 
@@ -1926,23 +1918,23 @@ completion callbacks or change the TaskResult's already-settled result.</p>
       <pre class="lines">
 
 
+186
+187
+188
+189
+190
+191
+192
+193
 194
 195
 196
 197
 198
-199
-200
-201
-202
-203
-204
-205
-206
-207</pre>
+199</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 194</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 186</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_on_complete'>on_complete</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='id identifier rubyid_callback'>callback</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>on_complete requires a block</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_callback'>callback</span>
@@ -2030,9 +2022,8 @@ completion callbacks or change the TaskResult's already-settled result.</p>
 </h3><div class="docstring">
   <div class="discussion">
     <p>Blocks the calling thread until settlement.</p>
-<p>EventLoop is never allowed to wait for a TaskResult; framework continuation must
-proceed through explicit events. The optional timeout is waiter-local: it
-does not settle or cancel the TaskResult.</p>
+<p>Callers that cannot block can read settled results or register <span class='object_link'><a href="#on_complete-instance_method" title="Phronomy::TaskResult#on_complete (method)">#on_complete</a></span>.
+The optional timeout affects only this caller and leaves the result unchanged.</p>
 
   </div>
 </div>
@@ -2109,6 +2100,7 @@ does not settle or cancel the TaskResult.</p>
       <pre class="lines">
 
 
+131
 132
 133
 134
@@ -2130,20 +2122,13 @@ does not settle or cancel the TaskResult.</p>
 150
 151
 152
-153
-154
-155
-156
-157</pre>
+153</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 132</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/task_result.rb', line 131</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_wait_result'>wait_result</span><span class='lparen'>(</span><span class='label'>timeout:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
-  <span class='kw'>if</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_blocking_forbidden?'><span class='object_link'><a href="WaitPolicy.html#blocking_forbidden%3F-class_method" title="Phronomy::WaitPolicy.blocking_forbidden? (method)">blocking_forbidden?</a></span></span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_done?'>done?</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="EventLoopReentrancyError.html" title="Phronomy::EventLoopReentrancyError (class)">EventLoopReentrancyError</a></span></span><span class='comma'>,</span>
-      <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>TaskResult#wait_result cannot block the EventLoop thread; continue via an event</span><span class='tstring_end'>&quot;</span></span>
-  <span class='kw'>end</span>
+  <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_check!'><span class='object_link'><a href="WaitPolicy.html#check!-class_method" title="Phronomy::WaitPolicy.check! (method)">check!</a></span></span><span class='lparen'>(</span><span class='symbol'>:task_result_wait</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='op'>!</span><span class='id identifier rubyid_done?'>done?</span> <span class='rbrace'>}</span>
 
   <span class='id identifier rubyid_deadline'>deadline</span> <span class='op'>=</span> <span class='id identifier rubyid_timeout'>timeout</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_monotonic_now'>monotonic_now</span> <span class='op'>+</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='period'>.</span><span class='id identifier rubyid_to_f'>to_f</span>
   <span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2175,9 +2160,9 @@ does not settle or cancel the TaskResult.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec  1 18:54:00 2026 by
+  Generated on Sun Dec 13 18:10:33 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.46 (ruby-3.3.14).
+  0.9.47 (ruby-3.3.14).
 </div>
 
     </div>

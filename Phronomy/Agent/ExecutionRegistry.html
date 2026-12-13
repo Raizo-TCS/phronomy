@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Agent::ExecutionRegistry
   
-    &mdash; Documentation by YARD 0.9.46
+    &mdash; Documentation by YARD 0.9.47
   
 </title>
 
@@ -520,7 +520,7 @@ The EventLoop remains the sole writer during execution.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(channel:)  &#x21d2; ExecutionRegistry </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(channel:, stopped_execution: nil)  &#x21d2; ExecutionRegistry </a>
     
 
     
@@ -1204,6 +1204,28 @@ The EventLoop remains the sole writer during execution.</p>
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#stopped_workers_quiescent%3F-instance_method" title="#stopped_workers_quiescent? (instance method)">#<strong>stopped_workers_quiescent?</strong>  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#supervise_agent_operation-instance_method" title="#supervise_agent_operation (instance method)">#<strong>supervise_agent_operation</strong>(execution_id, operation)  &#x21d2; Object </a>
     
 
@@ -1348,14 +1370,14 @@ The EventLoop remains the sole writer during execution.</p>
   
   
   <h3 class="inherited">Methods inherited from <span class='object_link'><a href="../ExecutionReceiver.html" title="Phronomy::ExecutionReceiver (class)">ExecutionReceiver</a></span></h3>
-  <p class="inherited"><span class='object_link'><a href="../ExecutionReceiver.html#__bound_to%3F-instance_method" title="Phronomy::ExecutionReceiver#__bound_to? (method)">#__bound_to?</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#acknowledge_retained_retirement-instance_method" title="Phronomy::ExecutionReceiver#acknowledge_retained_retirement (method)">#acknowledge_retained_retirement</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#adopt_retirement-instance_method" title="Phronomy::ExecutionReceiver#adopt_retirement (method)">#adopt_retirement</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#binding-class_method" title="Phronomy::ExecutionReceiver.binding (method)">binding</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#existing_for-class_method" title="Phronomy::ExecutionReceiver.existing_for (method)">existing_for</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#for-class_method" title="Phronomy::ExecutionReceiver.for (method)">for</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#install_binding-class_method" title="Phronomy::ExecutionReceiver.install_binding (method)">install_binding</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#session_retired-instance_method" title="Phronomy::ExecutionReceiver#session_retired (method)">#session_retired</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#stopped_terminal_owner_locked-instance_method" title="Phronomy::ExecutionReceiver#stopped_terminal_owner_locked (method)">#stopped_terminal_owner_locked</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#stopped_workers_quiescent%3F-instance_method" title="Phronomy::ExecutionReceiver#stopped_workers_quiescent? (method)">#stopped_workers_quiescent?</a></span></p>
+  <p class="inherited"><span class='object_link'><a href="../ExecutionReceiver.html#__bound_to%3F-instance_method" title="Phronomy::ExecutionReceiver#__bound_to? (method)">#__bound_to?</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#binding-class_method" title="Phronomy::ExecutionReceiver.binding (method)">binding</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#existing_for-class_method" title="Phronomy::ExecutionReceiver.existing_for (method)">existing_for</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#for-class_method" title="Phronomy::ExecutionReceiver.for (method)">for</a></span>, <span class='object_link'><a href="../ExecutionReceiver.html#install_binding-class_method" title="Phronomy::ExecutionReceiver.install_binding (method)">install_binding</a></span></p>
 <div id="constructor_details" class="method_details_list">
   <h2>Constructor Details</h2>
   
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(channel:)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::Agent::ExecutionRegistry (class)">ExecutionRegistry</a></span></tt> 
+    #<strong>initialize</strong>(channel:, stopped_execution: nil)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::Agent::ExecutionRegistry (class)">ExecutionRegistry</a></span></tt> 
   
 
   
@@ -1391,13 +1413,15 @@ The EventLoop remains the sole writer during execution.</p>
 64
 65
 66
-67</pre>
+67
+68</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 56</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>channel:</span><span class='rparen'>)</span>
-  <span class='kw'>super</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>channel:</span><span class='comma'>,</span> <span class='label'>stopped_execution:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
+  <span class='kw'>super</span><span class='lparen'>(</span><span class='label'>channel:</span> <span class='id identifier rubyid_channel'>channel</span><span class='rparen'>)</span>
+  <span class='ivar'>@stopped_execution</span> <span class='op'>=</span> <span class='id identifier rubyid_stopped_execution'>stopped_execution</span>
   <span class='ivar'>@agent_admissions</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
   <span class='ivar'>@agent_executions</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
   <span class='ivar'>@agent_completion_waiters</span> <span class='op'>=</span> <span class='const'>Hash</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_hash'>hash</span><span class='comma'>,</span> <span class='id identifier rubyid_key'>key</span><span class='op'>|</span> <span class='id identifier rubyid_hash'>hash</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
@@ -1511,9 +1535,6 @@ Persistence execution admission is attempted.</p>
       <pre class="lines">
 
 
-527
-528
-529
 530
 531
 532
@@ -1530,13 +1551,16 @@ Persistence execution admission is attempted.</p>
 543
 544
 545
-546</pre>
+546
+547
+548
+549</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 527</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 530</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_admit_agent_execution'>admit_agent_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>owner_token:</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>agent_id must not be empty</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>if</span> <span class='id identifier rubyid_key'>key</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>owner_token is required</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_owner_token'>owner_token</span>
@@ -1588,12 +1612,12 @@ Persistence execution admission is attempted.</p>
       <pre class="lines">
 
 
-774
-775
-776</pre>
+777
+778
+779</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 774</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 777</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_completion_waiters'>agent_completion_waiters</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@agent_completion_waiters</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_dup'>dup</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span> <span class='rbrace'>}</span>
@@ -1632,9 +1656,6 @@ replacement. The token stays on EventLoop and never enters worker input.</p>
       <pre class="lines">
 
 
-678
-679
-680
 681
 682
 683
@@ -1644,13 +1665,16 @@ replacement. The token stays on EventLoop and never enters worker input.</p>
 687
 688
 689
-690</pre>
+690
+691
+692
+693</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 678</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 681</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_execution_admission_token'>agent_execution_admission_token</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='label'>agent:</span><span class='comma'>,</span> <span class='label'>coordinator:</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_state'>state</span> <span class='op'>=</span> <span class='ivar'>@agent_executions</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span>
@@ -1709,12 +1733,12 @@ operations. The mutable admission map itself remains Agent-owned.</p>
       <pre class="lines">
 
 
-498
-499
-500</pre>
+501
+502
+503</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 498</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 501</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_execution_admitted?'>agent_execution_admitted?</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@agent_admissions</span><span class='period'>.</span><span class='id identifier rubyid_key?'>key?</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -1753,9 +1777,6 @@ crosses this boundary; external callers receive only routing/ownership data.</p>
       <pre class="lines">
 
 
-653
-654
-655
 656
 657
 658
@@ -1766,10 +1787,13 @@ crosses this boundary; external callers receive only routing/ownership data.</p>
 663
 664
 665
-666</pre>
+666
+667
+668
+669</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 653</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 656</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_execution_owner'>agent_execution_owner</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
@@ -1831,20 +1855,20 @@ crosses this boundary; external callers receive only routing/ownership data.</p>
       <pre class="lines">
 
 
-839
-840
-841
 842
 843
 844
 845
-846</pre>
+846
+847
+848
+849</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 839</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 842</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_execution_quiescent?'>agent_execution_quiescent?</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_work'>work</span> <span class='op'>=</span> <span class='ivar'>@agent_inflight_work</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='kw'>nil</span><span class='rparen'>)</span>
@@ -1885,16 +1909,16 @@ Offload workers receive operation-specific immutable snapshots instead.</p>
       <pre class="lines">
 
 
-671
-672
-673
-674</pre>
+674
+675
+676
+677</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 671</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 674</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_execution_state'>agent_execution_state</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='ivar'>@agent_executions</span><span class='lbracket'>[</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rbracket'>]</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -1930,15 +1954,15 @@ Offload workers receive operation-specific immutable snapshots instead.</p>
       <pre class="lines">
 
 
-864
-865
-866
 867
 868
-869</pre>
+869
+870
+871
+872</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 864</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 867</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_inflight_work_count'>agent_inflight_work_count</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
@@ -1979,12 +2003,12 @@ Offload workers receive operation-specific immutable snapshots instead.</p>
       <pre class="lines">
 
 
-327
-328
-329</pre>
+330
+331
+332</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 327</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 330</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_approval_operation'>approval_operation</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@approval_operations</span><span class='lbracket'>[</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rbracket'>]</span><span class='op'>&amp;.</span><span class='id identifier rubyid_operation'>operation</span> <span class='rbrace'>}</span>
@@ -2023,9 +2047,6 @@ process-local admission.</p>
       <pre class="lines">
 
 
-551
-552
-553
 554
 555
 556
@@ -2042,13 +2063,16 @@ process-local admission.</p>
 567
 568
 569
-570</pre>
+570
+571
+572
+573</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 551</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 554</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_bind_agent_execution_admission'>bind_agent_execution_admission</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>owner_token:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_execution_key'>execution_key</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2100,22 +2124,22 @@ process-local admission.</p>
       <pre class="lines">
 
 
-414
-415
-416
 417
 418
 419
 420
 421
 422
-423</pre>
+423
+424
+425
+426</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 414</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 417</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_bind_initial_preparation'>bind_initial_preparation</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='kw'>unless</span> <span class='id identifier rubyid_owns_initial_preparation_locked?'>owns_initial_preparation_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
       <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Error.html" title="Phronomy::Error (class)">Error</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Initial preparation lost its original admission token</span><span class='tstring_end'>&quot;</span></span>
@@ -2158,9 +2182,6 @@ revoked result authority but execution-owned physical work is still live.</p>
       <pre class="lines">
 
 
-851
-852
-853
 854
 855
 856
@@ -2168,13 +2189,16 @@ revoked result authority but execution-owned physical work is still live.</p>
 858
 859
 860
-861</pre>
+861
+862
+863
+864</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 851</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 854</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_defer_agent_terminal_until_quiescent'>defer_agent_terminal_until_quiescent</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='id identifier rubyid_command'>command</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='kw'>if</span> <span class='ivar'>@agent_deferred_terminals</span><span class='period'>.</span><span class='id identifier rubyid_key?'>key?</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span>
@@ -2217,7 +2241,6 @@ revoked result authority but execution-owned physical work is still live.</p>
       <pre class="lines">
 
 
-73
 74
 75
 76
@@ -2232,13 +2255,14 @@ revoked result authority but execution-owned physical work is still live.</p>
 85
 86
 87
-88</pre>
+88
+89</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 73</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 74</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_deliver'>deliver</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='kw'>case</span> <span class='id identifier rubyid_command'>command</span>
   <span class='kw'>when</span> <span class='const'>PhysicalCompletion</span>
     <span class='id identifier rubyid_complete_agent_physical_work'>complete_agent_physical_work</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='rparen'>)</span>
@@ -2287,9 +2311,6 @@ admitted. Remove only this owner's exact, physically quiet projection.</p>
       <pre class="lines">
 
 
-427
-428
-429
 430
 431
 432
@@ -2302,13 +2323,16 @@ admitted. Remove only this owner's exact, physically quiet projection.</p>
 439
 440
 441
-442</pre>
+442
+443
+444
+445</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 427</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 430</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_discard_initial_projection'>discard_initial_projection</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_owns_initial_preparation_locked?'>owns_initial_preparation_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_state'>state</span> <span class='op'>=</span> <span class='ivar'>@agent_executions</span><span class='lbracket'>[</span><span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rbracket'>]</span>
@@ -2356,12 +2380,12 @@ admitted. Remove only this owner's exact, physically quiet projection.</p>
       <pre class="lines">
 
 
-373
-374
-375</pre>
+376
+377
+378</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 373</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 376</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_dispatch_operation'>dispatch_operation</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@dispatch_operations</span><span class='lbracket'>[</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rbracket'>]</span><span class='op'>&amp;.</span><span class='id identifier rubyid_operation'>operation</span> <span class='rbrace'>}</span>
@@ -2412,15 +2436,15 @@ admitted. Remove only this owner's exact, physically quiet projection.</p>
       <pre class="lines">
 
 
-126
 127
 128
 129
 130
-131</pre>
+131
+132</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 126</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 127</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_idle?'>idle?</span>
   <span class='ivar'>@agent_inflight_work</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_all?'>all?</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:empty?</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span>
@@ -2461,9 +2485,6 @@ admitted. Remove only this owner's exact, physically quiet projection.</p>
       <pre class="lines">
 
 
-693
-694
-695
 696
 697
 698
@@ -2490,10 +2511,13 @@ admitted. Remove only this owner's exact, physically quiet projection.</p>
 719
 720
 721
-722</pre>
+722
+723
+724
+725</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 693</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 696</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_install_agent_execution'>install_agent_execution</span><span class='lparen'>(</span>
   <span class='label'>execution_id:</span><span class='comma'>,</span>
@@ -2505,7 +2529,7 @@ admitted. Remove only this owner's exact, physically quiet projection.</p>
   <span class='label'>invocation:</span><span class='comma'>,</span>
   <span class='label'>fsm_session_id:</span>
 <span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_state'>state</span> <span class='op'>=</span> <span class='const'>AgentExecutionState</span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::Agent::ExecutionRegistry#initialize (method)">new</a></span></span><span class='lparen'>(</span>
     <span class='label'>execution_id:</span> <span class='id identifier rubyid_key'>key</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span><span class='comma'>,</span>
@@ -2558,9 +2582,6 @@ admitted. Remove only this owner's exact, physically quiet projection.</p>
       <pre class="lines">
 
 
-604
-605
-606
 607
 608
 609
@@ -2576,13 +2597,16 @@ admitted. Remove only this owner's exact, physically quiet projection.</p>
 619
 620
 621
-622</pre>
+622
+623
+624
+625</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 604</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 607</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_mark_agent_admission_recovery_required'>mark_agent_admission_recovery_required</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>owner_token:</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_current'>current</span> <span class='op'>=</span> <span class='ivar'>@agent_admissions</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -2633,9 +2657,6 @@ admitted. Remove only this owner's exact, physically quiet projection.</p>
       <pre class="lines">
 
 
-573
-574
-575
 576
 577
 578
@@ -2661,13 +2682,16 @@ admitted. Remove only this owner's exact, physically quiet projection.</p>
 598
 599
 600
-601</pre>
+601
+602
+603
+604</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 573</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 576</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_mark_agent_execution_admission'>mark_agent_execution_admission</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>state:</span><span class='comma'>,</span> <span class='label'>expected_state:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_execution_key'>execution_key</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_next_state'>next_state</span> <span class='op'>=</span> <span class='id identifier rubyid_state'>state</span><span class='period'>.</span><span class='id identifier rubyid_to_sym'>to_sym</span>
@@ -2729,7 +2753,6 @@ does not expose the intermediate state to a coordinating host caller.</p>
       <pre class="lines">
 
 
-93
 94
 95
 96
@@ -2740,10 +2763,11 @@ does not expose the intermediate state to a coordinating host caller.</p>
 101
 102
 103
-104</pre>
+104
+105</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 93</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 94</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_observe_execution_custody'>observe_execution_custody</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>environment:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_completion'>completion</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_deferred'><span class='object_link'><a href="../TaskResult.html#deferred-class_method" title="Phronomy::TaskResult.deferred (method)">deferred</a></span></span><span class='lparen'>(</span><span class='label'>name:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>agent-custody:</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -2803,12 +2827,12 @@ does not expose the intermediate state to a coordinating host caller.</p>
       <pre class="lines">
 
 
-331
-332
-333</pre>
+334
+335
+336</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 331</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 334</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_owns_approval_operation?'>owns_approval_operation?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_owns_approval_operation_locked?'>owns_approval_operation_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -2859,12 +2883,12 @@ does not expose the intermediate state to a coordinating host caller.</p>
       <pre class="lines">
 
 
-377
-378
-379</pre>
+380
+381
+382</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 377</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 380</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_owns_dispatch_operation?'>owns_dispatch_operation?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_owns_dispatch_operation_locked?'>owns_dispatch_operation_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -2915,12 +2939,12 @@ does not expose the intermediate state to a coordinating host caller.</p>
       <pre class="lines">
 
 
-410
-411
-412</pre>
+413
+414
+415</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 410</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 413</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_owns_initial_preparation?'>owns_initial_preparation?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_owns_initial_preparation_locked?'>owns_initial_preparation_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -2972,12 +2996,12 @@ retry release at the applied post-revision. This predicate checks custody.</p>
       <pre class="lines">
 
 
-240
-241
-242</pre>
+243
+244
+245</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 240</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 243</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_owns_terminal_operation?'>owns_terminal_operation?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_owns_terminal_operation_locked?'>owns_terminal_operation_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -3015,13 +3039,13 @@ retry release at the applied post-revision. This predicate checks custody.</p>
       <pre class="lines">
 
 
-335
-336
-337
-338</pre>
+338
+339
+340
+341</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 335</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 338</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_pending_agent_approval_recovery'>pending_agent_approval_recovery</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='label'>agent:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_entry'>entry</span> <span class='op'>=</span> <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@approval_operations</span><span class='lbracket'>[</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
@@ -3060,13 +3084,13 @@ retry release at the applied post-revision. This predicate checks custody.</p>
       <pre class="lines">
 
 
-381
-382
-383
-384</pre>
+384
+385
+386
+387</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 381</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 384</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_pending_agent_dispatch_recovery'>pending_agent_dispatch_recovery</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='label'>agent:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_entry'>entry</span> <span class='op'>=</span> <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@dispatch_operations</span><span class='lbracket'>[</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
@@ -3105,14 +3129,14 @@ retry release at the applied post-revision. This predicate checks custody.</p>
       <pre class="lines">
 
 
-253
-254
-255
 256
-257</pre>
+257
+258
+259
+260</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 253</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 256</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_pending_agent_outcome_recovery'>pending_agent_outcome_recovery</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='label'>agent:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_entry'>entry</span> <span class='op'>=</span> <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@terminal_operations</span><span class='lbracket'>[</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
@@ -3153,14 +3177,14 @@ stopped delivery. It never creates an owner or performs persistence I/O.</p>
       <pre class="lines">
 
 
-247
-248
-249
 250
-251</pre>
+251
+252
+253
+254</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 247</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 250</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_pending_agent_terminal_recovery'>pending_agent_terminal_recovery</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='label'>agent:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_entry'>entry</span> <span class='op'>=</span> <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@terminal_operations</span><span class='lbracket'>[</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
@@ -3200,13 +3224,13 @@ stopped delivery. It never creates an owner or performs persistence I/O.</p>
       <pre class="lines">
 
 
-444
-445
-446
-447</pre>
+447
+448
+449
+450</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 444</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 447</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_pending_initial_preparation_recovery'>pending_initial_preparation_recovery</span><span class='lparen'>(</span><span class='label'>agent:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_operation'>operation</span> <span class='op'>=</span> <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@initial_preparations</span><span class='lbracket'>[</span><span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
@@ -3245,12 +3269,12 @@ stopped delivery. It never creates an owner or performs persistence I/O.</p>
       <pre class="lines">
 
 
-69
 70
-71</pre>
+71
+72</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 69</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 70</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='comma'>,</span> <span class='label'>admission:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>completion:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_post_message'>post_message</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='comma'>,</span> <span class='label'>admission:</span> <span class='id identifier rubyid_admission'>admission</span><span class='comma'>,</span> <span class='label'>completion:</span> <span class='id identifier rubyid_completion'>completion</span><span class='rparen'>)</span>
@@ -3290,9 +3314,6 @@ never persisted or rehydrated.</p>
       <pre class="lines">
 
 
-759
-760
-761
 762
 763
 764
@@ -3302,13 +3323,16 @@ never persisted or rehydrated.</p>
 768
 769
 770
-771</pre>
+771
+772
+773
+774</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 759</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 762</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_register_agent_completion_waiter'>register_agent_completion_waiter</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='id identifier rubyid_task'>task</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_task'>task</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></span><span class='rparen'>)</span>
     <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Agent completion waiter must be a Phronomy::TaskResult</span><span class='tstring_end'>&quot;</span></span>
   <span class='kw'>end</span>
@@ -3353,9 +3377,6 @@ never persisted or rehydrated.</p>
       <pre class="lines">
 
 
-872
-873
-874
 875
 876
 877
@@ -3372,13 +3393,16 @@ never persisted or rehydrated.</p>
 888
 889
 890
-891</pre>
+891
+892
+893
+894</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 872</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 875</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_agent_execution'>release_agent_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='kw'>if</span> <span class='ivar'>@terminal_operations</span><span class='period'>.</span><span class='id identifier rubyid_key?'>key?</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span> <span class='op'>||</span> <span class='ivar'>@approval_operations</span><span class='period'>.</span><span class='id identifier rubyid_key?'>key?</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span> <span class='op'>||</span> <span class='ivar'>@dispatch_operations</span><span class='period'>.</span><span class='id identifier rubyid_key?'>key?</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span>
@@ -3431,9 +3455,6 @@ terminal outcomes release by execution_id.</p>
       <pre class="lines">
 
 
-627
-628
-629
 630
 631
 632
@@ -3453,13 +3474,16 @@ terminal outcomes release by execution_id.</p>
 646
 647
 648
-649</pre>
+649
+650
+651
+652</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 627</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 630</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_agent_execution_admission'>release_agent_execution_admission</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>owner_token:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>execution_id:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_current'>current</span> <span class='op'>=</span> <span class='ivar'>@agent_admissions</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span>
@@ -3514,9 +3538,6 @@ terminal outcomes release by execution_id.</p>
       <pre class="lines">
 
 
-261
-262
-263
 264
 265
 266
@@ -3533,13 +3554,16 @@ terminal outcomes release by execution_id.</p>
 277
 278
 279
-280</pre>
+280
+281
+282
+283</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 261</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 264</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_terminal_operation'>release_terminal_operation</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_release_permitted?'>release_permitted?</span>
 
   <span class='id identifier rubyid_released'>released</span> <span class='op'>=</span> <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -3591,9 +3615,6 @@ terminal outcomes release by execution_id.</p>
       <pre class="lines">
 
 
-725
-726
-727
 728
 729
 730
@@ -3619,10 +3640,13 @@ terminal outcomes release by execution_id.</p>
 750
 751
 752
-753</pre>
+753
+754
+755
+756</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 725</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 728</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_replace_agent_execution'>replace_agent_execution</span><span class='lparen'>(</span>
   <span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span>
@@ -3631,7 +3655,7 @@ terminal outcomes release by execution_id.</p>
   <span class='label'>invocation:</span> <span class='const'>UNSET</span><span class='comma'>,</span>
   <span class='label'>fsm_session_id:</span> <span class='const'>UNSET</span>
 <span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_current'>current</span> <span class='op'>=</span> <span class='ivar'>@agent_executions</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -3686,22 +3710,22 @@ terminal outcomes release by execution_id.</p>
       <pre class="lines">
 
 
-340
-341
-342
 343
 344
 345
 346
 347
 348
-349</pre>
+349
+350
+351
+352</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 340</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 343</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_resolve_approval_operation'>resolve_approval_operation</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_resolution_permitted?'>resolution_permitted?</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='kw'>next</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_owns_approval_operation_locked?'>owns_approval_operation_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
@@ -3743,22 +3767,22 @@ terminal outcomes release by execution_id.</p>
       <pre class="lines">
 
 
-386
-387
-388
 389
 390
 391
 392
 393
 394
-395</pre>
+395
+396
+397
+398</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 386</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 389</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_resolve_dispatch_operation'>resolve_dispatch_operation</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_resolution_permitted?'>resolution_permitted?</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='kw'>next</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_owns_dispatch_operation_locked?'>owns_dispatch_operation_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
@@ -3800,9 +3824,6 @@ terminal outcomes release by execution_id.</p>
       <pre class="lines">
 
 
-471
-472
-473
 474
 475
 476
@@ -3816,13 +3837,16 @@ terminal outcomes release by execution_id.</p>
 484
 485
 486
-487</pre>
+487
+488
+489
+490</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 471</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 474</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_resolve_initial_preparation'>resolve_initial_preparation</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='comma'>,</span> <span class='label'>state:</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_resolution_permitted?'>resolution_permitted?</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='kw'>next</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_owns_initial_preparation_locked?'>owns_initial_preparation_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
@@ -3872,9 +3896,6 @@ execution, admission and cancellation responsibility remain suspended.</p>
       <pre class="lines">
 
 
-284
-285
-286
 287
 288
 289
@@ -3892,13 +3913,16 @@ execution, admission and cancellation responsibility remain suspended.</p>
 301
 302
 303
-304</pre>
+304
+305
+306
+307</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 284</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 287</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_resolve_outcome_approval_wait'>resolve_outcome_approval_wait</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_release_permitted?'>release_permitted?</span>
 
   <span class='id identifier rubyid_released'>released</span> <span class='op'>=</span> <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -3952,9 +3976,6 @@ it never releases the Agent execution's admission.</p>
       <pre class="lines">
 
 
-308
-309
-310
 311
 312
 313
@@ -3969,13 +3990,16 @@ it never releases the Agent execution's admission.</p>
 322
 323
 324
-325</pre>
+325
+326
+327
+328</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 308</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 311</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retain_approval_operation'>retain_approval_operation</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_state'>state</span> <span class='op'>=</span> <span class='ivar'>@agent_executions</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span>
@@ -4026,9 +4050,6 @@ invocation onward. Resolving it never releases execution admission.</p>
       <pre class="lines">
 
 
-353
-354
-355
 356
 357
 358
@@ -4044,13 +4065,16 @@ invocation onward. Resolving it never releases execution admission.</p>
 368
 369
 370
-371</pre>
+371
+372
+373
+374</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 353</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 356</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retain_dispatch_operation'>retain_dispatch_operation</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_state'>state</span> <span class='op'>=</span> <span class='ivar'>@agent_executions</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span>
@@ -4101,9 +4125,6 @@ invocation onward. Resolving it never releases execution admission.</p>
       <pre class="lines">
 
 
-397
-398
-399
 400
 401
 402
@@ -4112,13 +4133,16 @@ invocation onward. Resolving it never releases execution admission.</p>
 405
 406
 407
-408</pre>
+408
+409
+410
+411</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 397</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 400</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retain_initial_preparation'>retain_initial_preparation</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_admission'>admission</span> <span class='op'>=</span> <span class='ivar'>@agent_admissions</span><span class='lbracket'>[</span><span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rbracket'>]</span>
     <span class='kw'>unless</span> <span class='id identifier rubyid_admission'>admission</span><span class='op'>&amp;.</span><span class='id identifier rubyid_owner_token'>owner_token</span><span class='op'>&amp;.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_request'>request</span><span class='period'>.</span><span class='id identifier rubyid_admission_token'>admission_token</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span>
@@ -4163,9 +4187,6 @@ remains on this receiver; workers may only record evidence in the owner.</p>
       <pre class="lines">
 
 
-204
-205
-206
 207
 208
 209
@@ -4189,13 +4210,16 @@ remains on this receiver; workers may only record evidence in the owner.</p>
 227
 228
 229
-230</pre>
+230
+231
+232
+233</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 204</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 207</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retain_terminal_operation'>retain_terminal_operation</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_state'>state</span> <span class='op'>=</span> <span class='ivar'>@agent_executions</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span>
@@ -4255,9 +4279,6 @@ An unrelated owner's admission and state survive a rejected attempt.</p>
       <pre class="lines">
 
 
-504
-505
-506
 507
 508
 509
@@ -4273,13 +4294,16 @@ An unrelated owner's admission and state survive a rejected attempt.</p>
 519
 520
 521
-522</pre>
+522
+523
+524
+525</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 504</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 507</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_rollback_recovery_installation'>rollback_recovery_installation</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>owner_token:</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_admission'>admission</span> <span class='op'>=</span> <span class='ivar'>@agent_admissions</span><span class='lbracket'>[</span><span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rbracket'>]</span>
     <span class='id identifier rubyid_state'>state</span> <span class='op'>=</span> <span class='ivar'>@agent_executions</span><span class='lbracket'>[</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rbracket'>]</span>
@@ -4331,7 +4355,6 @@ after that thread has joined. Task callbacks run outside the lifecycle lock.</p>
       <pre class="lines">
 
 
-135
 136
 137
 138
@@ -4360,10 +4383,11 @@ after that thread has joined. Task callbacks run outside the lifecycle lock.</p>
 161
 162
 163
-164</pre>
+164
+165</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 135</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 136</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_shutdown'>shutdown</span><span class='lparen'>(</span><span class='label'>error:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_pending'>pending</span><span class='comma'>,</span> <span class='id identifier rubyid_retained'>retained</span> <span class='op'>=</span> <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -4441,18 +4465,70 @@ after that thread has joined. Task callbacks run outside the lifecycle lock.</p>
       <pre class="lines">
 
 
-166
 167
 168
-169</pre>
+169
+170</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 166</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 167</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_stopped_cleanup_ready_locked?'>stopped_cleanup_ready_locked?</span>
   <span class='op'>!</span><span class='ivar'>@discarded_stopped_custody</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@agent_admissions</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@agent_executions</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>&amp;&amp;</span>
     <span class='ivar'>@agent_completion_waiters</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_idle?'>idle?</span>
 <span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="stopped_workers_quiescent?-instance_method">
+  
+    #<strong>stopped_workers_quiescent?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+172</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 172</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_stopped_workers_quiescent?'>stopped_workers_quiescent?</span> <span class='op'>=</span> <span class='ivar'>@stopped_execution</span><span class='op'>&amp;.</span><span class='id identifier rubyid_workers_quiescent?'>workers_quiescent?</span> <span class='op'>||</span> <span class='kw'>false</span></pre>
     </td>
   </tr>
 </table>
@@ -4489,9 +4565,6 @@ ordinary completion mean that no residual execution-affecting work remains.</p>
       <pre class="lines">
 
 
-797
-798
-799
 800
 801
 802
@@ -4528,13 +4601,16 @@ ordinary completion mean that no residual execution-affecting work remains.</p>
 833
 834
 835
-836</pre>
+836
+837
+838
+839</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 797</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 800</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_supervise_agent_operation'>supervise_agent_operation</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:on_complete</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>supervised operation must expose on_complete</span><span class='tstring_end'>&quot;</span></span>
@@ -4608,21 +4684,21 @@ paths that never acquired a live execution directory entry.</p>
       <pre class="lines">
 
 
-782
-783
-784
 785
 786
 787
 788
 789
-790</pre>
+790
+791
+792
+793</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 782</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 785</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_take_agent_completion_waiters'>take_agent_completion_waiters</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='label'>fallback:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_waiters'>waiters</span> <span class='op'>=</span> <span class='ivar'>@agent_completion_waiters</span><span class='period'>.</span><span class='id identifier rubyid_delete'>delete</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span> <span class='op'>||</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -4663,12 +4739,12 @@ paths that never acquired a live execution directory entry.</p>
       <pre class="lines">
 
 
-233
-234
-235</pre>
+236
+237
+238</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 233</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 236</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_terminal_operation'>terminal_operation</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@terminal_operations</span><span class='lbracket'>[</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rbracket'>]</span><span class='op'>&amp;.</span><span class='id identifier rubyid_operation'>operation</span> <span class='rbrace'>}</span>
@@ -4707,9 +4783,6 @@ live state/waiters remain owned by the existing terminal protocol.</p>
       <pre class="lines">
 
 
-451
-452
-453
 454
 455
 456
@@ -4725,13 +4798,16 @@ live state/waiters remain owned by the existing terminal protocol.</p>
 466
 467
 468
-469</pre>
+469
+470
+471
+472</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 451</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 454</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transfer_initial_terminal_custody'>transfer_initial_terminal_custody</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='comma'>,</span> <span class='id identifier rubyid_custody'>custody</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_assert_event_loop_thread!'>assert_event_loop_thread!</span>
+  <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='kw'>next</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_owns_initial_preparation_locked?'>owns_initial_preparation_locked?</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_admission'>admission</span> <span class='op'>=</span> <span class='ivar'>@agent_admissions</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
@@ -4782,9 +4858,6 @@ live state/waiters remain owned by the existing terminal protocol.</p>
       <pre class="lines">
 
 
-179
-180
-181
 182
 183
 184
@@ -4792,10 +4865,13 @@ live state/waiters remain owned by the existing terminal protocol.</p>
 186
 187
 188
-189</pre>
+189
+190
+191
+192</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 179</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 182</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transfer_stopped_terminal'>transfer_stopped_terminal</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -4843,12 +4919,12 @@ original workers are quiescent.</p>
       <pre class="lines">
 
 
-175
-176
-177</pre>
+178
+179
+180</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 175</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/execution_registry.rb', line 178</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_verify_stopped_terminal_transfer!'>verify_stopped_terminal_transfer!</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_verify_stopped_terminal_transfer_locked!'>verify_stopped_terminal_transfer_locked!</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -4863,9 +4939,9 @@ original workers are quiescent.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec  1 18:54:05 2026 by
+  Generated on Sun Dec 13 18:10:36 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.46 (ruby-3.3.14).
+  0.9.47 (ruby-3.3.14).
 </div>
 
     </div>

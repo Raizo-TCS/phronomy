@@ -6,7 +6,7 @@
 <title>
   Module: Phronomy::Tool::ToolExecutor
   
-    &mdash; Documentation by YARD 0.9.46
+    &mdash; Documentation by YARD 0.9.47
   
 </title>
 
@@ -216,7 +216,9 @@ synchronous operation.</p>
 52
 53
 54
-55</pre>
+55
+56
+57</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/tool/tool_executor.rb', line 22</span>
@@ -244,11 +246,13 @@ synchronous operation.</p>
     <span class='kw'>end</span>
     <span class='id identifier rubyid_task'>task</span>
   <span class='kw'>when</span> <span class='symbol'>:offloaded</span>
-    <span class='id identifier rubyid_submitter'>submitter</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span>
-      <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='comma'>,</span>
-      <span class='label'>on_full:</span> <span class='id identifier rubyid_on_full'>on_full</span>
-    <span class='rparen'>)</span> <span class='kw'>do</span>
-      <span class='id identifier rubyid_synchronous_call'>synchronous_call</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='id identifier rubyid_args'>args</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_work'>work</span> <span class='op'>=</span> <span class='tlambda'>-&gt;</span> <span class='tlambeg'>{</span> <span class='id identifier rubyid_synchronous_call'>synchronous_call</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='id identifier rubyid_args'>args</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+    <span class='kw'>if</span> <span class='id identifier rubyid_submitter'>submitter</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Execution.html" title="Phronomy::Execution (class)">Execution</a></span></span><span class='rparen'>)</span>
+      <span class='id identifier rubyid_admission'>admission</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='label'>raise:</span> <span class='symbol'>:immediate</span><span class='comma'>,</span> <span class='label'>timeout:</span> <span class='symbol'>:wait_up_to</span><span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_on_full'>on_full</span><span class='comma'>,</span> <span class='symbol'>:wait</span><span class='rparen'>)</span>
+      <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Execution.html" title="Phronomy::Execution (class)">Execution</a></span></span><span class='period'>.</span><span class='id identifier rubyid_submit'><span class='object_link'><a href="../Execution.html#submit-class_method" title="Phronomy::Execution.submit (method)">submit</a></span></span><span class='lparen'>(</span><span class='label'>admission:</span> <span class='id identifier rubyid_admission'>admission</span><span class='comma'>,</span>
+        <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_work'>work</span><span class='rparen'>)</span>
+    <span class='kw'>else</span>
+      <span class='id identifier rubyid_submitter'>submitter</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>cancellation_token:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='comma'>,</span> <span class='label'>on_full:</span> <span class='id identifier rubyid_on_full'>on_full</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_work'>work</span><span class='rparen'>)</span>
     <span class='kw'>end</span>
   <span class='kw'>else</span>
     <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../ConfigurationError.html" title="Phronomy::ConfigurationError (class)">ConfigurationError</a></span></span><span class='comma'>,</span>
@@ -265,9 +269,9 @@ synchronous operation.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec  1 18:53:57 2026 by
+  Generated on Sun Dec 13 18:10:31 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.46 (ruby-3.3.14).
+  0.9.47 (ruby-3.3.14).
 </div>
 
     </div>

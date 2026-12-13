@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Embeddings::AsyncClient
   
-    &mdash; Documentation by YARD 0.9.46
+    &mdash; Documentation by YARD 0.9.47
   
 </title>
 
@@ -352,19 +352,13 @@ and settles the result without forcibly interrupting an executing adapter.</p>
 29
 30
 31
-32
-33
-34
-35</pre>
+32</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/embeddings/async/async_client.rb', line 28</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_embed_async'>embed_async</span><span class='lparen'>(</span><span class='id identifier rubyid_text'>text</span><span class='comma'>,</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>timeout:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
-  <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Execution.html" title="Phronomy::Execution (class)">Execution</a></span></span><span class='period'>.</span><span class='id identifier rubyid_submit'><span class='object_link'><a href="../Execution.html#submit-class_method" title="Phronomy::Execution.submit (method)">submit</a></span></span><span class='lparen'>(</span><span class='label'>pool:</span> <span class='id identifier rubyid_default_pool'>default_pool</span><span class='comma'>,</span>
-    <span class='label'>timeout:</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='comma'>,</span>
-    <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='comma'>,</span>
-    <span class='label'>on_full:</span> <span class='symbol'>:raise</span><span class='rparen'>)</span> <span class='kw'>do</span>
+  <span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>timeout:</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='rparen'>)</span> <span class='kw'>do</span>
     <span class='ivar'>@adapter</span><span class='period'>.</span><span class='id identifier rubyid_embed'>embed</span><span class='lparen'>(</span><span class='id identifier rubyid_text'>text</span><span class='comma'>,</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
@@ -378,9 +372,9 @@ and settles the result without forcibly interrupting an executing adapter.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec  1 18:54:03 2026 by
+  Generated on Sun Dec 13 18:10:35 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.46 (ruby-3.3.14).
+  0.9.47 (ruby-3.3.14).
 </div>
 
     </div>

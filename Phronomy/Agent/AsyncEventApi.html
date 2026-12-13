@@ -6,7 +6,7 @@
 <title>
   Module: Phronomy::Agent::AsyncEventApi
   
-    &mdash; Documentation by YARD 0.9.46
+    &mdash; Documentation by YARD 0.9.47
   
 </title>
 
@@ -558,7 +558,7 @@ listeners or listener blocks;</li>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>async:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
     <span class='id identifier rubyid___assert_live_agent!'>__assert_live_agent!</span>
     <span class='id identifier rubyid_environment'>environment</span> <span class='op'>=</span> <span class='id identifier rubyid___execution_environment'>__execution_environment</span>
-    <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>on_full:</span> <span class='symbol'>:raise</span><span class='rparen'>)</span> <span class='kw'>do</span>
+    <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>admission:</span> <span class='symbol'>:immediate</span><span class='rparen'>)</span> <span class='kw'>do</span>
       <span class='id identifier rubyid_requested'>requested</span> <span class='op'>=</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='period'>.</span><span class='id identifier rubyid_request_cancellation'>request_cancellation</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>execution_id:</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
       <span class='const'><span class='object_link'><a href="ExecutionCancellation.html" title="Phronomy::Agent::ExecutionCancellation (class)">ExecutionCancellation</a></span></span><span class='period'>.</span><span class='id identifier rubyid_signal'><span class='object_link'><a href="ExecutionCancellation.html#signal-class_method" title="Phronomy::Agent::ExecutionCancellation.signal (method)">signal</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>environment:</span> <span class='id identifier rubyid_environment'>environment</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_requested'>requested</span>
       <span class='id identifier rubyid_persistence'>persistence</span><span class='period'>.</span><span class='id identifier rubyid_observe_execution'>observe_execution</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>execution_id:</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
@@ -1241,9 +1241,9 @@ must observe the reservation under their guard before ending their run.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec  1 18:53:57 2026 by
+  Generated on Sun Dec 13 18:10:31 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.46 (ruby-3.3.14).
+  0.9.47 (ruby-3.3.14).
 </div>
 
     </div>

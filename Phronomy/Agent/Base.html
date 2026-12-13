@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Agent::Base
   
-    &mdash; Documentation by YARD 0.9.46
+    &mdash; Documentation by YARD 0.9.47
   
 </title>
 
@@ -91,7 +91,7 @@
   
   <dl>
       <dt>Includes:</dt>
-      <dd><span class='object_link'><a href="ApprovalRecoveryApi.html" title="Phronomy::Agent::ApprovalRecoveryApi (module)">ApprovalRecoveryApi</a></span>, <span class='object_link'><a href="AsyncEventApi.html" title="Phronomy::Agent::AsyncEventApi (module)">AsyncEventApi</a></span>, <span class='object_link'><a href="BeforeLLMInput.html" title="Phronomy::Agent::BeforeLLMInput (module)">BeforeLLMInput</a></span>, <span class='object_link'><a href="DispatchRecoveryApi.html" title="Phronomy::Agent::DispatchRecoveryApi (module)">DispatchRecoveryApi</a></span>, <span class='object_link'><a href="Filterable.html" title="Phronomy::Agent::Filterable (module)">Filterable</a></span>, <span class='object_link'><a href="InitialPreparationRecoveryApi.html" title="Phronomy::Agent::InitialPreparationRecoveryApi (module)">InitialPreparationRecoveryApi</a></span>, <span class='object_link'><a href="LifetimeApi.html" title="Phronomy::Agent::LifetimeApi (module)">LifetimeApi</a></span>, <span class='object_link'><a href="OutcomeRecoveryApi.html" title="Phronomy::Agent::OutcomeRecoveryApi (module)">OutcomeRecoveryApi</a></span>, <span class='object_link'><a href="TerminalRecoveryApi.html" title="Phronomy::Agent::TerminalRecoveryApi (module)">TerminalRecoveryApi</a></span>, <span class='object_link'><a href="../Concurrency/WorkerInputRestricted.html" title="Phronomy::Concurrency::WorkerInputRestricted (module)">Concurrency::WorkerInputRestricted</a></span>, <span class='object_link'><a href="../Runnable.html" title="Phronomy::Runnable (module)">Runnable</a></span></dd>
+      <dd><span class='object_link'><a href="ApprovalRecoveryApi.html" title="Phronomy::Agent::ApprovalRecoveryApi (module)">ApprovalRecoveryApi</a></span>, <span class='object_link'><a href="AsyncEventApi.html" title="Phronomy::Agent::AsyncEventApi (module)">AsyncEventApi</a></span>, <span class='object_link'><a href="BeforeLLMInput.html" title="Phronomy::Agent::BeforeLLMInput (module)">BeforeLLMInput</a></span>, <span class='object_link'><a href="DispatchRecoveryApi.html" title="Phronomy::Agent::DispatchRecoveryApi (module)">DispatchRecoveryApi</a></span>, <span class='object_link'><a href="Filterable.html" title="Phronomy::Agent::Filterable (module)">Filterable</a></span>, <span class='object_link'><a href="InitialPreparationRecoveryApi.html" title="Phronomy::Agent::InitialPreparationRecoveryApi (module)">InitialPreparationRecoveryApi</a></span>, <span class='object_link'><a href="LifetimeApi.html" title="Phronomy::Agent::LifetimeApi (module)">LifetimeApi</a></span>, <span class='object_link'><a href="OutcomeRecoveryApi.html" title="Phronomy::Agent::OutcomeRecoveryApi (module)">OutcomeRecoveryApi</a></span>, <span class='object_link'><a href="TerminalRecoveryApi.html" title="Phronomy::Agent::TerminalRecoveryApi (module)">TerminalRecoveryApi</a></span>, <span class='object_link'><a href="../ManagedObject.html" title="Phronomy::ManagedObject (module)">ManagedObject</a></span>, <span class='object_link'><a href="../Runnable.html" title="Phronomy::Runnable (module)">Runnable</a></span></dd>
   </dl>
   
   
@@ -3451,7 +3451,7 @@ Application authorization and presentation filtering remain caller-owned.</p>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transcript_messages_async'>transcript_messages_async</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>async:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>read_only:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
-    <span class='id identifier rubyid___execution_environment'>__execution_environment</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>on_full:</span> <span class='symbol'>:raise</span><span class='rparen'>)</span> <span class='kw'>do</span>
+    <span class='id identifier rubyid___execution_environment'>__execution_environment</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>admission:</span> <span class='symbol'>:immediate</span><span class='rparen'>)</span> <span class='kw'>do</span>
       <span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span><span class='comma'>,</span> <span class='id identifier rubyid_records'>records</span> <span class='op'>=</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='period'>.</span><span class='id identifier rubyid_transaction'>transaction</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_tx'>tx</span><span class='op'>|</span>
         <span class='id identifier rubyid_current'>current</span> <span class='op'>=</span> <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_agents'>agents</span><span class='period'>.</span><span class='id identifier rubyid_load'>load</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
         <span class='lbracket'>[</span><span class='id identifier rubyid_current'>current</span><span class='comma'>,</span> <span class='id identifier rubyid_tx'>tx</span><span class='period'>.</span><span class='id identifier rubyid_journals'>journals</span><span class='period'>.</span><span class='id identifier rubyid_read'>read</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>limit:</span> <span class='id identifier rubyid_current'>current</span><span class='period'>.</span><span class='id identifier rubyid_journal_position'>journal_position</span><span class='rparen'>)</span><span class='rbracket'>]</span>
@@ -3471,9 +3471,9 @@ Application authorization and presentation filtering remain caller-owned.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec  1 18:53:58 2026 by
+  Generated on Sun Dec 13 18:10:32 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.46 (ruby-3.3.14).
+  0.9.47 (ruby-3.3.14).
 </div>
 
     </div>
