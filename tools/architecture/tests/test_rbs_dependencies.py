@@ -131,6 +131,19 @@ class ProjectTests(unittest.TestCase):
             with self.subTest(target=target):
                 self.assertFalse(refresh.check_boundaries(changed, 'storage', REPO)['passed'])
 
+    def test_stopped_recovery_contract_is_independent_of_its_runtime_composition(self):
+        recovery = 'lib/phronomy/recovery'
+        composition = 'lib/phronomy/runtime_composition'
+        pairs = {(p['from'], p['to']) for p in self.audit['module_pairs']}
+        self.assertIn((composition, recovery), pairs)
+        for source, target in ((recovery, composition), ('lib/phronomy/execution', recovery),
+                               ('lib/phronomy/engine', recovery)):
+            changed = deepcopy(self.audit)
+            changed['module_pairs'].append({'from': source, 'to': target, 'references': [], 'requires': [],
+                                           'rbs_references': [{'origin': 'rbs'}]})
+            with self.subTest(source=source, target=target):
+                self.assertFalse(refresh.check_boundaries(changed, 'storage', REPO)['passed'])
+
     def test_persistence_contracts_and_domain_consumers_reject_raw_storage_coupling(self):
         pairs = {(p['from'], p['to']) for p in self.audit['module_pairs']}
         contract = 'lib/phronomy/persistence'

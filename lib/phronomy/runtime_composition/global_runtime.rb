@@ -2,6 +2,10 @@
 
 # Application lifecycle coordination across Runtime and global configuration.
 # Explicitly loaded by the application entry point; not an Engine primitive.
+Phronomy::StoppedTerminalCustody.send(
+  :install_transfer_factory, ->(**options) { Phronomy::StoppedTerminalTransfer.new(**options) }
+)
+
 module Phronomy
   class << self
     def reset_runtime!(timeout: configuration.event_loop_stop_grace_seconds)

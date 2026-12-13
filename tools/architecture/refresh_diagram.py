@@ -88,7 +88,7 @@ def check_boundaries(audit, phase, repo, architecture=None):
     forbidden_roles = {
         "backend_contracts": {"backend_implementations", "async_clients", "engine", "mixed_backend", "domain", "support", "content_service"},
         "backend_implementations": {"async_clients", "engine", "domain", "support", "content_service"},
-        "engine": {"backend_contracts", "backend_implementations", "async_clients", "mixed_backend", "domain", "content_service"},
+        "engine": {"backend_contracts", "backend_implementations", "async_clients", "mixed_backend", "domain", "content_service", "recovery_contract"},
         "async_clients": {"backend_implementations", "mixed_backend", "domain", "support", "content_service"},
         "document_processing": {"engine", "async_clients"},
         "token_budget": {"engine", "async_clients"},
@@ -184,6 +184,10 @@ def check_boundaries(audit, phase, repo, architecture=None):
             route = path_to(graph, source, lambda t: roles.get(t) not in {"common", "execution_contracts", "execution_results"})
             if route:
                 violations.append({"kind": "execution-results-reaches-mechanism", "path": route})
+        if roles.get(source) == "recovery_contract":
+            route = path_to(graph, source, lambda t: roles.get(t) not in {"common", "recovery_contract"})
+            if route:
+                violations.append({"kind": "recovery-contract-reaches-implementation", "path": route})
         if architecture.get("execution_abstraction_revision") and source in CLIENTS and any(beneath(target, ENGINE) for a, target in pairs if a == source):
             violations.append({"kind": "async-client-directly-reaches-engine", "source": source})
         if roles.get(source) == "content_service":

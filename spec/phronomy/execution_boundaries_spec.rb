@@ -16,6 +16,10 @@ RSpec.describe "Execution responsibility boundaries" do
       abort "result changed" unless result.wait_result == 7
       outcomes = Phronomy::TaskResult.all_settled([result]).wait_result
       abort "collector changed" unless outcomes.first.value == 7
+      contract_file = Phronomy.const_source_location(:StoppedTerminalCustody).first
+      abort "recovery contract belongs to Execution" unless contract_file.include?("/phronomy/recovery/")
+      abort "stopped transfer loaded eagerly" unless Phronomy.autoload?(:StoppedTerminalTransfer)
+      abort "stopped transfer factory is public" if Phronomy::StoppedTerminalCustody.respond_to?(:build_transfer)
       loaded = $LOADED_FEATURES.grep(%r{/phronomy/engine/})
       abort "mechanism loaded: \#{loaded.inspect}" unless loaded.empty?
     RUBY

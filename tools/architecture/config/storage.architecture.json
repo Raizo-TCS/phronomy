@@ -399,6 +399,13 @@
       "group": "G58"
     },
     {
+      "id": "M93",
+      "directory": "lib/phronomy/recovery",
+      "role": "Stopped terminal recipient and receipt contract",
+      "mixed": false,
+      "group": "G66"
+    },
+    {
       "id": "M77",
       "directory": "lib/phronomy/execution/concurrency",
       "role": "Cancellation / deadline / composition / subscriptions",
@@ -789,6 +796,14 @@
         "M91"
       ],
       "kind": "application_integration"
+    },
+    {
+      "id": "G66",
+      "title": "STOPPED TERMINAL RECOVERY CONTRACT",
+      "kind": "recovery_contract",
+      "members": [
+        "M93"
+      ]
     }
   ],
   "matrix_order": [
@@ -818,6 +833,7 @@
     "M60",
     "M59",
     "M61",
+    "M93",
     "M08",
     "M25",
     "M40",
@@ -857,7 +873,7 @@
   "group_number_semantics": "Stable identifiers only; no ordering or abstraction rank",
   "execution_abstraction_revision": 3,
   "execution_framework_unified": true,
-  "scope_note": "r8 unit 14: Agent owns recovery subjects and factual resolution rules; Persistence owns generic revision/snapshot evidence comparison. Workflow retains save interpretation and admission decisions. No independent Recovery Contract; durable Workflow children are deferred feature work.",
+  "scope_note": "Agent and Workflow own their recovery decisions. Persistence owns generic revision and snapshot comparisons. The stopped terminal recovery contract exposes the designated recipient and receipt; runtime composition coordinates their transfer.",
   "persistence_framework_separated": true,
   "r8_unit5_contracts": true,
   "r8_unit6_contracts": true,

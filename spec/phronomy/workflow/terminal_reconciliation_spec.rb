@@ -626,7 +626,7 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     expect { recipient.reconcile }.to raise_error(Interrupt, /read interrupted/)
     expect(@registry.workflow_admission_owner(@id)).to equal(@owner)
 
-    source = @recovery.send(:operation)
+    source = recipient.instance_variable_get(:@source)
     allow(source).to receive(:reconcile_stopped_terminal).and_wrap_original do |call, target|
       call.call(target)
       raise Interrupt, "lost recipient reply"
