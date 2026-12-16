@@ -37,7 +37,6 @@ RSpec.describe "Security specs (Issue #214)" do
   # ---------------------------------------------------------------------------
   let(:traceable_step) do
     Class.new do
-
       def invoke(input, config: {})
         Phronomy::Tracing::Observation.trace("step", input: input) { [input.upcase, nil] }
       end
@@ -357,7 +356,6 @@ RSpec.describe "Security specs (Issue #214)" do
     let(:tool_span_step) do
       result_ref = sensitive_tool_result
       Class.new do
-
         define_method(:invoke) do |input, config: {}|
           # Simulate the shape that agent.invoke returns: a Hash with :output
           # and :messages keys, where :output may contain tool call data.

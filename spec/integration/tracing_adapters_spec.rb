@@ -56,7 +56,6 @@ RSpec.describe "Group 16: OpenTelemetry and Langfuse tracer adapters", :integrat
     tracer = IntegrationFactors.tracer("null_tracer")
     Phronomy.configure { |c| c.tracer = tracer }
 
-
     expect {
       Phronomy::Tracing::Observation.trace("failing_op") { raise "boom" }
     }.to raise_error("boom")
@@ -84,7 +83,6 @@ RSpec.describe "Group 16: OpenTelemetry and Langfuse tracer adapters", :integrat
   it "TC-004: OpenTelemetryTracer marks span ERROR when configured globally and block raises" do
     tracer = IntegrationFactors.tracer("open_telemetry", exporter: otel_exporter)
     Phronomy.configure { |c| c.tracer = tracer }
-
 
     expect {
       Phronomy::Tracing::Observation.trace("ot_error_op") { raise "oops" }

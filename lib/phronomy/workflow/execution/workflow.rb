@@ -9,7 +9,6 @@ module Phronomy
   class Workflow
     include Phronomy::ManagedObject
 
-
     def self.define(context_class, persistence: nil, &block)
       builder = Builder.new(context_class, persistence: persistence)
       builder.instance_eval(&block)

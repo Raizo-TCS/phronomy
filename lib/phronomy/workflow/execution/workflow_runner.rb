@@ -20,7 +20,6 @@ module Phronomy
   class WorkflowRunner
     include Phronomy::ManagedObject
 
-
     Execution = Data.define(
       :context,
       :workflow_instance_id,
