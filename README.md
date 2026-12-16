@@ -37,10 +37,9 @@ tracking `main` directly.
 
 See [Features and Application Programming Interface (API) stability](docs/features.md) for the full feature matrix.
 
-The following table covers v0.39.0 and changes on the development branch.
-Rows marked Unreleased require the development checkout.
-The [execution changes in v0.39.0](CHANGELOG.md#0390---2026-12-14) keep the
-public entry points available through `require "phronomy"`.
+The following table covers v0.40.0. The [invocation migration guide](docs/migrations/invocation.md)
+explains how to replace the removed execution entry points and migrate to
+`AsyncResult`. Load the public APIs with `require "phronomy"`.
 The public persistence resource catalogs are available starting with v0.35.0.
 The sharing, Tool composition and Context budgeting operations remain
 Experimental; their introduction version is shown below.
@@ -59,9 +58,9 @@ the current saved representation.
 
 | API | Stability | Contract |
 |---|---|---|
-| `Invocation.run`, `.run_async`, `.compose`, `.compose_async` | Unreleased | Run synchronous work on workers or compose short asynchronous starters. Each supports single and ordered batch execution. [Guide](docs/async-composition.md) |
-| `AsyncResult`, `Execution::Outcome`, `ExecutionIncompleteError` | Unreleased | Observe completion, inspect each input position and retain progress when delivery stops. |
-| `Blocking`, `Execution.run`, `Execution.run_async`, `Runnable`, `TaskResult` | Removed (unreleased) | Migrate to the new invocation and result APIs. [Migration](docs/migrations/invocation.md) |
+| `Invocation.run`, `.run_async`, `.compose`, `.compose_async` | Since v0.40.0 | Run synchronous work on workers or compose short asynchronous starters. Each supports single and ordered batch execution. [Guide](docs/async-composition.md) |
+| `AsyncResult`, `Execution::Outcome`, `ExecutionIncompleteError` | Since v0.40.0 | Observe completion, inspect each input position and retain progress when delivery stops. |
+| `Blocking`, `Execution.run`, `Execution.run_async`, `Runnable`, `TaskResult` | Removed (v0.40.0) | Migrate to the new invocation and result APIs. [Migration](docs/migrations/invocation.md) |
 | `PersistenceComposition.resources` and `.agent_resources` | Beta (since v0.35.0) | Supply canonical frozen resource catalogs to an application-selected backend for `.build(backend:)` or `.agent(backend:)`, without creating a backend, stores or Runtime. [Backend catalog](docs/persistence-backends.md#supplying-a-backend-catalog) |
 | `PersistenceComposition.identity_receipt_resource` | Since v0.38.0 | Supply the optional Agent identity receipt resource for reconciling uncertain create or purge commits. Enable it only after all Store writers can update it. [Identity recovery](docs/runtime-and-concurrency.md#process-local-agent-identity-ownership-and-admission) |
 | `Persistence::Migration::InitialFormatMigration` | Removed (v0.34.0) | The pre-S3 conversion API is retired without a replacement. Current domain codecs and the separate Unit4 snapshot migration remain. [Legacy-format cleanup](docs/migrations/legacy-format-removal.md) |

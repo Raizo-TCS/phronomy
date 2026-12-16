@@ -12,20 +12,37 @@ Release history for 0.14.0 and earlier is archived in
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-16
+
+### Added
+
+- Use `Invocation.run` and `Invocation.run_async` to submit synchronous work to
+  the bounded worker pool. Use `Invocation.compose` and `Invocation.compose_async`
+  to start asynchronous operations on the EventLoop. Both pairs support a
+  single job, an array of items with a common block, or independent jobs.
+- Inspect `ExecutionIncompleteError#outcomes` and the original cause when a
+  stopped dispatcher prevents delivery of a final result.
+
 ### Changed
 
-- Use `Invocation.run[_async]` for synchronous jobs and `Invocation.compose[_async]`
-  for asynchronous starters. The synchronous entry points wait for the same work.
-  A parent session starts batch positions in order and arbitrates completion,
-  timeouts and cancellation on the EventLoop.
-- Rename `TaskResult` to `AsyncResult`. A stopped dispatcher can now surface
-  `ExecutionIncompleteError` with the frozen partial outcomes and original cause.
+- A parent session starts batch positions in order and handles completion,
+  timeout and cancellation events on the EventLoop. A single job yields its
+  own value. A batch preserves input order, even for a single item.
+- Rename `TaskResult` to `AsyncResult` and move `TaskResult::Outcome` to
+  `Execution::Outcome`.
 
 ### Removed
 
-- Remove `Blocking`, `Execution.run[_async]` and the shared `Runnable` mixin.
-  Existing Agent and Workflow entry points retain their own behavior.
-  See the [invocation migration](docs/migrations/invocation.md).
+- Remove `Blocking`, `Execution.run`, `Execution.run_async` and the shared
+  `Runnable` mixin. Agent and Workflow retain their own invocation methods.
+
+### Upgrade notes
+
+- Replace `Blocking.call_async` with `Invocation.run_async`. For existing
+  asynchronous starters, replace `Execution.run_async` with
+  `Invocation.compose_async` and pass `invocation.context` to owned operations.
+  See the [migration guide](docs/migrations/invocation.md) for batch, stream
+  and timeout handling. The removed names have no compatibility aliases.
 
 ## [0.39.0] - 2026-12-14
 

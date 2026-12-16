@@ -1,8 +1,7 @@
 # Result composition and Execution
 
 Choose the entry point by what the block returns and whether the caller waits.
-These changes are unreleased. See the [migration guide](migrations/invocation.md)
-for the v0.39.0 equivalents.
+To upgrade from v0.39.0, see the [v0.40.0 migration guide](migrations/invocation.md).
 
 | Block contract | Wait on the calling thread | Receive an `AsyncResult` |
 | --- | --- | --- |

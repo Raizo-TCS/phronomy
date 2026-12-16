@@ -1,10 +1,10 @@
-# Moving from v0.39.0 to the new invocation API
+# Moving from v0.39.0 to v0.40.0
 
-The development branch removes the old entry points without aliases. Select
+Phronomy v0.40.0 removes the old entry points without aliases. Select
 the new method by the work each block performs. Keep the existing Agent,
 Workflow and stream methods for their own operations.
 
-| v0.39.0 | Development branch |
+| v0.39.0 | v0.40.0 |
 | --- | --- |
 | `Phronomy::Blocking.call_async { ... }` | `Phronomy::Invocation.run_async { ... }` |
 | `Phronomy::Execution.run_async(items) { ... }` | `Phronomy::Invocation.compose_async(items) { ... }` for starters returning handles |
