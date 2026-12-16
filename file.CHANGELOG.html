@@ -67,20 +67,36 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <a href="docs/changelog/0.14-and-earlier.md"><code>docs/changelog/0.14-and-earlier.md</code></a>.</p>
 <hr />
 <h2 id="_Unreleased_">[Unreleased]</h2>
+<h2 id="_0_40_0____2026_12_16">[0.40.0] - 2026-12-16</h2>
+<h3 id="Added">Added</h3>
+<ul>
+<li>Use <code>Invocation.run</code> and <code>Invocation.run_async</code> to submit synchronous work to
+the bounded worker pool. Use <code>Invocation.compose</code> and <code>Invocation.compose_async</code>
+to start asynchronous operations on the EventLoop. Both pairs support a
+single job, an array of items with a common block, or independent jobs.</li>
+<li>Inspect <code>ExecutionIncompleteError#outcomes</code> and the original cause when a
+stopped dispatcher prevents delivery of a final result.</li>
+</ul>
 <h3 id="Changed">Changed</h3>
 <ul>
-<li>Use <code>Invocation.run[_async]</code> for synchronous jobs and <code>Invocation.compose[_async]</code>
-for asynchronous starters. The synchronous entry points wait for the same work.
-A parent session starts batch positions in order and arbitrates completion,
-timeouts and cancellation on the EventLoop.</li>
-<li>Rename <code>TaskResult</code> to <code>AsyncResult</code>. A stopped dispatcher can now surface
-<code>ExecutionIncompleteError</code> with the frozen partial outcomes and original cause.</li>
+<li>A parent session starts batch positions in order and handles completion,
+timeout and cancellation events on the EventLoop. A single job yields its
+own value. A batch preserves input order, even for a single item.</li>
+<li>Rename <code>TaskResult</code> to <code>AsyncResult</code> and move <code>TaskResult::Outcome</code> to
+<code>Execution::Outcome</code>.</li>
 </ul>
 <h3 id="Removed">Removed</h3>
 <ul>
-<li>Remove <code>Blocking</code>, <code>Execution.run[_async]</code> and the shared <code>Runnable</code> mixin.
-Existing Agent and Workflow entry points retain their own behavior.
-See the <a href="docs/migrations/invocation.md">invocation migration</a>.</li>
+<li>Remove <code>Blocking</code>, <code>Execution.run</code>, <code>Execution.run_async</code> and the shared
+<code>Runnable</code> mixin. Agent and Workflow retain their own invocation methods.</li>
+</ul>
+<h3 id="Upgrade_notes">Upgrade notes</h3>
+<ul>
+<li>Replace <code>Blocking.call_async</code> with <code>Invocation.run_async</code>. For existing
+asynchronous starters, replace <code>Execution.run_async</code> with
+<code>Invocation.compose_async</code> and pass <code>invocation.context</code> to owned operations.
+See the <a href="docs/migrations/invocation.md">migration guide</a> for batch, stream
+and timeout handling. The removed names have no compatibility aliases.</li>
 </ul>
 <h2 id="_0_39_0____2026_12_14">[0.39.0] - 2026-12-14</h2>
 <h3 id="Changed">Changed</h3>
@@ -1557,7 +1573,7 @@ for work that can only be dispatched by that same EventLoop.</li>
 </ul></div></div>
 
       <div id="footer">
-  Generated on Wed Dec 16 09:52:46 2026 by
+  Generated on Wed Dec 16 10:02:46 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

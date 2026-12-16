@@ -84,9 +84,9 @@ Backend authors continue to implement the synchronous SPI only.
 | **AsyncResult completion contract** — `AsyncResult` is the common caller-facing completion handle for EventLoop/FSMSession lifecycles and OffloadPool work | Beta |
 | **`AsyncResult#map`** — Application-level AsyncResult result transformation and error propagation | Stable |
 | **`AsyncResult#flat_map` / `.all_settled`** — Asynchronous chaining and input-order observation of terminal results | Beta |
-| **`Invocation.compose` / `.compose_async`** — Start asynchronous operations on the EventLoop and collect their final results | Unreleased |
+| **`Invocation.compose` / `.compose_async`** — Start asynchronous operations on the EventLoop and collect their final results | Since v0.40.0 |
 | **Settled AsyncResult factories** — Public `AsyncResult.completed` / `AsyncResult.failed` represent already available application results without starting execution | Beta |
-| **`Invocation.run` / `.run_async`** — Submit synchronous operations to workers and wait or receive an AsyncResult | Unreleased |
+| **`Invocation.run` / `.run_async`** — Submit synchronous operations to workers and wait or receive an AsyncResult | Since v0.40.0 |
 | **CancellationToken** — Cooperative cancellation with explicit `cancel!`, lazy monotonic deadlines, and callback registration | Experimental |
 | **Tool `execution_mode`** — `:cooperative` for short EventLoop-safe work; `:offloaded` for synchronous work that must stay off EventLoop | Experimental |
 | **OffloadPool sizing** — `offload_pool_size` / `offload_queue_size`; named pools available for application-owned isolation | Beta |
