@@ -3,14 +3,12 @@
 require_relative "../../common/managed_object"
 
 require_relative "workflow_runner"
-require_relative "../../execution/runnable"
 
 module Phronomy
   # StateChart-style Workflow definition DSL.
   class Workflow
     include Phronomy::ManagedObject
 
-    include Phronomy::Runnable
 
     def self.define(context_class, persistence: nil, &block)
       builder = Builder.new(context_class, persistence: persistence)
@@ -60,7 +58,7 @@ module Phronomy
     # Live reconciliation reports unavailable on a stopped retained owner. A
     # terminal receipt transferred to StoppedTerminalCustody reports transferred.
     # @param recovery [WorkflowTerminalRecovery] capability from a recovery error
-    # @return [TaskResult<WorkflowTerminalRecoveryResult>] a fresh observation
+    # @return [AsyncResult<WorkflowTerminalRecoveryResult>] a fresh observation
     # @api public
     def reconcile_terminal_async(recovery:)
       @runner.reconcile_terminal_async(recovery: recovery)
@@ -139,7 +137,7 @@ module Phronomy
       #
       # Entry actions are synchronous Run-to-Completion callbacks. To start
       # asynchronous work owned by this state, use task_state. Ordinary actions
-      # return the context or nil; returning Phronomy::TaskResult is an error.
+      # return the context or nil; returning Phronomy::AsyncResult is an error.
       def state(name, action: nil)
         reject_task_state_overlap!(name)
         @declared_states << name
@@ -163,7 +161,7 @@ module Phronomy
       # after its successful result has been applied on the execution owner.
       # Task completion is correlated to this state entry, not a durable ID.
       # @param name [Symbol] state name
-      # @param start [#call] short callback accepting a context snapshot and returning TaskResult
+      # @param start [#call] short callback accepting a context snapshot and returning AsyncResult
       # @param apply [#call] short callback accepting current context and value; returns context or nil
       # @return [void]
       # @api public
@@ -185,7 +183,7 @@ module Phronomy
       # Transition actions are synchronous Run-to-Completion callbacks executed
       # after the source exit callbacks and before the target entry callbacks.
       # They may start asynchronous work and register listeners, but returning
-      # Phronomy::TaskResult is an error; completion must arrive as a later event.
+      # Phronomy::AsyncResult is an error; completion must arrive as a later event.
       def transition(from:, to:, guard: nil, on: nil, action: nil)
         destination = to
         @transitions << {

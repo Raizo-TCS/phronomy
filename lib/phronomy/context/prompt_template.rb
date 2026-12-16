@@ -17,11 +17,9 @@ module Phronomy
     #   t.format_system(role: "helpful")
     #   # => "You are a helpful assistant."
     #
-    # As a Runnable, #invoke accepts a Hash of variables and returns a Hash
+    # #invoke accepts a Hash of variables and returns a Hash
     # with :prompt (and optionally :system) keys.
     class PromptTemplate
-      include Phronomy::Runnable
-
       PLACEHOLDER = /\{\{(\w+)\}\}/
 
       attr_reader :template, :system_template
@@ -53,7 +51,7 @@ module Phronomy
         @system_template && substitute(@system_template, variables)
       end
 
-      # Runnable interface: accepts a Hash of variable values.
+      # Accepts a Hash of variable values.
       # Returns { prompt: String, system: String|nil }.
       #
       # @param input  [Hash{Symbol => String}]

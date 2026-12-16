@@ -19,8 +19,9 @@ RSpec.shared_examples "an output parser" do
       expect(parser).to be_a(Phronomy::OutputParser::Base)
     end
 
-    it "includes Phronomy::Runnable" do
-      expect(parser).to be_a(Phronomy::Runnable)
+    it "does not supply generic batch or stream behavior" do
+      expect(parser).not_to respond_to(:batch)
+      expect(parser).not_to respond_to(:stream)
     end
   end
 

@@ -50,7 +50,7 @@ module Phronomy
           end
         end
         if %i[resumed stopped].include?(continuation_state)
-          unless application_state == :applied && physical_complete && execution_task.is_a?(Phronomy::TaskResult)
+          unless application_state == :applied && physical_complete && execution_task.is_a?(Phronomy::AsyncResult)
             raise ArgumentError, "dispatch continuation requires application, physical completion and an execution observation"
           end
         elsif !execution_task.nil?

@@ -307,7 +307,7 @@ module Phronomy
       end
 
       def self.start(parent:, tool_invocation_id:, parent_execution_id:, config:)
-        completion = Phronomy::TaskResult.deferred(name: "durable-subagent:#{tool_invocation_id}")
+        completion = Phronomy::AsyncResult.deferred(name: "durable-subagent:#{tool_invocation_id}")
         preparation = Phronomy::Execution.submit(admission: :immediate) do
           store = parent.coordination_store
           extension = parent.persistence.execution_extension(agent_id: parent.agent_id, execution_id: parent_execution_id, binding_key: BINDING_KEY)
@@ -369,7 +369,7 @@ module Phronomy
         end
         completion
       rescue => error
-        completion ||= Phronomy::TaskResult.deferred(name: "durable-subagent")
+        completion ||= Phronomy::AsyncResult.deferred(name: "durable-subagent")
         completion.fail(error)
         completion
       end

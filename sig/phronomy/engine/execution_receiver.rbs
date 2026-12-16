@@ -4,7 +4,7 @@ module Phronomy
     def __register_execution_receiver: (key: untyped, receiver: ExecutionReceiver, ?cleanup_ready: (^() -> bool)?) -> ExecutionReceiver
     def __synchronize_execution_state: [V] () { () -> V } -> V
     def __admit_execution: [V] (ExecutionReceiver receiver) { () -> V } -> V
-    def __post_execution: (ExecutionReceiver receiver, untyped message, ?admission: bool, ?completion: TaskResult[untyped]?) -> bool
+    def __post_execution: (ExecutionReceiver receiver, untyped message, ?admission: bool, ?completion: AsyncResult[untyped]?) -> bool
     def __route_execution_event: (ExecutionReceiver receiver) { () -> untyped } -> bool
     def __stopped_workers_quiescent?: () -> bool
     def __transfer_stopped_session: (ExecutionReceiver receiver, String session_id, untyped operation) { (bool retained) -> untyped } -> untyped

@@ -61,7 +61,7 @@ For example, the same application can run an Agent analysis and a Workflow task 
     task_state :formatting,
       start: -&gt;(context) {
         actions[:start] += 1
-        Phronomy::TaskResult.completed(context.answer.upcase)
+        Phronomy::AsyncResult.completed(context.answer.upcase)
       },
       apply: -&gt;(context, text) {
         actions[:apply] += 1
@@ -97,7 +97,7 @@ end</code></pre></td><td><pre><code>def run_report_application
     task_state :formatting,
       start: -&gt;(context) {
         actions[:start] += 1
-        Phronomy::TaskResult.completed(context.answer.upcase)
+        Phronomy::AsyncResult.completed(context.answer.upcase)
       },
       apply: -&gt;(context, text) {
         actions[:apply] += 1

@@ -1,14 +1,47 @@
 # frozen_string_literal: true
 
 module Phronomy
-  # Thread-free fan-out/fan-in. Each input block returns the final TaskResult for
-  # that JOB; its application-defined intermediate work is not discovered here.
+  # Shared execution contracts and immutable position records.
   # @api public
   class Execution
+    # A shallow immutable input-position record. Application values are retained
+    # by reference; they are neither copied nor frozen by this record.
+    # @api public
+    class Outcome < Struct.new(:index, :status, :value, :error)
+      def initialize(**fields)
+        super
+        freeze
+      end
+    end
+
     # Composition installs the mechanism. Public values and settled results do
     # not access it; only scheduling/submission requires a configured backend.
     class << self
-      attr_writer :backend_provider
+      attr_writer :backend_provider, :runner_provider
+
+      # @api private
+      def runner
+        @runner_provider&.call || raise(ConfigurationError, "Execution runner has not been configured")
+      end
+
+      # Submit one operation, preserving the accepted result and its identity.
+      # @api private
+      def submit_blocking(context: nil, cancellation_token: nil, timeout: nil, &operation)
+        if context
+          controls = ExecutionControls.new(context: context,
+            cancellation_token: cancellation_token)
+        end
+        result = begin
+          submit(admission: :immediate, timeout: timeout,
+            cancellation_token: controls ? controls.token : cancellation_token, &operation)
+        rescue => error
+          AsyncResult.failed(error, name: "admission-failed")
+        end
+        controls ? controls.bind(result) : result
+      rescue => error
+        controls&.close
+        AsyncResult.failed(error, name: "binding-failed")
+      end
 
       # Submit once through a destination selected by the caller or composition.
       # :wait_up_to uses admission_timeout to limit the wait for acceptance.
@@ -52,160 +85,6 @@ module Phronomy
 
       def backend
         @backend_provider&.call || raise(ConfigurationError, "Execution backend has not been configured")
-      end
-    end
-
-    # A scoped observation copy. The source, its controls and its physical work
-    # keep their original ownership. Bind before adding this run's map/flat_map.
-    # @param source_result [TaskResult]
-    # @return [TaskResult] a distinct scoped observation result
-    # @raise [TypeError] for a non-TaskResult source
-    # @api public
-    def observe(source_result)
-      unless source_result.is_a?(TaskResult)
-        raise TypeError, "source_result must be a Phronomy::TaskResult"
-      end
-      observed = TaskResult.deferred(name: "execution-observation").__bind_execution(@scope)
-      subscriptions = Concurrency::Subscriptions.new
-      subscriptions.result(observed) { subscriptions.close }
-      unless __open?
-        observed.cancel!(__cancellation_error)
-        return observed
-      end
-      subscriptions.result(source_result) do
-        status, value, error = source_result.__snapshot
-        if !__open? && status == :completed
-          observed.cancel!(__cancellation_error)
-        elsif status == :completed
-          observed.complete(value)
-        elsif status == :cancelled
-          observed.cancel!(error)
-        else
-          observed.fail(error)
-        end
-      end
-      subscriptions.cancellation(@token) { observed.cancel!(__cancellation_error) }
-      observed
-    end
-
-    # @api private
-    def __open?
-      @scope.__open?
-    end
-
-    # @api private
-    def __cancellation_error
-      @scope.__cancellation_error
-    end
-
-    private
-
-    def initialize(inputs, timeout:, cancellation_token:, invocation_context:,
-      concurrency_limit:, &block)
-      @started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      @inputs = inputs
-      @block = block
-      @timeout = timeout
-      @parent_context = invocation_context
-      @parent_token = cancellation_token
-      @token = Concurrency::CancellationToken.new
-      @subscriptions = Concurrency::Subscriptions.new
-      @result = TaskResult.deferred(name: "execution")
-      @pump_mutex = Mutex.new
-      @next_index = 0
-      @active = 0
-      @draining = false
-      @limit = concurrency_limit || [inputs.length, 1].max
-      @collector = Concurrency::ResultCollector.new(inputs.length) do |kind, outcomes|
-        finish(kind, outcomes)
-      end
-      @scope = ExecutionScopeState.new(collector: @collector, token: @token)
-      @invocation_context = invocation_context.merge(cancellation_token: @token).__bind_execution(@scope)
-    end
-
-    def start
-      # All slots and control state exist before any registration can fire.
-      [@parent_token, @parent_context.cancellation_token].compact.uniq.each do |token|
-        @subscriptions.cancellation(token) { @collector.finish(:cancelled) }
-      end
-      if @parent_context.__execution_scope && !@parent_context.__execution_scope.__open?
-        @collector.finish(:cancelled)
-      end
-      if @parent_context.deadline
-        @subscriptions.after(@parent_context.deadline.remaining_seconds) { @collector.finish(:cancelled) }
-      end
-      if @timeout
-        remaining = @timeout - (Process.clock_gettime(Process::CLOCK_MONOTONIC) - @started_at)
-        @subscriptions.after(remaining) { @collector.finish(:timeout) }
-      end
-      @collector.finish(:completed) if @inputs.empty?
-      drain
-      @result
-    end
-
-    def drain
-      claimed = @pump_mutex.synchronize do
-        next false if @draining
-        @draining = true
-      end
-      return unless claimed
-
-      loop do
-        work = @collector.while_open do
-          @pump_mutex.synchronize do
-            if @active < @limit && @next_index < @inputs.length
-              index = @next_index
-              @next_index += 1
-              @active += 1
-              [index, @inputs[index], @block]
-            else
-              @draining = false
-              nil
-            end
-          end
-        end
-        unless work
-          @pump_mutex.synchronize { @draining = false } unless __open?
-          break
-        end
-        index, input, start_block = work
-        begin
-          result = start_block.call(input, self)
-          unless result.is_a?(TaskResult)
-            raise TypeError, "JOB at inputs[#{index}] must return a Phronomy::TaskResult"
-          end
-        rescue => error
-          result = TaskResult.failed(error, name: "execution-job-#{index}")
-        end
-        @collector.watch(index, result) do
-          @pump_mutex.synchronize { @active -= 1 }
-          drain
-        end
-      end
-    end
-
-    def finish(kind, outcomes)
-      @subscriptions.close
-      # A retained scoped result needs the closed-scope gate, not all original
-      # inputs and the application start closure. A claimed start keeps its own
-      # local copy so cancellation during admission does not invalidate it.
-      @pump_mutex.synchronize do
-        @inputs = []
-        @block = nil
-      end
-      case kind
-      when :completed
-        @result.complete(outcomes)
-      when :timeout
-        @scope.__set_cancellation_error(CancellationError.new("Execution deadline exceeded"))
-        error = ExecutionTimeoutError.new(outcomes: outcomes)
-        @token.cancel!
-        @result.fail(error)
-      when :cancelled
-        @scope.__set_cancellation_error(CancellationError.new("Execution cancelled"))
-        error = ExecutionCancellationError.new(outcomes: outcomes)
-        @token.cancel!
-        @result.cancel!(error)
       end
     end
   end

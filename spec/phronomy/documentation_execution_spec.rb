@@ -69,7 +69,7 @@ RSpec.describe "Executable application documentation" do
       expect(workflow).to receive(:signal).with(
         workflow_instance_id: "live-stage", event: :answer_ready, payload: {answer: "Answer"}
       ).and_return(true)
-      expect(forward(Phronomy::TaskResult.completed({output: "Answer"}))).to be_nil
+      expect(forward(Phronomy::AsyncResult.completed({output: "Answer"}))).to be_nil
       expect(delivery_errors).to be_empty
     end
 
@@ -79,13 +79,13 @@ RSpec.describe "Executable application documentation" do
         expect(workflow).to receive(:signal).with(
           workflow_instance_id: "live-stage", event: :answer_ready, payload: {error: error}
         ).and_return(true)
-        forward(Phronomy::TaskResult.failed(error))
+        forward(Phronomy::AsyncResult.failed(error))
         expect(delivery_errors).to be_empty
       end
     end
 
     it "reports rejected admission once without changing the source result" do
-      task = Phronomy::TaskResult.completed({output: "Answer"})
+      task = Phronomy::AsyncResult.completed({output: "Answer"})
       expect(workflow).to receive(:signal).once.and_return(false)
       forward(task)
       expect(delivery_errors.map(&:message)).to eq(["Workflow did not accept answer_ready"])
@@ -95,7 +95,7 @@ RSpec.describe "Executable application documentation" do
     it "reports a signal exception once" do
       error = IOError.new("Delivery failed")
       expect(workflow).to receive(:signal).once.and_raise(error)
-      forward(Phronomy::TaskResult.completed({output: "Answer"}))
+      forward(Phronomy::AsyncResult.completed({output: "Answer"}))
       expect(delivery_errors).to eq([error])
     end
 
@@ -104,7 +104,7 @@ RSpec.describe "Executable application documentation" do
         workflow_instance_id: "live-stage", event: :answer_ready,
         payload: {error: an_instance_of(KeyError)}
       ).and_return(true)
-      forward(Phronomy::TaskResult.completed({}))
+      forward(Phronomy::AsyncResult.completed({}))
     end
   end
 end

@@ -473,7 +473,7 @@ For example, native `reconcile_outcome` and standalone `reconcile_terminal` both
 
 | Peer operation or value | Naming, values and lifecycle | Decision |
 | --- | --- | --- |
-| `reconcile_outcome` / `reconcile_outcome_async` | Same required exact `recovery:`; synchronous receipt or fresh `TaskResult`; read-only persistence observation. | Adopt captured publication through the existing owner. No retry flag or new default. |
+| `reconcile_outcome` / `reconcile_outcome_async` | Same required exact `recovery:`; synchronous receipt or fresh `AsyncResult`; read-only persistence observation. | Adopt captured publication through the existing owner. No retry flag or new default. |
 | `retry_outcome` / `retry_outcome_async` | Same exact recovery capability and result family; explicit permission for eligible captured writes. | Preserve authority, physical-settlement and exact pre-state checks. |
 | Standalone terminal recovery | Existing terminal-only operation family shares the recovery owner implementation. | Adopt the same captured terminal observation, rather than a separate diagnostic cache. |
 | `Store#observe_execution` | Result format, raw output and full diagnostic describe saved execution facts. | Align recovery representation with the same captured content. Independently changing cancellation request facts retain their existing contract. |

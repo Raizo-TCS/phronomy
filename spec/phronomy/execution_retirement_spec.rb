@@ -67,7 +67,7 @@ RSpec.describe "Execution retirement completion custody" do
   let(:receiver) { receiver_class.for(event_loop) }
 
   def on_owner(&operation)
-    task = Phronomy::TaskResult.deferred
+    task = Phronomy::AsyncResult.deferred
     expect(receiver.post(-> { task.complete(operation.call) })).to be(true)
     task.wait_result(timeout: 2)
   end
@@ -77,7 +77,7 @@ RSpec.describe "Execution retirement completion custody" do
     session = Struct.new(:id, :started) do
       def start = started << true
     end.new(id, started)
-    source = Phronomy::TaskResult.deferred
+    source = Phronomy::AsyncResult.deferred
     handlers = if receiver.mode == :legacy
       {retired: receiver.method(:session_retired)}
     else
@@ -194,11 +194,11 @@ RSpec.describe "Execution retirement completion custody" do
       payload: {fsm_session_id: id, error: IOError.new("unknown")}))
     duplicate = Struct.new(:id).new(id)
     expect(event_loop.admitted_fsm_session?(id)).to be(false)
-    expect { event_loop.register(duplicate, completion: Phronomy::TaskResult.deferred, receiver: receiver) }
+    expect { event_loop.register(duplicate, completion: Phronomy::AsyncResult.deferred, receiver: receiver) }
       .to raise_error(Phronomy::Error, /already registered/)
     release << true
     on_owner { true }
-    expect { event_loop.register(duplicate, completion: Phronomy::TaskResult.deferred, receiver: receiver) }
+    expect { event_loop.register(duplicate, completion: Phronomy::AsyncResult.deferred, receiver: receiver) }
       .to raise_error(Phronomy::Error, /already registered/)
     expect(on_owner { event_loop.instance_variable_get(:@waiting).fetch(id) }).to equal(source)
   ensure
@@ -253,7 +253,7 @@ RSpec.describe "Execution retirement completion custody" do
   it "does not interrupt an active callback or execute queued work after abort" do
     entered = Queue.new
     release = Queue.new
-    later = Phronomy::TaskResult.deferred
+    later = Phronomy::AsyncResult.deferred
     called = false
     receiver.post(-> {
       entered << true

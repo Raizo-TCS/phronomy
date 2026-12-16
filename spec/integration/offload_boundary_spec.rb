@@ -27,7 +27,7 @@ module PoolSpy
     counts = []
     original = pool.method(:submit)
     pool.define_singleton_method(:submit) do |**kwargs, &blk|
-      # Submission now has a Execution binding; retain the originating client too.
+      # Submission now has an Execution binding; retain the originating client too.
       counts << caller.join("\n")
       original.call(**kwargs, &blk)
     end
@@ -268,7 +268,7 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
     }.to raise_error(Phronomy::TimeoutError)
     expect(refusals.size).to eq(1)
 
-    expect(Phronomy::Blocking.call_async { :default }.wait_result(timeout: 3)).to eq(:default)
+    expect(Phronomy::Invocation.run_async { :default }.wait_result(timeout: 3)).to eq(:default)
     release << true
     expect(running.wait_result(timeout: 3)).to eq(:first)
     expect(waiting.wait_result(timeout: 3)).to eq(:second)
@@ -295,7 +295,7 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
   # TC-008: operation_timeout — Timed-out operation is marked abandoned
   # -------------------------------------------------------------------------
   describe "TC-008: operation_timeout — timed-out operation is tracked as abandoned" do
-    it "fails the TaskResult with TimeoutError and increments pool abandoned metrics after an in-flight timeout" do
+    it "fails the AsyncResult with TimeoutError and increments pool abandoned metrics after an in-flight timeout" do
       started = Queue.new
       release = Queue.new
       released = false
@@ -342,7 +342,7 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
       config.logger = Logger.new(completion_log)
       token = Phronomy::Concurrency::CancellationToken.new
       token.on_cancel { raise IOError, "cancel observer" }
-      task = Phronomy::Blocking.call_async(cancellation_token: token) do
+      task = Phronomy::Invocation.run_async(cancellation_token: token) do
         started << true
         release.pop
       end
@@ -362,7 +362,7 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
       expect(task.status).to eq(:cancelled)
       expect(cancellation_log.string).to include(
         "[CancellationToken] on_cancel callback raised IOError: cancel observer",
-        "[TaskResult] on_complete callback raised IOError: result observer"
+        "[AsyncResult] on_complete callback raised IOError: result observer"
       )
       expect(cancellation_log.string).not_to include("worker observer")
       expect(completion_log.string).to include("[PhysicalCompletionTask] callback raised IOError: worker observer")
@@ -379,7 +379,7 @@ RSpec.describe "Group 37: waiting on the Runtime EventLoop", :integration do
   after { runtime.shutdown }
 
   def on_event_loop(&action)
-    observed = Phronomy::TaskResult.deferred
+    observed = Phronomy::AsyncResult.deferred
     runtime.timer_queue.schedule(seconds: 0) do
       observed.complete(action.call)
     rescue => error
@@ -389,27 +389,292 @@ RSpec.describe "Group 37: waiting on the Runtime EventLoop", :integration do
   end
 
   it "rejects pending waits and synchronous execution with the existing diagnostics" do
-    pending = Phronomy::TaskResult.deferred
+    pending = Phronomy::AsyncResult.deferred
     expect { on_event_loop { pending.wait_result(timeout: 0) } }
       .to raise_error(Phronomy::EventLoopReentrancyError,
-        "TaskResult#wait_result cannot block the EventLoop thread; continue via an event")
+        "AsyncResult#wait_result cannot block the EventLoop thread; continue via an event")
     expect { on_event_loop { pending.join(0) } }
       .to raise_error(Phronomy::EventLoopReentrancyError,
-        "TaskResult#join cannot block the EventLoop thread; continue via an event")
-    expect { on_event_loop { Phronomy::Execution.run([]) {} } }
-      .to raise_error(Phronomy::EventLoopReentrancyError, "Execution.run cannot run on EventLoop; use run_async")
+        "AsyncResult#join cannot block the EventLoop thread; continue via an event")
+    expect { on_event_loop { Phronomy::Invocation.compose([]) {} } }
+      .to raise_error(Phronomy::EventLoopReentrancyError, "Synchronous composition cannot block the EventLoop thread")
     expect { pending.wait_result(timeout: 0) }.to raise_error(Phronomy::TimeoutError)
     expect(pending.join(0)).to be_nil
     expect(pending).not_to be_done
   end
 
   it "allows settled reads and preserves the original failure" do
-    completed = Phronomy::TaskResult.completed(42)
+    completed = Phronomy::AsyncResult.completed(42)
     original = IOError.new("operation failed")
-    failed = Phronomy::TaskResult.failed(original)
+    failed = Phronomy::AsyncResult.failed(original)
     expect(on_event_loop { completed.wait_result }).to eq(42)
     expect(on_event_loop { completed.join }).to equal(completed)
     expect { on_event_loop { failed.wait_result } }.to raise_error(IOError) { |error| expect(error).to equal(original) }
     expect(on_event_loop { failed.join }).to equal(failed)
+  end
+end
+
+RSpec.describe "Group 37: Invocation dispatch and completion", :integration do
+  let(:runtime) { Phronomy::Runtime.new }
+  let(:dispatcher) { runtime.event_loop }
+  let(:result) { Phronomy::AsyncResult }
+  let(:api) { Phronomy::Invocation }
+  let(:token) { Phronomy::Concurrency::CancellationToken.new }
+
+  around do |example|
+    previous = Phronomy::Runtime.replace_default_for_test(runtime)
+    example.run
+  ensure
+    runtime.shutdown(timeout: 0, cancel_grace: 1)
+    Phronomy::Runtime.restore_default_for_test(previous)
+  end
+
+  it "starts a single composition on the dispatcher and executes blocking jobs elsewhere" do
+    thread = Thread.current
+    handle = api.compose_async do |invocation|
+      raise "expected the dispatcher" unless dispatcher.current?
+      api.run_async(invocation_context: invocation.context) { [dispatcher.current?, Thread.current == thread] }
+    end
+    expect(handle.wait_result(timeout: 5)).to eq([false, false])
+    expect(api.run([1, 2]) { dispatcher.current? }.map(&:value)).to eq([false, false])
+  end
+
+  it "gives another parent a turn before starting the fourth position" do
+    trace = []
+    source = result.deferred
+    other = nil
+    batch = api.compose_async([1, 2, 3, 4]) do |n, _|
+      trace << n
+      if n == 3
+        other = api.compose_async {
+          trace << :other
+          result.completed(true)
+        }
+      end
+      source.complete(:ok) if n == 4
+      source
+    end
+    expect(batch.wait_result(timeout: 5).map(&:value)).to eq([:ok] * 4)
+    expect(other.wait_result(timeout: 5)).to be(true)
+    expect(trace).to eq([1, 2, 3, :other, 4])
+  end
+
+  it "advances without a resume when capacity and an empty queue permit it" do
+    source = result.deferred
+    starts = []
+    resumes = []
+    allow(dispatcher).to receive(:post_to_session).and_wrap_original do |call, event|
+      resumes << event if event.type == :resume
+      call.call(event)
+    end
+    batch = api.compose_async([1, 2, 3]) do |item, _|
+      starts << item
+      source.complete(true) if item == 3
+      source
+    end
+    expect(batch.wait_result(timeout: 5).map(&:value)).to eq([true] * 3)
+    expect(starts).to eq([1, 2, 3])
+    expect(resumes).to be_empty
+  end
+
+  it "handles ten thousand immediate completions without recursion or duplicate starts" do
+    indices = (0...10_000).to_a
+    starts = []
+    batch = api.compose_async(indices) do |index, _|
+      starts << index
+      result.completed(index)
+    end
+    expect(batch.wait_result(timeout: 30).map(&:value)).to eq(indices)
+    expect(starts).to eq(indices)
+  end
+
+  [true, false].each do |completion_first|
+    it "decides in delivery order with completion first = #{completion_first}" do
+      source = result.deferred
+      ready = Queue.new
+      batch = api.compose_async([:item], cancellation_token: token) do
+        ready << true
+        source
+      end
+      expect(ready.pop(timeout: 5)).to be(true)
+      # Queue both notifications from one turn, after the child subscription.
+      runtime.timer_queue.schedule(seconds: 0) do
+        source.complete(:done) if completion_first
+        token.cancel!
+        source.complete(:late) unless completion_first
+      end
+      if completion_first
+        expect(batch.wait_result(timeout: 5).map(&:value)).to eq([:done])
+      else
+        expect { batch.wait_result(timeout: 5) }.to raise_error(Phronomy::ExecutionCancellationError) { |error|
+          expect(error.outcomes.map(&:status)).to eq([:unfinished])
+        }
+      end
+    end
+  end
+
+  it "rejects new parents while draining without starting any child" do
+    dispatcher.begin_draining
+    calls = []
+    handle = api.compose_async {
+      calls << true
+      result.completed(:unexpected)
+    }
+    expect { handle.wait_result(timeout: 5) }.to raise_error(Phronomy::RuntimeShutdownError)
+    expect(calls).to be_empty
+  end
+
+  it "reports uncertain admission once, preserving the error without retrying" do
+    original = IOError.new("lost acknowledgement")
+    expect(dispatcher).to receive(:register).once.and_raise(original)
+    expect { api.compose([1, 2]) { raise "unexpected start" } }.to raise_error(Phronomy::ExecutionIncompleteError) { |error|
+      expect(error.cause).to equal(original)
+      expect(error.outcomes.map(&:status)).to eq([:unfinished, :unfinished])
+    }
+  end
+
+  it "retains an explicit pre-admission rejection without posting any job" do
+    original = IOError.new("queue refused start")
+    expect(dispatcher).to receive(:enqueue).once.and_raise(original)
+    task = api.compose_async { raise "must not start" }
+    expect { task.wait_result(timeout: 5) }.to raise_error(IOError) { |error| expect(error).to equal(original) }
+    expect(dispatcher).to be_idle
+  end
+
+  it "releases an admitted parent when the registration reply is lost" do
+    original = Phronomy::RuntimeShutdownError.new("lost after admission")
+    allow(dispatcher).to receive(:register).and_wrap_original do |call, *args, **options|
+      call.call(*args, **options)
+      raise original
+    end
+    child = result.deferred
+    task = api.compose_async { child }
+    expect { task.wait_result(timeout: 5) }.to raise_error(Phronomy::ExecutionIncompleteError)
+    expect(dispatcher.wait_until_idle(Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2)).to be(true)
+    expect(child).not_to be_done
+  ensure
+    child&.complete(:external)
+  end
+
+  it "keeps recorded values and leaves external work alone when delivery stops" do
+    child = result.deferred
+    started = Queue.new
+    task = api.compose_async([1, 2, 3], max_concurrency: 1) do |item, _|
+      next result.completed(:first) if item == 1
+      started << item
+      child
+    end
+    expect(started.pop(timeout: 5)).to eq(2)
+    runtime.shutdown(timeout: 0, cancel_grace: 0)
+    expect { task.wait_result(timeout: 5) }.to raise_error(Phronomy::ExecutionIncompleteError) { |error|
+      expect(error.outcomes.map(&:status)).to eq([:completed, :unfinished, :unfinished])
+      expect(error.outcomes.first.value).to eq(:first)
+      expect(error.cause).to be_a(Phronomy::RuntimeShutdownError)
+    }
+    expect(child).not_to be_done
+    expect(started).to be_empty
+  ensure
+    child&.complete(:external)
+  end
+
+  it "retains interrupted progress if a resume cannot be queued" do
+    calls = []
+    allow(dispatcher).to receive(:post_to_session).and_wrap_original do |call, event|
+      (event.type == :resume) ? false : call.call(event)
+    end
+    task = api.compose_async([1, 2]) { |i, _|
+      calls << i
+      result.completed(i)
+    }
+    expect { task.wait_result(timeout: 5) }.to raise_error(Phronomy::ExecutionIncompleteError) { |error|
+      expect(error.cause).to be_a(Phronomy::RuntimeShutdownError)
+      expect(error.outcomes.map(&:status)).to eq([:unfinished, :unfinished])
+    }
+    expect(calls).to eq([1])
+  end
+
+  it "allows a due timer to run between starters even with an empty queue" do
+    time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    timers = runtime.timer_queue
+    timers.instance_variable_set(:@clock, -> { time })
+    source = result.deferred
+    sequence = []
+    timers.schedule(seconds: 30) { sequence << :timer }
+    batch = api.compose_async([1, 2]) do |index, _|
+      sequence << index
+      time += 31 if index == 1
+      source.complete(true) if index == 2
+      source
+    end
+    expect(batch.wait_result(timeout: 5).size).to eq(2)
+    expect(sequence).to eq([1, :timer, 2])
+  end
+
+  def fail_dispatch_on(type)
+    observed = Queue.new
+    allow(runtime).to receive(:__event_loop_failed).and_wrap_original do |notify, error|
+      notify.call(error)
+      observed << error
+    end
+    allow(dispatcher).to receive(:dispatch).and_wrap_original do |delivery, event|
+      raise IOError, "injected failure before #{type}" if event.type == type
+      delivery.call(event)
+    end
+    observed
+  end
+
+  it "keeps a delivered value and leaves the next job unstarted when resume delivery fails" do
+    observed = fail_dispatch_on(:resume)
+    # The immediate first result queues child_completed before the resume.
+    handle = api.compose_async([1, 2], timeout: 60) { |index, _| result.completed(index) }
+    expect { handle.wait_result(timeout: 5) }.to raise_error(Phronomy::ExecutionIncompleteError) { |error|
+      expect(error.outcomes.map(&:status)).to eq([:completed, :unfinished])
+      expect(error.cause).to equal(observed.pop(timeout: 5))
+      expect(error.cause.message).to include("before resume")
+    }
+    expect(runtime.__timer_queue.pending_count).to eq(0)
+    expect { api.compose { result.completed(:unexpected) } }.to raise_error(Phronomy::RuntimeShutdownError)
+  end
+
+  it "does not record a settled result until the parent handles its completion" do
+    observed = fail_dispatch_on(:child_completed)
+    original = result.completed(:done)
+    handle = api.compose_async([original]) { |source, _| source }
+    expect { handle.wait_result(timeout: 5) }.to raise_error(Phronomy::ExecutionIncompleteError) { |error|
+      expect(error.outcomes.map(&:status)).to eq([:unfinished])
+      expect(error.cause).to equal(observed.pop(timeout: 5))
+    }
+    expect(original.wait_result).to eq(:done)
+  end
+
+  %i[completed cancelled timeout].each do |decision|
+    it "preserves #{decision} if delivery fails after the terminal decision" do
+      observed = fail_dispatch_on(:finished)
+      pending = result.deferred
+      timer = runtime.timer_queue
+      time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      timer.instance_variable_set(:@clock, -> { time })
+      handle = api.compose_async(timeout: 30, cancellation_token: token) do
+        case decision
+        when :completed then pending.complete(:value)
+        when :cancelled then token.cancel!
+        when :timeout then time += 31
+        end
+        pending
+      end
+      expect(observed.pop(timeout: 5)).to be_a(IOError)
+      case decision
+      when :completed
+        expect(handle.wait_result(timeout: 5)).to eq(:value)
+      when :cancelled
+        expect { handle.wait_result(timeout: 5) }.to raise_error(Phronomy::ExecutionCancellationError)
+      when :timeout
+        expect { handle.wait_result(timeout: 5) }.to raise_error(Phronomy::ExecutionTimeoutError)
+      end
+      expect(timer.pending_count).to eq(0)
+      expect(runtime.state).to eq(:failed)
+    ensure
+      pending&.complete(:external)
+    end
   end
 end

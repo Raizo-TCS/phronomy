@@ -92,7 +92,7 @@ module Phronomy
       # does not expose the intermediate state to a coordinating host caller.
       # @api private
       def observe_execution_custody(agent_id:, execution_id:, environment:)
-        completion = Phronomy::TaskResult.deferred(name: "agent-custody:#{execution_id}")
+        completion = Phronomy::AsyncResult.deferred(name: "agent-custody:#{execution_id}")
         query = CustodyQuery.new(agent_id: agent_id.to_s.dup.freeze,
           execution_id: execution_id.to_s.dup.freeze, environment: environment, completion: completion)
         unless post(query, completion: completion)
@@ -152,7 +152,7 @@ module Phronomy
 
         failure = error || Phronomy::ExecutionRehydrationRequiredError.new(
           "Runtime terminated while Agent execution remained nonterminal; " \
-          "process-local TaskResult handles are not rehydrated"
+          "process-local AsyncResult handles are not rehydrated"
         )
         retained.each do |operation|
           waiters = pending.delete(operation.execution_id)
@@ -463,7 +463,7 @@ module Phronomy
           accepted = if custody.retained_owner
             @terminal_operations[operation.execution_id]&.operation.equal?(custody.retained_owner)
           else
-            custody.task.is_a?(Phronomy::TaskResult)
+            custody.task.is_a?(Phronomy::AsyncResult)
           end
           next false unless accepted
           @initial_preparations.delete(operation.agent_id)
@@ -755,14 +755,14 @@ module Phronomy
         end
       end
 
-      # Registers a caller-facing TaskResult that observes the authoritative terminal
+      # Registers a caller-facing AsyncResult that observes the authoritative terminal
       # outcome of one logical Agent execution. Waiters are Runtime-only and are
       # never persisted or rehydrated.
       # @api private
       def register_agent_completion_waiter(execution_id, task)
         assert_serial_owner!
-        unless task.is_a?(Phronomy::TaskResult)
-          raise ArgumentError, "Agent completion waiter must be a Phronomy::TaskResult"
+        unless task.is_a?(Phronomy::AsyncResult)
+          raise ArgumentError, "Agent completion waiter must be a Phronomy::AsyncResult"
         end
 
         key = execution_id.to_s
@@ -779,7 +779,7 @@ module Phronomy
       end
 
       # Atomically detaches all process-local completion waiters at authoritative
-      # terminal delivery. A fallback TaskResult is included for pre-install terminal
+      # terminal delivery. A fallback AsyncResult is included for pre-install terminal
       # paths that never acquired a live execution directory entry.
       # @api private
       def take_agent_completion_waiters(execution_id, fallback: nil)

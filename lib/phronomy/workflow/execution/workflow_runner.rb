@@ -20,7 +20,6 @@ module Phronomy
   class WorkflowRunner
     include Phronomy::ManagedObject
 
-    include Phronomy::Runnable
 
     Execution = Data.define(
       :context,
@@ -265,7 +264,7 @@ module Phronomy
 
     def start_new_execution(input, config, stable_observer: nil)
       reject_legacy_workflow_identity_key!(config)
-      result_task = Phronomy::TaskResult.deferred(name: "workflow:preparing")
+      result_task = Phronomy::AsyncResult.deferred(name: "workflow:preparing")
       explicit_workflow_instance_id = !config[:workflow_instance_id].nil?
       workflow_instance_id = (config[:workflow_instance_id] || SecureRandom.uuid).to_s.freeze
       Phronomy::Tracing::Automatic.observe_task(
@@ -295,7 +294,7 @@ module Phronomy
 
     def start_resume_execution(workflow_instance_id, input:, event_name:, state: nil, current_phase: nil, expected_revision: nil)
       workflow_instance_id = workflow_instance_id.to_s.freeze
-      result_task = Phronomy::TaskResult.deferred(name: "workflow-resume:#{workflow_instance_id}")
+      result_task = Phronomy::AsyncResult.deferred(name: "workflow-resume:#{workflow_instance_id}")
       Phronomy::Tracing::Automatic.observe_task(
         result_task,
         "workflow.execution",
@@ -667,7 +666,7 @@ module Phronomy
         fsm_session_id: session.id
       )
 
-      source_task = Phronomy::TaskResult.deferred(name: "workflow-source:#{session.id}")
+      source_task = Phronomy::AsyncResult.deferred(name: "workflow-source:#{session.id}")
       source_task.on_complete do |result, error|
         finalize_execution(
           registry: registry, execution: execution,
@@ -854,7 +853,7 @@ module Phronomy
     end
 
     def failed_task(name, error)
-      task = Phronomy::TaskResult.deferred(name: name)
+      task = Phronomy::AsyncResult.deferred(name: name)
       fail_task(task, error)
       task
     end

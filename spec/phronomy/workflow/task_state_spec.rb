@@ -34,12 +34,12 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "applies an already-complete result before evaluating ordinary guards" do
-    app = graph(Phronomy::TaskResult.completed(7))
+    app = graph(Phronomy::AsyncResult.completed(7))
     expect(app.invoke({}).value).to eq(7)
   end
 
   it "waits without using an Offload worker and applies on EventLoop" do
-    source = Phronomy::TaskResult.deferred
+    source = Phronomy::AsyncResult.deferred
     entered = Queue.new
     owner = nil
     app = graph(start: ->(_snapshot) {
@@ -67,7 +67,7 @@ RSpec.describe "Workflow task_state" do
     app = graph(start: ->(state) {
       snapshot = state
       state.values << :start
-      Phronomy::TaskResult.completed(8)
+      Phronomy::AsyncResult.completed(8)
     },
       apply: ->(state, value) {
         expect(state).not_to equal(snapshot)
@@ -79,11 +79,11 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "accepts nil from apply as no context replacement" do
-    expect(graph(Phronomy::TaskResult.completed(7), apply: ->(_c, _v) {}).invoke({value: 2}).value).to eq(2)
+    expect(graph(Phronomy::AsyncResult.completed(7), apply: ->(_c, _v) {}).invoke({value: 2}).value).to eq(2)
   end
 
   it "completes a task state with no outgoing transition only after apply" do
-    source, entered = Phronomy::TaskResult.deferred, Queue.new
+    source, entered = Phronomy::AsyncResult.deferred, Queue.new
     app = Phronomy::Workflow.define(context_class) do
       task_state :last, start: ->(_) {
         entered << true
@@ -101,7 +101,7 @@ RSpec.describe "Workflow task_state" do
   it "collects two answers on two entries into the same state" do
     app = Phronomy::Workflow.define(context_class) do
       initial :asking
-      task_state :asking, start: ->(state) { Phronomy::TaskResult.completed(state.values.length + 1) },
+      task_state :asking, start: ->(state) { Phronomy::AsyncResult.completed(state.values.length + 1) },
         apply: ->(state, value) { state.merge(values: state.values + [value]) }
       state :decide
       transition from: :asking, to: :decide
@@ -115,7 +115,7 @@ RSpec.describe "Workflow task_state" do
     it "ignores an old #{kind} after an external transition re-enters the same state" do
       sources, entered = [], Queue.new
       app = graph(start: ->(_) {
-        Phronomy::TaskResult.deferred.tap { |t|
+        Phronomy::AsyncResult.deferred.tap { |t|
           sources << t
           entered << true
         }
@@ -137,7 +137,7 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "ignores duplicate completion even when an observer was already copied for delivery" do
-    source, entered, applications = Phronomy::TaskResult.deferred, Queue.new, []
+    source, entered, applications = Phronomy::AsyncResult.deferred, Queue.new, []
     app = graph(start: ->(_) {
       entered << true
       source
@@ -158,7 +158,7 @@ RSpec.describe "Workflow task_state" do
   it "does not send an old result to a later execution with the same durable ID" do
     sources, entered = [], Queue.new
     app = graph(start: ->(_) {
-      Phronomy::TaskResult.deferred.tap { |t|
+      Phronomy::AsyncResult.deferred.tap { |t|
         sources << t
         entered << true
       }
@@ -179,11 +179,11 @@ RSpec.describe "Workflow task_state" do
   %i[start source apply].each do |stage|
     it "preserves the original #{stage} error and releases admission" do
       error = IOError.new(stage.to_s)
-      source = Phronomy::TaskResult.failed(error)
+      source = Phronomy::AsyncResult.failed(error)
       app = case stage
       when :start then graph(start: ->(_) { raise error })
       when :source then graph(source)
-      when :apply then graph(Phronomy::TaskResult.completed(1), apply: ->(_c, _v) { raise error })
+      when :apply then graph(Phronomy::AsyncResult.completed(1), apply: ->(_c, _v) { raise error })
       end
       task = app.invoke_async({}, config: {workflow_instance_id: "failure"})
       expect { result(task) }.to raise_error { |caught| expect(caught).to equal(error) }
@@ -194,31 +194,31 @@ RSpec.describe "Workflow task_state" do
 
   it "distinguishes a cancelled source from a failed CancellationError" do
     error = Phronomy::CancellationError.new("cancel")
-    source = Phronomy::TaskResult.deferred
+    source = Phronomy::AsyncResult.deferred
     source.cancel!(error)
     cancelled = graph(source).invoke_async({})
     expect { result(cancelled) }.to raise_error { |caught| expect(caught).to equal(error) }
     expect(cancelled.status).to eq(:cancelled)
-    failed = graph(Phronomy::TaskResult.failed(error)).invoke_async({})
+    failed = graph(Phronomy::AsyncResult.failed(error)).invoke_async({})
     expect { result(failed) }.to raise_error { |caught| expect(caught).to equal(error) }
     expect(failed.status).to eq(:failed)
   end
 
   [nil, 7, Object.new].each do |invalid|
-    it "rejects a non-TaskResult start value #{invalid.class}" do
+    it "rejects a non-AsyncResult start value #{invalid.class}" do
       expect { graph(start: ->(_) { invalid }).invoke({}) }.to raise_error(TypeError, /start must return/)
     end
   end
 
-  [7, {}, Phronomy::TaskResult.completed(1)].each do |invalid|
+  [7, {}, Phronomy::AsyncResult.completed(1)].each do |invalid|
     it "rejects a non-context apply value #{invalid.class}" do
-      expect { graph(Phronomy::TaskResult.completed(1), apply: ->(_c, _v) { invalid }).invoke({}) }
+      expect { graph(Phronomy::AsyncResult.completed(1), apply: ->(_c, _v) { invalid }).invoke({}) }
         .to raise_error(TypeError, /apply must return/)
     end
   end
 
   it "makes explicit parent cancellation observable without cancelling the source" do
-    source, entered = Phronomy::TaskResult.deferred, Queue.new
+    source, entered = Phronomy::AsyncResult.deferred, Queue.new
     token = Phronomy::Concurrency::CancellationToken.new
     app = graph(start: ->(_) {
       entered << true
@@ -246,7 +246,7 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "promotes the parent's deadline on the Workflow's owner runtime" do
-    source = Phronomy::TaskResult.deferred
+    source = Phronomy::AsyncResult.deferred
     token = Phronomy::Concurrency::CancellationToken.timeout_after(0.03)
     task = graph(source).invoke_async({}, config: {cancellation_token: token})
     expect { result(task) }.to raise_error(Phronomy::CancellationError)
@@ -255,7 +255,7 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "reports a rejected current completion instead of leaving the caller pending" do
-    source, entered = Phronomy::TaskResult.deferred, Queue.new
+    source, entered = Phronomy::AsyncResult.deferred, Queue.new
     app = graph(start: ->(_) {
       entered << true
       source
@@ -271,7 +271,7 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "preserves a transport exception through owner-side failure delivery" do
-    source, entered = Phronomy::TaskResult.deferred, Queue.new
+    source, entered = Phronomy::AsyncResult.deferred, Queue.new
     error = IOError.new("delivery broke")
     app = graph(start: ->(_) {
       entered << true
@@ -288,7 +288,7 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "settles pending task observation and cleans up on Runtime shutdown" do
-    source, entered = Phronomy::TaskResult.deferred, Queue.new
+    source, entered = Phronomy::AsyncResult.deferred, Queue.new
     app = graph(start: ->(_) {
       entered << true
       source
@@ -301,7 +301,7 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "revokes callback references when leaving a never-ending source" do
-    source, entered = Phronomy::TaskResult.deferred, Queue.new
+    source, entered = Phronomy::AsyncResult.deferred, Queue.new
     app = graph(start: ->(_) {
       entered << true
       source
@@ -322,7 +322,7 @@ RSpec.describe "Workflow task_state" do
 
   it "saves normal task completion through the existing durable barrier" do
     store = Phronomy::PersistenceComposition.in_memory.workflow
-    app = graph(Phronomy::TaskResult.completed(8), persistence: store)
+    app = graph(Phronomy::AsyncResult.completed(8), persistence: store)
     expect(app.invoke({}, config: {workflow_instance_id: "saved"}).value).to eq(8)
     expect(store.load("saved")[:snapshot]["phase"]).to eq("__end__")
     expect(store.load("saved")[:snapshot]["fields"]["value"]).to eq(8)
@@ -333,7 +333,7 @@ RSpec.describe "Workflow task_state" do
     app = Phronomy::Workflow.define(context_class, persistence: store) do
       initial :approval
       wait_state :approval
-      task_state :working, start: ->(_) { Phronomy::TaskResult.completed(3) },
+      task_state :working, start: ->(_) { Phronomy::AsyncResult.completed(3) },
         apply: ->(state, value) { state.merge(value: value) }
       transition from: :approval, on: :approved, to: :working
       transition from: :working, to: :__finish__
@@ -347,7 +347,7 @@ RSpec.describe "Workflow task_state" do
   it "rejects restart of a pending task snapshot without rerunning side effects" do
     store = Phronomy::PersistenceComposition.in_memory.workflow
     store.save("pending", expected_revision: nil, snapshot: {fields: {value: 1, values: []}, phase: "working"})
-    start = double("start", call: Phronomy::TaskResult.completed(1))
+    start = double("start", call: Phronomy::AsyncResult.completed(1))
     expect(start).not_to receive(:call)
     app = graph(start: start, persistence: store)
     expect { app.invoke({}, config: {workflow_instance_id: "pending"}) }
@@ -360,7 +360,7 @@ RSpec.describe "Workflow task_state" do
 
   it "reports an unknown durable outcome while retaining recovery-required ownership" do
     store = Phronomy::PersistenceComposition.in_memory.workflow
-    app = graph(Phronomy::TaskResult.completed(9), persistence: store)
+    app = graph(Phronomy::AsyncResult.completed(9), persistence: store)
     save_error = IOError.new("commit uncertain")
     allow(store).to receive(:save).and_raise(save_error)
     allow(store).to receive(:load).and_return(nil, {revision: 8, snapshot: {fields: {value: 99}, phase: "__end__"}})
@@ -380,7 +380,7 @@ RSpec.describe "Workflow task_state" do
     sources, entered, applied = [], Queue.new, Queue.new
     gate = Queue.new
     app = graph(start: ->(_) {
-      Phronomy::TaskResult.deferred.tap { |t|
+      Phronomy::AsyncResult.deferred.tap { |t|
         sources << t
         entered << true
       }
@@ -413,7 +413,7 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "keeps a current source when an external guard rejects its transition" do
-    source, entered = Phronomy::TaskResult.deferred, Queue.new
+    source, entered = Phronomy::AsyncResult.deferred, Queue.new
     app = graph(start: ->(_) {
       entered << true
       source
@@ -428,7 +428,7 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "does not expose private task completion as a business signal" do
-    source, entered = Phronomy::TaskResult.deferred, Queue.new
+    source, entered = Phronomy::AsyncResult.deferred, Queue.new
     app = graph(start: ->(_) {
       entered << true
       source
@@ -441,7 +441,7 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "settles observation without releasing ownership when all delivery is unavailable" do
-    source, entered = Phronomy::TaskResult.deferred, Queue.new
+    source, entered = Phronomy::AsyncResult.deferred, Queue.new
     app = graph(start: ->(_) {
       entered << true
       source
@@ -459,7 +459,7 @@ RSpec.describe "Workflow task_state" do
   it "ignores delivery failure from an already revoked reception" do
     sources, entered = [], Queue.new
     app = graph(start: ->(_) {
-      Phronomy::TaskResult.deferred.tap { |t|
+      Phronomy::AsyncResult.deferred.tap { |t|
         sources << t
         entered << true
       }
@@ -477,7 +477,7 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "keeps cancellation delivery on the runtime that owns the Workflow" do
-    source, entered = Phronomy::TaskResult.deferred, Queue.new
+    source, entered = Phronomy::AsyncResult.deferred, Queue.new
     token = Phronomy::Concurrency::CancellationToken.new
     owner = Phronomy::Runtime.instance
     app = graph(start: ->(_) {
@@ -497,14 +497,14 @@ RSpec.describe "Workflow task_state" do
   end
 
   it "rejects an invalid cancellation token without leaking admission" do
-    task = graph(Phronomy::TaskResult.completed(1)).invoke_async({},
+    task = graph(Phronomy::AsyncResult.completed(1)).invoke_async({},
       config: {workflow_instance_id: "invalid-token", cancellation_token: Object.new})
     expect { result(task) }.to raise_error(TypeError, /cancellation_token/)
     expect(registry.workflow_admission_owner("invalid-token")).to be_nil
   end
 
   it "rejects duplicate or conflicting task declarations" do
-    start, apply = ->(_) { Phronomy::TaskResult.completed(1) }, ->(_c, _v) {}
+    start, apply = ->(_) { Phronomy::AsyncResult.completed(1) }, ->(_c, _v) {}
     expect {
       Phronomy::Workflow.define(context_class) {
         state :x

@@ -20,7 +20,7 @@ RSpec.describe "GeneratorVerifier public Agent connection" do
 
       define_method(:invoke_async) do |input, output_schema:, schema_delivery:, config: {}|
         @inputs << input
-        task = Phronomy::TaskResult.new(name: input)
+        task = Phronomy::AsyncResult.new(name: input)
         pending << task
         task
       end
@@ -55,7 +55,7 @@ RSpec.describe "GeneratorVerifier public Agent connection" do
       end
 
       def invoke_async(input, output_schema:, schema_delivery:, config: {})
-        Phronomy::TaskResult.completed({output: input})
+        Phronomy::AsyncResult.completed({output: input})
       end
     end
     received = []
@@ -75,7 +75,7 @@ RSpec.describe "GeneratorVerifier public Agent connection" do
     end
   end
 
-  it "routes approval while the originating TaskResult is still pending" do
+  it "routes approval while the originating AsyncResult is still pending" do
     received = []
     operation.start("request", listener: received.method(:<<))
     approval = event(:approval_required, {request: :approval})

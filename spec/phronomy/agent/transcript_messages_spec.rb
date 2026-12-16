@@ -8,7 +8,7 @@ RSpec.describe "Agent transcript Message reads" do
   let(:agent) { worker.create(persistence: store.agent) }
 
   def on_loop(&action)
-    completion = Phronomy::TaskResult.deferred
+    completion = Phronomy::AsyncResult.deferred
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_command|
       completion.complete(action.call)

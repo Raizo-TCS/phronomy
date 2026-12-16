@@ -43,9 +43,9 @@ RSpec.describe Phronomy::AsyncOperation, ".finalize" do
     end
   end
 
-  it "supports already completed ordinary TaskResults" do
-    result = described_class.finalize(name: "inline", cleanup: -> { Phronomy::TaskResult.completed(false) },
-      on_cleanup_error: ->(*) { raise "unexpected" }) { Phronomy::TaskResult.completed(42) }
+  it "supports already completed ordinary AsyncResults" do
+    result = described_class.finalize(name: "inline", cleanup: -> { Phronomy::AsyncResult.completed(false) },
+      on_cleanup_error: ->(*) { raise "unexpected" }) { Phronomy::AsyncResult.completed(42) }
     expect(result.wait_result).to eq(42)
     expect(result.physical_complete?).to be(true)
   end
@@ -120,7 +120,7 @@ RSpec.describe Phronomy::AsyncOperation, ".finalize" do
     result = finalize { "not a task" }
     cleanup.complete(true)
     cleanup.mark_physical_complete!
-    expect { result.wait_result }.to raise_error(TypeError, /operation must return a TaskResult/)
+    expect { result.wait_result }.to raise_error(TypeError, /operation must return an AsyncResult/)
   end
 
   [false, true].each do |failed|
@@ -156,7 +156,7 @@ RSpec.describe Phronomy::AsyncOperation, ".finalize" do
       failure = IOError.new("cleanup startup")
       result = described_class.finalize(name: "bad cleanup",
         cleanup: -> { (mode == :raise) ? raise(failure) : nil },
-        on_cleanup_error: ->(_value, _primary, error) { error }) { Phronomy::TaskResult.completed(1) }
+        on_cleanup_error: ->(_value, _primary, error) { error }) { Phronomy::AsyncResult.completed(1) }
       expect { result.wait_result }.to raise_error((mode == :raise) ? IOError : TypeError)
       expect(result.physical_complete?).to be(true)
     end
@@ -165,16 +165,16 @@ RSpec.describe Phronomy::AsyncOperation, ".finalize" do
   it "settles even when the owner's error policy raises" do
     failure = RuntimeError.new("policy")
     result = described_class.finalize(name: "bad policy",
-      cleanup: -> { Phronomy::TaskResult.failed(IOError.new("cleanup")) },
-      on_cleanup_error: ->(*) { raise failure }) { Phronomy::TaskResult.completed(1) }
+      cleanup: -> { Phronomy::AsyncResult.failed(IOError.new("cleanup")) },
+      on_cleanup_error: ->(*) { raise failure }) { Phronomy::AsyncResult.completed(1) }
     expect { result.wait_result }.to raise_error { |error| expect(error).to equal(failure) }
     expect(result.physical_complete?).to be(true)
   end
 
   it "rejects an invalid error policy value without a pending result" do
     result = described_class.finalize(name: "bad policy",
-      cleanup: -> { Phronomy::TaskResult.failed(IOError.new("cleanup")) },
-      on_cleanup_error: ->(*) {}) { Phronomy::TaskResult.completed(1) }
+      cleanup: -> { Phronomy::AsyncResult.failed(IOError.new("cleanup")) },
+      on_cleanup_error: ->(*) {}) { Phronomy::AsyncResult.completed(1) }
     expect { result.wait_result }.to raise_error(TypeError, /error policy/)
     expect(result.physical_complete?).to be(true)
   end
@@ -197,10 +197,11 @@ RSpec.describe Phronomy::AsyncOperation, ".finalize" do
 
   it "does not bind mandatory cleanup to a cancelled Execution scope" do
     token = Phronomy::Concurrency::CancellationToken.new
-    owned = nil
-    parent = Phronomy::Execution.run_async([1], cancellation_token: token) do |_input, _context|
-      owned = finalize
+    ready = Queue.new
+    parent = Phronomy::Invocation.compose_async([1], cancellation_token: token) do |_input, _context|
+      finalize.tap { |owned| ready << owned }
     end
+    owned = ready.pop(timeout: 2)
     token.cancel!
     source.complete("value")
     source.mark_physical_complete!

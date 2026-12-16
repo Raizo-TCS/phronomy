@@ -128,7 +128,7 @@ RSpec.describe "Workflow terminal save submission contract" do
   let(:registry) { Phronomy::WorkflowExecutionRegistry.new(channel: mailbox) }
   let(:environment) { instance_double(Phronomy::WorkflowExecutionEnvironment, executing?: true, registry: registry) }
   let(:offload_task) { Phronomy::Concurrency::PhysicalCompletionTask.new(name: "terminal-save") }
-  let(:result_task) { Phronomy::TaskResult.deferred(name: "workflow-result") }
+  let(:result_task) { Phronomy::AsyncResult.deferred(name: "workflow-result") }
   let(:owner) { Object.new.freeze }
 
   before do

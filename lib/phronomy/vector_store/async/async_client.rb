@@ -6,7 +6,7 @@ module Phronomy
     #
     # Backend authors implement only Base's synchronous operations. Applications
     # use this client for asynchronous calls. Admission never waits for queue
-    # capacity; accepted calls return the pool's original TaskResult. Timeout
+    # capacity; accepted calls return the pool's original AsyncResult. Timeout
     # includes queue wait and settles the result without interrupting running I/O.
     # Construction does not start Runtime; the current default pool is resolved
     # for each operation. An injected pool remains owned by its caller.
@@ -28,7 +28,7 @@ module Phronomy
       # @param metadata           [Hash]
       # @param cancellation_token [Phronomy::Concurrency::CancellationToken, nil]
       # @param timeout            [Numeric, nil]
-      # @return [Phronomy::TaskResult]
+      # @return [Phronomy::AsyncResult]
       # @api public
       def add_async(id:, embedding:, metadata: {}, cancellation_token: nil, timeout: nil)
         submit(timeout: timeout, cancellation_token: cancellation_token) do
@@ -42,7 +42,7 @@ module Phronomy
       # @param k                  [Integer, String] positive integer or its decimal string
       # @param cancellation_token [Phronomy::Concurrency::CancellationToken, nil]
       # @param timeout            [Numeric, nil]
-      # @return [Phronomy::TaskResult]
+      # @return [Phronomy::AsyncResult]
       # @api public
       def search_async(query_embedding:, k: 5, cancellation_token: nil, timeout: nil)
         submit(timeout: timeout, cancellation_token: cancellation_token) do
@@ -55,7 +55,7 @@ module Phronomy
       # @param id                 [String]
       # @param cancellation_token [Phronomy::Concurrency::CancellationToken, nil]
       # @param timeout            [Numeric, nil]
-      # @return [Phronomy::TaskResult]
+      # @return [Phronomy::AsyncResult]
       # @api public
       def remove_async(id:, cancellation_token: nil, timeout: nil)
         submit(timeout: timeout, cancellation_token: cancellation_token) do
@@ -67,7 +67,7 @@ module Phronomy
       #
       # @param cancellation_token [Phronomy::Concurrency::CancellationToken, nil]
       # @param timeout            [Numeric, nil]
-      # @return [Phronomy::TaskResult]
+      # @return [Phronomy::AsyncResult]
       # @api public
       def clear_async(cancellation_token: nil, timeout: nil)
         submit(timeout: timeout, cancellation_token: cancellation_token) do

@@ -93,7 +93,7 @@ RSpec.describe "Tool-owned asynchronous operation rules" do
   it "preserves Tool and cancellation errors even when suppression is configured" do
     tool_class.on_error :suppress
     [Phronomy::ToolError.new("invalid"), Phronomy::CancellationError.new("cancelled")].each do |error|
-      tool.source = Phronomy::TaskResult.failed(error)
+      tool.source = Phronomy::AsyncResult.failed(error)
       expect { tool.call_async({value: 1}).wait_result }.to raise_error { |actual| expect(actual).to equal(error) }
     end
   end

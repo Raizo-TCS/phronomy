@@ -204,8 +204,8 @@ RSpec.describe Phronomy::Agent::Base do
       expect(RubyLLM).to have_received(:chat).with(no_args)
     end
 
-    it "works as a Runnable (batch)" do
-      results = agent.batch(["Q1", "Q2"])
+    it "works with sequential invocation (batch)" do
+      results = ["Q1", "Q2"].map { |input| agent.invoke(input) }
       expect(results.size).to eq(2)
     end
 

@@ -22,11 +22,11 @@ RSpec.describe "Execution responsibility boundaries" do
       task_id: "job", parent_task_id: nil, cancellation_token: source, deadline: nil
     )
     expect(context).not_to respond_to(:approval_policy, :redaction_policy, :token_budget, :user_id)
-    expect { Phronomy::Execution.run_async([], invocation_context: context) {} }
+    expect { Phronomy::Invocation.compose_async([], invocation_context: context) {} }
       .to raise_error(TypeError, /InvocationContext/)
-    handle = Phronomy::Blocking.call_async(invocation_context: context) { raise "must not start" }
+    handle = Phronomy::Invocation.run_async(invocation_context: context) { raise "must not start" }
     expect { handle.wait_result }.to raise_error(TypeError, /InvocationContext/)
-    controls = Phronomy::ExecutionControls.new(invocation_context: context, cancellation_token: nil)
+    controls = Phronomy::ExecutionControls.new(context: context, cancellation_token: nil)
     expect(controls.token).not_to be_cancelled
     source.cancel!
     expect(controls.token).to be_cancelled
@@ -48,11 +48,11 @@ RSpec.describe "Execution responsibility boundaries" do
     parent = Phronomy::InvocationContext.new(user_id: "reviewer", task_id: "task", parent_task_id: "root",
       approval_policy: policy, redaction_policy: redaction, token_budget: 512, deadline: deadline)
     run = child = nil
-    outcomes = Phronomy::Execution.run([1], invocation_context: parent) do |_, execution|
-      run = execution.invocation_context
+    outcomes = Phronomy::Invocation.compose([1], invocation_context: parent) do |_, execution|
+      run = execution.context
       execution.start_child(parent_task_id: "task") do |context, _|
         child = context
-        Phronomy::TaskResult.completed(:ok)
+        Phronomy::AsyncResult.completed(:ok)
       end
     end
     expect(outcomes.first.value).to eq(:ok)
@@ -75,18 +75,18 @@ RSpec.describe "Execution responsibility boundaries" do
       deadline = Phronomy::Concurrency::Deadline.in(30)
       context = Phronomy::InvocationContext.new(deadline: deadline)
       context.merge(user_id: "preview")
-      result = Phronomy::TaskResult.completed(2).map { |v| v * 3 }
-        .flat_map { |v| Phronomy::TaskResult.completed(v + 1) }
+      result = Phronomy::AsyncResult.completed(2).map { |v| v * 3 }
+        .flat_map { |v| Phronomy::AsyncResult.completed(v + 1) }
       abort "result changed" unless result.wait_result == 7
-      outcomes = Phronomy::TaskResult.all_settled([result]).wait_result
+      outcomes = Phronomy::AsyncResult.all_settled([result]).wait_result
       abort "collector changed" unless outcomes.first.value == 7
-      pending = Phronomy::TaskResult.deferred
+      pending = Phronomy::AsyncResult.deferred
       Phronomy::WaitPolicy.without_blocking(error_for: ->(op) { IOError.new(op.to_s) }) do
         begin
           pending.wait_result(timeout: 0)
           abort "pending wait accepted"
         rescue IOError => error
-          abort "wrong operation" unless error.message == "task_result_wait"
+          abort "wrong operation" unless error.message == "async_result_wait"
         end
       end
       abort "runtime errors loaded by Execution" if $LOADED_FEATURES.any? { |path| path.include?("/phronomy/runtime_errors/") }
@@ -107,18 +107,21 @@ RSpec.describe "Execution responsibility boundaries" do
   end
 
   it "binds a neutral scope to context and observed results, retaining the same scope" do
+    ready = Queue.new
     context = observed = scope = nil
-    source = Phronomy::TaskResult.deferred
-    aggregate = Phronomy::Execution.run_async([1]) do |_, execution|
-      context = execution.invocation_context
+    source = Phronomy::AsyncResult.deferred
+    aggregate = Phronomy::Invocation.compose_async([1]) do |_, execution|
+      context = execution.context
       observed = execution.observe(source)
       scope = context.__execution_scope
+      ready << true
       observed
     end
+    expect(ready.pop(timeout: 2)).to be(true)
     expect(scope).to be_a(Phronomy::ExecutionScopeState)
     expect(observed.__execution_scope).to be(scope)
     expect(scope.instance_variables.map { |name| scope.instance_variable_get(name) })
-      .not_to include(an_instance_of(Phronomy::Execution))
+      .not_to include(an_instance_of(Phronomy::Invocation))
     source.complete(:done)
     expect(aggregate.wait_result.first.value).to eq(:done)
     expect(scope.__open?).to be(false)
@@ -127,23 +130,23 @@ end
 
 RSpec.describe Phronomy::WaitPolicy do
   it "checks for a pending wait only when blocking is forbidden" do
-    described_class.check!(:task_result_wait) { raise "unnecessary check" }
+    described_class.check!(:async_result_wait) { raise "unnecessary check" }
     described_class.without_blocking(error_for: ->(_) { raise "unexpected rejection" }) do
-      expect(Phronomy::TaskResult.completed(42).wait_result).to eq(42)
+      expect(Phronomy::AsyncResult.completed(42).wait_result).to eq(42)
     end
   end
 
   it "restores nested refusal handlers on exceptions without affecting another thread" do
-    pending = Phronomy::TaskResult.deferred
+    pending = Phronomy::AsyncResult.deferred
     described_class.without_blocking(error_for: ->(op) { IOError.new(op.to_s) }) do
       expect(described_class.blocking_forbidden?).to be(true)
       expect(Thread.new { described_class.blocking_forbidden? }.value).to be(false)
       expect {
         described_class.without_blocking(error_for: ->(op) { ArgumentError.new(op.to_s) }) { pending.join(0) }
-      }.to raise_error(ArgumentError, "task_result_join")
+      }.to raise_error(ArgumentError, "async_result_join")
       expect { described_class.without_blocking(error_for: nil) {} }.to raise_error(ArgumentError)
-      expect { pending.wait_result(timeout: 0) }.to raise_error(IOError, "task_result_wait")
-      expect { Phronomy::Execution.run([1]) { raise "must not start" } }.to raise_error(IOError, "execution_run")
+      expect { pending.wait_result(timeout: 0) }.to raise_error(IOError, "async_result_wait")
+      expect { Phronomy::Invocation.compose([1]) { raise "must not start" } }.to raise_error(IOError, "invocation_compose")
     end
     expect(described_class.blocking_forbidden?).to be(false)
     expect(pending.join(0)).to be_nil

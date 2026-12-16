@@ -94,7 +94,7 @@ module Phronomy
       end
 
       # The existing synchronous Team host can receive control while a child is
-      # unfinished. Its source TaskResult is never settled by this observation.
+      # unfinished. Its source AsyncResult is never settled by this observation.
       def wait(operation)
         completed = false
         value = error = nil

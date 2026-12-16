@@ -88,7 +88,7 @@ module Phronomy
 
       def self.subagent(name, agent_class, on_error: :raise, inherit_knowledge: true)
         # A subagent Tool is logically asynchronous: ToolInvocation starts the
-        # child Agent and resumes when its completion TaskResult settles. It must not
+        # child Agent and resumes when its completion AsyncResult settles. It must not
         # occupy an OffloadPool worker while waiting for the child.
         tool_class = Class.new(Phronomy::Tool::Base) do
           execution_mode :cooperative
@@ -116,7 +116,7 @@ module Phronomy
               end
             end
           rescue => error
-            Phronomy::TaskResult.failed(error, name: "subagent-dispatch-failed")
+            Phronomy::AsyncResult.failed(error, name: "subagent-dispatch-failed")
           end
 
           private
@@ -224,7 +224,7 @@ module Phronomy
             true
           end
         }
-        execution = Phronomy::Execution.run_async(children,
+        execution = Phronomy::Invocation.compose_async(children,
           timeout: timeout, cancellation_token: cancellation_token,
           invocation_context: invocation_context, max_concurrency: max_concurrency) do |child, run|
           run.start_child(
@@ -244,7 +244,7 @@ module Phronomy
             end
             if keep_successful
               owners.each { |agent| __execution_environment.ownership.cancel_expected_unload(agent) }
-              Phronomy::TaskResult.completed(nil)
+              Phronomy::AsyncResult.completed(nil)
             else
               release_direct_children(owners)
             end
@@ -368,7 +368,7 @@ module Phronomy
         Phronomy::AsyncOperation.finalize(name: "orchestrator-child-release",
           cleanup: -> {
             if !agent || (successful && retain.call(agent))
-              Phronomy::TaskResult.completed(nil)
+              Phronomy::AsyncResult.completed(nil)
             else
               agent.unload_async
             end
@@ -397,7 +397,7 @@ module Phronomy
       end
 
       def release_direct_children(agents)
-        released = Phronomy::TaskResult.all_settled(agents.map(&:unload_async))
+        released = Phronomy::AsyncResult.all_settled(agents.map(&:unload_async))
         Phronomy::AsyncOperation.map(released, name: "orchestrator-unreturned-children") do |outcomes|
           failures = outcomes.filter_map do |outcome|
             next if outcome.status == :completed

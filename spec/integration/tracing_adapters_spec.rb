@@ -56,7 +56,6 @@ RSpec.describe "Group 16: OpenTelemetry and Langfuse tracer adapters", :integrat
     tracer = IntegrationFactors.tracer("null_tracer")
     Phronomy.configure { |c| c.tracer = tracer }
 
-    Class.new { include Phronomy::Runnable }.new
 
     expect {
       Phronomy::Tracing::Observation.trace("failing_op") { raise "boom" }
@@ -86,7 +85,6 @@ RSpec.describe "Group 16: OpenTelemetry and Langfuse tracer adapters", :integrat
     tracer = IntegrationFactors.tracer("open_telemetry", exporter: otel_exporter)
     Phronomy.configure { |c| c.tracer = tracer }
 
-    Class.new { include Phronomy::Runnable }.new
 
     expect {
       Phronomy::Tracing::Observation.trace("ot_error_op") { raise "oops" }
@@ -112,7 +110,6 @@ RSpec.describe "Group 16: OpenTelemetry and Langfuse tracer adapters", :integrat
       c.trace_pii = true
     }
 
-    Class.new { include Phronomy::Runnable }.new
     result = Phronomy::Tracing::Observation.trace("lf_success_op", input: "query") { ["answer", usage] }
 
     expect(result).to eq("answer")

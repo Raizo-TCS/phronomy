@@ -54,10 +54,10 @@ rather than implicitly inheriting the parent revision. The Stable
 |---|---|
 | **Knowledge** — Journal-backed persistent Agent context registered with `knowledge:` / `add_knowledge`, selected per LLM call by Context Policy | Beta |
 | **`VectorStore#size`** — Document count for InMemory, RedisSearch, and Pgvector backends | Beta |
-| **Storage::AsyncClient** — `transaction_async` runs a raw backend transaction on one worker and returns TaskResult; [usage and lifetime rules](migrations/storage-async-client.md) | Beta |
+| **Storage::AsyncClient** — `transaction_async` runs a raw backend transaction on one worker and returns AsyncResult; [usage and lifetime rules](migrations/storage-async-client.md) | Beta |
 | **PersistenceComposition resource catalogs** — Since v0.35.0, `resources` / `agent_resources` expose canonical frozen declarations for full or Agent-only backend construction; [ownership and example](persistence-backends.md#supplying-a-backend-catalog) | Beta |
-| **VectorStore::AsyncClient** — `add_async` / `search_async` / `remove_async` / `clear_async` offload the synchronous Backend SPI through Phronomy and return `TaskResult`; native async override is not part of the current Backend SPI | Beta |
-| **Embeddings::AsyncClient** — `embed_async` offloads synchronous `embed` through Phronomy and returns `TaskResult` | Beta |
+| **VectorStore::AsyncClient** — `add_async` / `search_async` / `remove_async` / `clear_async` offload the synchronous Backend SPI through Phronomy and return `AsyncResult`; native async override is not part of the current Backend SPI | Beta |
+| **Embeddings::AsyncClient** — `embed_async` offloads synchronous `embed` through Phronomy and returns `AsyncResult` | Beta |
 | **Model Context Protocol (MCP) Tool** — `Phronomy::Tools::Mcp` integration through the official `mcp` gem | Beta |
 | **Agent Tool** — `Phronomy::Tools::Agent.from_agent` exposes a child Agent as a Tool without occupying a worker while waiting | Beta |
 | **Ordered event delivery** — Explicitly require `Phronomy::Integrations::OrderedEventDelivery` for bounded ordered delivery outside lifecycle callbacks; [lifetime and failure rules](ordered-event-delivery.md) | Beta |
@@ -81,12 +81,12 @@ Backend authors continue to implement the synchronous SPI only.
 | **Agent async events** — one Runtime-only `on_event` listener is bound at Agent `new` / `create` / `load`; invoke/stream operations publish through that listener and streaming additionally emits `:token` | Beta |
 | **`stream` / `stream_async`** — Event callbacks execute on EventLoop and must return quickly | Beta |
 | **`stream_callback_error_policy`** — Terminal event callback error policy (`:report` / `:fail_task`) | Beta |
-| **TaskResult completion contract** — `TaskResult` is the common caller-facing completion handle for EventLoop/FSMSession lifecycles and OffloadPool work | Beta |
-| **`TaskResult#map`** — Application-level TaskResult result transformation and error propagation | Stable |
-| **`TaskResult#flat_map` / `.all_settled`** — Asynchronous chaining and input-order observation of terminal results | Beta |
-| **`Execution.run_async` / `.run`** — Common runtime fan-out/fan-in with whole-execution controls and immutable outcome snapshots | Beta |
-| **Settled TaskResult factories** — Public `TaskResult.completed` / `TaskResult.failed` represent already available application results without starting execution | Beta |
-| **Blocking.call_async** — Public non-waiting admission of synchronous application work to the existing OffloadPool, returning a TaskResult | Beta |
+| **AsyncResult completion contract** — `AsyncResult` is the common caller-facing completion handle for EventLoop/FSMSession lifecycles and OffloadPool work | Beta |
+| **`AsyncResult#map`** — Application-level AsyncResult result transformation and error propagation | Stable |
+| **`AsyncResult#flat_map` / `.all_settled`** — Asynchronous chaining and input-order observation of terminal results | Beta |
+| **`Invocation.compose` / `.compose_async`** — Start asynchronous operations on the EventLoop and collect their final results | Unreleased |
+| **Settled AsyncResult factories** — Public `AsyncResult.completed` / `AsyncResult.failed` represent already available application results without starting execution | Beta |
+| **`Invocation.run` / `.run_async`** — Submit synchronous operations to workers and wait or receive an AsyncResult | Unreleased |
 | **CancellationToken** — Cooperative cancellation with explicit `cancel!`, lazy monotonic deadlines, and callback registration | Experimental |
 | **Tool `execution_mode`** — `:cooperative` for short EventLoop-safe work; `:offloaded` for synchronous work that must stay off EventLoop | Experimental |
 | **OffloadPool sizing** — `offload_pool_size` / `offload_queue_size`; named pools available for application-owned isolation | Beta |
@@ -104,7 +104,7 @@ See the [migration guide](migrations/parallel-tool-chat-removal.md).
 
 | Feature | Stability |
 |---|---|
-| **Workflow asynchronous pattern** — `task_state` starts a `TaskResult`, applies its successful value once to the current state entry, and then evaluates ordinary transitions; `Workflow#signal` remains the application event API | Beta |
+| **Workflow asynchronous pattern** — `task_state` starts an `AsyncResult`, applies its successful value once to the current state entry, and then evaluates ordinary transitions; `Workflow#signal` remains the application event API | Beta |
 | **Durable Handoff** — `MultiAgent::Handoff` and `MultiAgent::HandoffRunner` persist responsibility, immutable Context and exact Target reservation in one Persistence domain; current graph wiring is required for continuation | Beta |
 | **GeneratorVerifier** — Generator-Verifier loop with application prompts, Agent-validated output schemas and explicit output failures | Beta |
 | **`Phronomy::MultiAgent::Orchestrator`** — Parallel subagent dispatch, fan-out, and `subagent` DSL | Beta |
@@ -136,11 +136,11 @@ visibility still follows the intended calling model. `@api private` means
 declaration; some internal methods remain Ruby-public because Phronomy components
 call them through explicit receivers.
 
-`TaskResult` is the caller-facing completion abstraction. Framework components own
+`AsyncResult` is the caller-facing completion abstraction. Framework components own
 settlement (`complete` / `fail` / `cancel!`); application code observes Tasks via
 `wait_result`, `on_complete`, `map`, and state readers. Operation-wide cancellation
 is requested through the `CancellationToken` accepted by the API that created the
-TaskResult.
+AsyncResult.
 
 Persistence Backend SPI methods, LLMAdapter methods, and other documented
 extension contracts are deliberate exceptions to the ordinary

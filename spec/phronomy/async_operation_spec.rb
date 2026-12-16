@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe Phronomy::AsyncOperation do
-  it "adapts duplicate callback notifications only once, without requiring a TaskResult" do
+  it "adapts duplicate callback notifications only once, without requiring an AsyncResult" do
     notifications = []
     source = Object.new
     source.define_singleton_method(:on_complete) { |&callback| notifications << callback }
@@ -26,7 +26,7 @@ RSpec.describe Phronomy::AsyncOperation do
       "fallback"
     }
     first = described_class.call(name: "startup", on_error: policy) { raise error }
-    source = Phronomy::TaskResult.deferred
+    source = Phronomy::AsyncResult.deferred
     second = described_class.call(name: "later", on_error: policy) { source }
     source.fail(error)
     expect([first.wait_result, second.wait_result]).to eq(["fallback", "fallback"])
@@ -50,7 +50,7 @@ RSpec.describe Phronomy::AsyncOperation do
   it "recovers a transformation failure once" do
     error = RuntimeError.new("transform")
     errors = []
-    result = described_class.map(Phronomy::TaskResult.completed(1), name: "transform",
+    result = described_class.map(Phronomy::AsyncResult.completed(1), name: "transform",
       on_error: ->(failure) {
         errors << failure
         "fallback"
@@ -81,7 +81,7 @@ RSpec.describe Phronomy::AsyncOperation do
   end
 
   it "preserves cancellation identity when no recovery policy is supplied" do
-    source = Phronomy::TaskResult.deferred
+    source = Phronomy::AsyncResult.deferred
     error = Phronomy::CancellationError.new("cancelled")
     result = described_class.map(source, name: "cancel") { raise "must not transform" }
     source.cancel!(error)
@@ -94,24 +94,25 @@ RSpec.describe "Execution control ownership" do
   it "bounds admitted work and does not start queued jobs after cancellation" do
     token = Phronomy::Concurrency::CancellationToken.new
     started = []
-    jobs = []
-    result = Phronomy::Execution.run_async([1, 2, 3], max_concurrency: 1, cancellation_token: token) do |input, _execution|
+    jobs = Queue.new
+    result = Phronomy::Invocation.compose_async([1, 2, 3], max_concurrency: 1, cancellation_token: token) do |input, _execution|
       started << input
-      jobs << Phronomy::TaskResult.deferred
-      jobs.last
+      Phronomy::AsyncResult.deferred.tap { |job| jobs << job }
     end
+    first = jobs.pop(timeout: 2)
     expect(started).to eq([1])
-    jobs.first.complete(1)
+    first.complete(1)
+    second = jobs.pop(timeout: 2)
     expect(started).to eq([1, 2])
     token.cancel!
-    jobs.last.complete(2)
-    expect(started).to eq([1, 2])
+    second.complete(2)
     expect { result.wait_result }.to raise_error(Phronomy::ExecutionCancellationError)
+    expect(started).to eq([1, 2])
   end
 
   [0, -1, false, 1.5, "2"].each do |limit|
     it "rejects invalid max_concurrency #{limit.inspect} before starting any job" do
-      expect { Phronomy::Execution.run_async([1], max_concurrency: limit) { raise "started" } }
+      expect { Phronomy::Invocation.compose_async([1], max_concurrency: limit) { raise "started" } }
         .to raise_error(ArgumentError, /positive Integer/)
     end
   end
@@ -119,9 +120,9 @@ RSpec.describe "Execution control ownership" do
   it "preserves an explicit child context and disconnects controls when the child settles" do
     child_context = Phronomy::InvocationContext.new(user_id: "child")
     child_token = Phronomy::Concurrency::CancellationToken.new
-    child = Phronomy::TaskResult.deferred
+    child = Phronomy::AsyncResult.deferred
     observed_token = nil
-    parent = Phronomy::Execution.run_async([1]) do |_input, execution|
+    parent = Phronomy::Invocation.compose_async([1]) do |_input, execution|
       execution.start_child(invocation_context: child_context, cancellation_token: child_token) do |context, token|
         expect(context).to equal(child_context)
         observed_token = token
@@ -137,7 +138,7 @@ RSpec.describe "Execution control ownership" do
   it "disconnects child controls when child startup raises" do
     child_token = Phronomy::Concurrency::CancellationToken.new
     observed_token = nil
-    parent = Phronomy::Execution.run_async([1]) do |_input, execution|
+    parent = Phronomy::Invocation.compose_async([1]) do |_input, execution|
       execution.start_child(cancellation_token: child_token) do |_context, token|
         observed_token = token
         raise "startup failed"

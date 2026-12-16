@@ -13,7 +13,7 @@ RSpec.describe "ACS-11 EventLoop single-writer Agent runtime" do
     coordinator = source("lib/phronomy/agent/execution/execution_coordinator.rb")
     worker = source("lib/phronomy/agent/execution/approval_resume_commit.rb")
     expect(coordinator + worker).not_to include("@recovery_resume_snapshot", "Mutex.new")
-    expect(worker).not_to include("ExecutionRegistry", "TaskResult", "SessionRunner", "@coordinator", "@agent.")
+    expect(worker).not_to include("ExecutionRegistry", "AsyncResult", "SessionRunner", "@coordinator", "@agent.")
     expect(Phronomy::Agent::ApprovalResumeCommit::Command.members)
       .not_to include(:invocation, :config, :result_task, :listener, :coordinator)
     expect(Phronomy::Agent::ApprovalResumeCommit.ancestors)
@@ -46,7 +46,7 @@ RSpec.describe "ACS-11 EventLoop single-writer Agent runtime" do
     worker_sections += source("lib/phronomy/agent/execution/dispatch_preparation.rb")
     worker_sections += source("lib/phronomy/agent/execution/initial_preparation.rb")
     worker_sections += source("lib/phronomy/agent/execution/approval_resume_commit.rb")
-    expect(worker_sections).not_to include("ExecutionRegistry", "TaskResult", "SessionRunner", "@coordinator")
+    expect(worker_sections).not_to include("ExecutionRegistry", "AsyncResult", "SessionRunner", "@coordinator")
     expect(Phronomy::Agent::ExecutionOutcomeCommitter.ancestors)
       .to include(Phronomy::Concurrency::WorkerInputRestricted)
     expect(worker_sections).not_to include("__replace_root")
@@ -55,7 +55,7 @@ RSpec.describe "ACS-11 EventLoop single-writer Agent runtime" do
     expect(worker_sections).not_to include("acknowledge_runtime_snapshot")
   end
 
-  it "keeps TaskResult/listener delivery state outside the terminal worker command" do
+  it "keeps AsyncResult/listener delivery state outside the terminal worker command" do
     coordinator = source("lib/phronomy/agent/execution/execution_coordinator.rb")
     worker = source("lib/phronomy/agent/execution/execution_outcome_committer.rb")
     command = worker.split("Command = Data.define", 2).fetch(1)
@@ -246,7 +246,7 @@ RSpec.describe "ACS-11 EventLoop single-writer Agent runtime" do
 
   it "keeps the dispatch worker independent of execution control and live delivery" do
     worker = source("lib/phronomy/agent/execution/dispatch_preparation.rb")
-    %w[ExecutionCoordinator ExecutionRegistry ExecutionSessionRunner TaskResult
+    %w[ExecutionCoordinator ExecutionRegistry ExecutionSessionRunner AsyncResult
       start_prepared_provider_call start_prepared_tool_dispatch].each do |dependency|
       expect(worker).not_to include(dependency)
     end
@@ -255,7 +255,7 @@ RSpec.describe "ACS-11 EventLoop single-writer Agent runtime" do
 
   it "keeps initial preparation and recovery independent of execution control and delivery" do
     worker = source("lib/phronomy/agent/execution/initial_preparation.rb")
-    %w[ExecutionCoordinator ExecutionRegistry ExecutionSessionRunner TaskResult
+    %w[ExecutionCoordinator ExecutionRegistry ExecutionSessionRunner AsyncResult
       start_prepared_provider_call start_prepared_tool_dispatch].each do |dependency|
       expect(worker).not_to include(dependency)
     end

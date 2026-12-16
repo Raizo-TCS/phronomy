@@ -102,7 +102,7 @@ module Phronomy
       end
 
       def observe(kind)
-        observer = Phronomy::TaskResult.deferred(name: "initial-preparation-#{kind}:#{recovery_id}")
+        observer = Phronomy::AsyncResult.deferred(name: "initial-preparation-#{kind}:#{recovery_id}")
         @attempts.register(observer)
         if resolved?
           observer.complete(build_result)
@@ -213,7 +213,7 @@ module Phronomy
       end
 
       def delivery_observer(observer)
-        Phronomy::TaskResult.deferred(name: "initial-preparation-delivery:#{recovery_id}").tap do |task|
+        Phronomy::AsyncResult.deferred(name: "initial-preparation-delivery:#{recovery_id}").tap do |task|
           task.on_complete { |_result, error| observer.complete(unavailable(error)) if error }
         end
       end
@@ -403,7 +403,7 @@ module Phronomy
       end
 
       def resolve_without_admission(error)
-        @execution_observation = Phronomy::TaskResult.deferred(name: "initial-unadmitted:#{recovery_id}")
+        @execution_observation = Phronomy::AsyncResult.deferred(name: "initial-unadmitted:#{recovery_id}")
         @execution_observation.fail(error)
         resolve(:stopped)
         controls.close
@@ -428,14 +428,14 @@ module Phronomy
                  result_ref: execution.result_ref, error_ref: execution.error_ref,
                  result: nil, raw_output: nil, output: nil,
                  error: diagnostic && Phronomy::CanonicalJSON.load(diagnostic.bytes)}
-        @execution_observation = Phronomy::TaskResult.deferred(name: "initial-execution:#{recovery_id}")
+        @execution_observation = Phronomy::AsyncResult.deferred(name: "initial-execution:#{recovery_id}")
         @execution_observation.complete(Phronomy::Values::Immutable.copy(value))
       end
 
       def execution_observer
         canonical, connect = @mutex.synchronize do
           unless @execution_observation
-            @execution_observation = Phronomy::TaskResult.deferred(name: "initial-execution:#{recovery_id}")
+            @execution_observation = Phronomy::AsyncResult.deferred(name: "initial-execution:#{recovery_id}")
             connect = true
           end
           [@execution_observation, connect]
@@ -456,7 +456,7 @@ module Phronomy
             canonical.fail(error)
           end
         end
-        Phronomy::TaskResult.deferred(name: "initial-execution-observer:#{recovery_id}").tap do |observer|
+        Phronomy::AsyncResult.deferred(name: "initial-execution-observer:#{recovery_id}").tap do |observer|
           canonical.on_complete { |value, error| error ? observer.fail(error) : observer.complete(value) }
         end
       end

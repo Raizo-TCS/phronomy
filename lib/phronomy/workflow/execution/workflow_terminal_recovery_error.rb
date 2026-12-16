@@ -24,7 +24,7 @@ module Phronomy
     end
 
     # Preserve the immediate operation failure even when delivered through a
-    # TaskResult rather than raised inside its original rescue clause.
+    # AsyncResult rather than raised inside its original rescue clause.
     # @return [Exception, nil]
     # @api public
     def cause

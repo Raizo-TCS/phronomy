@@ -27,7 +27,7 @@ RSpec.describe Phronomy::GeneratorVerifier do
       define_method(:invoke_async) do |input, **_keywords|
         on_event = @_phronomy_event_listener
         observed << on_event unless observed.nil?
-        t = Phronomy::TaskResult.new(name: "generator-verifier-stub")
+        t = Phronomy::AsyncResult.new(name: "generator-verifier-stub")
         Thread.new do
           sleep(delay) if delay.positive?
           result = invoke(input)
@@ -57,7 +57,7 @@ RSpec.describe Phronomy::GeneratorVerifier do
       agent_definition id: "test-agent-115", version: 1
       define_method(:invoke_async) do |_input, **_keywords|
         on_event = @_phronomy_event_listener
-        t = Phronomy::TaskResult.new(name: "generator-verifier-failure")
+        t = Phronomy::AsyncResult.new(name: "generator-verifier-failure")
         Thread.new do
           error = RuntimeError.new(message)
           on_event&.call(

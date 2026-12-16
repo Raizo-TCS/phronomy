@@ -16,7 +16,7 @@ module Phronomy
         @block = block
         @recover = recover
         physical = completion_only || flatten || source.respond_to?(:on_physical_complete)
-        klass = physical ? PhysicalCompletionTask : TaskResult
+        klass = physical ? PhysicalCompletionTask : AsyncResult
         result_name = name || "#{source.name}-#{flatten ? "flat-mapped" : "mapped"}"
         @result = klass.deferred(name: result_name,
           parent: completion_only ? nil : source.parent).__bind_execution(@scope)
@@ -93,8 +93,8 @@ module Phronomy
             raise if recovering || !@recover
             @recover.call(transformation_error)
           end
-          if @flatten && !transformed.is_a?(TaskResult)
-            raise TypeError, "flat_map block must return a Phronomy::TaskResult"
+          if @flatten && !transformed.is_a?(AsyncResult)
+            raise TypeError, "flat_map block must return a Phronomy::AsyncResult"
           end
           track_inner_physical(transformed) if @flatten
           @mutex.synchronize do

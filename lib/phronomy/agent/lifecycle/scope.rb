@@ -18,7 +18,7 @@ module Phronomy
         primary = nil
         begin
           returned = yield(scope)
-          result = returned.is_a?(Phronomy::TaskResult) ? returned.wait_result : returned
+          result = returned.is_a?(Phronomy::AsyncResult) ? returned.wait_result : returned
         rescue Exception => error # standard:disable Lint/RescueException
           primary = error
           raise
@@ -54,12 +54,12 @@ module Phronomy
         materialize(:create, agent_class, options, listener, async: false)
       end
 
-      # @return [TaskResult<Agent::Base>]
+      # @return [AsyncResult<Agent::Base>]
       # @api public
       def create_async(agent_class, **options, &listener)
         materialize(:create, agent_class, options, listener, async: true)
       rescue => error
-        Phronomy::TaskResult.failed(error)
+        Phronomy::AsyncResult.failed(error)
       end
 
       # Repeated load in this scope returns the same live owner. Supplying a new
@@ -71,12 +71,12 @@ module Phronomy
         materialize(:load, agent_class, options.merge(agent_id: agent_id, persistence: persistence), listener, async: false)
       end
 
-      # @return [TaskResult<Agent::Base>]
+      # @return [AsyncResult<Agent::Base>]
       # @api public
       def load_async(agent_class, agent_id, persistence:, **options, &listener)
         materialize(:load, agent_class, options.merge(agent_id: agent_id, persistence: persistence), listener, async: true)
       rescue => error
-        Phronomy::TaskResult.failed(error)
+        Phronomy::AsyncResult.failed(error)
       end
 
       # Release only safe owners; retain failed owners so the caller can retry.

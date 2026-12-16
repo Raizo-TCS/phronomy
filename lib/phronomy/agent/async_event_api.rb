@@ -41,7 +41,7 @@ module Phronomy
       # It identifies this start request, not global absence; coordinating owners
       # must observe the reservation under their guard before ending their run.
       # @see file:docs/architecture/team-admission-rejection.md
-      # @return [Phronomy::TaskResult] the exact execution result
+      # @return [Phronomy::AsyncResult] the exact execution result
       # @api public
       def start_reserved_async(reservation:, input:, config: {}, output_schema: nil, schema_delivery: nil)
         __with_operation(async: true) do
@@ -57,7 +57,7 @@ module Phronomy
       # Continues an existing execution or returns its committed terminal result.
       # A saved failed/cancelled result is a fulfilled observation; an inability
       # to resume or observe the execution remains an operation error.
-      # @return [Phronomy::TaskResult] the exact execution result
+      # @return [Phronomy::AsyncResult] the exact execution result
       # @api public
       def resume_async(execution_id, config: {})
         __with_operation(async: true) do

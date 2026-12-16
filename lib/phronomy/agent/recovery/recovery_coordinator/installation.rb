@@ -302,7 +302,7 @@ module Phronomy
 
           case execution.phase.to_sym
           when :preparing
-            internal_task = Phronomy::TaskResult.deferred(
+            internal_task = Phronomy::AsyncResult.deferred(
               name: "agent-recovery-auto:#{execution.execution_id}"
             )
             observe_recovery_execution(internal_task, execution)
@@ -323,7 +323,7 @@ module Phronomy
               raise Phronomy::ExecutionRehydrationRequiredError,
                 "approved resuming execution requires Tool outcome resolution"
             end
-            internal_task = Phronomy::TaskResult.deferred(
+            internal_task = Phronomy::AsyncResult.deferred(
               name: "agent-recovery-auto:#{execution.execution_id}"
             )
             observe_recovery_execution(internal_task, execution)
@@ -340,7 +340,7 @@ module Phronomy
             ))
             agent.send(:_complete_result_task, completion, agent)
           when :recovery_tools_completed, :recovery_provider_completed, :recovery_resolved_failed
-            internal_task = Phronomy::TaskResult.deferred(name: "agent-recovery-auto:#{execution.execution_id}")
+            internal_task = Phronomy::AsyncResult.deferred(name: "agent-recovery-auto:#{execution.execution_id}")
             continue_recovery_on_event_loop(execution, internal_task, material: material)
             agent.send(:_complete_result_task, completion, agent)
           else

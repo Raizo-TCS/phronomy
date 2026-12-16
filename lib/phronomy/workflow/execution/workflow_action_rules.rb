@@ -3,7 +3,7 @@
 module Phronomy
   # Workflow's synchronous callback rules, independent of FSM representation.
   # Guards and transition actions may receive the triggering application event;
-  # actions may initiate async work but must not return a TaskResult.
+  # actions may initiate async work but must not return an AsyncResult.
   # @api private
   module WorkflowActionRules
     module_function
@@ -16,11 +16,11 @@ module Phronomy
       return context if callable.nil?
 
       result = call_with_optional_event(callable, context, event)
-      if result.is_a?(Phronomy::TaskResult)
+      if result.is_a?(Phronomy::AsyncResult)
         raise Phronomy::InvalidAsyncTransitionActionError,
           "Transition action " \
             "#{metadata[:from].inspect} --#{metadata[:event].inspect}--> " \
-            "#{metadata[:to].inspect} returned Phronomy::TaskResult. " \
+            "#{metadata[:to].inspect} returned Phronomy::AsyncResult. " \
             "Start the asynchronous operation, register its callback/listener, " \
             "and return the WorkflowContext or nil."
       end
@@ -29,9 +29,9 @@ module Phronomy
 
     def entry(callable, context, state_name)
       result = callable.call(context)
-      if result.is_a?(Phronomy::TaskResult)
+      if result.is_a?(Phronomy::AsyncResult)
         raise Phronomy::InvalidAsyncEntryActionError,
-          "Entry action for state #{state_name.inspect} returned Phronomy::TaskResult. " \
+          "Entry action for state #{state_name.inspect} returned Phronomy::AsyncResult. " \
             "Start the asynchronous operation, register its callback/listener, " \
             "and return the WorkflowContext or nil."
       end
@@ -45,9 +45,9 @@ module Phronomy
 
     def exit(callable, context, state_name)
       result = callable.call(context)
-      if result.is_a?(Phronomy::TaskResult)
+      if result.is_a?(Phronomy::AsyncResult)
         raise Phronomy::InvalidAsyncEntryActionError,
-          "Exit action for state #{state_name.inspect} returned Phronomy::TaskResult. " \
+          "Exit action for state #{state_name.inspect} returned Phronomy::AsyncResult. " \
             "Exit actions are synchronous Run-to-Completion callbacks."
       end
       nil

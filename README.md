@@ -28,16 +28,17 @@ tracking `main` directly.
 - **Multi-Agent Handoff** — semantic Source-to-Target responsibility transfer with policy-bounded Context projection and persisted active responsibility and exact Target recovery within one Persistence domain.
 - **EventLoop + FSMSession** — the framework control plane for logical lifecycle coordination.
 - **OffloadPool** — bounded operating-system-thread execution boundary for synchronous work that must not run on EventLoop.
-- **TaskResult** — the common thread-free completion handle returned by Phronomy asynchronous APIs, including OffloadPool-backed work.
-- **TaskResult.completed / TaskResult.failed** — already-settled application results without starting execution.
-- **TaskResult.map / flat_map / all_settled** — result transformation, asynchronous chaining and ordered all-settled observation.
-- **Execution.run_async / run** — start application JOBs and join their final results under a whole-execution timeout and cancellation scope.
-- **Blocking.call_async** — submits synchronous application work to the existing bounded OffloadPool without waiting for queue space.
+- **AsyncResult** — the common thread-free completion handle returned by Phronomy asynchronous APIs, including OffloadPool-backed work.
+- **AsyncResult.completed / AsyncResult.failed** — already-settled application results without starting execution.
+- **AsyncResult.map / flat_map / all_settled** — result transformation, asynchronous chaining and ordered all-settled observation.
+- **Invocation.compose / compose_async** — start asynchronous operations and collect their final results within one cancellation scope.
+- **Invocation.run / run_async** — submit synchronous work to the bounded OffloadPool and wait for the result or receive an AsyncResult.
 - **Journal / Context Policy / Manifest** — canonical history plus per-LLM-call context selection.
 
 See [Features and Application Programming Interface (API) stability](docs/features.md) for the full feature matrix.
 
-The following table describes application API availability and stability for v0.39.0.
+The following table covers v0.39.0 and changes on the development branch.
+Rows marked Unreleased require the development checkout.
 The [execution changes in v0.39.0](CHANGELOG.md#0390---2026-12-14) keep the
 public entry points available through `require "phronomy"`.
 The public persistence resource catalogs are available starting with v0.35.0.
@@ -58,6 +59,9 @@ the current saved representation.
 
 | API | Stability | Contract |
 |---|---|---|
+| `Invocation.run`, `.run_async`, `.compose`, `.compose_async` | Unreleased | Run synchronous work on workers or compose short asynchronous starters. Each supports single and ordered batch execution. [Guide](docs/async-composition.md) |
+| `AsyncResult`, `Execution::Outcome`, `ExecutionIncompleteError` | Unreleased | Observe completion, inspect each input position and retain progress when delivery stops. |
+| `Blocking`, `Execution.run`, `Execution.run_async`, `Runnable`, `TaskResult` | Removed (unreleased) | Migrate to the new invocation and result APIs. [Migration](docs/migrations/invocation.md) |
 | `PersistenceComposition.resources` and `.agent_resources` | Beta (since v0.35.0) | Supply canonical frozen resource catalogs to an application-selected backend for `.build(backend:)` or `.agent(backend:)`, without creating a backend, stores or Runtime. [Backend catalog](docs/persistence-backends.md#supplying-a-backend-catalog) |
 | `PersistenceComposition.identity_receipt_resource` | Since v0.38.0 | Supply the optional Agent identity receipt resource for reconciling uncertain create or purge commits. Enable it only after all Store writers can update it. [Identity recovery](docs/runtime-and-concurrency.md#process-local-agent-identity-ownership-and-admission) |
 | `Persistence::Migration::InitialFormatMigration` | Removed (v0.34.0) | The pre-S3 conversion API is retired without a replacement. Current domain codecs and the separate Unit4 snapshot migration remain. [Legacy-format cleanup](docs/migrations/legacy-format-removal.md) |
@@ -177,8 +181,8 @@ puts result[:output]
 `Phronomy::Tool::Base` is the public base class for application-defined Tools.
 
 For non-blocking top-level use, call `invoke_async` and keep the returned
-`Phronomy::TaskResult`. Inside Phronomy lifecycle callbacks, do not block waiting for
-another TaskResult; continue through explicit events instead.
+`Phronomy::AsyncResult`. Inside Phronomy lifecycle callbacks, do not block waiting for
+another AsyncResult; continue through explicit events instead.
 
 ```ruby
 task = ResearchAgent.new.invoke_async("Research Ruby AI frameworks")
@@ -219,14 +223,14 @@ Runtime
 └─ EventLoop-driven timers
 
 EventLoop / FSMSession ─┐
-                       ├─> TaskResult = completion handle
+                       ├─> AsyncResult = completion handle
 OffloadPool ────────────┘
 ```
 
 Logical waiting remains in EventLoop/FSMSession state. Synchronous work that
 would block EventLoop uses the bounded OffloadPool. OffloadPool-specific queue,
 worker, timeout, and abandonment state remains private runtime machinery; callers
-observe completion through `Phronomy::TaskResult`. See
+observe completion through `Phronomy::AsyncResult`. See
 [Runtime and concurrency](docs/runtime-and-concurrency.md) for the detailed
 contracts, timeout/cancellation semantics, metrics, and callback rules.
 
@@ -236,7 +240,7 @@ contracts, timeout/cancellation semantics, metrics, and callback rules.
 - [Application recipes](docs/application-recipes.md) — complete persistence, streaming, and Workflow examples, including explicit failure handling.
 - [Features and API stability](docs/features.md) — public feature matrix and stability labels.
 - [Architecture](docs/architecture.md) — canonical current explanatory architecture entry and authority navigation.
-- [Runtime and concurrency](docs/runtime-and-concurrency.md) — EventLoop, FSMSession, TaskResult, OffloadPool, cancellation, observability.
+- [Runtime and concurrency](docs/runtime-and-concurrency.md) — EventLoop, FSMSession, AsyncResult, OffloadPool, cancellation, observability.
 - [Result composition and Execution](docs/async-composition.md) — application JOBs, map/flat_map, fan-in snapshots, context ownership and migration.
 - [MCP client](docs/mcp-client.md) — Model Context Protocol (MCP) integration and supported schema subset.
 - [Migration from 0.15-era APIs](docs/migrations/0.15.md).

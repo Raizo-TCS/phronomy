@@ -149,8 +149,7 @@ for u in uses:
     d=primary(k)
     # These public singleton APIs have owners different from their namespace
     # reopening. Resolve the actual AST definition, including a moved run_once.
-    if (k, u['receiver_method']) in {('Phronomy', 'configuration'), ('Phronomy::Agent', 'run_once'),
-                                    ('Phronomy::Execution', 'run'), ('Phronomy::Execution', 'run_async')}:
+    if (k, u['receiver_method']) in {('Phronomy', 'configuration'), ('Phronomy::Agent', 'run_once')}:
         definitions = singleton_definitions[(k, u['receiver_method'])]
         assert len(definitions) == 1, (k, u['receiver_method'], definitions)
         d = definitions[0]

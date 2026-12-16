@@ -2,16 +2,14 @@
 
 module Phronomy
   module Concurrency
-    # Private TaskResult specialization used when logical completion and physical
+    # Private AsyncResult specialization used when logical completion and physical
     # completion are intentionally different boundaries.
     #
-    # Offload cancellation/timeout may settle the caller-facing TaskResult while a
-    # worker is still executing. EventLoop supervision must observe the later
-    # physical-completion boundary without adding domain-specific state to the
-    # public Phronomy::TaskResult contract.
+    # Cancellation or timeout may settle the caller-facing result before work
+    # stops. Observers can track the end of the underlying operation separately.
     #
     # @api private
-    class PhysicalCompletionTask < Phronomy::TaskResult
+    class PhysicalCompletionTask < Phronomy::AsyncResult
       # @api private
       def initialize(name: nil, parent: nil)
         super

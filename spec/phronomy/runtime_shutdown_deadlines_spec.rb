@@ -31,7 +31,7 @@ RSpec.describe "Runtime shutdown deadlines" do
     entered = Queue.new
     release = Queue.new
     callback_threads = []
-    task = Phronomy::Blocking.call_async(timeout: 0.05) do
+    task = Phronomy::Invocation.run_async(timeout: 0.05) do
       entered << true
       await_signal(release)
       :late_success
@@ -93,8 +93,8 @@ RSpec.describe "Runtime shutdown deadlines" do
     entered = Queue.new
     release = Queue.new
     child = nil
-    task = Phronomy::Execution.run_async([:job], timeout: 0.05) do
-      child = Phronomy::Blocking.call_async do
+    task = Phronomy::Invocation.compose_async([:job], timeout: 0.05) do
+      child = Phronomy::Invocation.run_async do
         entered << true
         await_signal(release)
         :late_success
@@ -117,8 +117,8 @@ RSpec.describe "Runtime shutdown deadlines" do
 
   it "delivers a deadline for fan-out without any pool work" do
     runtime = Phronomy::Runtime.instance
-    child = Phronomy::TaskResult.deferred
-    task = Phronomy::Execution.run_async([:job], timeout: 0.05) { child }
+    child = Phronomy::AsyncResult.deferred
+    task = Phronomy::Invocation.compose_async([:job], timeout: 0.05) { child }
 
     result = runtime.shutdown(timeout: 0, cancel_grace: 1)
 
@@ -132,8 +132,8 @@ RSpec.describe "Runtime shutdown deadlines" do
 
   it "wakes drain promptly when an early result removes its future deadline" do
     runtime = Phronomy::Runtime.instance
-    child = Phronomy::TaskResult.deferred
-    task = Phronomy::Execution.run_async([:job], timeout: 60) { child }
+    child = Phronomy::AsyncResult.deferred
+    task = Phronomy::Invocation.compose_async([:job], timeout: 60) { child }
     waiting = Queue.new
     timer = runtime.timer_queue
     allow(timer).to receive(:wait_until_idle).and_wrap_original do |original, deadline|
@@ -159,7 +159,7 @@ RSpec.describe "Runtime shutdown deadlines" do
     callback_threads = []
     Phronomy::Execution.after(0.01) do
       callback_threads << runtime.event_loop_current?
-      Phronomy::Blocking.call_async(timeout: 1) { :continued }.on_complete { finished << true }
+      Phronomy::Invocation.run_async(timeout: 1) { :continued }.on_complete { finished << true }
     end
 
     result = runtime.shutdown(timeout: 1, cancel_grace: 1)
@@ -174,7 +174,7 @@ RSpec.describe "Runtime shutdown deadlines" do
     entered = Queue.new
     release = Queue.new
     token = Phronomy::Concurrency::CancellationToken.timeout_after(0.05)
-    task = Phronomy::Blocking.call_async(cancellation_token: token) do
+    task = Phronomy::Invocation.run_async(cancellation_token: token) do
       entered << true
       await_signal(release)
       :late_success
@@ -193,8 +193,8 @@ RSpec.describe "Runtime shutdown deadlines" do
 
   it "retains an incomplete Runtime when a future deadline exceeds the stop budget" do
     runtime = Phronomy::Runtime.instance
-    child = Phronomy::TaskResult.deferred
-    task = Phronomy::Execution.run_async([:job], timeout: 60) { child }
+    child = Phronomy::AsyncResult.deferred
+    task = Phronomy::Invocation.compose_async([:job], timeout: 60) { child }
     effects = []
     Phronomy::Execution.after(60) { effects << :early_callback }
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -206,7 +206,12 @@ RSpec.describe "Runtime shutdown deadlines" do
     expect(runtime.state).to eq(:failed)
     expect(runtime.shutdown).to equal(result)
     expect(effects).to be_empty
-    expect(task.status).to eq(:pending)
+    expect(runtime.__event_loop_if_initialized.wait_until_idle(started + 2)).to be(true)
+    expect { task.wait_result(timeout: 2) }.to raise_error(Phronomy::ExecutionIncompleteError) { |error|
+      expect(error.outcomes.map(&:status)).to eq([:unfinished])
+      expect(error.cause).to be_a(Phronomy::RuntimeShutdownError)
+    }
+    expect(task.status).to eq(:failed)
     expect { Phronomy::Runtime.reset_default!(timeout: 0) }
       .to raise_error(Phronomy::RuntimeShutdownError, /cleanup is incomplete/)
     expect(Phronomy::Runtime.instance).to equal(runtime)

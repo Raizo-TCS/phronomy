@@ -23,7 +23,7 @@ RSpec.describe "Orchestrator Knowledge inheritance" do
       end
 
       define_method(:invoke_async) do |input, config: {}, invocation_context: nil, on_tool_approval_required: nil, on_event: nil|
-        t = Phronomy::TaskResult.new(name: "knowledge-capture")
+        t = Phronomy::AsyncResult.new(name: "knowledge-capture")
         Thread.new do
           t.complete(invoke(input, config: config,
             invocation_context: invocation_context, on_event: on_event))

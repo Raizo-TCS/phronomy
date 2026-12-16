@@ -25,7 +25,7 @@ module Phronomy
           "#{@recovery_id.inspect} requires an explicit recovery observation", code: "agent.terminal_recovery")
       end
 
-      # Preserve the immediate operation error across TaskResult delivery.
+      # Preserve the immediate operation error across AsyncResult delivery.
       # @return [Exception, nil]
       # @api public
       def cause

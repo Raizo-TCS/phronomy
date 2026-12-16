@@ -121,7 +121,7 @@ module Phronomy
       private
 
       def start_drain(ticket)
-        Phronomy::Blocking.call_async do
+        Phronomy::Invocation.run_async do
           started = @mutex.synchronize do
             ticket[:started] = true if @worker.equal?(ticket)
           end
@@ -165,7 +165,7 @@ module Phronomy
           @accepting = false
           @queue.clear
           # Logical cancellation can precede physical worker exit. Keep waiting
-          # for a started delivery; never mistake settled TaskResult for exit.
+          # for a started delivery; never mistake settled AsyncResult for exit.
           release_worker(ticket) unless ticket[:started]
         end
       end

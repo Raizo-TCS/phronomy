@@ -13,7 +13,7 @@ module Phronomy
 
       def initialize(agent:, environment:, ownership:)
         @agent, @environment, @ownership = agent, environment, ownership
-        @result = Phronomy::TaskResult.deferred(name: "agent-unload:#{agent.agent_id}")
+        @result = Phronomy::AsyncResult.deferred(name: "agent-unload:#{agent.agent_id}")
         @mutex = Mutex.new
         @finished = false
       end

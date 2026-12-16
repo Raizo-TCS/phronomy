@@ -62,7 +62,7 @@ RSpec.describe "Automatic tracing finish resource isolation" do
     configure_tracer
     business_started = Queue.new
     @business_release = business_release = Queue.new
-    running = Phronomy::Blocking.call_async do
+    running = Phronomy::Invocation.run_async do
       business_started << true
       business_release.pop
     end
@@ -70,7 +70,7 @@ RSpec.describe "Automatic tracing finish resource isolation" do
     start_slow_finish
 
     expect(@runtime.offload.queue_depth).to eq(0)
-    queued = Phronomy::Blocking.call_async { :business_completed }
+    queued = Phronomy::Invocation.run_async { :business_completed }
     expect(@runtime.offload.queue_depth).to eq(1)
     @business_release << true
     running.wait_result(timeout: 3)
@@ -85,13 +85,13 @@ RSpec.describe "Automatic tracing finish resource isolation" do
     configure_tracer
     business_started = Queue.new
     @business_release = business_release = Queue.new
-    running = Phronomy::Blocking.call_async do
+    running = Phronomy::Invocation.run_async do
       business_started << true
       business_release.pop
       :running_completed
     end
     take(business_started)
-    queued = Phronomy::Blocking.call_async { :queued_completed }
+    queued = Phronomy::Invocation.run_async { :queued_completed }
     expect(@runtime.offload.queue_depth).to eq(1)
 
     expect(finish_without_blocking("independent")).to be_nil
@@ -119,7 +119,7 @@ RSpec.describe "Automatic tracing finish resource isolation" do
     expect(take(@warnings)).to match(/automatic tracing finish failed for refused: Phronomy::BackpressureError/)
     expect(@warnings.empty?).to be(true)
     expect(@trace_pool.queue_depth).to eq(100)
-    expect(Phronomy::Blocking.call_async { :business_completed }.wait_result(timeout: 3))
+    expect(Phronomy::Invocation.run_async { :business_completed }.wait_result(timeout: 3))
       .to eq(:business_completed)
     expect(@finished.empty?).to be(true)
     @release << true

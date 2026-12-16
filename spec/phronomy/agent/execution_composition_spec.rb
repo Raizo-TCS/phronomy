@@ -46,8 +46,8 @@ RSpec.describe "Execution with real Agent admission and terminal persistence" do
   it "composes each Agent's final value while keeping its materialization listener" do
     events = Queue.new
     agents = Array.new(2) { CompositionContractAgent.new { |event| events << event.type } }
-    result = Phronomy::Execution.run_async(agents, timeout: 2) do |agent, execution|
-      agent.invoke_async("question", invocation_context: execution.invocation_context)
+    result = Phronomy::Invocation.compose_async(agents, timeout: 2) do |agent, execution|
+      agent.invoke_async("question", invocation_context: execution.context)
         .map { |response| response.fetch(:output).upcase }
     end
     expect(result.wait_result(timeout: 3).map(&:value)).to eq(["ANSWER", "ANSWER"])
@@ -61,9 +61,9 @@ RSpec.describe "Execution with real Agent admission and terminal persistence" do
       individual = Phronomy::Concurrency::CancellationToken.new
       agent = CompositionContractAgent.new
       agent_result = nil
-      combined = Phronomy::Execution.run_async([agent], cancellation_token: whole) do |input, execution|
+      combined = Phronomy::Invocation.compose_async([agent], cancellation_token: whole) do |input, execution|
         agent_result = input.invoke_async("question", config: {cancellation_token: individual},
-          invocation_context: execution.invocation_context)
+          invocation_context: execution.context)
         agent_result.map { |response| response.fetch(:output) }
       end
       Timeout.timeout(2) { @started.pop }
@@ -86,9 +86,9 @@ RSpec.describe "Execution with real Agent admission and terminal persistence" do
 
   it "does not admit a new Agent operation with a normally closed context" do
     context = nil
-    Phronomy::Execution.run([1]) do |_, execution|
-      context = execution.invocation_context
-      Phronomy::TaskResult.completed(:done)
+    Phronomy::Invocation.compose([1]) do |_, execution|
+      context = execution.context
+      Phronomy::AsyncResult.completed(:done)
     end
     expect(RubyLLM).not_to receive(:chat)
     result = CompositionContractAgent.new.invoke_async("late", invocation_context: context)

@@ -62,7 +62,7 @@ RSpec.describe "Tool#call_async compatibility" do
     allow(runtime).to receive(:event_loop).and_return(event_loop_dbl)
     registry = instance_double(Phronomy::Agent::ExecutionRegistry, supervise_agent_operation: nil)
     allow(Phronomy::Agent::ExecutionRegistry).to receive(:for).with(event_loop_dbl).and_return(registry)
-    operation = Phronomy::TaskResult.deferred(name: "offloaded-tool")
+    operation = Phronomy::AsyncResult.deferred(name: "offloaded-tool")
     operation.complete("ok")
 
     expect(Phronomy::Tool::ToolExecutor).to receive(:call_async).with(
@@ -93,7 +93,7 @@ RSpec.describe "Tool#call_async compatibility" do
       end
 
       def call_async(args, cancellation_token: nil, config: {})
-        task = Phronomy::TaskResult.deferred(name: "custom-async-tool")
+        task = Phronomy::AsyncResult.deferred(name: "custom-async-tool")
         task.complete("#{args.fetch(:value)}:#{config.fetch(:suffix, "done")}")
         task
       end

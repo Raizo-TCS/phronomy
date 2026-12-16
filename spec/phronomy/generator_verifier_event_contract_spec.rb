@@ -4,7 +4,7 @@ require "spec_helper"
 require "timeout"
 
 # Domain event interpretation is tested through the private Generation operation
-# port. Public Agent/TaskResult binding is covered by agent_operation_spec and
+# port. Public Agent/AsyncResult binding is covered by agent_operation_spec and
 # the real-Agent GeneratorVerifier integration suite.
 RSpec.describe Phronomy::GeneratorVerifier do
   let(:draft_json) { '{"answer":"answer","confidence":0.9,"citations":[{"source":"ref"}]}' }
@@ -26,7 +26,7 @@ RSpec.describe Phronomy::GeneratorVerifier do
   def scripted_agent(&script)
     Class.new do
       define_method(:start) do |input, listener:, **keywords|
-        task = Phronomy::TaskResult.new(name: "generator-verifier-contract")
+        task = Phronomy::AsyncResult.new(name: "generator-verifier-contract")
         script.call(input, ->(event) {
           value = listener.call(event)
           task.complete(nil) if %i[done error timeout cancelled].include?(event.type)

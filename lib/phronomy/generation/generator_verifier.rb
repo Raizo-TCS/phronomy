@@ -17,7 +17,7 @@ module Phronomy
       primary = nil
       begin
         returned = yield pipeline
-        value = returned.is_a?(Phronomy::TaskResult) ? returned.wait_result : returned
+        value = returned.is_a?(Phronomy::AsyncResult) ? returned.wait_result : returned
       rescue Exception => error # rubocop:disable Lint/RescueException -- retain Interrupt during cleanup
         primary = error
         raise
@@ -94,7 +94,7 @@ module Phronomy
         build_result(state)
       end
     rescue => error
-      invocation ? invocation.fail_start(error) : Phronomy::TaskResult.failed(error)
+      invocation ? invocation.fail_start(error) : Phronomy::AsyncResult.failed(error)
     end
 
     # Notifications issued in the current invocation, including already-answered
@@ -114,13 +114,13 @@ module Phronomy
       end
       current&.cancel
       tasks = operations.filter_map(&:cancel_async)
-      Phronomy::TaskResult.all_settled(tasks).map do |outcomes|
+      Phronomy::AsyncResult.all_settled(tasks).map do |outcomes|
         failure = outcomes.find(&:error)
         raise failure.error if failure
         !!current || !tasks.empty?
       end
     rescue => error
-      Phronomy::TaskResult.failed(error)
+      Phronomy::AsyncResult.failed(error)
     end
 
     def release!

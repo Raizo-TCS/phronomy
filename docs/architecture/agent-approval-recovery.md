@@ -12,7 +12,7 @@ G3h extends the same public decision operation to a supported [native parent's o
 
 ## Keep the decision, owner transition and caller observation separate
 
-An approval transaction and its reply are different facts. The retained operation captures immutable before/after evidence, the exact request and decision, original Store identity, and the original owner. It exposes `ApprovalRecoveryError` only while retaining the uncertain obligation. A later observation does not reopen the failed approval TaskResult.
+An approval transaction and its reply are different facts. The retained operation captures immutable before/after evidence, the exact request and decision, original Store identity, and the original owner. It exposes `ApprovalRecoveryError` only while retaining the uncertain obligation. A later observation does not reopen the failed approval AsyncResult.
 
 For example, `approve_async` can fail with `ApprovalRecoveryError` while the original `invoke_async` observation remains attached to the execution. If reconciliation confirms the committed decision, the original invocation and a new execution observation may both receive the eventual result; the failed approval observation remains failed.
 
@@ -36,7 +36,7 @@ For example, a committed `approved: true` decision can release the previously wa
 | Method or value | Contract |
 | --- | --- |
 | `pending_approval_recovery(execution_id:)` | Local lookup on this exact Agent incarnation's existing registry; no persistence access, Runtime creation or coordinator creation. Requires a nonempty String. |
-| `reconcile_approval_async(recovery:)` | Fresh `TaskResult<ApprovalRecoveryResult>` for explicit readback and original-owner application. |
+| `reconcile_approval_async(recovery:)` | Fresh `AsyncResult<ApprovalRecoveryResult>` for explicit readback and original-owner application. |
 | `reconcile_approval(recovery:)` | Blocking host-thread equivalent. The EventLoop reentrancy guard runs before starting an observation. |
 | `ApprovalRecovery` | Frozen, privately constructed capability with `agent_id`, `execution_id`, `approval_request_id`, `recovery_id` and `approved` readers. |
 | `ApprovalRecoveryError` | Retained responsibility with code `agent.approval_recovery`; `original_error` preserves the initial failure and `cause` the immediate failure. It is not a business-failure verdict. |
@@ -67,7 +67,7 @@ Confirmed pre-state restores the same request, invocation, suspended cancellatio
 
 For example, if the first Tool child was admitted and registration of a later child failed, recovery must not recreate or restart the first child. It resumes only missing registrations whose non-admission is known. Missing sessions observed later are not proof that earlier business effects never ran.
 
-`resumed` includes an admitted continuation that subsequently fails or is cancelled; its execution observation reports the actual outcome. Repeated resolved receipts provide independent execution TaskResults. A timeout while waiting on one does not cancel the authorized work, and closing one observer does not settle the private canonical continuation task.
+`resumed` includes an admitted continuation that subsequently fails or is cancelled; its execution observation reports the actual outcome. Repeated resolved receipts provide independent execution AsyncResults. A timeout while waiting on one does not cancel the authorized work, and closing one observer does not settle the private canonical continuation task.
 
 For example, a caller may time out while an approved report read is still running, then observe the same retained continuation through a later receipt. The Tool count must remain one, even though the application obtains two distinct execution observations.
 
@@ -250,7 +250,7 @@ For example, both reports contain the following complete observation, including 
 
 The following complete helper makes one decision and, only after `ApprovalRecoveryError`, performs one explicit reconciliation. It returns a restoration receipt tied to the original request, a resumed execution observation, or retained pending recovery. It does not loop, automatically write another decision, transfer ownership or manufacture a replacement Agent.
 
-For example, a rolled-back decision returns `approval_restored` with the original request and historical restoration receipt. The original invocation may already report cancellation because recovery honored captured cancellation; the application must inspect that outcome before presenting another approval. A committed decision returns `resumed` with an execution TaskResult. If readback is unavailable, the caller retains the Agent and capability and chooses when to observe again.
+For example, a rolled-back decision returns `approval_restored` with the original request and historical restoration receipt. The original invocation may already report cancellation because recovery honored captured cancellation; the application must inspect that outcome before presenting another approval. A committed decision returns `resumed` with an execution AsyncResult. If readback is unavailable, the caller retains the Agent and capability and chooses when to observe again.
 
 <!-- example: recovery-handler -->
 ```ruby
@@ -299,7 +299,7 @@ For example, an approval owned by an Orchestrator/Team participant must continue
 
 Recovery can finish on the original running or draining Runtime. A stopped owner cannot be replaced through these methods, and unresolved responsibility prevents complete cleanup. Positive mechanism evidence that the initial save was never admitted can restore the ordinary wait and preserve the ordinary error; a missing handle or generic submission exception does not establish that evidence.
 
-For example, shutdown while an uncertain save/read still has physical work cannot report successful release merely because its waiting TaskResult ended. Conversely, restoring a wait does not release the Agent job: its ordinary cancellation and shutdown obligations continue, and an already captured cancellation can immediately move that job to terminal handling.
+For example, shutdown while an uncertain save/read still has physical work cannot report successful release merely because its waiting AsyncResult ended. Conversely, restoring a wait does not release the Agent job: its ordinary cancellation and shutdown obligations continue, and an already captured cancellation can immediately move that job to terminal handling.
 
 The backend must establish that the prior transaction has settled and authoritative readback is ordered after it, with the Store's guard and atomicity guarantees intact. Local worker quiescence, a matching revision or an in-memory test does not prove these properties for every remote database. There is no claim of exactly-once external effects after a process crash.
 

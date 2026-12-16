@@ -86,7 +86,7 @@ RSpec.describe Phronomy::Concurrency::CancellationToken, "callback lifecycle" do
       Phronomy.configuration.offload_pool_size = 1
       started = Queue.new
       release = Queue.new
-      first = Phronomy::Blocking.call_async do
+      first = Phronomy::Invocation.run_async do
         started << true
         release.pop
       end
@@ -95,14 +95,14 @@ RSpec.describe Phronomy::Concurrency::CancellationToken, "callback lifecycle" do
       token = described_class.new
       token.on_cancel { raise ArgumentError, "application observer failed" }
       effects = []
-      queued = Phronomy::Blocking.call_async(cancellation_token: token) { effects << :executed }
+      queued = Phronomy::Invocation.run_async(cancellation_token: token) { effects << :executed }
 
       expect { token.cancel! }.not_to raise_error
       expect(queued.status).to eq(:cancelled)
       expect { queued.wait_result(timeout: 2) }.to raise_error(Phronomy::CancellationError)
       release << true
       first.wait_result(timeout: 2)
-      expect(Phronomy::Blocking.call_async { :after_cancelled_work }.wait_result(timeout: 2)).to eq(:after_cancelled_work)
+      expect(Phronomy::Invocation.run_async { :after_cancelled_work }.wait_result(timeout: 2)).to eq(:after_cancelled_work)
       expect(effects).to be_empty
     ensure
       release << true if release

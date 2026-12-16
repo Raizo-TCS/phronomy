@@ -32,13 +32,13 @@ For example, `parent.reconcile_outcome(recovery: recovery)` can confirm that an 
 | Operation or family | Arguments and defaults | Result and sync/async symmetry | Lifetime and boundary |
 | --- | --- | --- | --- |
 | `pending_outcome_recovery` | Required `execution_id:`; nonempty String. | Exact `OutcomeRecovery` or `nil`; local lookup has no async partner because it performs no I/O. | Original incarnation only; resolved recovery leaves the pending index. |
-| `reconcile_outcome` / `reconcile_outcome_async` | Required exact `recovery:`; no retry flag or timeout argument. | `OutcomeRecoveryResult` / fresh `TaskResult<OutcomeRecoveryResult>`. | Reads persistence and may apply a confirmed fact locally; never retries storage or business work. Pure proof reconstruction is permitted after physical settlement. |
+| `reconcile_outcome` / `reconcile_outcome_async` | Required exact `recovery:`; no retry flag or timeout argument. | `OutcomeRecoveryResult` / fresh `AsyncResult<OutcomeRecoveryResult>`. | Reads persistence and may apply a confirmed fact locally; never retries storage or business work. Pure proof reconstruction is permitted after physical settlement. |
 | `retry_outcome` / `retry_outcome_async` | Required exact `recovery:`; no implicit application-policy default. | Same receipt family / fresh task. | Explicit captured-write permission only; rechecks exact pre-state and current native authority. |
 | `retry_outcome_submission` / `retry_outcome_submission_async` | Required exact `recovery:`; no new preparation-retry option. | Same receipt family / fresh task. | Only positive first-submission refusal authorizes submission. An admitted preparation failure does not qualify. |
 | `TerminalRecovery` | Existing terminal-only family. | Existing final-result semantics. | Native waits do not become terminal results; the native preparation opt-in does not broaden standalone preparation recovery. |
 | `ApprovalRecovery` | Existing exact decision capability and reconciliation operations. | Existing decision and continuation receipts. | Read-only recovery of a decision; restoring a pre-state wait does not submit approval again. |
 
-The synchronous recovery methods reject EventLoop reentrancy. Observation timeout and cancellation belong to `TaskResult`; they do not terminate the physical operation, transfer ownership or authorize a concurrent write. The original failed observation stays failed even after a later recovery succeeds.
+The synchronous recovery methods reject EventLoop reentrancy. Observation timeout and cancellation belong to `AsyncResult`; they do not terminate the physical operation, transfer ownership or authorize a concurrent write. The original failed observation stays failed even after a later recovery succeeds.
 
 | Confirmed saved kind | Meaning of recovery-owner release | Remaining job responsibility |
 | --- | --- | --- |

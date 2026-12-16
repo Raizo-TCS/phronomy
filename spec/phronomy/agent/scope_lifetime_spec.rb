@@ -16,7 +16,7 @@ RSpec.describe "DX05-E Agent scope and incarnation lifetime" do
   let(:registry) { agent.__execution_environment.registry }
 
   def on_loop(&action)
-    completion = Phronomy::TaskResult.deferred
+    completion = Phronomy::AsyncResult.deferred
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_command|
       completion.complete(action.call)
@@ -91,7 +91,7 @@ RSpec.describe "DX05-E Agent scope and incarnation lifetime" do
       agent.resolve_async("execution", expected_execution_revision: 0, subject: {}, outcome: :failed),
       agent.start_reserved_async(reservation: nil, input: "x")]
     tasks.each do |task|
-      expect(task).to be_a(Phronomy::TaskResult)
+      expect(task).to be_a(Phronomy::AsyncResult)
       expect { task.wait_result }.to raise_error(Phronomy::AgentUnloadedError)
     end
   end
@@ -389,14 +389,14 @@ RSpec.describe "DX05-E Agent scope and incarnation lifetime" do
     expect(task.wait_result).to be(true)
   end
 
-  it "owns multiple new Agents and unwraps a returned TaskResult" do
+  it "owns multiple new Agents and unwraps a returned AsyncResult" do
     first = second = nil
     result = Phronomy::Agent.open_scope do |scope|
       first = scope.create(agent_class, persistence: store)
       second = scope.create_async(agent_class, persistence: store).wait_result
       expect(scope.load(agent_class, first.agent_id, persistence: store)).to equal(first)
       expect(scope.load_async(agent_class, first.agent_id, persistence: store).wait_result).to equal(first)
-      Phronomy::TaskResult.completed(:answer)
+      Phronomy::AsyncResult.completed(:answer)
     end
     expect(result).to eq(:answer)
     [first, second].each { |a| expect { a.transcript }.to raise_error(Phronomy::AgentUnloadedError) }

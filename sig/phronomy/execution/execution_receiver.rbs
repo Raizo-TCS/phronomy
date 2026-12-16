@@ -10,7 +10,7 @@ module Phronomy
     def current?: () -> bool
     def synchronize: [V] () { () -> V } -> V
     def admit: [V] (ExecutionReceiver receiver) { () -> V } -> V
-    def post: (ExecutionReceiver receiver, untyped message, admission: bool, completion: TaskResult[untyped]?) -> bool
+    def post: (ExecutionReceiver receiver, untyped message, admission: bool, completion: AsyncResult[untyped]?) -> bool
     def route: (ExecutionReceiver receiver, type: Symbol, payload: untyped) { () -> String? } -> bool
   end
 
@@ -30,7 +30,7 @@ module Phronomy
 
     def synchronize: [V] () { () -> V } -> V
     def admit: [V] () { () -> V } -> V
-    def post_message: (untyped message, ?admission: bool, ?completion: TaskResult[untyped]?) -> bool
+    def post_message: (untyped message, ?admission: bool, ?completion: AsyncResult[untyped]?) -> bool
     def route_event: (type: Symbol, ?payload: untyped) { () -> String? } -> bool
     def assert_serial_owner!: () -> void
   end

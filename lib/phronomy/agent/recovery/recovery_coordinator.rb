@@ -101,7 +101,7 @@ module Phronomy
             "load must register on_event"
         end
 
-        completion = Phronomy::TaskResult.deferred(
+        completion = Phronomy::AsyncResult.deferred(
           name: "agent-recovery-load:#{execution.execution_id}"
         )
         command = InstallCommand.new(
@@ -177,7 +177,7 @@ module Phronomy
         end
         completion
       rescue => caught
-        completion ||= Phronomy::TaskResult.deferred(
+        completion ||= Phronomy::AsyncResult.deferred(
           name: "agent-recovery-resolve:#{execution_id}"
         )
         agent.send(:_fail_result_task, completion, caught)

@@ -604,7 +604,7 @@ module Phronomy
           # first so reused workers retain every outstanding physical boundary.
           settled = Array(observations[agent_id]).map do |operation|
             Phronomy::AsyncOperation.finalize(name: "team-child-quiescence",
-              cleanup: -> { Phronomy::TaskResult.completed(nil) },
+              cleanup: -> { Phronomy::AsyncResult.completed(nil) },
               on_cleanup_error: ->(_value, _primary, error) { error }) { operation }
           end
           Phronomy::AsyncOperation.finalize(name: "team-child-release",
@@ -612,7 +612,7 @@ module Phronomy
             on_cleanup_error: ->(_value, _primary, error) {
               report_child_release_failure(id, agent_id, error)
               error
-            }) { Phronomy::TaskResult.all_settled(settled) }
+            }) { Phronomy::AsyncResult.all_settled(settled) }
         rescue => error
           report_child_release_failure(id, agent_id, error)
         end
@@ -665,7 +665,7 @@ module Phronomy
             raise Phronomy::ToolError, schema_error if schema_error
             execute_async(**validated, cancellation_token: cancellation_token, config: config)
           rescue => error
-            Phronomy::TaskResult.deferred(name: "team-operation-failed").tap { |task| task.fail(error) }
+            Phronomy::AsyncResult.deferred(name: "team-operation-failed").tap { |task| task.fail(error) }
           end
           define_method(:execute_async) do |config: {}, cancellation_token: nil, **arguments|
             key = config.fetch(:phronomy_tool_invocation_id)

@@ -28,7 +28,7 @@ RSpec.describe "Tool child execution environment" do
 
   it "submits authorization to the supplied environment and applies its result only on delivery" do
     child = invocation
-    operation = Phronomy::TaskResult.deferred
+    operation = Phronomy::AsyncResult.deferred
     work = nil
     expect(environment).to receive(:submit_authorization).with(
       timeout: 3, cancellation_token: nil
@@ -52,7 +52,7 @@ RSpec.describe "Tool child execution environment" do
     child = invocation
     child.restore_state!(status: :authorized)
     child.mark_queued!
-    operation = Phronomy::TaskResult.deferred
+    operation = Phronomy::AsyncResult.deferred
     work = nil
     expect(environment).to receive(:submit).with(cancellation_token: nil, on_full: :raise) { |&block|
       work = block

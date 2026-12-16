@@ -51,7 +51,7 @@ RSpec.describe "Synchronous participant application through the original Runtime
   def result_of(task) = task.wait_result(timeout: 8)
 
   def owner_barrier(&action)
-    completion = Phronomy::TaskResult.deferred(name: "synchronous-participant-owner-barrier")
+    completion = Phronomy::AsyncResult.deferred(name: "synchronous-participant-owner-barrier")
     receiver = Object.new
     receiver.define_singleton_method(:deliver_on_event_loop) do |_message|
       completion.complete(action ? action.call : true)

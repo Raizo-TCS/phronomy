@@ -130,15 +130,15 @@ Diagnostic failures do not replace the operation error or repeat work.
 | C13, Execution | Neutral logical/physical completion and asynchronous finalization composition |
 
 The private `AsyncOperation.finalize` captures startup failure, observes a
-TaskResult's logical and physical completion, starts one supplied cleanup
+AsyncResult's logical and physical completion, starts one supplied cleanup
 operation and observes its completion. The owner supplies error combination.
 It is independent of application Execution cancellation and contains no Agent,
 Store, Tool or provider policy. A callback-only source is not accepted by this
-private finalization API; the start and cleanup functions must return TaskResults.
+private finalization API; the start and cleanup functions must return AsyncResults.
 
 This does not add a public finally, async scope or one-shot Agent API. The
 concrete Tool does not regain a dependency on the application `run_once`
-composition, and does not manually settle TaskResults. Agent release decisions
+composition, and does not manually settle AsyncResults. Agent release decisions
 are not moved into Execution or Engine.
 
 ## Runtime reference lifetime

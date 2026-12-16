@@ -18,7 +18,7 @@ module Phronomy
 
       def register(session, result_task, source_name: "#{result_task.name}-source")
         assert_event_loop!
-        source = Phronomy::TaskResult.deferred(name: source_name)
+        source = Phronomy::AsyncResult.deferred(name: source_name)
         source.on_complete do |invocation, error|
           @on_complete.call(
             execution_id: session.context.execution_id,
@@ -93,7 +93,7 @@ module Phronomy
       private
 
       def register_child(child, session, parent_event_sink)
-        completion = Phronomy::TaskResult.deferred(name: "tool-session:#{child.id}")
+        completion = Phronomy::AsyncResult.deferred(name: "tool-session:#{child.id}")
         completion.on_complete do |_result, error|
           next unless error
 

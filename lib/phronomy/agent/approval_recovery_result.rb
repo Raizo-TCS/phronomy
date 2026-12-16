@@ -46,7 +46,7 @@ module Phronomy
           raise ArgumentError, "only confirmed approval pre-state can restore the wait"
         end
         if continuation_state == :resumed
-          unless outcome == :confirmed_post && execution_task.is_a?(Phronomy::TaskResult)
+          unless outcome == :confirmed_post && execution_task.is_a?(Phronomy::AsyncResult)
             raise ArgumentError, "resumed approval requires confirmed post-state and an execution observation"
           end
         elsif !execution_task.nil?

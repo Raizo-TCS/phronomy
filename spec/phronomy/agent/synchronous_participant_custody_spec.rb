@@ -59,7 +59,7 @@ RSpec.describe "Synchronous participant custody before a live session" do
   def result_of(task) = task.wait_result(timeout: 5)
 
   def on_owner(&action)
-    result = Phronomy::TaskResult.deferred
+    result = Phronomy::AsyncResult.deferred
     receiver = Object.new
     receiver.define_singleton_method(:deliver_on_event_loop) do |_message|
       result.complete(action.call)

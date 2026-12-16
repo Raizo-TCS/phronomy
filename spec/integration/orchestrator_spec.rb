@@ -28,7 +28,7 @@ RSpec.describe "Group 34: Orchestrator", :integration do
         {output: out, messages: []}
       end
       define_method(:invoke_async) do |input, **_kw|
-        t = Phronomy::TaskResult.new(name: "stub-async")
+        t = Phronomy::AsyncResult.new(name: "stub-async")
         Thread.new do
           t.complete(invoke(input))
         rescue => e
@@ -47,7 +47,7 @@ RSpec.describe "Group 34: Orchestrator", :integration do
         raise "subagent_failure"
       end
       define_method(:invoke_async) do |input, **_kw|
-        t = Phronomy::TaskResult.new(name: "stub-async")
+        t = Phronomy::AsyncResult.new(name: "stub-async")
         Thread.new do
           t.complete(invoke(input))
         rescue => e
@@ -159,7 +159,7 @@ RSpec.describe "Group 34: Orchestrator", :integration do
           {output: "ok", messages: []}
         end
         define_method(:invoke_async) do |input, **_kw|
-          t = Phronomy::TaskResult.new(name: "stub-async")
+          t = Phronomy::AsyncResult.new(name: "stub-async")
           Thread.new do
             t.complete(invoke(input))
           rescue => e
@@ -241,7 +241,7 @@ RSpec.describe "Group 34: Orchestrator", :integration do
           {output: "echo:#{input}", messages: []}
         end
         define_method(:invoke_async) do |input, **_kw|
-          t = Phronomy::TaskResult.new(name: "stub-async")
+          t = Phronomy::AsyncResult.new(name: "stub-async")
           Thread.new do
             t.complete(invoke(input))
           rescue => e
@@ -268,7 +268,7 @@ RSpec.describe "Group 34: Orchestrator", :integration do
           {output: "ok", messages: []}
         end
         define_method(:invoke_async) do |input, config: {}, **_kw|
-          t = Phronomy::TaskResult.new(name: "stub-async")
+          t = Phronomy::AsyncResult.new(name: "stub-async")
           Thread.new do
             t.complete(invoke(input, config: config))
           rescue => e

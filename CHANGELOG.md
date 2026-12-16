@@ -12,6 +12,21 @@ Release history for 0.14.0 and earlier is archived in
 
 ## [Unreleased]
 
+### Changed
+
+- Use `Invocation.run[_async]` for synchronous jobs and `Invocation.compose[_async]`
+  for asynchronous starters. The synchronous entry points wait for the same work.
+  A parent session starts batch positions in order and arbitrates completion,
+  timeouts and cancellation on the EventLoop.
+- Rename `TaskResult` to `AsyncResult`. A stopped dispatcher can now surface
+  `ExecutionIncompleteError` with the frozen partial outcomes and original cause.
+
+### Removed
+
+- Remove `Blocking`, `Execution.run[_async]` and the shared `Runnable` mixin.
+  Existing Agent and Workflow entry points retain their own behavior.
+  See the [invocation migration](docs/migrations/invocation.md).
+
 ## [0.39.0] - 2026-12-14
 
 ### Changed

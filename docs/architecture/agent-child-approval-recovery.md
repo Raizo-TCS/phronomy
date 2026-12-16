@@ -360,7 +360,7 @@ end
 
 The added behavior extends the existing approval recovery capability rather than creating another set of reconciliation methods. The hosted result adds a separate capability because a result observation and the authority to detach a parent/child pair have different lifetimes.
 
-For example, making `execution_task` a hosted handle would break callers that use TaskResult cancellation and callbacks. Instead it remains a TaskResult, while the optional hosted handle carries the exact existing detach contract.
+For example, making `execution_task` a hosted handle would break callers that use AsyncResult cancellation and callbacks. Instead it remains an AsyncResult, while the optional hosted handle carries the exact existing detach contract.
 
 | Comparison | Decision | Reason |
 | --- | --- | --- |

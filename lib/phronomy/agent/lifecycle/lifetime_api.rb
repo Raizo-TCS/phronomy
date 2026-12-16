@@ -7,16 +7,16 @@ module Phronomy
     # @api private
     module LifetimeApi
       # Releases only the Runtime incarnation; durable state and Store stay intact.
-      # @return [TaskResult<Boolean>]
+      # @return [AsyncResult<Boolean>]
       # @api public
       def unload_async
-        return Phronomy::TaskResult.completed(false) if @_phronomy_runtime_owner_state == :unloaded
+        return Phronomy::AsyncResult.completed(false) if @_phronomy_runtime_owner_state == :unloaded
 
         __assert_agent_accessible!
         transition, start = __execution_environment.ownership.reserve_unload(self)
         start ? transition.start : transition.result
       rescue => error
-        Phronomy::TaskResult.failed(error)
+        Phronomy::AsyncResult.failed(error)
       end
 
       # A timeout stops this wait, never the accepted release.
@@ -100,7 +100,7 @@ module Phronomy
         value
       rescue Phronomy::AgentUnloadedError, Phronomy::AgentBusyError, Phronomy::RuntimeShutdownError => error
         raise unless async
-        Phronomy::TaskResult.failed(error)
+        Phronomy::AsyncResult.failed(error)
       ensure
         lease&.release unless followed
       end

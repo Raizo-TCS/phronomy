@@ -119,7 +119,7 @@ RSpec.describe "Team-owned child lifetime" do
     failing = true
     worker.define_method(:unload_async) do
       attempts << agent_id
-      failing ? Phronomy::TaskResult.failed(IOError.new("release storage unavailable")) : super()
+      failing ? Phronomy::AsyncResult.failed(IOError.new("release storage unavailable")) : super()
     end
     logger = Object.new
     def logger.error(*) = raise(IOError, "report unavailable")

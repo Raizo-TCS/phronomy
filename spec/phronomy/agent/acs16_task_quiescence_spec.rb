@@ -103,7 +103,7 @@ def build_acs16_cancellation_chat(tool_instance)
   chat
 end
 
-RSpec.describe "ACS-16 TaskResult settlement and physical quiescence" do
+RSpec.describe "ACS-16 AsyncResult settlement and physical quiescence" do
   after do
     Phronomy.reset_runtime!
   rescue
@@ -168,7 +168,7 @@ RSpec.describe "ACS-16 TaskResult settlement and physical quiescence" do
     let(:tool_instance) { ACS16BlockingTool.new }
     let(:agent) { ACS16CancellationAgent.new }
 
-    it "keeps the Execution TaskResult and Agent admission nonterminal until abandoned Tool work is quiescent" do
+    it "keeps the Execution AsyncResult and Agent admission nonterminal until abandoned Tool work is quiescent" do
       started = Queue.new
       release = Queue.new
       ACS16BlockingTool.started_queue = started
@@ -193,7 +193,7 @@ RSpec.describe "ACS-16 TaskResult settlement and physical quiescence" do
       token.cancel!
 
       # Logical result authority is revoked immediately, but the owning Tool
-      # block is still physically live, so the top-level TaskResult cannot settle and
+      # block is still physically live, so the top-level AsyncResult cannot settle and
       # the Agent admission cannot be reused.
       expect(original).not_to be_done
       competing = agent.invoke_async("competing top-level execution")
@@ -263,7 +263,7 @@ RSpec.describe "ACS-16 TaskResult settlement and physical quiescence" do
       expect(agent.pending_terminal_recovery(execution_id: failure.execution_id)).to equal(failure.recovery)
     end
 
-    it "does not encode stale terminal-result rejection as parent TaskResult settlement" do
+    it "does not encode stale terminal-result rejection as parent AsyncResult settlement" do
       source = File.read(
         File.expand_path("../../../lib/phronomy/agent/execution/execution_coordinator.rb", __dir__)
       )
@@ -296,7 +296,7 @@ RSpec.describe "ACS-16 TaskResult settlement and physical quiescence" do
       )
 
       # A closed agent delivers :error through the already-bound Agent listener
-      # before TaskResult settlement.
+      # before AsyncResult settlement.
       agent.send(:close!)
       task = agent.invoke_async("closed agent invoke")
       expect { task.wait_result }.to raise_error(Phronomy::Error, /agent is closed/)
@@ -421,7 +421,7 @@ RSpec.describe "ACS-16 TaskResult settlement and physical quiescence" do
       )
 
       # The canonical Agent listener is allowed to fail on a nonterminal
-      # :approval_required notification without settling the execution TaskResult.
+      # :approval_required notification without settling the execution AsyncResult.
       task = agent.invoke_async("run hitl tool")
 
       Timeout.timeout(2) do
@@ -435,19 +435,19 @@ RSpec.describe "ACS-16 TaskResult settlement and physical quiescence" do
       expect(task).not_to be_done
     end
 
-    it "handles supervise_agent_operation on an operation without physical_complete? (plain TaskResult)" do
-      # A cooperative tool that returns a pre-completed plain Phronomy::TaskResult.
+    it "handles supervise_agent_operation on an operation without physical_complete? (plain AsyncResult)" do
+      # A cooperative tool that returns a pre-completed plain Phronomy::AsyncResult.
       # This exercises the `elsif operation.respond_to?(:done?)` branch in
       # supervise_agent_operation, which fires when the operation lacks
       # physical_complete? but has done?.
       cooperative_cls = Class.new(Phronomy::Tool::Base) do
         tool_name "acs16_cooperative_tool"
-        description "Cooperative tool returning a plain TaskResult"
+        description "Cooperative tool returning a plain AsyncResult"
         execution_mode :cooperative
         param :value, type: :string, desc: "Value"
 
         def call_async(args, cancellation_token: nil, config: {})
-          task = Phronomy::TaskResult.deferred(name: "acs16-plain-task")
+          task = Phronomy::AsyncResult.deferred(name: "acs16-plain-task")
           task.complete("coop:#{args.fetch(:value, "x")}")
           task
         end

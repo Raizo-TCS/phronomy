@@ -11,7 +11,7 @@ RSpec.describe Phronomy::ExecutionNotifications do
       raise IOError, "reporter unavailable"
     end
 
-    task = Phronomy::TaskResult.deferred
+    task = Phronomy::AsyncResult.deferred
     token = Phronomy::Concurrency::CancellationToken.new
     worker = Phronomy::Concurrency::PhysicalCompletionTask.deferred
     observers = {on_complete: task, on_cancel: token, on_physical_complete: worker}
@@ -45,7 +45,7 @@ RSpec.describe Phronomy::ExecutionNotifications do
       config.logger = nil
       failure = IOError.new("observer failed")
       expect(failure).not_to receive(:message)
-      Phronomy::TaskResult.completed(42).on_complete { raise failure }
+      Phronomy::AsyncResult.completed(42).on_complete { raise failure }
     end
   end
 

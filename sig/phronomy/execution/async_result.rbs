@@ -1,0 +1,22 @@
+module Phronomy
+  class AsyncResult[A]
+    @execution_scope: _ExecutionScope?
+    def __bind_execution: (_ExecutionScope? scope) -> self
+    def __execution_scope: () -> _ExecutionScope?
+    def self.completed: [V] (V value, ?name: String?) -> AsyncResult[V]
+                      | (?name: String?) -> AsyncResult[nil]
+    def self.failed: (Exception error, ?name: String?) -> AsyncResult[untyped]
+    def self.all_settled: [V] (Array[AsyncResult[V]] results) -> AsyncResult[Array[Execution::Outcome[V]]]
+    attr_reader name: String?
+    attr_reader parent: AsyncResult[untyped]?
+
+    def status: () -> (:pending | :completed | :failed | :cancelled)
+    def done?: () -> bool
+    def alive?: () -> bool
+    def wait_result: (?timeout: Numeric?) -> A
+    def on_complete: () { (A?, Exception?) -> void } -> self
+    def map: [B] () { (A) -> B } -> AsyncResult[B]
+    def flat_map: [B] () { (A) -> AsyncResult[B] } -> AsyncResult[B]
+  end
+
+end

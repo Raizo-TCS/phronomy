@@ -104,7 +104,7 @@ RSpec.describe Phronomy::Integrations::OrderedEventDelivery do
 
   it "reports worker admission failure without leaving flush pending" do
     failure = Phronomy::BackpressureError.new("pool full")
-    allow(Phronomy::Blocking).to receive(:call_async).and_return(Phronomy::TaskResult.failed(failure))
+    allow(Phronomy::Invocation).to receive(:run_async).and_return(Phronomy::AsyncResult.failed(failure))
     delivery = described_class.new { raise "must not deliver" }
     expect { delivery.publish(type: "done") }.to raise_error { |error| expect(error).to equal(failure) }
     expect { delivery.close_and_wait(timeout: 2) }.to raise_error { |error| expect(error).to equal(failure) }
@@ -201,7 +201,7 @@ RSpec.describe Phronomy::Integrations::OrderedEventDelivery do
   end
 
   it "does not acquire execution resources for an empty scope" do
-    expect(Phronomy::Blocking).not_to receive(:call_async)
+    expect(Phronomy::Invocation).not_to receive(:run_async)
     expect(described_class.open(deliver: ->(_) {}) { :empty }).to eq(:empty)
   end
 
@@ -240,7 +240,7 @@ RSpec.describe Phronomy::Integrations::OrderedEventDelivery do
     started = Queue.new
     release = Queue.new
     task = nil
-    allow(Phronomy::Blocking).to receive(:call_async).and_wrap_original do |original, **args, &block|
+    allow(Phronomy::Invocation).to receive(:run_async).and_wrap_original do |original, **args, &block|
       task = original.call(**args, &block)
     end
     delivery = described_class.new { |_|

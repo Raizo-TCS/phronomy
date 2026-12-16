@@ -128,7 +128,7 @@ RSpec.describe "Handoff dispatch recovery through the original Runtime" do
   end
 
   def owner_barrier(&action)
-    completion = Phronomy::TaskResult.deferred(name: "handoff-dispatch-owner-barrier")
+    completion = Phronomy::AsyncResult.deferred(name: "handoff-dispatch-owner-barrier")
     receiver = Object.new
     receiver.define_singleton_method(:deliver_on_event_loop) { |_message| completion.complete(action ? action.call : true) }
     source.__execution_environment.registry.post(Struct.new(:coordinator).new(receiver), completion: completion)

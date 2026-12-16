@@ -847,7 +847,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
     original = IOError.new("original save error")
     immediate = IOError.new("later read error")
     error = Phronomy::Agent::TerminalRecoveryError.new(recovery: @recovery, error: immediate, original_error: original)
-    task = Phronomy::TaskResult.failed(error)
+    task = Phronomy::AsyncResult.failed(error)
     expect { result_of(task) }.to raise_error do |caught|
       expect(caught.original_error).to equal(original)
       expect(caught.cause).to equal(immediate)

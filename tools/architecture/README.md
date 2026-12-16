@@ -33,7 +33,7 @@ and Tool dispatch modes retain their existing behavior. B08 remains separate.
 
 ## r8 unit 15 update
 
-C03 Generation uses public Agent invocation, TaskResult completion and
+C03 Generation uses public Agent invocation, AsyncResult completion and
 constructor-bound approval notifications. It no longer calls the private Agent
 event-sink entry point. Boot composition selects its default JsonParser;
 Generation owns parsing fallbacks and generation/review decisions. Targeted AST
@@ -234,7 +234,7 @@ individual module outlines retained.
 The same group ID keeps its colors across phases. G14 Engine Internals uses blue, G46
 Async Clients lavender, G47 Backend Contracts mint and G48 Implementations sand.
 G58 Execution Contracts uses mint and G59 Execution Services lavender.
-The refined candidate integrates neutral TaskResult and its implementation into
+The refined candidate integrates neutral AsyncResult and its implementation into
 the existing Execution Contracts group (G58). The extra errors and Results
 directories, M79/M80/M81 and G60 are retired. G61 Engine Concurrency remains
 blue. Invocation controls and completion adaptation belong to Services in B4.
@@ -361,18 +361,18 @@ scope and remaining work. See [the implementation report](../../docs/architectur
 
 G58 now owns `execution/` (M76) and `execution/concurrency/` (M77).
 The former `execution_contract/` and `execution_services/` directories are removed.
-TaskResult composition, controls and waiting use shared rules in this framework.
+AsyncResult composition, controls and waiting use shared rules in this framework.
 Pool/runtime/timer access belongs to `engine/execution_binding.rb`, installed
 lazily by composition through the Execution backend protocol. Creating or
-observing a settled result does not instantiate Runtime. Runnable tracing is
-owned by `Tracing::Observation`; FSM-only values and receiver protocols belong
+observing a settled result does not instantiate Runtime. Input tracing is
+owned by `Tracing::Observation`. FSM-only values and receiver protocols belong
 to Engine. Engine depends on Execution; Execution has no source or type
 reference to Engine, Tracing or domain orchestration.
 
 G68/M95 owns the public invocation context and the entry points typed with it.
-The analyzer resolves the singleton and instance methods added by
-`invocation/execution_api.rb` to their definitions. The underlying Execution
-class, observer and submission API remain in G58. G69/M96 owns the synchronous
+The four entry points are defined on `Invocation` in `invocation/invocation.rb`.
+The runner contract, execution scope, observer and submission API remain in
+G58. Engine supplies the registered implementation of the runner. G69/M96 owns the synchronous
 action errors shared by Engine, Agent and Workflow and depends only on common
 definitions. Execution cannot reach either group through Ruby or RBS.
 

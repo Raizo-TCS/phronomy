@@ -51,8 +51,8 @@ RSpec.describe "Agent final-or-wait recovery public contract" do
 
   {reconcile_outcome: :reconcile, retry_outcome: :retry, retry_outcome_submission: :submission}.each do |method, kind|
     it "uses a fresh observation and host-thread wait for #{method}" do
-      first = Phronomy::TaskResult.completed(:first)
-      second = Phronomy::TaskResult.completed(:second)
+      first = Phronomy::AsyncResult.completed(:first)
+      second = Phronomy::AsyncResult.completed(:second)
       expect(owner).to receive(:observe).with(kind).ordered.and_return(first)
       expect(owner).to receive(:observe).with(kind).ordered.and_return(second)
       expect(agent.public_send("#{method}_async", recovery: recovery)).to equal(first)

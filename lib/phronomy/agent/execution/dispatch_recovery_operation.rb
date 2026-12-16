@@ -90,7 +90,7 @@ module Phronomy
       end
 
       def prepare_continuation
-        @continuation_task ||= Phronomy::TaskResult.deferred(name: "dispatch-continuation:#{recovery_id}")
+        @continuation_task ||= Phronomy::AsyncResult.deferred(name: "dispatch-continuation:#{recovery_id}")
       end
 
       # Preserve the exact admitted continuation's notification custody. A
@@ -161,7 +161,7 @@ module Phronomy
         unless %i[reconcile retry].include?(kind)
           raise ArgumentError, "unsupported Agent dispatch recovery operation"
         end
-        observer = Phronomy::TaskResult.deferred(name: "agent-dispatch-#{kind}:#{recovery_id}")
+        observer = Phronomy::AsyncResult.deferred(name: "agent-dispatch-#{kind}:#{recovery_id}")
         @attempts.register(observer)
         registry, resolved = @mutex.synchronize { [@registry, resolved_locked?] }
         if resolved
@@ -270,7 +270,7 @@ module Phronomy
       end
 
       def delivery_observer(observer)
-        Phronomy::TaskResult.deferred(name: "agent-dispatch-delivery:#{recovery_id}").tap do |delivery|
+        Phronomy::AsyncResult.deferred(name: "agent-dispatch-delivery:#{recovery_id}").tap do |delivery|
           delivery.on_complete { |_value, error| observer.complete(unavailable_result(error)) if error }
         end
       end
@@ -475,7 +475,7 @@ module Phronomy
       end
 
       def execution_observer
-        Phronomy::TaskResult.deferred(name: "dispatch-execution-observer:#{recovery_id}").tap do |observer|
+        Phronomy::AsyncResult.deferred(name: "dispatch-execution-observer:#{recovery_id}").tap do |observer|
           @continuation_task.on_complete { |value, error| error ? observer.fail(error) : observer.complete(value) }
         end
       end

@@ -15,7 +15,7 @@ RSpec.describe "Workflow terminal recovery observation contracts" do
     error = Phronomy::WorkflowTerminalRecoveryError.new(
       recovery: recovery, error: current, original_error: original
     )
-    observation = Phronomy::TaskResult.failed(error)
+    observation = Phronomy::AsyncResult.failed(error)
 
     expect { observation.wait_result }.to raise_error do |delivered|
       expect(delivered).to equal(error)

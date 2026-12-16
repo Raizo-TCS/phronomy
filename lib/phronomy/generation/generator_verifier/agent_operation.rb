@@ -3,7 +3,7 @@
 module Phronomy
   class GeneratorVerifier
     # Connects one reused Agent incarnation through its public operation and
-    # notification contracts. Terminal results belong to each returned TaskResult;
+    # notification contracts. Terminal results belong to each returned AsyncResult;
     # only approval suspension needs the incarnation listener while that Task is
     # still pending. Generation owns the request-to-Workflow correlation.
     # @api private

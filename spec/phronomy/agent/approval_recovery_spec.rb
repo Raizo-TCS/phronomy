@@ -47,7 +47,7 @@ RSpec.describe "Standalone approval recovery through the original Runtime" do
   end
 
   def on_owner(&action)
-    result = Phronomy::TaskResult.deferred(name: "approval-recovery-observation")
+    result = Phronomy::AsyncResult.deferred(name: "approval-recovery-observation")
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_message|
       result.complete(action.call)

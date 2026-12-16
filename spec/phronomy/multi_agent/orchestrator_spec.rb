@@ -11,7 +11,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
         {output: out, messages: []}
       end
       define_method(:invoke_async) do |input, config: {}, invocation_context: nil, on_tool_approval_required: nil, on_event: nil|
-        t = Phronomy::TaskResult.new(name: "stub-async")
+        t = Phronomy::AsyncResult.new(name: "stub-async")
         Thread.new do
           t.complete(invoke(input, config: config,
             invocation_context: invocation_context, on_event: on_event))
@@ -32,7 +32,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
         {output: "echo:#{input}", messages: []}
       end
       define_method(:invoke_async) do |input, config: {}, invocation_context: nil, on_tool_approval_required: nil, on_event: nil|
-        t = Phronomy::TaskResult.new(name: "stub-async")
+        t = Phronomy::AsyncResult.new(name: "stub-async")
         Thread.new do
           t.complete(invoke(input, config: config,
             invocation_context: invocation_context, on_event: on_event))
@@ -78,7 +78,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
           {output: "ok", messages: []}
         end
         define_method(:invoke_async) do |input, config: {}, invocation_context: nil, on_tool_approval_required: nil, on_event: nil|
-          t = Phronomy::TaskResult.new(name: "stub-async")
+          t = Phronomy::AsyncResult.new(name: "stub-async")
           Thread.new do
             t.complete(invoke(input, config: config,
               invocation_context: invocation_context, on_event: on_event))
@@ -105,7 +105,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
           {output: "ok", messages: []}
         end
         define_method(:invoke_async) do |input, config: {}, invocation_context: nil, on_tool_approval_required: nil, on_event: nil|
-          t = Phronomy::TaskResult.new(name: "stub-async")
+          t = Phronomy::AsyncResult.new(name: "stub-async")
           Thread.new do
             t.complete(invoke(input, config: config,
               invocation_context: invocation_context, on_event: on_event))
@@ -126,7 +126,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
         agent_definition id: "test-agent-128", version: 1
         define_method(:invoke) { |*| raise "subagent exploded" }
         define_method(:invoke_async) do |input, **_kw|
-          t = Phronomy::TaskResult.new(name: "stub-async")
+          t = Phronomy::AsyncResult.new(name: "stub-async")
           Thread.new {
             begin
               t.complete(invoke(input))
@@ -188,7 +188,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
           agent_definition id: "test-agent-129", version: 1
           define_method(:invoke) { |*| raise "boom" }
           define_method(:invoke_async) do |input, **_kw|
-            t = Phronomy::TaskResult.new(name: "stub-async")
+            t = Phronomy::AsyncResult.new(name: "stub-async")
             Thread.new {
               begin
                 t.complete(invoke(input))
@@ -225,7 +225,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
             {output: "counted", messages: []}
           end
           define_method(:invoke_async) do |input, config: {}, invocation_context: nil, on_tool_approval_required: nil, on_event: nil|
-            t = Phronomy::TaskResult.new(name: "stub-async")
+            t = Phronomy::AsyncResult.new(name: "stub-async")
             Thread.new do
               t.complete(invoke(input, config: config,
                 invocation_context: invocation_context, on_event: on_event))
@@ -239,7 +239,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
           agent_definition id: "test-agent-131", version: 1
           define_method(:invoke) { |*| raise "task failed" }
           define_method(:invoke_async) do |input, **_kw|
-            t = Phronomy::TaskResult.new(name: "stub-async")
+            t = Phronomy::AsyncResult.new(name: "stub-async")
             Thread.new {
               begin
                 t.complete(invoke(input))
@@ -272,7 +272,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
           error_0_ref = error_0
           define_method(:invoke) { |*| raise error_0_ref }
           define_method(:invoke_async) do |input, **_kw|
-            t = Phronomy::TaskResult.new(name: "stub-async")
+            t = Phronomy::AsyncResult.new(name: "stub-async")
             Thread.new {
               begin
                 t.complete(invoke(input))
@@ -288,7 +288,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
           error_2_ref = error_2
           define_method(:invoke) { |*| raise error_2_ref }
           define_method(:invoke_async) do |input, **_kw|
-            t = Phronomy::TaskResult.new(name: "stub-async")
+            t = Phronomy::AsyncResult.new(name: "stub-async")
             Thread.new {
               begin
                 t.complete(invoke(input))
@@ -365,7 +365,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
           {output: "ok", messages: []}
         end
         define_method(:invoke_async) do |input, config: {}, invocation_context: nil, on_tool_approval_required: nil, on_event: nil|
-          t = Phronomy::TaskResult.new(name: "stub-async")
+          t = Phronomy::AsyncResult.new(name: "stub-async")
           Thread.new do
             t.complete(invoke(input, config: config,
               invocation_context: invocation_context, on_event: on_event))
@@ -394,7 +394,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
         agent_definition id: "test-agent-135", version: 1
         define_method(:invoke) { |*| raise "oops" }
         define_method(:invoke_async) do |input, **_kw|
-          t = Phronomy::TaskResult.new(name: "stub-async")
+          t = Phronomy::AsyncResult.new(name: "stub-async")
           Thread.new {
             begin
               t.complete(invoke(input))
@@ -443,7 +443,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
         subagent :helper, Class.new(Phronomy::Agent::Base) {
           define_method(:invoke) { |*| {output: "help", messages: []} }
           define_method(:invoke_async) do |input, **_kw|
-            t = Phronomy::TaskResult.new(name: "stub-async")
+            t = Phronomy::AsyncResult.new(name: "stub-async")
             Thread.new {
               begin
                 t.complete(invoke(input))
@@ -478,7 +478,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
         subagent :base_worker, Class.new(Phronomy::Agent::Base) {
           define_method(:invoke) { |*| {output: "base", messages: []} }
           define_method(:invoke_async) do |input, **_kw|
-            t = Phronomy::TaskResult.new(name: "stub-async")
+            t = Phronomy::AsyncResult.new(name: "stub-async")
             Thread.new {
               begin
                 t.complete(invoke(input))
@@ -524,7 +524,7 @@ RSpec.describe Phronomy::MultiAgent::Orchestrator do
           {output: "never", messages: []}
         end
         define_method(:invoke_async) do |input, config: {}, invocation_context: nil, on_tool_approval_required: nil, on_event: nil|
-          t = Phronomy::TaskResult.new(name: "stub-async")
+          t = Phronomy::AsyncResult.new(name: "stub-async")
           Thread.new do
             t.complete(invoke(input, config: config,
               invocation_context: invocation_context, on_event: on_event))

@@ -17,7 +17,7 @@ RSpec.describe "Bounded Workflow completion recipe" do
   end
 
   it "forwards an immediate result without rewriting its state" do
-    task = Phronomy::TaskResult.completed({answer: "ready"})
+    task = Phronomy::AsyncResult.completed({answer: "ready"})
     expect(workflow).to receive(:signal).with(workflow_instance_id: "one-live-stage",
       event: :answer_ready, payload: {answer: "ready"}).once.and_return(true)
     expect(forward(task)).to be_nil
@@ -25,7 +25,7 @@ RSpec.describe "Bounded Workflow completion recipe" do
   end
 
   it "registers exactly one callback for a delayed result" do
-    task = Phronomy::TaskResult.deferred
+    task = Phronomy::AsyncResult.deferred
     expect(workflow).to receive(:signal).once.and_return(true)
     forward(task)
     task.complete({answer: "later"})
@@ -37,21 +37,21 @@ RSpec.describe "Bounded Workflow completion recipe" do
       error = kind.new("operation")
       expect(workflow).to receive(:signal).with(workflow_instance_id: "one-live-stage",
         event: :answer_ready, payload: {error: error}).and_return(true)
-      forward(Phronomy::TaskResult.failed(error))
+      forward(Phronomy::AsyncResult.failed(error))
       expect(errors).to be_empty
     end
   end
 
   it "notifies rejected admission once" do
     expect(workflow).to receive(:signal).once.and_return(false)
-    forward(Phronomy::TaskResult.completed({}))
+    forward(Phronomy::AsyncResult.completed({}))
     expect(errors.map(&:message)).to eq(["Workflow did not accept answer_ready"])
   end
 
   it "notifies a raised signal failure once" do
     error = IOError.new("signal failed")
     expect(workflow).to receive(:signal).once.and_raise(error)
-    forward(Phronomy::TaskResult.completed({}))
+    forward(Phronomy::AsyncResult.completed({}))
     expect(errors).to eq([error])
   end
 
@@ -61,7 +61,7 @@ RSpec.describe "Bounded Workflow completion recipe" do
     Phronomy.configure { |config| config.logger = logger }
     expect(logger).to receive(:error).once
     allow(workflow).to receive(:signal).and_return(false)
-    task = Phronomy::TaskResult.completed({answer: "done"})
+    task = Phronomy::AsyncResult.completed({answer: "done"})
     forward(task, notifier: ->(_) {
       calls += 1
       raise "notifier failed"
@@ -71,7 +71,7 @@ RSpec.describe "Bounded Workflow completion recipe" do
   end
 
   it "treats separate registrations as separate subscriptions" do
-    task = Phronomy::TaskResult.deferred
+    task = Phronomy::AsyncResult.deferred
     expect(workflow).to receive(:signal).twice.and_return(true)
     2.times { forward(task) }
     task.complete({answer: "ready"})

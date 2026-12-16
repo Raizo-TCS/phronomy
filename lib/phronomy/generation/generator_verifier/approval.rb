@@ -15,7 +15,7 @@ module Phronomy
 
       def respond_async(approved:)
         unless approved == true || approved == false
-          return Phronomy::TaskResult.failed(ArgumentError.new("approved must be true or false"))
+          return Phronomy::AsyncResult.failed(ArgumentError.new("approved must be true or false"))
         end
         @invocation.respond(self) do
           @operation.approve_async(@request, approved: approved)

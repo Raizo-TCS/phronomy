@@ -70,7 +70,7 @@ module Phronomy
           unless allowed
             raise ArgumentError, "initial preparation continuation contradicts its confirmed stage"
           end
-          unless application_state == :applied && physical_complete && execution_task.is_a?(Phronomy::TaskResult)
+          unless application_state == :applied && physical_complete && execution_task.is_a?(Phronomy::AsyncResult)
             raise ArgumentError, "initial preparation continuation requires application, physical completion and an execution observation"
           end
         elsif !execution_task.nil?

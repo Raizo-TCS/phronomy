@@ -8,12 +8,12 @@ require_relative "support/llm_stub"
 #
 # ACS-16 / CG-09 contract:
 # - SUSPENDED is a nonterminal Agent execution state.
-# - The original invoke_async TaskResult remains pending through suspension.
+# - The original invoke_async AsyncResult remains pending through suspension.
 # - approval-required notification is delivered through the Agent-incarnation
 #   on_event listener and carries execution_id/request id.
-# - An accepted approve_async TaskResult is distinct but observes the same logical
+# - An accepted approve_async AsyncResult is distinct but observes the same logical
 #   execution's terminal outcome.
-# - Invalid approval fails only that approval TaskResult.
+# - Invalid approval fails only that approval AsyncResult.
 
 RSpec.describe "Group 30: Approval Resume", :integration do
   after do
@@ -50,7 +50,7 @@ RSpec.describe "Group 30: Approval Resume", :integration do
       }
       parent = Phronomy::InvocationContext.new(user_id: "reviewer", token_budget: 512,
         task_id: "job", approval_policy: policy)
-      aggregate = Phronomy::Execution.run_async([agent], invocation_context: parent) do |worker, execution|
+      aggregate = Phronomy::Invocation.compose_async([agent], invocation_context: parent) do |worker, execution|
         execution.start_child(parent_task_id: "root") do |context, token|
           worker.invoke_async("Please use the approval tool", invocation_context: context,
             config: {cancellation_token: token})
@@ -70,7 +70,7 @@ RSpec.describe "Group 30: Approval Resume", :integration do
         evaluated << request
         :allow
       }
-      handle = Phronomy::TaskResult.completed(:value)
+      handle = Phronomy::AsyncResult.completed(:value)
       task = agent.invoke_async("Please use the approval tool",
         invocation_context: Phronomy::InvocationContext.new(approval_policy: policy),
         config: {approval_context: {nested: [handle]}})
@@ -110,7 +110,7 @@ RSpec.describe "Group 30: Approval Resume", :integration do
       expect(approval_result[:execution_id]).to eq(original_result[:execution_id])
     end
 
-    it "fails a stale approval without settling the original invocation TaskResult" do
+    it "fails a stale approval without settling the original invocation AsyncResult" do
       original = agent.invoke_async("Please use the approval tool")
       request = approvals.pop
 

@@ -109,7 +109,7 @@ RSpec.describe Phronomy::Runtime::TimerQueue do
 
       expect(delivered.pop(timeout: 2)).to eq(:later_timer)
       expect(runtime.state).to eq(:running)
-      expect(Phronomy::Blocking.call_async { :next_work }.wait_result(timeout: 2)).to eq(:next_work)
+      expect(Phronomy::Invocation.run_async { :next_work }.wait_result(timeout: 2)).to eq(:next_work)
     end
   end
 end

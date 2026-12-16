@@ -19,7 +19,7 @@ RSpec.describe "Agent local execution custody observation" do
   end
 
   def post_action(&action)
-    completion = Phronomy::TaskResult.deferred(name: "custody-query-test-action")
+    completion = Phronomy::AsyncResult.deferred(name: "custody-query-test-action")
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_command|
       completion.complete(action.call)
@@ -176,7 +176,7 @@ RSpec.describe "Agent local execution custody observation" do
     entries = {:@agent_executions => Object.new, :@terminal_operations => Object.new,
                :@approval_operations => Object.new, :@dispatch_operations => Object.new,
                :@agent_inflight_work => {Object.new => true}, :@agent_deferred_terminals => Object.new,
-               :@agent_completion_waiters => [Phronomy::TaskResult.deferred]}
+               :@agent_completion_waiters => [Phronomy::AsyncResult.deferred]}
     entries.each do |name, value|
       on_loop { registry.instance_variable_get(name)[execution_id] = value }
       expect(query).to be(true), "missed #{name}"

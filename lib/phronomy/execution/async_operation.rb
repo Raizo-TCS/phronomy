@@ -20,7 +20,7 @@ module Phronomy
       source = begin
         yield
       rescue => error
-        TaskResult.failed(error, name: name)
+        AsyncResult.failed(error, name: name)
       end
       map(source, name: name, on_error: on_error, &transform)
     end
@@ -32,10 +32,10 @@ module Phronomy
     def self.finalize(name:, cleanup:, on_cleanup_error:)
       source = begin
         value = yield
-        raise TypeError, "finalized operation must return a TaskResult" unless value.is_a?(TaskResult)
+        raise TypeError, "finalized operation must return an AsyncResult" unless value.is_a?(AsyncResult)
         value
       rescue => error
-        TaskResult.failed(error, name: name)
+        AsyncResult.failed(error, name: name)
       end
       Concurrency::ResultFinalization.new(source, name: name,
         cleanup: cleanup, on_cleanup_error: on_cleanup_error).start
@@ -44,13 +44,13 @@ module Phronomy
     # Short synchronous fallback/validation only; never offloads or awaits work.
     def self.capture(name:, on_error: nil)
       value = yield
-      TaskResult.completed(value, name: name)
+      AsyncResult.completed(value, name: name)
     rescue => error
       begin
         raise error unless on_error
-        TaskResult.completed(on_error.call(error), name: name)
+        AsyncResult.completed(on_error.call(error), name: name)
       rescue => failure
-        TaskResult.failed(failure, name: name)
+        AsyncResult.failed(failure, name: name)
       end
     end
   end

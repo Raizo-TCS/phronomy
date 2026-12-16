@@ -12,7 +12,7 @@ module Phronomy
 
       def initialize(config:, on_approval:, on_finish:)
         @id = SecureRandom.uuid.freeze
-        @result = Phronomy::TaskResult.deferred(name: "generation:#{@id}")
+        @result = Phronomy::AsyncResult.deferred(name: "generation:#{@id}")
         @mutex = Mutex.new
         @pending = 0
         @workflow_done = false
@@ -52,7 +52,7 @@ module Phronomy
       def respond(approval)
         observe(check_approval: approval) { yield }
       rescue => error
-        Phronomy::TaskResult.failed(error)
+        Phronomy::AsyncResult.failed(error)
       end
 
       def follow(workflow_task, &build_result)
@@ -99,8 +99,8 @@ module Phronomy
           reserved = true
         end
         task = yield
-        unless task.is_a?(Phronomy::TaskResult)
-          raise TypeError, "Agent operation must return TaskResult"
+        unless task.is_a?(Phronomy::AsyncResult)
+          raise TypeError, "Agent operation must return AsyncResult"
         end
         task.on_complete { |_value, _error| child_finished }
         observed = true

@@ -12,7 +12,7 @@ RSpec.describe "Team operation result replay" do
     team.invoke("plan")
     run = team.executions.first
     key, operation = run.metadata.fetch("operations").find { |_id, entry| entry.fetch("operation") == "enqueue_task" }
-    legacy_result = "TaskResult #1 enqueued: task-one"
+    legacy_result = "AsyncResult #1 enqueued: task-one"
     store.multi_agent.transaction do |tx|
       current = tx.team_executions.load(run.team_execution_id)
       operations = current.metadata.fetch("operations").merge(key => operation.merge("result" => legacy_result))
@@ -27,7 +27,7 @@ RSpec.describe "Team operation result replay" do
     llm = LLMStub.activate(responses: ["must not run"])
     completion = tool.call_async(operation.fetch("arguments"), config: {phronomy_tool_invocation_id: key})
 
-    expect(completion).to be_a(Phronomy::TaskResult)
+    expect(completion).to be_a(Phronomy::AsyncResult)
     expect(completion.wait_result(timeout: 3)).to eq(legacy_result)
     expect(loaded.executions.first.to_h).to eq(before)
     expect(llm.calls).to be_empty

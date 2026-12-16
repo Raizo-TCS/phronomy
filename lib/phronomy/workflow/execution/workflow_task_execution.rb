@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Phronomy
-  # C02 owns which state admission may consume a TaskResult. The injected
+  # C02 owns which state admission may consume an AsyncResult. The injected
   # connection applies context/terminal decisions to the concrete state machine.
   # @api private
   class WorkflowTaskExecution
@@ -55,8 +55,8 @@ module Phronomy
       snapshot = context.merge({})
       snapshot.set_graph_metadata(phase: state_name)
       source = @definitions.fetch(state_name).fetch(:start).call(snapshot)
-      unless source.is_a?(Phronomy::TaskResult)
-        raise TypeError, "task_state #{state_name.inspect} start must return Phronomy::TaskResult"
+      unless source.is_a?(Phronomy::AsyncResult)
+        raise TypeError, "task_state #{state_name.inspect} start must return Phronomy::AsyncResult"
       end
       @reception.watch(source)
       true
@@ -94,7 +94,7 @@ module Phronomy
       when :failed
         stop(notification.error)
       else
-        raise TypeError, "task_state received nonterminal TaskResult status #{notification.status.inspect}"
+        raise TypeError, "task_state received nonterminal AsyncResult status #{notification.status.inspect}"
       end
     rescue => error
       stop(error)

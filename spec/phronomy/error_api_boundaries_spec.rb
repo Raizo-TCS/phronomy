@@ -132,8 +132,8 @@ RSpec.describe "Error API boundaries" do
     end
   end
 
-  it "keeps TaskResult settled and delivers remaining observers when callback and logger fail" do
-    task = Phronomy::TaskResult.deferred
+  it "keeps AsyncResult settled and delivers remaining observers when callback and logger fail" do
+    task = Phronomy::AsyncResult.deferred
     received = []
     logger = double("logger")
     allow(Phronomy::RuntimeSettings.current).to receive(:logger).and_return(logger)

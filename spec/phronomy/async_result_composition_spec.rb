@@ -3,8 +3,8 @@
 require "spec_helper"
 require "timeout"
 
-RSpec.describe "TaskResult composition contracts" do
-  let(:result_class) { Phronomy::TaskResult }
+RSpec.describe "AsyncResult composition contracts" do
+  let(:result_class) { Phronomy::AsyncResult }
 
   it "removes the old public Task constant" do
     expect(Phronomy.const_defined?(:Task, false)).to be false
@@ -24,7 +24,7 @@ RSpec.describe "TaskResult composition contracts" do
     source = result_class.completed(1)
     expect { source.map }.to raise_error(ArgumentError)
     expect { source.flat_map }.to raise_error(ArgumentError)
-    expect { source.flat_map { 42 }.wait_result }.to raise_error(TypeError, /TaskResult/)
+    expect { source.flat_map { 42 }.wait_result }.to raise_error(TypeError, /AsyncResult/)
     expect(source.wait_result).to eq(1)
   end
 
@@ -120,7 +120,7 @@ RSpec.describe "TaskResult composition contracts" do
     physical = Queue.new
     token = Phronomy::Concurrency::CancellationToken.new
     derived = result_class.completed(1).flat_map do
-      Phronomy::Blocking.call_async(cancellation_token: token) do
+      Phronomy::Invocation.run_async(cancellation_token: token) do
         started << true
         release.pop
       end

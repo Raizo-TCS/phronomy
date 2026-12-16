@@ -31,7 +31,7 @@ or that an accepted envelope proves the save committed.
 | --- | --- |
 | `obligationHeld` before the original write | `WorkflowTerminalOperation#start` installs the operation through `WorkflowExecutionRegistry#retain_terminal_operation` before submission. |
 | Original write, captured reply and physical return | `WorkflowTerminalPersistence::Command` captures the immutable snapshot/revision; `WorkflowTerminalPersistence.save` performs repository I/O. `RetainedAttempts#record_worker_locked` and `AttemptCompletion` retain its result and separate physical/logical task observations. |
-| `FinishOriginal` before `StartRead` | The modeled boundary assumes the original backend write has settled and cannot commit later. A local worker or TaskResult completion maps to this boundary only when the backend/adapter contract supplies that guarantee. |
+| `FinishOriginal` before `StartRead` | The modeled boundary assumes the original backend write has settled and cannot commit later. A local worker or AsyncResult completion maps to this boundary only when the backend/adapter contract supplies that guarantee. |
 | `RetireRoute`, `AcceptCustody`, `DetachWaiter` | `WorkflowExecutionRegistry#adopt_retirement`, exact `ExecutionRetirement#accepted_by?`, and Engine retirement dispatch. |
 | `custodyRefused`, retained source waiter | EventLoop retains its unaccepted retirement, receiver and completion; cleanup cannot turn refusal into successful custody transfer. |
 | `ReportDeliveryFailure` | `fail_original` can fail the public observation after evidence is retained while Engine still owns its separate source completion. It does not fail or detach that source. |
@@ -39,7 +39,7 @@ or that an accepted envelope proves the save committed.
 | `Request`, `StartRead`, attempt identity | Owner-side `observe_on_owner`, `RetainedAttempts` reservation/join commands, independent observation tasks, and correlated `Ready` messages. |
 | `pre`, `post`, `other` evidence | `WorkflowTerminalPersistence.reconcile` uses `SnapshotComparison.compare_revisioned_snapshot`: exact intended revision and snapshot; expected pre-revision; or conflict, including an equal snapshot at a later revision. `WorkflowTerminalPersistence::Result` carries the classification. |
 | `proof`, `applied`, `released` | Retained confirmation, `apply_confirmation`, and owner-aware registry release after required physical boundaries. |
-| Immutable observation classification | Original TaskResult cannot reopen; later recovery calls produce new immutable results. Concrete result field fidelity is tested in Ruby. |
+| Immutable observation classification | Original AsyncResult cannot reopen; later recovery calls produce new immutable results. Concrete result field fidelity is tested in Ruby. |
 | Reused Workflow ID and old reply | The original owner token/operation/attempt must still match; an old capability or result cannot release the new segment. |
 | `stopping` versus `stopped` | Exclusive failure cleanup may retain/notify while the owner is finishing. After owner termination, this slice cannot start new owner work or select a replacement Runtime. |
 
@@ -65,7 +65,7 @@ There is a separate backend settlement and read-ordering premise.
 `FinishOriginal` permanently disables it. `ReadStorage` observes the current
 abstract storage state. Thus the model assumes that a reconciliation read is
 ordered after settlement of the attempted write and does not return an older
-replica view. Local `TaskResult` completion, local worker return and revision
+replica view. Local `AsyncResult` completion, local worker return and revision
 CAS do not, by themselves, establish either property. For example, if a network
 save returns an ambiguous failure, a read sees the pre-state, and the remote
 database can still commit that save afterward, `confirmed_pre` is not proven

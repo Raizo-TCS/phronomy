@@ -17,7 +17,7 @@ module Phronomy
         parent = environment.build_agent_session(invocation: invocation,
           resume_event: :resume, resume_phase: :suspended)
         @parent_id = parent.id
-        source = Phronomy::TaskResult.deferred(name: "#{result_task.name}-source")
+        source = Phronomy::AsyncResult.deferred(name: "#{result_task.name}-source")
         source.on_complete do |value, error|
           @cancellation&.close
           @on_complete.call(execution_id: invocation.execution_id,
@@ -34,7 +34,7 @@ module Phronomy
           next unless event
           session = environment.build_tool_session(invocation: child,
             parent_sink: parent.event_sink, resume_event: event, resume_phase: phase)
-          completion = Phronomy::TaskResult.deferred(name: "tool-session:#{child.id}")
+          completion = Phronomy::AsyncResult.deferred(name: "tool-session:#{child.id}")
           completion.on_complete do |_value, error|
             next unless error
             child.mark_framework_failed!(error)

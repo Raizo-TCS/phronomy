@@ -9,14 +9,14 @@ CI substitutes only the LLM adapter; Agent, Tool and Workflow operations are rea
 | Need | Public API | Caller responsibility |
 |---|---|---|
 | One final answer | `agent.invoke(input)` | Call from an external thread |
-| Nonblocking final answer | `agent.invoke_async(input)` | Observe the returned TaskResult |
+| Nonblocking final answer | `agent.invoke_async(input)` | Observe the returned AsyncResult |
 | Intermediate events | Construction-time `on_event:` | Keep the callback short |
 | Streamed tokens | `stream` / `stream_async` with a listener | Move network delivery out of the callback |
 | Durable approval | `approve_async` with the request IDs | Apply the application's authorization decision |
 | State-owned asynchronous result | `task_state(name, start:, apply:)` | Framework correlates completion to state entry |
 | Live Workflow notification | `workflow.signal(...)` | Check admission; correlate the waiting operation |
 
-`TaskResult#wait_result` waits at an external application boundary. Completion
+`AsyncResult#wait_result` waits at an external application boundary. Completion
 callbacks and Agent listeners must not block EventLoop. A wait timeout does not
 cancel the underlying operation. The caller owns cancellation and cleanup.
 
@@ -116,7 +116,7 @@ puts workflow.invoke({question: "Explain completion handles"}).answers
 ```
 
 Expected business failures can be converted into application values before
-returning the source Task, for example using `TaskResult.all_settled` and `map`.
+returning the source Task, for example using `AsyncResult.all_settled` and `map`.
 Phronomy does not select a fallback or retry policy. See the
 [full contract](architecture/dx05-workflow-task-state.md).
 
@@ -212,14 +212,14 @@ the caller of `request_answer`.
 `signal == true` means admission, not transition completion or durable success.
 `false` and signal exceptions reach `on_delivery_error` once without automatic
 retry. This callback must be short and nonblocking. Its own exceptions follow
-TaskResult's existing callback logging policy; they do not change the settled
+AsyncResult's existing callback logging policy; they do not change the settled
 operation result. Logging depends on the configured logger.
 
 Delivery rejection does not itself settle a waiting Workflow. The application
 must observe its diagnostic channel and decide whether to cancel or recover.
 The synchronous invocation above illustrates successful delivery. Production
 callers needing a wait limit should use `invoke_async` and manage both the
-Workflow TaskResult and the diagnostic channel at their external boundary.
+Workflow AsyncResult and the diagnostic channel at their external boundary.
 
 No generic Workflow forwarding helper is required by these recipes. A helper
 must first establish how an old result is prevented from reaching a new waiting

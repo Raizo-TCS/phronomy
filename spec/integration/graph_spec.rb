@@ -57,7 +57,7 @@ RSpec.describe "Group 7: Workflow", :integration do
 
   it "preserves synchronous action failures across the workflow result boundary" do
     %i[entry transition].each do |kind|
-      invalid = ->(_) { Phronomy::TaskResult.completed(:unexpected) }
+      invalid = ->(_) { Phronomy::AsyncResult.completed(:unexpected) }
       app = Phronomy::Workflow.define(G7ReplaceState) do
         initial :start
         state :start

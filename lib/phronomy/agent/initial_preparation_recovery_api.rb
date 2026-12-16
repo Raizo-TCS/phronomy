@@ -25,7 +25,7 @@ module Phronomy
       # replayed. Incomplete captured work remains unavailable for generic retry.
       # Cancelling this observation does not cancel the retained initial request.
       # @param recovery [InitialPreparationRecovery] reference from this Agent
-      # @return [TaskResult<InitialPreparationRecoveryResult>] a fresh observation
+      # @return [AsyncResult<InitialPreparationRecoveryResult>] a fresh observation
       # @api public
       def reconcile_initial_preparation_async(recovery:)
         _initial_preparation_recovery_operation(recovery).observe(:reconcile)
@@ -50,7 +50,7 @@ module Phronomy
       # This is not permission to reconstruct an incomplete proposal, repeat
       # hooks or Policy, resubmit an uncertain worker, or repeat Provider/Tool work.
       # @param recovery [InitialPreparationRecovery] reference from this Agent
-      # @return [TaskResult<InitialPreparationRecoveryResult>] a fresh observation
+      # @return [AsyncResult<InitialPreparationRecoveryResult>] a fresh observation
       # @api public
       def retry_initial_preparation_async(recovery:)
         _initial_preparation_recovery_operation(recovery).observe(:retry)

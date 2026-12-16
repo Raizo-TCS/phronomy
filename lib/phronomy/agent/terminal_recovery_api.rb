@@ -24,7 +24,7 @@ module Phronomy
       # the exact original owner. It never retries writes or business actions.
       # Cancelling the returned observation does not cancel retained work.
       # @param recovery [TerminalRecovery] reference from this Agent
-      # @return [TaskResult<TerminalRecoveryResult>] a fresh observation
+      # @return [AsyncResult<TerminalRecoveryResult>] a fresh observation
       # @api public
       def reconcile_terminal_async(recovery:)
         _terminal_recovery_operation(recovery).observe(:reconcile)
@@ -45,7 +45,7 @@ module Phronomy
       # pre-state is rechecked under the original Store guard and transaction.
       # Provider, Tool, parser, encoder and business callbacks are not replayed.
       # @param recovery [TerminalRecovery] reference from this Agent
-      # @return [TaskResult<TerminalRecoveryResult>] a fresh observation
+      # @return [AsyncResult<TerminalRecoveryResult>] a fresh observation
       # @api public
       def retry_terminal_async(recovery:)
         _terminal_recovery_operation(recovery).observe(:retry)
@@ -66,7 +66,7 @@ module Phronomy
       # Validation and encoding may run for the first time; provider and Tool
       # work are not repeated. This never broadens captured-write retry.
       # @param recovery [TerminalRecovery] reference from this Agent
-      # @return [TaskResult<TerminalRecoveryResult>] a fresh observation
+      # @return [AsyncResult<TerminalRecoveryResult>] a fresh observation
       # @api public
       def retry_terminal_submission_async(recovery:)
         _terminal_recovery_operation(recovery).observe(:submission)

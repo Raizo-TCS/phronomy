@@ -2,7 +2,7 @@ module Phronomy
   module Embeddings
     class AsyncClient
       def initialize: (adapter: Base, ?pool: untyped) -> void
-      def embed_async: (String text, ?Concurrency::CancellationToken? cancellation_token, ?timeout: Numeric?) -> TaskResult[Array[Float]]
+      def embed_async: (String text, ?Concurrency::CancellationToken? cancellation_token, ?timeout: Numeric?) -> AsyncResult[Array[Float]]
     end
   end
 

@@ -34,7 +34,6 @@ module Phronomy
     class Base
       include Phronomy::ManagedObject
 
-      include Phronomy::Runnable
       include Filterable
       include BeforeLLMInput
 
@@ -475,7 +474,7 @@ module Phronomy
       end
 
       # Holds Agent ownership until the submitted read physically completes.
-      # @return [TaskResult<Array<LLMAdapter::Message>>]
+      # @return [AsyncResult<Array<LLMAdapter::Message>>]
       # @api public
       def transcript_messages_async
         __with_operation(async: true, read_only: true) do

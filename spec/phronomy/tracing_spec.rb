@@ -126,7 +126,6 @@ end
 RSpec.describe "Runnable#trace helper" do
   let(:runnable) do
     Class.new do
-      include Phronomy::Runnable
 
       def invoke(input, config: {}) = input.upcase
     end.new

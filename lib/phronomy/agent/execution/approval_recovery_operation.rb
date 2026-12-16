@@ -160,7 +160,7 @@ module Phronomy
       end
 
       def observe
-        observer = Phronomy::TaskResult.deferred(name: "agent-approval-reconcile:#{recovery_id}")
+        observer = Phronomy::AsyncResult.deferred(name: "agent-approval-reconcile:#{recovery_id}")
         @attempts.register(observer)
         registry, resolved = @mutex.synchronize { [@registry, resolved_locked?] }
         if resolved
@@ -289,7 +289,7 @@ module Phronomy
       end
 
       def delivery_observer(observer)
-        Phronomy::TaskResult.deferred(name: "agent-approval-delivery:#{@recovery_id}").tap do |delivery|
+        Phronomy::AsyncResult.deferred(name: "agent-approval-delivery:#{@recovery_id}").tap do |delivery|
           delivery.on_complete do |_value, error|
             observer.complete(unavailable_result(error)) if error
           end
@@ -474,7 +474,7 @@ module Phronomy
       end
 
       def execution_observer
-        Phronomy::TaskResult.deferred(name: "approval-execution-observer:#{recovery_id}").tap do |observer|
+        Phronomy::AsyncResult.deferred(name: "approval-execution-observer:#{recovery_id}").tap do |observer|
           @canonical_task.on_complete do |value, error|
             error ? observer.fail(error) : observer.complete(value)
           end

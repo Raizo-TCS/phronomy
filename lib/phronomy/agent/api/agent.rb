@@ -5,10 +5,10 @@ module Phronomy
     StreamEvent = Data.define(:type, :payload)
 
     # Own Agents acquired by the block, then attempt every release. A returned
-    # TaskResult is awaited and unwrapped; a plain value is returned unchanged.
+    # AsyncResult is awaited and unwrapped; a plain value is returned unchanged.
     # @yield [scope] the Runtime-bound owner of newly materialized Agents
     # @yieldparam scope [Phronomy::Agent::Scope]
-    # @return [Object] the block value or resolved TaskResult value
+    # @return [Object] the block value or resolved AsyncResult value
     # @raise [ScopeCleanupError] successful work whose Agent release failed
     # @api public
     def self.open_scope(&block)

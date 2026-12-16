@@ -32,7 +32,7 @@ RSpec.describe "Agent schema delivery symmetry" do
     %i[invoke invoke_async stream stream_async].each do |entry|
       it "uses #{delivery} consistently through #{entry}" do
         value = agent.public_send(entry, "question", output_schema: schema, schema_delivery: delivery)
-        result = value.is_a?(Phronomy::TaskResult) ? value.wait_result : value
+        result = value.is_a?(Phronomy::AsyncResult) ? value.wait_result : value
         expect(result[:output]).to eq("answer" => "ok")
         expect(result[:output]).to be_frozen
         expect(result[:output]["answer"]).to be_frozen

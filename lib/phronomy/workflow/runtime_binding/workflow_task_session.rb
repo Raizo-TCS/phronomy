@@ -2,7 +2,7 @@
 
 module Phronomy
   # I07 translates C02 task-state decisions to generic FSM progression. Engine
-  # does not learn TaskResult ownership, cancellation or stale-result policy.
+  # does not learn AsyncResult ownership, cancellation or stale-result policy.
   # @api private
   class WorkflowTaskSession < FSMSession
     def initialize(task_execution:, **options)

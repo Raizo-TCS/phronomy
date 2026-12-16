@@ -27,7 +27,7 @@ RSpec.describe "Agent dispatch recovery through its original Runtime" do
   end
 
   def on_owner(&action)
-    result = Phronomy::TaskResult.deferred(name: "dispatch-recovery-observation")
+    result = Phronomy::AsyncResult.deferred(name: "dispatch-recovery-observation")
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_message|
       result.complete(action.call)
