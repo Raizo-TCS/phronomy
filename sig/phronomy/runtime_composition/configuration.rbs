@@ -1,20 +1,11 @@
 module Phronomy
-  class ConfigurationError < Error
-  end
-
   class HandoffError < Error
-  end
-
-  class CancellationError < Error
   end
 
   class AgentAlreadyExistsError < Error
   end
 
   class AgentPurgedError < Error
-  end
-
-  class BackpressureError < Error
   end
 
   class Configuration

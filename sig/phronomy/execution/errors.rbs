@@ -1,4 +1,10 @@
 module Phronomy
+  class BackpressureError < Error
+  end
+
+  class CancellationError < Error
+  end
+
   class RecursionLimitError < Error
   end
 

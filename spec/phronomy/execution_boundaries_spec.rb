@@ -5,6 +5,15 @@ require "open3"
 require "rbconfig"
 
 RSpec.describe "Execution responsibility boundaries" do
+  it "declares the common and execution errors without runtime composition", :aggregate_failures do
+    signatures = File.expand_path("../../sig/phronomy", __dir__)
+    common = File.read(File.join(signatures, "common.rbs"))
+    execution = File.read(File.join(signatures, "execution/errors.rbs"))
+
+    expect(common).to include("class ConfigurationError < Error")
+    expect(execution).to include("class CancellationError < Error", "class BackpressureError < Error")
+  end
+
   it "keeps the public invocation context outside execution" do
     Phronomy.const_get(:InvocationContext)
     expect(Phronomy.const_source_location(:InvocationContext).first).to end_with("/invocation/invocation_context.rb")
