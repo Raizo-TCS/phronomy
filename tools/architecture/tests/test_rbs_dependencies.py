@@ -176,13 +176,13 @@ class ProjectTests(unittest.TestCase):
         execution = 'lib/phronomy/execution'
         refs = self.audit['rbs']['references']
         contexts = [r for r in refs if r['name'] == 'Phronomy::InvocationContext']
-        self.assertEqual({'run', 'run_async', 'invocation_context', 'start_child'},
-                         {r['member'] for r in contexts if r['owner'] == 'Phronomy::Execution'})
+        self.assertEqual({'run', 'run_async', 'compose', 'compose_async', 'context', 'start_child'},
+                         {r['member'] for r in contexts if r['owner'] == 'Phronomy::Invocation'})
         self.assertEqual({(api, api)}, {(r['from'], r['to']) for r in contexts})
         self.assertEqual(execution, self.audit['rbs']['ownership']['Phronomy::Execution']['directory'])
         pairs = {(p['from'], p['to']): p for p in self.audit['module_pairs']}
         callers = pairs['lib/phronomy/multi_agent', api]['references']
-        self.assertTrue(any(r['receiver_method'] == 'run_async' for r in callers))
+        self.assertTrue(any(r['receiver_method'] == 'compose_async' for r in callers))
         self.assertIn((api, execution), pairs)
         self.assertNotIn((execution, api), pairs)
 
@@ -292,8 +292,9 @@ class ProjectTests(unittest.TestCase):
         contract = 'lib/phronomy/execution'
         token = contract + '/concurrency'
         pairs = {(p['from'], p['to']) for p in self.audit['module_pairs']}
+        # Synchronous formatters no longer mix in a generic invocation interface.
         for source in ['lib/phronomy/context', 'lib/phronomy/output_parser']:
-            self.assertIn((source, contract), pairs)
+            self.assertNotIn((source, contract), pairs)
             self.assertNotIn((source, 'lib/phronomy/engine'), pairs)
         for source in ['lib/phronomy/tool', 'lib/phronomy/storage/async',
                        'lib/phronomy/vector_store/async', 'lib/phronomy/embeddings/async']:
@@ -314,7 +315,7 @@ class ProjectTests(unittest.TestCase):
                 self.assertFalse(refresh.check_boundaries(changed, 'storage', REPO)['passed'])
         rbs = self.audit['rbs']['references']
         result = next(r for r in rbs if r['owner'] == 'Phronomy::Storage::AsyncClient'
-                      and r['name'] == 'Phronomy::TaskResult')
+                      and r['name'] == 'Phronomy::AsyncResult')
         self.assertEqual('lib/phronomy/execution', result['to'])
         cancellation = next(r for r in rbs if r['owner'] == 'Phronomy::Storage::AsyncClient'
                             and r['name'] == 'Phronomy::Concurrency::CancellationToken')

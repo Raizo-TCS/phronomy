@@ -64,10 +64,10 @@ module Phronomy
       def start_cleanup
         task = begin
           value = @cleanup.call
-          raise TypeError, "asynchronous cleanup must return a TaskResult" unless value.is_a?(TaskResult)
+          raise TypeError, "asynchronous cleanup must return an AsyncResult" unless value.is_a?(AsyncResult)
           value
         rescue => error
-          TaskResult.failed(error)
+          AsyncResult.failed(error)
         end
         observe(task, :cleanup)
       end

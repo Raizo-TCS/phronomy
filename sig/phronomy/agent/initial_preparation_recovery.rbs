@@ -29,7 +29,7 @@ module Phronomy
       attr_reader application_state: :pending | :applied
       attr_reader continuation_state: :pending | :resumed | :stopped
       attr_reader revision: Integer?
-      attr_reader execution_task: TaskResult[execution_result]?
+      attr_reader execution_task: AsyncResult[execution_result]?
       attr_reader error: Exception?
       def physical_complete?: () -> bool
       def resolved?: () -> bool
@@ -42,7 +42,7 @@ module Phronomy
         application_state: :pending | :applied,
         continuation_state: :pending | :resumed | :stopped,
         physical_complete: bool,
-        ?revision: Integer?, ?execution_task: TaskResult[execution_result]?, ?error: Exception?) -> void
+        ?revision: Integer?, ?execution_task: AsyncResult[execution_result]?, ?error: Exception?) -> void
     end
   end
 end

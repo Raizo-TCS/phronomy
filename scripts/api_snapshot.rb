@@ -76,7 +76,10 @@ PUBLIC_API_ENTRIES = [
   Phronomy::WorkflowTerminalRecoveryError,
   Phronomy::WorkflowTerminalRecoveryResult,
   Phronomy::WorkflowContext,
-  Phronomy::Runnable,
+  Phronomy::Invocation,
+  Phronomy::AsyncResult,
+  Phronomy::Execution::Outcome,
+  Phronomy::ExecutionIncompleteError,
   Phronomy::Context::PromptTemplate,
   # Beta
   Phronomy::Agent::ExecutionRejectedError,
@@ -151,6 +154,9 @@ def snapshot_entry(klass)
     # Runtime exposes framework-facing Ruby methods; snapshot only its documented management boundary.
     instance_methods &= %i[reconcile_shutdown shutdown] if klass == Phronomy::Runtime
     instance_methods &= %i[forget_subagents] if klass == Phronomy::MultiAgent::Store
+    instance_methods &= %i[context observe] if klass == Phronomy::Invocation
+    instance_methods &= %i[name parent status done? alive? wait_result on_complete map flat_map] if klass == Phronomy::AsyncResult
+    instance_methods &= %i[index status value error] if klass == Phronomy::Execution::Outcome
     # Data supplies VM-dependent helpers; the receipt contract is its own named fields.
     instance_methods &= klass.public_instance_methods(false) if klass == Phronomy::StoppedTerminalCustody::Receipt
     # Ruby visibility does not promote a documented framework helper to API.
@@ -162,6 +168,8 @@ def snapshot_entry(klass)
     end
     class_methods = (klass.public_methods(false) - BASELINE_CLASS_METHODS - internal_class_methods).sort
     class_methods &= %i[instance reset_default!] if klass == Phronomy::Runtime
+    class_methods &= %i[completed failed all_settled] if klass == Phronomy::AsyncResult
+    class_methods = [] if klass == Phronomy::Execution::Outcome
     {
       "name" => klass.name,
       "type" => "class",

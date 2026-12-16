@@ -43,7 +43,7 @@ When one worker Agent has several assignments, retirement includes all of its
 observations, not only the last logical result.
 
 The implementation composes the existing `AsyncOperation.finalize` and
-`TaskResult.all_settled` mechanisms. It does not introduce another lifecycle
+`AsyncResult.all_settled` mechanisms. It does not introduce another lifecycle
 registry, scheduler, state machine or recursive child manager. Descendant Agent
 Tools remain responsible for their own children under their existing contracts.
 

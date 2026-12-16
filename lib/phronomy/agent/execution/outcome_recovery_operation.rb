@@ -53,7 +53,7 @@ module Phronomy
       # This private task follows the still-owned logical execution instead.
       def suspension_task
         @mutex.synchronize do
-          @suspension_task ||= Phronomy::TaskResult.deferred(name: "recovered-approval-wait:#{recovery_id}")
+          @suspension_task ||= Phronomy::AsyncResult.deferred(name: "recovered-approval-wait:#{recovery_id}")
         end
       end
 
@@ -148,7 +148,7 @@ module Phronomy
 
       def observe(kind = :reconcile)
         raise ArgumentError, "unsupported Agent #{recovery_kind} recovery operation" unless %i[reconcile retry submission].include?(kind)
-        observer = Phronomy::TaskResult.deferred(name: "agent-#{recovery_kind}-#{kind}:#{@recovery_id}")
+        observer = Phronomy::AsyncResult.deferred(name: "agent-#{recovery_kind}-#{kind}:#{@recovery_id}")
         @attempts.register(observer)
         registry, settled = @mutex.synchronize { [@registry, @stopped_transfer&.receipt_locked || @ownership_state == :released] }
         if settled
@@ -329,7 +329,7 @@ module Phronomy
       end
 
       def delivery_observer(observer)
-        Phronomy::TaskResult.deferred(name: "agent-#{recovery_kind}-delivery:#{@recovery_id}").tap do |delivery|
+        Phronomy::AsyncResult.deferred(name: "agent-#{recovery_kind}-delivery:#{@recovery_id}").tap do |delivery|
           delivery.on_complete do |_value, error|
             observer.complete(unavailable_result(error)) if error
           end

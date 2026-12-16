@@ -8,7 +8,7 @@ module Phronomy
   # Event-driven execution wrapper for a single FSM session.
   #
   # All public methods are called from the Runtime-owned EventLoop thread.
-  # FSMSession owns FSM execution only; it does not own external TaskResult handles,
+  # FSMSession owns FSM execution only; it does not own external AsyncResult handles,
   # activity tokens, callback correlation, or domain-specific stale-event policy.
   class FSMSession
     include Phronomy::ManagedObject
@@ -214,9 +214,9 @@ module Phronomy
     end
 
     def apply_synchronous_action_result!(result, state_name)
-      if result.is_a?(Phronomy::TaskResult)
+      if result.is_a?(Phronomy::AsyncResult)
         raise Phronomy::InvalidAsyncEntryActionError,
-          "Entry action for state #{state_name.inspect} returned Phronomy::TaskResult. " \
+          "Entry action for state #{state_name.inspect} returned Phronomy::AsyncResult. " \
           "Start the asynchronous operation, register its callback/listener, " \
           "and return the WorkflowContext or nil."
       end

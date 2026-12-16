@@ -34,7 +34,7 @@ RSpec.describe "Synchronous backend cancellation contract" do
       File.read(File.expand_path("../../../sig/phronomy/#{file}", __dir__))
     end.join("\n")
     expect(signature).to include("_CancellationSignal?")
-    expect(signature).not_to include("Concurrency::", "TaskResult", "_async:")
+    expect(signature).not_to include("Concurrency::", "AsyncResult", "_async:")
     expect(Phronomy::VectorStore::Base.public_instance_methods(false)).to contain_exactly(:add, :search, :remove, :clear, :size)
     expect(Phronomy::Embeddings::Base.public_instance_methods(false)).to eq([:embed])
   end

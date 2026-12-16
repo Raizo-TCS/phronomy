@@ -28,10 +28,10 @@ RSpec.describe "Execution owner result application (F0/F1/F3; no X0)" do
     Phronomy::Agent::AgentExecution.start(agent_root: root, input_record: record, execution_id: "execution-1")
   end
   let(:execution) { preparing.with(status: :active) }
-  let(:result_task) { Phronomy::TaskResult.deferred(name: "result-observer") }
-  let(:other_task) { Phronomy::TaskResult.deferred(name: "second-observer") }
-  let(:exact_task) { Phronomy::TaskResult.deferred(name: "exact-observer") }
-  let(:load_task) { Phronomy::TaskResult.deferred(name: "load-observer") }
+  let(:result_task) { Phronomy::AsyncResult.deferred(name: "result-observer") }
+  let(:other_task) { Phronomy::AsyncResult.deferred(name: "second-observer") }
+  let(:exact_task) { Phronomy::AsyncResult.deferred(name: "exact-observer") }
+  let(:load_task) { Phronomy::AsyncResult.deferred(name: "load-observer") }
   let(:invocation) do
     Phronomy::Agent::AgentInvocation.new(agent: agent, input: "input", execution_id: execution.execution_id,
       config: {execution_id: execution.execution_id, phronomy_exact_observers: [exact_task]})
@@ -40,7 +40,7 @@ RSpec.describe "Execution owner result application (F0/F1/F3; no X0)" do
   let(:saved_record) { record.with_sequence(1) }
 
   def on_loop(&action)
-    completion = Phronomy::TaskResult.deferred(name: "result-application-loop")
+    completion = Phronomy::AsyncResult.deferred(name: "result-application-loop")
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_command|
       completion.complete(action.call)
@@ -81,7 +81,7 @@ RSpec.describe "Execution owner result application (F0/F1/F3; no X0)" do
     submitted = []
     allow(runtime.offload).to receive(:submit) do |**_, &work|
       submitted << work
-      Phronomy::TaskResult.deferred(name: "held-terminal-worker")
+      Phronomy::AsyncResult.deferred(name: "held-terminal-worker")
     end
     allow(coordinator.instance_variable_get(:@outcome_committer)).to receive(:commit_outcome) { |operation| operation }
     submitted
@@ -388,7 +388,7 @@ RSpec.describe "Execution owner result application (F0/F1/F3; no X0)" do
 
   describe "approval resume results" do
     let(:execution) { preparing.with(status: :active).with(status: :suspended, approval_request: {"id" => "approval-1"}) }
-    let(:resume_task) { Phronomy::TaskResult.deferred(name: "resume-observer") }
+    let(:resume_task) { Phronomy::AsyncResult.deferred(name: "resume-observer") }
     let(:ready) do
       request = Phronomy::Agent::ExecutionCoordinator::ResumeCommand.new(coordinator: coordinator,
         execution_id: execution.execution_id, approval_request_id: "approval-1", approved: true,

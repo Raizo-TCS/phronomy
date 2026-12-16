@@ -16,7 +16,7 @@ positions, not a shared architectural level or namespace.
 | Group | Responsibility | Dependency rule |
 |---|---|---|
 | G14 Engine Internals | Runtime, workers, FSM and EventLoop | No feature-specific backend or client dependencies |
-| G58 Execution Framework | Submission protocol, TaskResult, Execution, Blocking, controls and common rules | Only Execution and Common, including neutral settings; Engine implements the mechanism |
+| G58 Execution Framework | Submission protocol, AsyncResult, Execution, ordered records, controls and common rules | Only Execution and Common, including neutral settings; Engine implements the mechanism |
 | G46 Async Clients | Execute synchronous backend operations through Execution | Use Backend and Execution contracts; no direct Engine or concrete backend selection |
 | G47 Backend Contracts | Synchronous SPI, values, errors and shared rules | No Engine, Execution Services, Async Client or concrete implementation dependencies |
 | G48 Backend Implementations | Implement the synchronous backend SPI | Depend on the corresponding Contracts; no Engine, Execution Services or client dependencies |
@@ -62,7 +62,7 @@ Base validates the returned `LLMAdapter::Response` before Agent consumes it.
 - Agent constructs the framework client around the configured synchronous
   adapter. Custom adapters implement no async methods and need no pool logic.
 
-The client preserves `on_full: :raise`, the original pool TaskResult, token
+The client preserves `on_full: :raise`, the original pool AsyncResult, token
 forwarding and per-chunk cancellation. Transport timeout/retry stays with the
 adapter/provider. Construction starts no Runtime, and the default pool is
 resolved again on each operation; an injected pool stays caller-owned. Only an
@@ -98,7 +98,7 @@ application can use that vector in a separate VectorStore operation.
   See the [unit 5 migration](../migrations/r8-unit5.md) for the current SPI.
   Zeitwerk collapses `async/` and `backends/` paths within each feature.
 - Synchronous RBS uses structural `_CancellationSignal`; async signatures keep
-  TaskResult and the execution token. The public API snapshot records the new
+  AsyncResult and the execution token. The public API snapshot records the new
   receivers and the intentional removals from Base/InMemory.
 - All three original backend-to-Engine edges are removed. In the current
   annotated view, M28/M83 belong to G47 Contracts in B5. M67/M86 are clients in

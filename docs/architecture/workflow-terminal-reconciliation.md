@@ -37,7 +37,7 @@ The error has code `workflow.terminal_recovery` and exposes
 the original persistence failure when available; `cause` reports the immediate
 operation failure. It is not `CancellationError` or a declaration that the
 business result failed. Ordinary and task-bearing Workflows follow this same
-observation contract. The original failed TaskResult remains failed permanently.
+observation contract. The original failed AsyncResult remains failed permanently.
 After a `stream` call returns an error, its old block is not called by recovery.
 
 The capability is read-only, cannot be publicly constructed, and belongs to the
@@ -72,11 +72,11 @@ storage or acquiring another segment owner.
 
 | Public operation | Contract |
 | --- | --- |
-| `reconcile_terminal_async(recovery:)` | Returns a fresh `TaskResult<WorkflowTerminalRecoveryResult>`. Invalid or foreign capabilities are rejected before storage I/O. |
+| `reconcile_terminal_async(recovery:)` | Returns a fresh `AsyncResult<WorkflowTerminalRecoveryResult>`. Invalid or foreign capabilities are rejected before storage I/O. |
 | `reconcile_terminal(recovery:)` | Waits for the same operation on a host thread. Blocking on EventLoop is rejected. |
 | `pending_terminal_recovery(workflow_instance_id:)` | Reads the captured Workflow's local unresolved index. No storage I/O, Runtime startup or state change. Requires a nonempty String. Returns `nil` when no matching uncertain obligation is indexed. |
 
-The lookup supplies a recovery reference when an initial TaskResult was
+The lookup supplies a recovery reference when an initial AsyncResult was
 cancelled or its error was discarded. It does not report a save still in normal
 progress as uncertain. After release, lookup returns `nil`; a capability already
 held by the caller still supports repeat observation. This is not a general
@@ -129,7 +129,7 @@ explicit reconciliation is appropriate, and translates the separate facts into
 its own service response. Authorization and any later business retry remain
 application decisions.
 
-For example, a service keeps the original TaskResult after a waiter-local
+For example, a service keeps the original AsyncResult after a waiter-local
 timeout. When its error is available it uses that exact recovery reference; if
 the observation was cancelled, it can query the same Workflow's pending index.
 Neither path automatically restarts the investigation.
@@ -173,7 +173,7 @@ def reconcile_once(workflow:, recovery:, timeout:)
 end
 ```
 
-The returned report retains its TaskResult on timeout so the caller can observe
+The returned report retains its AsyncResult on timeout so the caller can observe
 it later. A normal return from `reconcile_once` can contain an unresolved or
 unavailable observation; application code must not equate it with successful
 business completion. An outer operation error and the observation's own `error`
@@ -193,14 +193,14 @@ retained. A new default Runtime cannot adopt that old operation merely by using
 the same ID.
 An already finalized capability can still report its resolved receipt without I/O.
 
-Physical completion is distinct from logical TaskResult settlement. A save that
+Physical completion is distinct from logical AsyncResult settlement. A save that
 may still commit cannot be classified as absent merely because one observer
 timed out. Neither shutdown nor an unavailable result makes that inference.
 Later recovery does not rewrite a previously recorded incomplete shutdown result.
 Exclusive host ownership, the repository's monotonic revision/CAS contract and
 in-process reference retention remain prerequisites. Pre-state confirmation also
 requires authoritative readback ordered after the original save has settled:
-that save must not be able to commit later. Local worker or TaskResult physical
+that save must not be able to commit later. Local worker or AsyncResult physical
 completion alone does not establish this remote-storage guarantee, and an
 eventually consistent replica is not authoritative readback. The existing
 repository capability flags do not certify either condition. A backend that can

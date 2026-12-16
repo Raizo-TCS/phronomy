@@ -21,7 +21,7 @@ RSpec.describe "Worker input restriction ownership (ADR-045)" do
     Phronomy::WorkflowRunner,
     Phronomy::WorkflowContext,
     Phronomy::Runtime,
-    Phronomy::TaskResult,
+    Phronomy::AsyncResult,
     Phronomy::EventLoop,
     Phronomy::FSMSession,
     Phronomy::FSMSession::EventSink,
@@ -58,8 +58,8 @@ RSpec.describe "Worker input restriction ownership (ADR-045)" do
     live = Phronomy::Workflow.allocate
     opaque = Struct.new(:captured).new(live)
     callable = -> { live }
-    runnable = Class.new { include Phronomy::Runnable }.new
-    outcome = Phronomy::TaskResult::Outcome.new(index: 0, status: :ok, value: "value", error: nil)
+    runnable = Class.new { def invoke(input) = input }.new
+    outcome = Phronomy::Execution::Outcome.new(index: 0, status: :ok, value: "value", error: nil)
     values = [opaque, callable, runnable, outcome, Object.new, Phronomy::Workflow, Phronomy::WorkflowContext]
 
     values.each do |value|

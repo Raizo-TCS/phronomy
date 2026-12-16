@@ -108,8 +108,8 @@ RSpec.describe Phronomy::AttemptCompletion do
     refreshing&.join
   end
 
-  it "uses an ordinary TaskResult's logical completion as its physical boundary" do
-    task = Phronomy::TaskResult.deferred
+  it "uses an ordinary AsyncResult's logical completion as its physical boundary" do
+    task = Phronomy::AsyncResult.deferred
     notifications = []
     watch_task(task) { |event| notifications << event }
     task.complete(:ordinary)
@@ -119,7 +119,7 @@ RSpec.describe Phronomy::AttemptCompletion do
   end
 
   it "does not infer physical completion from a logical snapshot when only a physical callback exists" do
-    task = Phronomy::TaskResult.deferred
+    task = Phronomy::AsyncResult.deferred
     physical_callbacks = []
     task.define_singleton_method(:on_physical_complete) { |&callback| physical_callbacks << callback }
     watch_task(task) { |_event| }

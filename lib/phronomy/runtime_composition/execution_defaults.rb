@@ -7,9 +7,13 @@ Phronomy::Execution.backend_provider = lambda {
   Phronomy::ExecutionBinding.new(runtime: Phronomy::Runtime.instance)
 }
 
+Phronomy::Execution.runner_provider = lambda {
+  Phronomy::ExecutionRunner.new(runtime: Phronomy::Runtime.instance)
+}
+
 # Resolve the logger at delivery time so scoped configuration changes apply.
 notification_labels = {
-  on_complete: "[TaskResult] on_complete",
+  on_complete: "[AsyncResult] on_complete",
   on_cancel: "[CancellationToken] on_cancel",
   on_physical_complete: "[PhysicalCompletionTask]"
 }.freeze

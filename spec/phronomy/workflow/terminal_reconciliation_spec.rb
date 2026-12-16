@@ -122,7 +122,7 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
         task_state :working,
           start: ->(_) {
             actions << :start
-            Phronomy::TaskResult.completed(9)
+            Phronomy::AsyncResult.completed(9)
           },
           apply: ->(state, value) {
             actions << :apply

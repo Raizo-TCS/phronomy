@@ -23,7 +23,7 @@ module Phronomy
       # @param text [String]
       # @param cancellation_token [Phronomy::Concurrency::CancellationToken, nil]
       # @param timeout [Numeric, nil] operation-wide submit timeout
-      # @return [Phronomy::TaskResult] the pool's original completion handle
+      # @return [Phronomy::AsyncResult] the pool's original completion handle
       # @api public
       def embed_async(text, cancellation_token = nil, timeout: nil)
         submit(timeout: timeout, cancellation_token: cancellation_token) do

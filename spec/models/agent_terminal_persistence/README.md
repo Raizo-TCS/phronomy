@@ -73,7 +73,7 @@ unfixed failures in the accepted model.
 ## Backend and progress premises
 
 Original transaction settlement and authoritative read ordering are backend
-premises. A local worker or TaskResult returning does not establish either one.
+premises. A local worker or AsyncResult returning does not establish either one.
 The model keeps `settled` separate from read availability and does not permit a
 valid noncommit classification before settlement.
 

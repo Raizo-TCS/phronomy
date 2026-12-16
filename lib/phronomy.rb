@@ -60,7 +60,6 @@ loader.ignore(
   "#{__dir__}/phronomy/persistence_composition/stores.rb",
   "#{__dir__}/phronomy/runtime_composition/global_configuration.rb",
   "#{__dir__}/phronomy/agent/composition",
-  "#{__dir__}/phronomy/invocation/execution_api.rb",
   "#{__dir__}/phronomy/runtime_composition/agent_defaults.rb",
   "#{__dir__}/phronomy/runtime_composition/evaluation_defaults.rb",
   "#{__dir__}/phronomy/runtime_composition/workflow_defaults.rb",
@@ -91,7 +90,6 @@ loader.ignore("#{__dir__}/phronomy/agent/agent_already_exists_error.rb")
 loader.ignore("#{__dir__}/phronomy/agent/agent_not_found_error.rb")
 loader.ignore("#{__dir__}/phronomy/agent/agent_unloaded_error.rb")
 loader.setup
-require_relative "phronomy/invocation/execution_api"
 require_relative "phronomy/persistence/transaction"
 require_relative "phronomy/persistence_composition/stores"
 require_relative "phronomy/tool/tool_error"

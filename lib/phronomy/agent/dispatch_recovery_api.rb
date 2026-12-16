@@ -26,7 +26,7 @@ module Phronomy
       # provider/Tool work to infer its outcome or retries barrier writes.
       # Cancelling this observation does not cancel retained work or continuation.
       # @param recovery [DispatchRecovery] reference from this Agent
-      # @return [TaskResult<DispatchRecoveryResult>] a fresh observation
+      # @return [AsyncResult<DispatchRecoveryResult>] a fresh observation
       # @api public
       def reconcile_dispatch_async(recovery:)
         _dispatch_recovery_operation(recovery).observe(:reconcile)
@@ -50,7 +50,7 @@ module Phronomy
       # only redeliver its retained notification; other incomplete proposals stay
       # retained and pending.
       # @param recovery [DispatchRecovery] reference from this Agent
-      # @return [TaskResult<DispatchRecoveryResult>] a fresh observation
+      # @return [AsyncResult<DispatchRecoveryResult>] a fresh observation
       # @api public
       def retry_dispatch_async(recovery:)
         _dispatch_recovery_operation(recovery).observe(:retry)

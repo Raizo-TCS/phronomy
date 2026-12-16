@@ -1,0 +1,64 @@
+module Phronomy
+  class Invocation
+    attr_reader context: InvocationContext
+    def observe: [V] (AsyncResult[V] source_result) -> AsyncResult[V]
+
+    def self.run_async: [V] (
+      ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?,
+      ?invocation_context: InvocationContext?
+    ) { () -> V } -> AsyncResult[V]
+    | [I, V] (
+      Array[I] items, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?,
+      ?invocation_context: InvocationContext?, ?max_concurrency: Integer?
+    ) { (I) -> V } -> AsyncResult[Array[Execution::Outcome[V]]]
+    | [V] (
+      Array[^() -> V] jobs, ?timeout: Numeric?,
+      ?cancellation_token: Concurrency::CancellationToken?, ?invocation_context: InvocationContext?,
+      ?max_concurrency: Integer?
+    ) -> AsyncResult[Array[Execution::Outcome[V]]]
+
+    def self.run: [V] (
+      ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?,
+      ?invocation_context: InvocationContext?
+    ) { () -> V } -> V
+    | [I, V] (
+      Array[I] items, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?,
+      ?invocation_context: InvocationContext?, ?max_concurrency: Integer?
+    ) { (I) -> V } -> Array[Execution::Outcome[V]]
+    | [V] (
+      Array[^() -> V] jobs, ?timeout: Numeric?,
+      ?cancellation_token: Concurrency::CancellationToken?, ?invocation_context: InvocationContext?,
+      ?max_concurrency: Integer?
+    ) -> Array[Execution::Outcome[V]]
+
+    def self.compose_async: [V] (
+      ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?,
+      ?invocation_context: InvocationContext?
+    ) { (Invocation) -> AsyncResult[V] } -> AsyncResult[V]
+    | [I, V] (
+      Array[I] items, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?,
+      ?invocation_context: InvocationContext?, ?max_concurrency: Integer?
+    ) { (I, Invocation) -> AsyncResult[V] } -> AsyncResult[Array[Execution::Outcome[V]]]
+    | [V] (
+      Array[^(Invocation) -> AsyncResult[V]] starters, ?timeout: Numeric?,
+      ?cancellation_token: Concurrency::CancellationToken?, ?invocation_context: InvocationContext?,
+      ?max_concurrency: Integer?
+    ) -> AsyncResult[Array[Execution::Outcome[V]]]
+
+    def self.compose: [V] (
+      ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?,
+      ?invocation_context: InvocationContext?
+    ) { (Invocation) -> AsyncResult[V] } -> V
+    | [I, V] (
+      Array[I] items, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?,
+      ?invocation_context: InvocationContext?, ?max_concurrency: Integer?
+    ) { (I, Invocation) -> AsyncResult[V] } -> Array[Execution::Outcome[V]]
+    | [V] (
+      Array[^(Invocation) -> AsyncResult[V]] starters, ?timeout: Numeric?,
+      ?cancellation_token: Concurrency::CancellationToken?, ?invocation_context: InvocationContext?,
+      ?max_concurrency: Integer?
+    ) -> Array[Execution::Outcome[V]]
+
+    def start_child: [V] (?invocation_context: InvocationContext?, ?cancellation_token: Concurrency::CancellationToken?, ?parent_task_id: String?) { (InvocationContext, Concurrency::CancellationToken) -> AsyncResult[V] } -> AsyncResult[V]
+  end
+end

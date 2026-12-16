@@ -28,9 +28,9 @@ RSpec.describe Phronomy::OutputParser::Base do
     end
   end
 
-  describe "as a Runnable" do
+  describe "with sequential invocation" do
     it "batch processes multiple inputs" do
-      results = parser.batch(["a", "b", "c"])
+      results = ["a", "b", "c"].map { |input| parser.invoke(input) }
       expect(results).to eq(["A", "B", "C"])
     end
   end

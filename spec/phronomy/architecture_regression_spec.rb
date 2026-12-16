@@ -48,7 +48,7 @@ RSpec.describe "EventLoop-first architecture regression guards" do
     expect(adr).not_to include("BlockingAdapterPool")
   end
 
-  it "documents TaskResult settlement and waiter-local timeout without Thread#raise" do
+  it "documents AsyncResult settlement and waiter-local timeout without Thread#raise" do
     adr = File.read(
       File.expand_path("../../docs/decisions/010-cooperative-first-concurrency.md", __dir__)
     )
@@ -58,22 +58,22 @@ RSpec.describe "EventLoop-first architecture regression guards" do
       .split("## CPU-bound work", 2)
       .first
 
-    expect(cancellation).to include("settles the caller-facing TaskResult")
+    expect(cancellation).to include("settles the caller-facing AsyncResult")
     expect(cancellation).to include("worker may continue")
-    expect(cancellation).to include("`TaskResult#wait_result(timeout:)`")
-    expect(cancellation).to match(/does\s+not settle the TaskResult/)
+    expect(cancellation).to include("`AsyncResult#wait_result(timeout:)`")
+    expect(cancellation).to match(/does\s+not settle the AsyncResult/)
     expect(cancellation).to include("does not use `Thread#raise`")
     expect(cancellation).not_to include("wait_result(cancellation_token:")
   end
 
-  it "keeps OffloadPool execution state private behind TaskResult completion" do
+  it "keeps OffloadPool execution state private behind AsyncResult completion" do
     source = File.read(
       File.expand_path("../../lib/phronomy/engine/concurrency/offload_pool.rb", __dir__)
     )
 
     expect(source).to include("class Operation")
     expect(source).to include("private_constant :Operation")
-    # ACS-16 replaced TaskResult.deferred with the private PhysicalCompletionTask subclass.
+    # ACS-16 replaced AsyncResult.deferred with the private PhysicalCompletionTask subclass.
     expect(source).to include("@task = Phronomy::Concurrency::PhysicalCompletionTask.deferred")
     expect(source).not_to include("class PendingOperation")
   end
@@ -101,8 +101,7 @@ RSpec.describe "EventLoop-first architecture regression guards" do
     root = File.expand_path("../..", __dir__)
     %w[
       lib/phronomy/execution/execution.rb
-      lib/phronomy/invocation/blocking.rb
-      lib/phronomy/invocation/execution_api.rb
+      lib/phronomy/invocation/invocation.rb
       lib/phronomy/execution/retained_attempts.rb
       sig/phronomy/execution/execution.rbs
     ].each do |file|
@@ -131,7 +130,7 @@ RSpec.describe "EventLoop-first architecture regression guards" do
         expect(source).not_to match(/def \w+_async/)
       end
       client = File.read(File.expand_path("../../lib/phronomy/#{feature}/async/async_client.rb", __dir__))
-      expect(client).to include("Phronomy::Execution.submit(admission: :immediate", "@pool.submit", "on_full: :raise", "@return [Phronomy::TaskResult]")
+      expect(client).to include("Phronomy::Execution.submit(admission: :immediate", "@pool.submit", "on_full: :raise", "@return [Phronomy::AsyncResult]")
       expect(client).not_to include("RubyLLM", "InMemory", "Phronomy::Agent", "Phronomy.configuration")
     end
   end

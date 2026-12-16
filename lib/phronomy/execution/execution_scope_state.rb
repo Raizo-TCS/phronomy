@@ -5,9 +5,53 @@ module Phronomy
   # collector lock arbitrates admission and completion; no Execution is held.
   # @api private
   class ExecutionScopeState
-    def initialize(collector:, token:)
-      @collector = collector
-      @token = token
+    attr_reader :token
+
+    def count = @collector.size
+
+    def record(positions, source)
+      @collector.record(positions, source)
+    end
+
+    def close
+      @collector.close
+    end
+
+    # A derived context joins this scope without exposing its private gate.
+    def bind(context)
+      context.__bind_execution(self)
+    end
+
+    def observe(source_result)
+      unless source_result.is_a?(AsyncResult)
+        raise TypeError, "source_result must be a Phronomy::AsyncResult"
+      end
+      observed = AsyncResult.deferred(name: "execution-observation").__bind_execution(self)
+      subscriptions = Concurrency::Subscriptions.new
+      subscriptions.result(observed) { subscriptions.close }
+      unless __open?
+        observed.cancel!(__cancellation_error)
+        return observed
+      end
+      subscriptions.result(source_result) do
+        status, value, error = source_result.__snapshot
+        if !__open? && status == :completed
+          observed.cancel!(__cancellation_error)
+        elsif status == :completed
+          observed.complete(value)
+        elsif status == :cancelled
+          observed.cancel!(error)
+        else
+          observed.fail(error)
+        end
+      end
+      subscriptions.cancellation(__cancellation_token) { observed.cancel!(__cancellation_error) }
+      observed
+    end
+
+    def initialize(count:)
+      @collector = Concurrency::ResultCollector.new(count)
+      @token = Concurrency::CancellationToken.new
       @error_mutex = Mutex.new
       @error = CancellationError.new("Execution scope is closed")
     end
@@ -28,8 +72,9 @@ module Phronomy
       @error_mutex.synchronize { @error }
     end
 
-    def __set_cancellation_error(error)
+    def cancel(error)
       @error_mutex.synchronize { @error = error }
+      @token.cancel!
     end
   end
 end

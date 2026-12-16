@@ -26,11 +26,11 @@ Phronomy::Agent.open_scope do |agents|
 end
 ```
 
-`open_scope` waits for a returned TaskResult and returns its resolved value (or
+`open_scope` waits for a returned AsyncResult and returns its resolved value (or
 raises the original exception). A plain block value is returned unchanged.
 It then attempts to unload every Agent it acquired. A Workflow can use
 `agents.create_async` or `agents.load_async` from EventLoop and compose their
-TaskResults. The outer application keeps the scope alive until the Workflow has
+AsyncResults. The outer application keeps the scope alive until the Workflow has
 finished. A scope is not serializable Workflow context.
 
 An existing application-owned Agent cannot be adopted by `scope.load`: that
@@ -42,7 +42,7 @@ obtaining a reference does not extend its owning scope's lifetime.
 
 ## Release contract
 
-`agent.unload_async` returns `TaskResult<Boolean>` and is EventLoop-safe.
+`agent.unload_async` returns `AsyncResult<Boolean>` and is EventLoop-safe.
 `agent.unload!(timeout: nil)` waits externally. Both preserve all durable state:
 root and context revisions, journal position, contents, history, metadata and
 lifecycle status. A closed Agent remains closed after reload.
@@ -60,7 +60,7 @@ already accepted transition completion without creating a replacement Runtime.
 
 New operations cannot enter during release. Old Agent operations fail with
 `AgentUnloadedError` (`code: "agent.unloaded"`, `agent_id`); asynchronous methods
-return failed TaskResults. Immutable snapshots and `agent_id` remain usable.
+return failed AsyncResults. Immutable snapshots and `agent_id` remain usable.
 A later load creates a new instance and can bind a new listener. The old
 reference cannot mutate or release that new owner. Purged Agents keep their
 existing `AgentPurgedError` semantics.
@@ -99,7 +99,7 @@ removal is performed.
 - C07 supplies the existing transaction boundary. C04's Agent Store supplies
   `assert_idle!`, `guard_agent!` and retention reads; neither Persistence nor
   physical Storage gains incarnation release policy.
-- C13 supplies existing TaskResult and physical-completion contracts. It gains
+- C13 supplies existing AsyncResult and physical-completion contracts. It gains
   no scope membership, Agent busy rules or unload states.
 - Engine supplies existing worker execution, serial EventLoop delivery and
   shutdown participation. It gains no Agent-specific states.

@@ -26,7 +26,7 @@ module Phronomy
       # This does not retry approval writes. Cancelling the returned observation
       # does not cancel retained work or its continuation.
       # @param recovery [ApprovalRecovery] reference from this Agent
-      # @return [TaskResult<ApprovalRecoveryResult>] a fresh observation
+      # @return [AsyncResult<ApprovalRecoveryResult>] a fresh observation
       # @api public
       def reconcile_approval_async(recovery:)
         _approval_recovery_operation(recovery).observe

@@ -139,7 +139,7 @@ RSpec.describe "Initial preparation recovery through the original Runtime" do
   end
 
   def owner_barrier(agent = @source, &action)
-    completion = Phronomy::TaskResult.deferred(name: "initial-recovery-owner-barrier")
+    completion = Phronomy::AsyncResult.deferred(name: "initial-recovery-owner-barrier")
     receiver = Object.new
     receiver.define_singleton_method(:deliver_on_event_loop) { |_message| completion.complete(action ? action.call : true) }
     agent.__execution_environment.registry.post(Struct.new(:coordinator).new(receiver), completion: completion)

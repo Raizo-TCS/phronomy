@@ -4,7 +4,7 @@ module Phronomy
   # Destinations can additionally opt in to the on_rejected callback by
   # accepting the keyword and declaring supports_submission_rejection?.
   interface _ExecutionSubmitter
-    def submit: [V] (admission: execution_admission, ?admission_timeout: Numeric?, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?) { () -> V } -> TaskResult[V]
+    def submit: [V] (admission: execution_admission, ?admission_timeout: Numeric?, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?) { () -> V } -> AsyncResult[V]
   end
 
   interface _ExecutionBackend
@@ -12,22 +12,45 @@ module Phronomy
     def after: (Numeric seconds) { () -> void } -> ^() -> untyped
   end
 
+  interface _ExecutionRunner
+    def start: [V] (
+      scope: ExecutionScopeState,
+      max_concurrency: Integer?,
+      deadline: Concurrency::Deadline?,
+      cancellation_token: Concurrency::CancellationToken
+    ) { (Integer index) -> AsyncResult[V] } -> AsyncResult[Array[Execution::Outcome[V]]]
+  end
+
   class Execution
+    class Outcome[V]
+      attr_reader index: Integer
+      attr_reader status: (:completed | :failed | :cancelled | :unfinished)
+      attr_reader value: V?
+      attr_reader error: Exception?
+    end
+
+    def self.runner_provider=: (^() -> _ExecutionRunner) -> ^() -> _ExecutionRunner
+    def self.runner: () -> _ExecutionRunner
+    def self.submit_blocking: [V] (?context: ExecutionContext?, ?cancellation_token: Concurrency::CancellationToken?, ?timeout: Numeric?) { () -> V } -> AsyncResult[V]
     def self.backend_provider=: (^() -> _ExecutionBackend provider) -> ^() -> _ExecutionBackend
-    def self.submit: [V] (?submitter: _ExecutionSubmitter?, ?admission: execution_admission, ?admission_timeout: Numeric?, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?, ?on_rejected: (^(Exception) -> void)?) { () -> V } -> TaskResult[V]
-    def self.submit_with_rejection_evidence: [V] (_ExecutionSubmitter submitter, admission: execution_admission, ?admission_timeout: Numeric?, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?, ?on_rejected: (^(Exception) -> void)?) { () -> V } -> TaskResult[V]
+    def self.submit: [V] (?submitter: _ExecutionSubmitter?, ?admission: execution_admission, ?admission_timeout: Numeric?, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?, ?on_rejected: (^(Exception) -> void)?) { () -> V } -> AsyncResult[V]
+    def self.submit_with_rejection_evidence: [V] (_ExecutionSubmitter submitter, admission: execution_admission, ?admission_timeout: Numeric?, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?, ?on_rejected: (^(Exception) -> void)?) { () -> V } -> AsyncResult[V]
     def self.after: (Numeric seconds) { () -> void } -> ^() -> untyped
-    def observe: [V] (TaskResult[V] source_result) -> TaskResult[V]
+  end
+
+  class ExecutionIncompleteError < Error
+    attr_reader outcomes: Array[Execution::Outcome[untyped]]
+    def initialize: (?String message, outcomes: Array[Execution::Outcome[untyped]], ?code: String?) -> void
   end
 
   class ExecutionTimeoutError < TimeoutError
-    attr_reader outcomes: Array[TaskResult::Outcome[untyped]]
-    def initialize: (?String message, outcomes: Array[TaskResult::Outcome[untyped]], ?code: String?) -> void
+    attr_reader outcomes: Array[Execution::Outcome[untyped]]
+    def initialize: (?String message, outcomes: Array[Execution::Outcome[untyped]], ?code: String?) -> void
   end
 
   class ExecutionCancellationError < CancellationError
-    attr_reader outcomes: Array[TaskResult::Outcome[untyped]]
-    def initialize: (?String message, outcomes: Array[TaskResult::Outcome[untyped]], ?code: String?) -> void
+    attr_reader outcomes: Array[Execution::Outcome[untyped]]
+    def initialize: (?String message, outcomes: Array[Execution::Outcome[untyped]], ?code: String?) -> void
   end
 
 end

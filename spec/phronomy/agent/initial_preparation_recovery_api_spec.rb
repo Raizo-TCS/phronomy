@@ -38,7 +38,7 @@ RSpec.describe "Agent initial preparation recovery observation contracts" do
     error = Phronomy::Agent::InitialPreparationRecoveryError.new(
       recovery: recovery, error: current, original_error: original
     )
-    expect { Phronomy::TaskResult.failed(error).wait_result }.to raise_error do |delivered|
+    expect { Phronomy::AsyncResult.failed(error).wait_result }.to raise_error do |delivered|
       expect(delivered).to equal(error)
       expect(delivered.code).to eq("agent.initial_preparation_recovery")
       expect(delivered.recovery).to equal(recovery)
@@ -102,7 +102,7 @@ RSpec.describe "Agent initial preparation recovery observation contracts" do
   end
 
   it "resolves activation while its fresh exact-execution observation is still pending" do
-    task = Phronomy::TaskResult.deferred
+    task = Phronomy::AsyncResult.deferred
     value = receipt(stage: :activation, outcome: :confirmed_post, revision: 1,
       physical_complete: true, application_state: :applied, continuation_state: :resumed, execution_task: task)
     expect(value.resolved?).to be(true)
@@ -113,7 +113,7 @@ RSpec.describe "Agent initial preparation recovery observation contracts" do
 
   it "resolves saved failure with a fulfilled saved-status observation" do
     saved = {status: :failed, error: "hook rejected initial input"}
-    task = Phronomy::TaskResult.completed(saved)
+    task = Phronomy::AsyncResult.completed(saved)
     value = receipt(stage: :failure, outcome: :confirmed_post, revision: 1,
       physical_complete: true, application_state: :applied, continuation_state: :stopped, execution_task: task)
     expect(value.resolved?).to be(true)
@@ -127,7 +127,7 @@ RSpec.describe "Agent initial preparation recovery observation contracts" do
 
   it "stops cancelled admission at proven absence without claiming the proposal was unprepared" do
     failure = Phronomy::CancellationError.new("cancelled before admission")
-    task = Phronomy::TaskResult.failed(failure)
+    task = Phronomy::AsyncResult.failed(failure)
     value = receipt(outcome: :confirmed_pre, revision: 0, physical_complete: true,
       application_state: :applied, continuation_state: :stopped, execution_task: task)
     expect(value.resolved?).to be(true)
@@ -142,7 +142,7 @@ RSpec.describe "Agent initial preparation recovery observation contracts" do
 
   it "stops positively unprepared admission with no revision and a failed fresh observation" do
     failure = IOError.new("input capture failed")
-    task = Phronomy::TaskResult.failed(failure)
+    task = Phronomy::AsyncResult.failed(failure)
     value = receipt(outcome: :not_prepared, physical_complete: true,
       application_state: :applied, continuation_state: :stopped, execution_task: task)
     expect(value.resolved?).to be(true)
@@ -153,7 +153,7 @@ RSpec.describe "Agent initial preparation recovery observation contracts" do
   end
 
   it "requires application, physical completion and an observer for each legal continuation" do
-    task = Phronomy::TaskResult.completed({status: :failed})
+    task = Phronomy::AsyncResult.completed({status: :failed})
     [[:activation, :confirmed_post, 1, :resumed], [:failure, :confirmed_post, 1, :stopped],
       [:admission, :confirmed_pre, 0, :stopped], [:admission, :not_prepared, nil, :stopped]].each do |stage, outcome, revision, continuation|
       values = {stage: stage, outcome: outcome, revision: revision, physical_complete: true,
@@ -238,8 +238,8 @@ RSpec.describe Phronomy::Agent::InitialPreparationRecoveryApi do
     %i[reconcile retry].each do |mode|
       it "delegates fresh asynchronous #{mode} observations to the exact owner" do
         capability = recovery
-        first = Phronomy::TaskResult.completed(:first)
-        second = Phronomy::TaskResult.completed(:second)
+        first = Phronomy::AsyncResult.completed(:first)
+        second = Phronomy::AsyncResult.completed(:second)
         expect(operation).to receive(:observe).with(mode).and_return(first, second)
         expect(agent.public_send("#{mode}_initial_preparation_async", recovery: capability)).to equal(first)
         expect(agent.public_send("#{mode}_initial_preparation_async", recovery: capability)).to equal(second)
@@ -247,7 +247,7 @@ RSpec.describe Phronomy::Agent::InitialPreparationRecoveryApi do
 
       it "waits for synchronous #{mode} on a host thread" do
         capability = recovery
-        expect(operation).to receive(:observe).with(mode).and_return(Phronomy::TaskResult.completed(:receipt))
+        expect(operation).to receive(:observe).with(mode).and_return(Phronomy::AsyncResult.completed(:receipt))
         expect(agent.public_send("#{mode}_initial_preparation", recovery: capability)).to eq(:receipt)
       end
 

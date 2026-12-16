@@ -47,7 +47,7 @@ RSpec.describe Phronomy::Agent::DispatchRecoveryOperation do
   let(:coordinator) { double("coordinator") }
   let(:preparer) { double("dispatch preparer") }
   let(:evidence) { double("complete dispatch evidence") }
-  let(:original) { Phronomy::TaskResult.deferred(name: "original-dispatch-observer") }
+  let(:original) { Phronomy::AsyncResult.deferred(name: "original-dispatch-observer") }
   let(:outcome) do
     Struct.new(:execution).new(Struct.new(:execution_revision).new(4))
   end

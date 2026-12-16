@@ -24,7 +24,7 @@ For example, an earlier receipt can say `not_admitted` while another caller subs
 
 | Public surface | Meaning |
 | --- | --- |
-| `retry_terminal_submission_async(recovery:)` | Fresh TaskResult for explicit first terminal-work submission after positive non-admission proof. |
+| `retry_terminal_submission_async(recovery:)` | Fresh AsyncResult for explicit first terminal-work submission after positive non-admission proof. |
 | `retry_terminal_submission(recovery:)` | Same operation, waited on a host thread; EventLoop blocking is rejected before submission. |
 | `TerminalRecoveryResult#submission_state` | Immutable fact: `not_admitted`, `admitted` or `unknown`. |
 | `not_admitted` | Mechanism-proven non-admission and no contradictory handle or worker-start fact. It can justify a new request only after the owner rechecks its present state. |

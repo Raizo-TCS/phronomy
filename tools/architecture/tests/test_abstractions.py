@@ -212,7 +212,7 @@ agent.__send__('__invoke_async_with_event_sink', input)
             found = violations(repo)
             self.assertEqual([2, 3, 4, 5], [v['line'] for v in found])
             self.assertEqual({'workflow-selects-engine'}, {v['kind'] for v in found})
-            path.write_text('WorkflowExecutionEnvironment.current\nTaskResult.deferred\nRuntimeShutdownError.new\n')
+            path.write_text('WorkflowExecutionEnvironment.current\nAsyncResult.deferred\nRuntimeShutdownError.new\n')
             binding = repo / 'lib/phronomy/workflow/runtime_binding/connection.rb'
             binding.parent.mkdir()
             binding.write_text('Phronomy::Runtime.instance\nPhronomy::FSMSession.new\n')
@@ -381,7 +381,7 @@ x = "ctx.__execution_scope"
 ctx.__execution_scope
 Execution.send(:__run_async, [])
 result.complete(1)
-TaskResult.completed(1)
+AsyncResult.completed(1)
 ''')
             owner = repo / 'lib/phronomy/execution/internal.rb'
             owner.parent.mkdir(parents=True)

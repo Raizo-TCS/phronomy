@@ -69,7 +69,7 @@ payloads retain their existing domain ownership.
 For example, an owner first checks whether a persistence retry is allowed, then
 reserves the lane for that exact attempt. Later it may retire the lane after its
 own completion decision. Retirement removes the lane's bookkeeping; it does not
-cancel a worker, settle a TaskResult or release the Agent job.
+cancel a worker, settle an AsyncResult or release the Agent job.
 
 | Internal operation | Meaning |
 | --- | --- |
@@ -110,7 +110,7 @@ need the physical-completion fact and the current custody state.
 | Original worker diagnostic | Worker publication and receipt construction | Preserve the original diagnostic with its worker fact; the internal hook performs only bounded bookkeeping. |
 
 The concrete concurrency routes are visible in `engine/concurrency/offload_pool.rb`
-(worker threads), `execution/task_result.rb` (callbacks on the settling or
+(worker threads), `execution/async_result.rb` (callbacks on the settling or
 registering thread), and `execution/concurrency/physical_completion_task.rb`
 (physical callbacks). The public recovery APIs call `observe` before posting
 owner work. Agent and Workflow registries assert serial EventLoop delivery for

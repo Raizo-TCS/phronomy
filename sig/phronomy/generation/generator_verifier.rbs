@@ -7,23 +7,23 @@ module Phronomy
       def call: (Approval approval) -> untyped
     end
 
-    def self.open: [R] (**untyped options) { (GeneratorVerifier pipeline) -> (R | TaskResult[R]) } -> R
+    def self.open: [R] (**untyped options) { (GeneratorVerifier pipeline) -> (R | AsyncResult[R]) } -> R
     def initialize: (draft_agent: singleton(Agent::Base), review_agent: singleton(Agent::Base),
       draft_prompt_builder: untyped, review_prompt_builder: untyped,
       ?citation_schema: Hash[String | Symbol, untyped], ?schema_delivery: (:native | :none),
       ?confidence_threshold: Numeric, ?max_iterations: Integer,
       ?raise_if_unaccepted: bool, ?on_approval: _ApprovalListener?) -> void
     def invoke: (untyped input, ?config: Hash[Symbol, untyped]) -> Result
-    def invoke_async: (untyped input, ?config: Hash[Symbol, untyped]) -> TaskResult[Result]
+    def invoke_async: (untyped input, ?config: Hash[Symbol, untyped]) -> AsyncResult[Result]
     def approval_requests: () -> Array[Approval]
-    def cancel_async: () -> TaskResult[bool]
+    def cancel_async: () -> AsyncResult[bool]
     def release!: () -> bool
 
     class Approval
       attr_reader invocation_id: String
       attr_reader phase: (:draft | :review)
       attr_reader request: Agent::ToolApprovalRequest
-      def respond_async: (approved: bool) -> TaskResult[nil]
+      def respond_async: (approved: bool) -> AsyncResult[nil]
       def to_h: () -> Hash[Symbol, untyped]
     end
 

@@ -16,12 +16,12 @@ RSpec.describe "approval listener execution boundary" do
     end
     started = Queue.new
     release = Queue.new
-    running = Phronomy::Blocking.call_async do
+    running = Phronomy::Invocation.run_async do
       started << true
       release.pop
     end
     Timeout.timeout(3) { started.pop }
-    queued = Phronomy::Blocking.call_async { :queued }
+    queued = Phronomy::Invocation.run_async { :queued }
     listener = double("listener")
     expect(listener).not_to receive(:call)
 

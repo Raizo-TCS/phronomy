@@ -42,7 +42,7 @@ RSpec.describe "Agent approval recovery observation contracts" do
       recovery: recovery, error: current, original_error: original
     )
 
-    expect { Phronomy::TaskResult.failed(error).wait_result }.to raise_error do |delivered|
+    expect { Phronomy::AsyncResult.failed(error).wait_result }.to raise_error do |delivered|
       expect(delivered).to equal(error)
       expect(delivered.code).to eq("agent.approval_recovery")
       expect(delivered.recovery).to equal(recovery)
@@ -96,7 +96,7 @@ RSpec.describe "Agent approval recovery observation contracts" do
   end
 
   it "can resolve approval recovery while the resumed execution observation is still pending" do
-    execution = Phronomy::TaskResult.deferred
+    execution = Phronomy::AsyncResult.deferred
     value = receipt(outcome: :confirmed_post, revision: 3, physical_complete: true,
       application_state: :applied, continuation_state: :resumed, execution_task: execution)
 
@@ -108,7 +108,7 @@ RSpec.describe "Agent approval recovery observation contracts" do
   end
 
   it "can expose a separate hosted continuation handle after an applied post-state" do
-    execution = Phronomy::TaskResult.deferred
+    execution = Phronomy::AsyncResult.deferred
     hosted = Phronomy::Agent::HostedInvocation.allocate
     value = receipt(outcome: :confirmed_post, revision: 3, physical_complete: true,
       application_state: :applied, continuation_state: :resumed,
@@ -130,14 +130,14 @@ RSpec.describe "Agent approval recovery observation contracts" do
       expect do
         receipt(outcome: :confirmed_post, revision: 3, physical_complete: true,
           application_state: :applied, continuation_state: :resumed,
-          execution_task: Phronomy::TaskResult.deferred, hosted_invocation: invalid)
+          execution_task: Phronomy::AsyncResult.deferred, hosted_invocation: invalid)
       end.to raise_error(ArgumentError, /only resumed hosted/)
     end
   end
 
   it "keeps execution failure separate from the successful recovery receipt" do
     failure = Phronomy::Error.new("authorized continuation failed")
-    execution = Phronomy::TaskResult.failed(failure)
+    execution = Phronomy::AsyncResult.failed(failure)
     value = receipt(outcome: :confirmed_post, revision: 3, physical_complete: true,
       application_state: :applied, continuation_state: :resumed, execution_task: execution)
 
@@ -188,7 +188,7 @@ RSpec.describe "Agent approval recovery observation contracts" do
   end
 
   it "never exposes an execution observation before confirmed post-state continuation admission" do
-    execution = Phronomy::TaskResult.completed
+    execution = Phronomy::AsyncResult.completed
     expect { receipt(execution_task: execution) }.to raise_error(ArgumentError, /only resumed/)
     expect do
       receipt(outcome: :confirmed_post, revision: 3, physical_complete: true,
@@ -274,8 +274,8 @@ RSpec.describe Phronomy::Agent::ApprovalRecoveryApi do
 
     it "delegates each asynchronous observation to the exact retained operation" do
       capability = recovery
-      first = Phronomy::TaskResult.completed(:first)
-      second = Phronomy::TaskResult.completed(:second)
+      first = Phronomy::AsyncResult.completed(:first)
+      second = Phronomy::AsyncResult.completed(:second)
       expect(operation).to receive(:observe).with(no_args).and_return(first, second)
 
       expect(agent.reconcile_approval_async(recovery: capability)).to equal(first)
@@ -284,7 +284,7 @@ RSpec.describe Phronomy::Agent::ApprovalRecoveryApi do
 
     it "unwraps the synchronous observation on a permitted host thread" do
       capability = recovery
-      expect(operation).to receive(:observe).and_return(Phronomy::TaskResult.completed(:receipt))
+      expect(operation).to receive(:observe).and_return(Phronomy::AsyncResult.completed(:receipt))
       expect(agent.reconcile_approval(recovery: capability)).to eq(:receipt)
     end
 

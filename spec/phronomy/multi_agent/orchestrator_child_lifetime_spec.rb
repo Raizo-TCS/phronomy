@@ -50,7 +50,7 @@ RSpec.describe "Direct Orchestrator child lifetime" do
   end
 
   def on_loop(&action)
-    result = Phronomy::TaskResult.deferred
+    result = Phronomy::AsyncResult.deferred
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_command|
       result.complete(action.call)
@@ -65,10 +65,9 @@ RSpec.describe "Direct Orchestrator child lifetime" do
   # timer, then deliver it on EventLoop after the required child starts.
   def controlled_execution_timeout
     callbacks = Queue.new
-    expect(Phronomy::Execution).to receive(:after).once do |seconds, &callback|
+    expect(Phronomy::Runtime.instance.timer_queue).to receive(:schedule).once do |seconds:, &callback|
       expect(seconds).to be_positive
       callbacks << callback
-      -> {}
     end
     -> { on_loop(&callbacks.pop(true)) }
   end
@@ -125,7 +124,7 @@ RSpec.describe "Direct Orchestrator child lifetime" do
 
     context "when release fails" do
       let(:release_error) { IOError.new("release unavailable") }
-      let(:setup) { ->(agent) { allow(agent).to receive(:unload_async).and_return(Phronomy::TaskResult.failed(release_error)) } }
+      let(:setup) { ->(agent) { allow(agent).to receive(:unload_async).and_return(Phronomy::AsyncResult.failed(release_error)) } }
 
       it "exposes the exact retryable owner even with skip" do
         log = double(error: nil)
@@ -248,7 +247,7 @@ RSpec.describe "Direct Orchestrator child lifetime" do
       Phronomy::LLMAdapter::Response.new(content: "answer")
     end
     allow(setup).to receive(:call) do |child|
-      allow(child).to receive(:unload_async).and_return(Phronomy::TaskResult.failed(cleanup)) if created.length == 1
+      allow(child).to receive(:unload_async).and_return(Phronomy::AsyncResult.failed(cleanup)) if created.length == 1
     end
     log = double(error: nil)
     Phronomy.configure { |config| config.logger = log }

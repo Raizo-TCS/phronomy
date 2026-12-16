@@ -188,7 +188,7 @@ RSpec.describe "Unified Persistence architecture regression guards" do
     expect(fsm).to include("@terminal_lifecycle_state = :awaiting_terminal")
     expect(fsm).to include("retire_without_result!")
     expect(policy).to include("workflow_terminal_persistence_result", "known_failure", "outcome_unknown")
-    expect(policy).not_to include("TaskResult", "WorkflowExecutionRegistry", "@terminal_lifecycle_state")
+    expect(policy).not_to include("AsyncResult", "WorkflowExecutionRegistry", "@terminal_lifecycle_state")
     expect(fsm).to include("SecureRandom.uuid.to_s.freeze")
   end
 

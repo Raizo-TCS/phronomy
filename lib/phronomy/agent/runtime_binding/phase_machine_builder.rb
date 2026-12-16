@@ -52,9 +52,9 @@ module Phronomy
       def build_entry_callback(callable, state_name)
         ->(machine) {
           result = callable.call(machine.context)
-          if result.is_a?(Phronomy::TaskResult)
+          if result.is_a?(Phronomy::AsyncResult)
             raise Phronomy::InvalidAsyncEntryActionError,
-              "#{@operation_name} entry action for #{state_name.inspect} returned Phronomy::TaskResult"
+              "#{@operation_name} entry action for #{state_name.inspect} returned Phronomy::AsyncResult"
           end
           machine.context = result if result.respond_to?(:set_graph_metadata)
         }

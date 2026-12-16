@@ -37,7 +37,7 @@ module Phronomy
       # the exact original owner. It never retries writes or business actions.
       # Cancelling the returned observation does not cancel retained work.
       # @param recovery [OutcomeRecovery] reference from this Agent
-      # @return [TaskResult<OutcomeRecoveryResult>] a fresh observation
+      # @return [AsyncResult<OutcomeRecoveryResult>] a fresh observation
       # @api public
       def reconcile_outcome_async(recovery:)
         _outcome_recovery_operation(recovery).observe(:reconcile)
@@ -58,7 +58,7 @@ module Phronomy
       # first native outcome selection after a pre-selection read failed.
       # Existing conversions, Provider calls and Tool effects are never replayed.
       # @param recovery [OutcomeRecovery] reference from this Agent
-      # @return [TaskResult<OutcomeRecoveryResult>] a fresh observation
+      # @return [AsyncResult<OutcomeRecoveryResult>] a fresh observation
       # @api public
       def retry_outcome_async(recovery:)
         _outcome_recovery_operation(recovery).observe(:retry)
@@ -79,7 +79,7 @@ module Phronomy
       # Validation and encoding may run for the first time; provider and Tool
       # work are not repeated. This never broadens captured-write retry.
       # @param recovery [OutcomeRecovery] reference from this Agent
-      # @return [TaskResult<OutcomeRecoveryResult>] a fresh observation
+      # @return [AsyncResult<OutcomeRecoveryResult>] a fresh observation
       # @api public
       def retry_outcome_submission_async(recovery:)
         _outcome_recovery_operation(recovery).observe(:submission)

@@ -3,8 +3,8 @@ module Phronomy
   module LLMAdapter
     class AsyncClient
       def initialize: (adapter: Base, ?pool: untyped, ?submitter: _ExecutionSubmitter) -> void
-      def complete_async: (Request request, ?cancellation_token: Concurrency::CancellationToken?, ?pool: untyped) -> TaskResult[Response]
-      def stream_async: (Request request, ?cancellation_token: Concurrency::CancellationToken?, ?pool: untyped) { (StreamChunk chunk) -> void } -> TaskResult[Response]
+      def complete_async: (Request request, ?cancellation_token: Concurrency::CancellationToken?, ?pool: untyped) -> AsyncResult[Response]
+      def stream_async: (Request request, ?cancellation_token: Concurrency::CancellationToken?, ?pool: untyped) { (StreamChunk chunk) -> void } -> AsyncResult[Response]
     end
   end
 end

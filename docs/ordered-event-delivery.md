@@ -42,7 +42,7 @@ or worker admission also closes acceptance; remaining work may not be delivered.
 There is no silent drop-as-success, automatic retry or durable delivery guarantee.
 
 `close_and_wait` can be called by multiple external threads. It waits for physical
-drain completion, not just TaskResult settlement. A timeout ends only the wait;
+drain completion, not just AsyncResult settlement. A timeout ends only the wait;
 a network operation can still complete afterwards. Configure transport timeouts
 in the transport itself. Network failure does not prove that nothing was sent.
 

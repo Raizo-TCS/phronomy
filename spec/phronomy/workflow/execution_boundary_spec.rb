@@ -48,7 +48,7 @@ RSpec.describe "Workflow execution ownership" do
 
   it "runs Workflow callback rules without loading Engine or state_machines" do
     source = <<~RUBY
-      require "phronomy/execution/task_result"
+      require "phronomy/execution/async_result"
       require "phronomy/workflow/execution/workflow_action_rules"
       rules = Phronomy::WorkflowActionRules
       context = Object.new

@@ -40,7 +40,7 @@ RSpec.describe "Agent dispatch recovery observation contracts" do
     error = Phronomy::Agent::DispatchRecoveryError.new(
       recovery: recovery, error: current, original_error: original
     )
-    expect { Phronomy::TaskResult.failed(error).wait_result }.to raise_error do |delivered|
+    expect { Phronomy::AsyncResult.failed(error).wait_result }.to raise_error do |delivered|
       expect(delivered).to equal(error)
       expect(delivered.code).to eq("agent.dispatch_recovery")
       expect(delivered.recovery).to equal(recovery)
@@ -86,7 +86,7 @@ RSpec.describe "Agent dispatch recovery observation contracts" do
 
   it "resolves positively unprepared work by handing off only its stopped continuation" do
     failure = IOError.new("input hook failed before the barrier")
-    execution = Phronomy::TaskResult.deferred
+    execution = Phronomy::AsyncResult.deferred
     value = receipt(outcome: :not_prepared, physical_complete: true,
       application_state: :applied, continuation_state: :stopped, execution_task: execution)
     expect(value.resolved?).to be(true)
@@ -108,7 +108,7 @@ RSpec.describe "Agent dispatch recovery observation contracts" do
   end
 
   it "requires applied state, physical completion and an independent observer for stopped" do
-    execution = Phronomy::TaskResult.failed(IOError.new("setup failed"))
+    execution = Phronomy::AsyncResult.failed(IOError.new("setup failed"))
     values = {outcome: :not_prepared, application_state: :applied, physical_complete: true,
               continuation_state: :stopped, execution_task: execution}
     [{application_state: :pending}, {physical_complete: false}, {execution_task: nil}].each do |change|
@@ -135,7 +135,7 @@ RSpec.describe "Agent dispatch recovery observation contracts" do
   end
 
   it "resolves the barrier while the continued job is still active" do
-    execution = Phronomy::TaskResult.deferred
+    execution = Phronomy::AsyncResult.deferred
     value = receipt(outcome: :confirmed_post, revision: 3, physical_complete: true,
       application_state: :applied, continuation_state: :resumed, execution_task: execution)
     expect(value.resolved?).to be(true)
@@ -147,7 +147,7 @@ RSpec.describe "Agent dispatch recovery observation contracts" do
 
   it "keeps a failed or cancelled continuation separate from barrier resolution" do
     [IOError.new("input materialization failed"), Phronomy::CancellationError.new("cancelled before dispatch")].each do |failure|
-      execution = Phronomy::TaskResult.failed(failure)
+      execution = Phronomy::AsyncResult.failed(failure)
       value = receipt(outcome: :confirmed_post, revision: 3, physical_complete: true,
         application_state: :applied, continuation_state: :resumed, execution_task: execution)
       expect(value.resolved?).to be(true)
@@ -185,7 +185,7 @@ RSpec.describe "Agent dispatch recovery observation contracts" do
   end
 
   it "requires application, physical completion and an execution observer before resumed" do
-    task = Phronomy::TaskResult.completed(:done)
+    task = Phronomy::AsyncResult.completed(:done)
     values = {outcome: :confirmed_post, revision: 3, physical_complete: true,
               application_state: :applied, continuation_state: :resumed, execution_task: task}
     [{physical_complete: false}, {application_state: :pending}, {execution_task: nil}].each do |change|
@@ -252,8 +252,8 @@ RSpec.describe Phronomy::Agent::DispatchRecoveryApi do
     %i[reconcile retry].each do |mode|
       it "delegates fresh asynchronous #{mode} observations to the exact operation" do
         capability = recovery
-        first = Phronomy::TaskResult.completed(:first)
-        second = Phronomy::TaskResult.completed(:second)
+        first = Phronomy::AsyncResult.completed(:first)
+        second = Phronomy::AsyncResult.completed(:second)
         expect(operation).to receive(:observe).with(mode).and_return(first, second)
         expect(agent.public_send("#{mode}_dispatch_async", recovery: capability)).to equal(first)
         expect(agent.public_send("#{mode}_dispatch_async", recovery: capability)).to equal(second)
@@ -261,7 +261,7 @@ RSpec.describe Phronomy::Agent::DispatchRecoveryApi do
 
       it "unwraps synchronous #{mode} on a permitted host thread" do
         capability = recovery
-        expect(operation).to receive(:observe).with(mode).and_return(Phronomy::TaskResult.completed(:receipt))
+        expect(operation).to receive(:observe).with(mode).and_return(Phronomy::AsyncResult.completed(:receipt))
         expect(agent.public_send("#{mode}_dispatch", recovery: capability)).to eq(:receipt)
       end
 

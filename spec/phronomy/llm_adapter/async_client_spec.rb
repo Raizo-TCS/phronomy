@@ -61,7 +61,7 @@ RSpec.describe Phronomy::LLMAdapter::AsyncClient do
     expect(Phronomy::Runtime.default_if_initialized_for_test).to be_nil
   end
 
-  it "passes operation exceptions through the original TaskResult" do
+  it "passes operation exceptions through the original AsyncResult" do
     error = RuntimeError.new("provider failed")
     allow(adapter).to receive(:complete).and_raise(error)
     result = client.complete_async(request)

@@ -16,10 +16,10 @@ Construct with new or open. Construction acquires both owned Agents, synchronous
 a failure acquiring the second releases the first. Prepare the pipeline before
 entering EventLoop. Both Agents and their conversations are reused between
 invocations. open requires a block, returns its value, and always attempts release!.
-A directly returned TaskResult is awaited once before release; arrays and nested
+A directly returned AsyncResult is awaited once before release; arrays and nested
 Tasks are not recursively awaited. See [structured output and scope](structured-output-and-scope.md).
 
-invoke waits for the final Result. invoke_async returns TaskResult. A pipeline
+invoke waits for the final Result. invoke_async returns AsyncResult. A pipeline
 admits one invocation at a time; independent concurrent conversations need
 independent pipelines. Workflow state, approvals and cancellation are per invocation.
 config is forwarded to Workflow. Only the private cancellation token and any

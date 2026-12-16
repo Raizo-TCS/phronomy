@@ -28,7 +28,7 @@ module Phronomy
           "recovery observation", code: "agent.approval_recovery")
       end
 
-      # Preserve the immediate operation error across TaskResult delivery.
+      # Preserve the immediate operation error across AsyncResult delivery.
       # @return [Exception, nil]
       # @api public
       def cause

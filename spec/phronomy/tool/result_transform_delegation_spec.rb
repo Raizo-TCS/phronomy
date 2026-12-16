@@ -117,7 +117,7 @@ RSpec.describe "Tool result transformation and internal async delegation" do
   it "preserves an explicit application call and the outer async transformation" do
     tool_class.class_eval do
       def call_async(args, **kwargs)
-        Phronomy::TaskResult.completed("custom:#{call(args)}")
+        Phronomy::AsyncResult.completed("custom:#{call(args)}")
       end
     end
     expect(decorate.new.call_async({value: "x"}).wait_result).to eq("[custom:[x]]")

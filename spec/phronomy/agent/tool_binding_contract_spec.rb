@@ -126,7 +126,7 @@ RSpec.describe "Agent Tool binding contract" do
     prepared = bind(agent, tool)
     expect(prepared.instance_method(:call_async).owner).to equal(Phronomy::Tool::Base)
     allow(Phronomy::Tool::ToolExecutor).to receive(:call_async) do |tool:, args:, **|
-      Phronomy::TaskResult.completed(tool.call(args))
+      Phronomy::AsyncResult.completed(tool.call(args))
     end
     expect(prepared.new.call_async({}).wait_result).to eq("raw:filtered")
     expect(count).to eq(1)
@@ -135,7 +135,7 @@ RSpec.describe "Agent Tool binding contract" do
   [false, true].each do |physical|
     %i[completed failed cancelled filter_failed].each do |outcome|
       it "preserves #{outcome} and #{physical ? "separate" : "implicit"} physical completion" do
-        source_type = physical ? Phronomy::Concurrency::PhysicalCompletionTask : Phronomy::TaskResult
+        source_type = physical ? Phronomy::Concurrency::PhysicalCompletionTask : Phronomy::AsyncResult
         source = source_type.deferred
         calls = []
         tool = tool_class(source: source, calls: calls)
@@ -203,7 +203,7 @@ RSpec.describe "Agent Tool binding contract" do
   end
 
   it "recognizes an inherited custom async implementation" do
-    source = Phronomy::TaskResult.completed("custom")
+    source = Phronomy::AsyncResult.completed("custom")
     tool = Class.new(tool_class(source: source)) { tool_name "child" }
     agent = agent_for(tool)
     agent.add_tool_result_filter(filter { |value, **| "#{value}:filtered" })
@@ -284,7 +284,7 @@ RSpec.describe "Agent Tool binding contract" do
     end
   end
 
-  it "decorates a callback-only handle without requiring TaskResult implementation methods" do
+  it "decorates a callback-only handle without requiring AsyncResult implementation methods" do
     completions = []
     source = Object.new
     source.define_singleton_method(:on_complete) { |&callback| completions << callback }
@@ -318,8 +318,8 @@ RSpec.describe "Agent Tool binding contract" do
   end
 
   it "keeps framework decoration independent of the source's application scope and parent" do
-    parent = Phronomy::TaskResult.deferred
-    source = Phronomy::TaskResult.deferred(parent: parent).__bind_execution(Object.new)
+    parent = Phronomy::AsyncResult.deferred
+    source = Phronomy::AsyncResult.deferred(parent: parent).__bind_execution(Object.new)
     expect(source).not_to receive(:__execution_scope)
     tool = tool_class(source: source)
     agent = agent_for(tool)

@@ -30,7 +30,7 @@ module Phronomy
           "recovery observation", code: "agent.initial_preparation_recovery")
       end
 
-      # Preserve the immediate operation error across TaskResult delivery.
+      # Preserve the immediate operation error across AsyncResult delivery.
       # @return [Exception, nil]
       # @api public
       def cause

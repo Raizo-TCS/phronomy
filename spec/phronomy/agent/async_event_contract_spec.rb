@@ -257,7 +257,7 @@ RSpec.describe "Agent async event contract" do
     expect(cancellation_events).to eq([:cancelled])
   end
 
-  it "delivers the terminal event before settling the returned TaskResult" do
+  it "delivers the terminal event before settling the returned AsyncResult" do
     order = []
     agent = SymmetricAsyncEventAgent.new(
       on_event: ->(event) {
@@ -271,7 +271,7 @@ RSpec.describe "Agent async event contract" do
     expect(order).to eq([:done, :task_completed])
   end
 
-  it "keeps TaskResult#on_complete active when the Agent listener is configured" do
+  it "keeps AsyncResult#on_complete active when the Agent listener is configured" do
     callback_result = Queue.new
     agent = SymmetricAsyncEventAgent.new(on_event: ->(_event) {})
     task = agent.invoke_async("hello")
@@ -321,7 +321,7 @@ RSpec.describe "Agent async event contract" do
         "hello",
         invocation_context: ic
       )
-      result.wait_result if result.is_a?(Phronomy::TaskResult)
+      result.wait_result if result.is_a?(Phronomy::AsyncResult)
       expect(events).to include(:done)
     end
   end

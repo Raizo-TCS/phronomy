@@ -44,7 +44,7 @@ RSpec.describe "Participant approval resume snapshot ownership (F0/F2/F3; no X0)
   let(:submitted) { [] }
 
   def on_loop(&action)
-    completed = Phronomy::TaskResult.deferred(name: "approval-contract-loop")
+    completed = Phronomy::AsyncResult.deferred(name: "approval-contract-loop")
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_command|
       completed.complete(action.call)
@@ -72,7 +72,7 @@ RSpec.describe "Participant approval resume snapshot ownership (F0/F2/F3; no X0)
   def request(**changes)
     Phronomy::Agent::ExecutionCoordinator::ResumeCommand.new(coordinator: coordinator, execution_id: execution.execution_id,
       approval_request_id: "approval-1", approved: true, config: {}.freeze,
-      result_task: Phronomy::TaskResult.deferred(name: "approval-observer"), **changes)
+      result_task: Phronomy::AsyncResult.deferred(name: "approval-observer"), **changes)
   end
 
   def submit(command = request)
@@ -94,7 +94,7 @@ RSpec.describe "Participant approval resume snapshot ownership (F0/F2/F3; no X0)
   before do
     allow(runtime.offload).to receive(:submit) do |on_full:, &work|
       expect(on_full).to eq(:raise)
-      task = Phronomy::TaskResult.deferred(name: "held-approval-worker")
+      task = Phronomy::AsyncResult.deferred(name: "held-approval-worker")
       submitted << [work, task]
       task
     end
@@ -179,7 +179,7 @@ RSpec.describe "Participant approval resume snapshot ownership (F0/F2/F3; no X0)
       .with(agent.agent_id, execution_id: execution.execution_id, state: :suspended)
     arguments["nested"].first["query"].replace("retry")
     allow(runtime.offload).to receive(:submit) do |**_, &work|
-      submitted << [work, Phronomy::TaskResult.deferred]
+      submitted << [work, Phronomy::AsyncResult.deferred]
       submitted.last.last
     end
     submit

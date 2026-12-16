@@ -328,7 +328,7 @@ module Phronomy
       end
 
       def self.register_child_session(environment, child, session, parent_event_sink)
-        completion = Phronomy::TaskResult.deferred(name: "tool-session:#{child.id}")
+        completion = Phronomy::AsyncResult.deferred(name: "tool-session:#{child.id}")
         completion.on_complete do |_result, error|
           next unless error
 

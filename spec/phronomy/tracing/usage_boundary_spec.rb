@@ -30,7 +30,7 @@ RSpec.describe "Tracing usage boundary" do
       config.tracer = tracer
       config.logger = double(warn: nil)
     end
-    task = Phronomy::TaskResult.deferred(name: "usage-boundary")
+    task = Phronomy::AsyncResult.deferred(name: "usage-boundary")
     Phronomy::Tracing::Automatic.observe_task(task, "operation", usage: ->(_value) { raise "bad projection" })
     value = Object.new
     task.complete(value)

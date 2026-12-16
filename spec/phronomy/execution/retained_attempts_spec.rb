@@ -7,7 +7,7 @@ RSpec.describe Phronomy::RetainedAttempts do
   let(:owner_mutex) { Mutex.new }
   let(:attempts) { described_class.new(mutex: owner_mutex) }
   let(:id) { Object.new.freeze }
-  let(:observer) { Phronomy::TaskResult.deferred }
+  let(:observer) { Phronomy::AsyncResult.deferred }
   let(:submitter) { Object.new }
 
   def facts(identity = nil)
@@ -153,7 +153,7 @@ RSpec.describe Phronomy::RetainedAttempts do
       expect(attempts.take_observers_locked(id)).to eq([observer])
       expect(attempts.active_snapshot_locked[:id]).to equal(id)
     end
-    next_observer = Phronomy::TaskResult.deferred
+    next_observer = Phronomy::AsyncResult.deferred
     attempts.register(next_observer)
     owner_mutex.synchronize do
       expect(attempts.join_locked(id, observer: next_observer)).to be(true)
@@ -175,7 +175,7 @@ RSpec.describe Phronomy::RetainedAttempts do
     Timeout.timeout(2) { entered.pop }
     replacement_id = Object.new.freeze
     attempts.retire(id)
-    reserve(replacement_id, Phronomy::TaskResult.deferred)
+    reserve(replacement_id, Phronomy::AsyncResult.deferred)
     resume << true
     Timeout.timeout(2) { refreshing.join }
 

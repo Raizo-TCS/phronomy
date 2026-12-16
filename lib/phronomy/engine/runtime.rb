@@ -208,11 +208,11 @@ module Phronomy
 
         drain_deadline = monotonic_now + timeout
         loop_instance, participants = @lifecycle_mutex.synchronize do
+          @event_loop&.begin_draining
           @state = :draining unless @state == :failed
           begin_draining_participants
           [@event_loop, @shutdown_participants.values]
         end
-        loop_instance&.begin_draining
 
         participants_idle = wait_for_participants(participants, drain_deadline)
         @timer_service.wait_until_idle(drain_deadline)
@@ -226,7 +226,9 @@ module Phronomy
         event_loop_status, pools_stopped, timers_idle, subsystem_error =
           shutdown_resources(loop_instance, deadline: stop_deadline)
         participant_error = @lifecycle_mutex.synchronize { @shutdown_participant_error }
-        loop_cleanup_complete = loop_idle &&
+        # A session still active at the initial drain deadline can finish
+        # normally while pending deadlines are delivered during grace.
+        loop_cleanup_complete = (loop_idle || event_loop_status == :terminated) &&
           (!loop_instance || !loop_instance.thread_alive?) &&
           event_loop_status != :cancel_timeout &&
           (!loop_instance || loop_instance.__receiver_cleanup_complete?)

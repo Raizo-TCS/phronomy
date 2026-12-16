@@ -139,7 +139,7 @@ RSpec.describe Phronomy::Concurrency::CancellationToken do
           {output: "ok", messages: []}
         end
         define_method(:invoke_async) do |input, config: {}, invocation_context: nil, on_tool_approval_required: nil, on_event: nil|
-          t = Phronomy::TaskResult.new(name: "stub-async")
+          t = Phronomy::AsyncResult.new(name: "stub-async")
           Thread.new do
             t.complete(invoke(input, config: config,
               invocation_context: invocation_context, on_event: on_event))
@@ -186,7 +186,7 @@ RSpec.describe Phronomy::Concurrency::CancellationToken do
       agent_class = Class.new(Phronomy::Agent::Base) do
         agent_definition id: "test-agent-94", version: 1
         define_method(:invoke_async) do |_input, config: {}, **_kwargs|
-          Phronomy::Blocking.call_async(cancellation_token: config[:cancellation_token]) do
+          Phronomy::Invocation.run_async(cancellation_token: config[:cancellation_token]) do
             started << config[:cancellation_token]
             release.pop
           end
@@ -215,7 +215,7 @@ RSpec.describe Phronomy::Concurrency::CancellationToken do
       agent_class = Class.new(Phronomy::Agent::Base) do
         agent_definition id: "test-agent-95", version: 1
         define_method(:invoke_async) do |input, config: {}, **_kwargs|
-          Phronomy::Blocking.call_async(cancellation_token: config[:cancellation_token]) do
+          Phronomy::Invocation.run_async(cancellation_token: config[:cancellation_token]) do
             started << true
             release.pop
             {output: input}

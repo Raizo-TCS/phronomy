@@ -28,9 +28,10 @@ module Phronomy
     private_constant :STOP, :WAKE
 
     WAIT_ERRORS = {
-      task_result_wait: "TaskResult#wait_result cannot block the EventLoop thread; continue via an event",
-      task_result_join: "TaskResult#join cannot block the EventLoop thread; continue via an event",
-      execution_run: "Execution.run cannot run on EventLoop; use run_async"
+      async_result_wait: "AsyncResult#wait_result cannot block the EventLoop thread; continue via an event",
+      async_result_join: "AsyncResult#join cannot block the EventLoop thread; continue via an event",
+      invocation_run: "Synchronous execution cannot block the EventLoop thread",
+      invocation_compose: "Synchronous composition cannot block the EventLoop thread"
     }.freeze
     WAIT_ERROR_FOR = ->(operation) { EventLoopReentrancyError.new(WAIT_ERRORS.fetch(operation)) }
     private_constant :WAIT_ERRORS, :WAIT_ERROR_FOR
@@ -218,8 +219,9 @@ module Phronomy
       end
     end
 
-    def register(fsm_session, completion: nil, receiver: nil, retirement_handlers: {})
-      if current? && !completion.is_a?(Phronomy::TaskResult)
+    def register(fsm_session, completion: nil, receiver: nil, retirement_handlers: {},
+      admission: false, on_rejected: nil)
+      if current? && !completion.is_a?(Phronomy::AsyncResult)
         raise Phronomy::Error,
           "Cannot call a synchronous invocation API from an EventLoop action. " \
           "Schedule work asynchronously instead."
@@ -235,6 +237,9 @@ module Phronomy
 
       @lifecycle_mutex.synchronize do
         ensure_accepting_registrations!
+        if admission && @state != :running
+          raise RuntimeShutdownError, "EventLoop is #{@state}; new sessions are not accepted"
+        end
         if @admitted_fsm_session_ids.include?(fsm_session.id) ||
             @session_receivers.key?(fsm_session.id) || @unaccepted_retirements.key?(fsm_session.id)
           raise Phronomy::Error,
@@ -266,6 +271,11 @@ module Phronomy
 
       check_queue_backlog(queued_depth, event)
       completion_handle
+    rescue
+      # Only this registration boundary can attest that admission never
+      # happened. Notify outside the lifecycle lock, after any rollback.
+      on_rejected&.call if queued_depth.nil?
+      raise
     end
 
     def post(event)
@@ -291,6 +301,17 @@ module Phronomy
 
       check_queue_backlog(queued_depth, event)
       true
+    end
+
+    # An active session may continue until other deliveries or due timers
+    # need the dispatcher. No application code runs under either queue lock.
+    # @api private
+    def __dispatch_turn
+      return :stop unless @lifecycle_mutex.synchronize { accepting_events? }
+      return :yield unless @queue.empty?
+      return :yield if @runtime.__timer_queue.seconds_until_next == 0
+
+      :continue
     end
 
     def post_to_session(event)
@@ -389,6 +410,9 @@ module Phronomy
           return @shutdown_status
         end
 
+        # Timer callbacks can enqueue final session events during pool drain.
+        # Give those accepted sessions the rest of the same shutdown budget.
+        wait_until_idle(deadline) if state == :draining
         begin_stopping_if_idle
         join_until(deadline)
 
@@ -608,7 +632,7 @@ module Phronomy
       @unaccepted_retirements.dup.each do |id, pending|
         retirement = pending.fetch(:retirement)
         waiter = @waiting[id]
-        next unless waiter.is_a?(Phronomy::TaskResult) && !waiter.done?
+        next unless waiter.is_a?(Phronomy::AsyncResult) && !waiter.done?
         acknowledge = pending.fetch(:registration).retirement_handlers[:acknowledge]
         acceptance = begin
           acknowledge&.call(id, retirement)
@@ -750,7 +774,7 @@ module Phronomy
     def complete_waiter(waiter, payload)
       return unless waiter
 
-      if waiter.is_a?(Phronomy::TaskResult)
+      if waiter.is_a?(Phronomy::AsyncResult)
         payload.is_a?(Exception) ? waiter.fail(payload) : waiter.complete(payload)
       else
         waiter.push(payload)

@@ -2,97 +2,63 @@
 
 module Phronomy
   module Concurrency
-    # Shared input-order fan-in and terminal arbitration. No application code or
-    # completion callback runs while this collector's lock is held.
+    # The cutoff for recording also closes admission to the associated scope.
+    # The owner decides when to close and how to publish the snapshot.
     # @api private
     class ResultCollector
-      def initialize(size, &finished)
+      Progress = Data.define(:positions, :remaining)
+
+      attr_reader :size
+
+      def initialize(size)
         @mutex = Mutex.new
+        @size = @remaining = size
         @outcomes = Array.new(size)
-        @remaining = size
-        @closed = false
-        @sources = {}.compare_by_identity
-        @subscriptions = ResultSubscriptions.new
-        @finished = finished
       end
 
       def while_open
-        @mutex.synchronize { yield unless @closed }
+        @mutex.synchronize { yield if @outcomes }
       end
 
       def open?
-        @mutex.synchronize { !@closed }
+        @mutex.synchronize { !@outcomes.nil? }
       end
 
-      def watch(index, result, &recorded)
-        subscribe = @mutex.synchronize do
-          return if @closed
-
-          first = !@sources.key?(result)
-          (@sources[result] ||= {})[index] = recorded
-          first
-        end
-        if subscribe
-          @subscriptions.result(result) { receive(result) }
-        elsif result.done?
-          receive(result)
-        end
-      end
-
-      def finish(kind)
-        snapshot = @mutex.synchronize do
-          return false if @closed
-          return false if kind == :completed && @remaining > 0
-
-          @closed = true
-          snapshot_locked
-        end
-        deliver(kind, snapshot)
-        true
-      end
-
-      private
-
-      def receive(result)
+      # Report newly recorded positions and the remaining count, or nil for a stale notification.
+      # Each position may be claimed exactly once, even for shared sources.
+      def record(indices, result)
         status, value, error = result.__snapshot
-        callbacks = []
-        snapshot = @mutex.synchronize do
-          return if @closed
+        return if status == :pending
 
-          @sources.fetch(result).each do |index, callback|
-            next if @outcomes[index]
+        while_open do
+          recorded = []
+          indices.each do |index|
+            next if @outcomes.fetch(index)
 
-            @outcomes[index] = TaskResult::Outcome.new(index: index,
+            @outcomes[index] = Execution::Outcome.new(index: index,
               status: status, value: value, error: error)
-            @remaining -= 1
-            callbacks << callback if callback
+            recorded << index
           end
-          if @remaining.zero?
-            @closed = true
-            snapshot_locked
+          unless recorded.empty?
+            @remaining -= recorded.size
+            Progress.new(recorded.freeze, @remaining)
           end
         end
-        deliver(:completed, snapshot) if snapshot
-        callbacks.each(&:call)
       end
 
-      def snapshot_locked
-        @outcomes.each_with_index.map do |outcome, index|
-          outcome || TaskResult::Outcome.new(index: index,
+      def close
+        snapshot = while_open do
+          entries = @outcomes
+          @outcomes = nil
+          entries
+        end
+        return unless snapshot
+
+        snapshot.each_index do |index|
+          snapshot[index] ||= Execution::Outcome.new(index: index,
             status: :unfinished, value: nil, error: nil)
-        end.freeze
-      end
-
-      def deliver(kind, snapshot)
-        finished = @mutex.synchronize do
-          @sources.clear
-          @outcomes.clear
-          callback = @finished
-          @finished = nil
-          callback
         end
-        @subscriptions.close
-        finished.call(kind, snapshot)
+        snapshot.freeze
       end
     end
   end

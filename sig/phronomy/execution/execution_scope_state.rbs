@@ -1,9 +1,31 @@
 module Phronomy
+  module Concurrency
+    class ResultCollector
+      class Progress
+        attr_reader positions: Array[Integer]
+        attr_reader remaining: Integer
+      end
+      def initialize: (Integer) -> void
+      def open?: () -> bool
+      def while_open: [V] () { () -> V } -> V?
+      attr_reader size: Integer
+      def record: (Array[Integer], AsyncResult[untyped]) -> Concurrency::ResultCollector::Progress?
+      def close: () -> Array[Execution::Outcome[untyped]]?
+    end
+  end
+
   class ExecutionScopeState
+    def initialize: (count: Integer) -> void
+    attr_reader token: Concurrency::CancellationToken
+    def count: () -> Integer
+    def record: (Array[Integer], AsyncResult[untyped]) -> Concurrency::ResultCollector::Progress?
+    def close: () -> Array[Execution::Outcome[untyped]]?
+    def bind: [C < ExecutionContext] (C context) -> C
+    def observe: [V] (AsyncResult[V] source_result) -> AsyncResult[V]
     def __while_open: [V] () { () -> V } -> V?
     def __open?: () -> bool
     def __cancellation_token: () -> Concurrency::CancellationToken
     def __cancellation_error: () -> Exception
-    def __set_cancellation_error: (Exception error) -> Exception
+    def cancel: (Exception error) -> Concurrency::CancellationToken
   end
 end

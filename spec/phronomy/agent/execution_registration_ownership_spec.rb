@@ -30,7 +30,7 @@ RSpec.describe "Agent execution registration ownership" do
   end
 
   def on_loop(&action)
-    completion = Phronomy::TaskResult.deferred(name: "registration-test-barrier")
+    completion = Phronomy::AsyncResult.deferred(name: "registration-test-barrier")
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_command|
       completion.complete(action.call)

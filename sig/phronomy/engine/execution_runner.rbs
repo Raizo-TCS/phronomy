@@ -1,0 +1,11 @@
+module Phronomy
+  class ExecutionRunner
+    def initialize: (runtime: Runtime) -> void
+    def start: [V] (
+      scope: ExecutionScopeState,
+      max_concurrency: Integer?,
+      deadline: Concurrency::Deadline?,
+      cancellation_token: Concurrency::CancellationToken
+    ) { (Integer index) -> AsyncResult[V] } -> AsyncResult[Array[Execution::Outcome[V]]]
+  end
+end

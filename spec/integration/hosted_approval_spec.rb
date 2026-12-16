@@ -70,7 +70,7 @@ RSpec.describe "Standalone hosted approval", :integration do
     RSpec::Mocks.with_temporary_scope do
       allow(registry).to receive(:post).and_call_original
       allow(registry).to receive(:post)
-        .with(anything, hash_including(completion: kind_of(Phronomy::TaskResult))).and_return(false)
+        .with(anything, hash_including(completion: kind_of(Phronomy::AsyncResult))).and_return(false)
       expect { handle.detach!(approval_request_id: request.id) }
         .to raise_error(Phronomy::RuntimeShutdownError, "EventLoop rejected hosted detach")
     end

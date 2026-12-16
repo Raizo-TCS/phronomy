@@ -173,11 +173,11 @@ module Phronomy
     def observe
       receipt = @mutex.synchronize { @stopped_transfer&.receipt_locked }
       if receipt
-        return TaskResult.completed(WorkflowTerminalRecoveryResult.new(recovery: recovery, outcome: receipt.outcome,
+        return AsyncResult.completed(WorkflowTerminalRecoveryResult.new(recovery: recovery, outcome: receipt.outcome,
           revision: receipt.revision, application_state: :pending, ownership_state: :transferred,
           error: receipt.error))
       end
-      observer = TaskResult.deferred(name: "workflow-reconcile:#{@recovery_id}")
+      observer = AsyncResult.deferred(name: "workflow-reconcile:#{@recovery_id}")
       @attempts.register(observer)
       registry, released = @mutex.synchronize { [@registry, @ownership_state == :released] }
       if released
@@ -236,7 +236,7 @@ module Phronomy
     end
 
     def delivery_observer(observer)
-      TaskResult.deferred(name: "workflow-reconcile-delivery:#{@recovery_id}").tap do |delivery|
+      AsyncResult.deferred(name: "workflow-reconcile-delivery:#{@recovery_id}").tap do |delivery|
         delivery.on_complete do |_value, error|
           observer.complete(unavailable_result(error)) if error
         end
@@ -344,7 +344,7 @@ module Phronomy
       return observe_active_attempt(observer, active) if active
 
       # A late physical worker result remains useful even when its logical
-      # TaskResult was abandoned. It is evidence, never a replayable write.
+      # AsyncResult was abandoned. It is evidence, never a replayable write.
       save_result = @mutex.synchronize { persistence_result(@attempts.snapshot_locked(nil)) }
       retain_classification(save_result) unless @confirmation
       if @confirmation

@@ -126,7 +126,7 @@ RSpec.describe "GeneratorVerifier approval and lifetime", :integration do
       else
         [approval.respond_async(approved: true), pipeline.cancel_async]
       end
-      outcomes = Phronomy::TaskResult.all_settled([task, *operations]).wait_result(timeout: 5)
+      outcomes = Phronomy::AsyncResult.all_settled([task, *operations]).wait_result(timeout: 5)
       expect(outcomes.first.error).to be_a(Phronomy::CancellationError)
       expect(task.status).to eq(:cancelled)
       expect(pipeline.release!).to be true
@@ -155,7 +155,7 @@ RSpec.describe "GeneratorVerifier approval and lifetime", :integration do
     expect(pipeline.cancel_async.wait_result(timeout: 5)).to be true
     released << true
 
-    outcomes = Phronomy::TaskResult.all_settled([task, reply]).wait_result(timeout: 5)
+    outcomes = Phronomy::AsyncResult.all_settled([task, reply]).wait_result(timeout: 5)
     expect(outcomes.map(&:error)).to all(be_a(Phronomy::CancellationError))
     expect(effects).to be_empty
     expect(@llm.calls.length).to eq(1)

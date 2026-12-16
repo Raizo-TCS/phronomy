@@ -5,7 +5,7 @@ require_relative "../execution_notifications"
 
 module Phronomy
   module Concurrency
-    # Cooperative cancellation token for Agent/Tool work.
+    # Cooperative cancellation token for operations.
     class CancellationToken
       include Phronomy::ManagedObject
 
@@ -37,7 +37,7 @@ module Phronomy
       #
       # Deadline expiry by itself only changes {#cancelled?}. Components that need
       # callback delivery for a monotonic deadline must promote that deadline to
-      # +cancel!+ through the Runtime timer queue.
+      # an explicit cancellation notification.
       #
       # Cancellation callbacks are independent notifications. Failure of one
       # callback is logged and does not suppress delivery to other callbacks.

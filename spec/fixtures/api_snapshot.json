@@ -314,7 +314,6 @@
       "agent_root",
       "approve",
       "approve_async",
-      "batch",
       "before_llm_input",
       "before_llm_input=",
       "cancel_async",
@@ -1087,7 +1086,6 @@
     "name": "Phronomy::Workflow",
     "type": "class",
     "public_instance_methods": [
-      "batch",
       "invoke",
       "invoke_async",
       "pending_terminal_recovery",
@@ -1206,24 +1204,79 @@
     ]
   },
   {
-    "name": "Phronomy::Runnable",
-    "type": "module",
+    "name": "Phronomy::Invocation",
+    "type": "class",
     "public_instance_methods": [
-      "batch",
-      "invoke",
-      "stream"
+      "context",
+      "observe"
+    ],
+    "public_class_methods": [
+      "compose",
+      "compose_async",
+      "run",
+      "run_async"
+    ]
+  },
+  {
+    "name": "Phronomy::AsyncResult",
+    "type": "class",
+    "public_instance_methods": [
+      "alive?",
+      "done?",
+      "flat_map",
+      "map",
+      "name",
+      "on_complete",
+      "parent",
+      "status",
+      "wait_result"
+    ],
+    "public_class_methods": [
+      "all_settled",
+      "completed",
+      "failed"
+    ]
+  },
+  {
+    "name": "Phronomy::Execution::Outcome",
+    "type": "class",
+    "public_instance_methods": [
+      "error",
+      "index",
+      "status",
+      "value"
     ],
     "public_class_methods": []
+  },
+  {
+    "name": "Phronomy::ExecutionIncompleteError",
+    "type": "class",
+    "public_instance_methods": [
+      "backtrace",
+      "backtrace_locations",
+      "cause",
+      "code",
+      "detailed_message",
+      "exception",
+      "full_message",
+      "message",
+      "outcomes",
+      "set_backtrace"
+    ],
+    "public_class_methods": [
+      "diagnostic",
+      "exception",
+      "from_diagnostic",
+      "to_tty?"
+    ]
   },
   {
     "name": "Phronomy::Context::PromptTemplate",
     "type": "class",
     "public_instance_methods": [
-      "batch",
       "format",
       "format_system",
       "invoke",
-      "stream",
       "system_template",
       "template",
       "variables"
@@ -1382,11 +1435,9 @@
     "name": "Phronomy::OutputParser::JsonSchemaParser",
     "type": "class",
     "public_instance_methods": [
-      "batch",
       "invoke",
       "json_schema",
-      "parse",
-      "stream"
+      "parse"
     ],
     "public_class_methods": []
   },
@@ -1539,7 +1590,6 @@
       "approve",
       "approve_async",
       "approve_hosted_child",
-      "batch",
       "before_llm_input",
       "before_llm_input=",
       "cancel_async",

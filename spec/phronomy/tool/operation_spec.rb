@@ -25,7 +25,7 @@ RSpec.describe Phronomy::Tool::Operation do
   it "submits default offloaded work through the supplied connection and preserves its handle" do
     tool_class.execution_mode :offloaded
     token = Phronomy::Concurrency::CancellationToken.new
-    operation = Phronomy::TaskResult.deferred
+    operation = Phronomy::AsyncResult.deferred
     work = nil
     expect(submitter).to receive(:submit).with(cancellation_token: token, on_full: :raise) { |&block|
       work = block
@@ -40,7 +40,7 @@ RSpec.describe Phronomy::Tool::Operation do
   end
 
   it "preserves custom async keywords, config identity and the original completion handle" do
-    operation = Phronomy::TaskResult.deferred
+    operation = Phronomy::AsyncResult.deferred
     received = nil
     tool.define_singleton_method(:call_async) do |args, cancellation_token: nil, config: {}|
       received = [args, cancellation_token, config]

@@ -6,10 +6,10 @@ module Phronomy
     def registry: () -> untyped
     def existing_registry: () -> untyped
     def executing?: () -> bool
-    def submit: [V] (**untyped options) { () -> V } -> TaskResult[V]
+    def submit: [V] (**untyped options) { () -> V } -> AsyncResult[V]
     def compile_transitions: (**untyped definition) -> untyped
     def build_session: (**untyped options) -> untyped
-    def register_session: (untyped session, completion: TaskResult[untyped]) -> untyped
+    def register_session: (untyped session, completion: AsyncResult[untyped]) -> untyped
     def subscribe_cancellation: (Concurrency::CancellationToken token) { () -> void } -> untyped
   end
 end

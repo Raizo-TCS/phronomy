@@ -182,7 +182,7 @@ RSpec.describe "Agent.run_once lifetime" do
 
   it "rejects EventLoop entry before allocating storage or an owner" do
     klass = definition
-    completed = Phronomy::TaskResult.deferred
+    completed = Phronomy::AsyncResult.deferred
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_command|
       Phronomy::Agent.run_once(definition: klass, input: "question")

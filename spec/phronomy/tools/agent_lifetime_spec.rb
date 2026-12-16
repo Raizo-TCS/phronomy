@@ -56,7 +56,7 @@ RSpec.describe "Agent Tool child lifetime" do
   end
 
   def on_loop(&action)
-    result = Phronomy::TaskResult.deferred
+    result = Phronomy::AsyncResult.deferred
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_command|
       result.complete(action.call)
@@ -105,7 +105,7 @@ RSpec.describe "Agent Tool child lifetime" do
       failure = IOError.new("output conversion")
       value = Object.new
       value.define_singleton_method(:to_s) { raise failure }
-      allow_any_instance_of(definition).to receive(:invoke_async).and_return(Phronomy::TaskResult.completed({output: value}))
+      allow_any_instance_of(definition).to receive(:invoke_async).and_return(Phronomy::AsyncResult.completed({output: value}))
       expect { invoke(mode) }.to raise_error(Phronomy::ToolError) { |error| expect(error.cause).to equal(failure) }
       expect_released
       expect(requests).to be_empty
@@ -172,7 +172,7 @@ RSpec.describe "Agent Tool child lifetime" do
 
   context "when cleanup fails" do
     let(:cleanup_failure) { IOError.new("release failed") }
-    let(:on_create) { ->(agent) { allow(agent).to receive(:unload_async).and_return(Phronomy::TaskResult.failed(cleanup_failure)) } }
+    let(:on_create) { ->(agent) { allow(agent).to receive(:unload_async).and_return(Phronomy::AsyncResult.failed(cleanup_failure)) } }
     let(:log) { double("logger", error: nil, warn: nil, debug: nil, info: nil) }
 
     before { Phronomy.configuration.logger = log }
@@ -290,7 +290,7 @@ RSpec.describe "Agent Tool child lifetime" do
       task = tool.call_async({"input" => "question"})
       gate.fetch(:entered).pop(timeout: 3)
       child = created.first.fetch(:agent)
-      allow(child).to receive(:unload_async).and_return(Phronomy::TaskResult.failed(IOError.new("cleanup")))
+      allow(child).to receive(:unload_async).and_return(Phronomy::AsyncResult.failed(IOError.new("cleanup")))
       task.cancel!
       physical = Queue.new
       task.on_physical_complete { physical << true }

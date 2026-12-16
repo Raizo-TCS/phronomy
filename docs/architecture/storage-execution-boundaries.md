@@ -67,7 +67,7 @@ reconciliation reads and materialization in a defined order. An extra outer
 transaction would change commit visibility, connection lifetime and
 uncertain-result behavior.
 
-Runtime tests cover original TaskResult identity, single submission, rollback,
+Runtime tests cover original AsyncResult identity, single submission, rollback,
 nested savepoints, scope lifetime, cancellation/timeout and preserved failures.
 Existing Agent/Workflow/Team tests continue to exercise admission, uncertain
 commits and live-state application. Real SQLite verification complements these

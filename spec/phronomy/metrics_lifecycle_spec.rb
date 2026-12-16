@@ -85,7 +85,7 @@ RSpec.describe Phronomy::Metrics, "resource lifetime" do
     event_loop = runtime.event_loop
     entered = Queue.new
     release = Queue.new
-    completion = Phronomy::TaskResult.deferred(name: "metrics-lifecycle")
+    completion = Phronomy::AsyncResult.deferred(name: "metrics-lifecycle")
     session = double("session", id: "metrics-lifecycle", handle: nil)
     allow(session).to receive(:start) do
       entered << true

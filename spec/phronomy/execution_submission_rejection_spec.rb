@@ -15,7 +15,7 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
 
       def submit(admission: :wait)
         @calls += 1
-        Phronomy::TaskResult.completed(yield)
+        Phronomy::AsyncResult.completed(yield)
       end
     end
   end
@@ -28,10 +28,10 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
     described_class.backend_provider = previous
   end
 
-  it "passes the operation controls and returns the destination's original TaskResult" do
+  it "passes the operation controls and returns the destination's original AsyncResult" do
     destination = Object.new
     token = Phronomy::Concurrency::CancellationToken.new
-    task = Phronomy::TaskResult.completed(:completed)
+    task = Phronomy::AsyncResult.completed(:completed)
     expect(destination).to receive(:submit).once.with(admission: :wait_up_to,
       admission_timeout: 1, timeout: 5, cancellation_token: token).and_return(task)
     expect(described_class.submit(submitter: destination, admission: :wait_up_to,
@@ -66,7 +66,7 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
 
       def submit(admission: :wait)
         @calls += 1
-        Phronomy::TaskResult.completed(yield)
+        Phronomy::AsyncResult.completed(yield)
       end
     end
     environment = environment_class.new

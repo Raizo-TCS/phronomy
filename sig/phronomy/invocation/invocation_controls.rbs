@@ -1,8 +1,8 @@
 module Phronomy
   class InvocationControls < ExecutionControls
     def self.validate_context!: (untyped context) -> void
-    def self.attach: [V] (TaskResult[V] result, invocation_context: InvocationContext?, cancellation_token: Concurrency::CancellationToken?) -> instance
-    def initialize: (invocation_context: InvocationContext?, cancellation_token: Concurrency::CancellationToken?) -> void
+    def self.attach: [V] (AsyncResult[V] result, context: InvocationContext?, cancellation_token: Concurrency::CancellationToken?) -> instance
+    def initialize: (context: InvocationContext?, cancellation_token: Concurrency::CancellationToken?) -> void
     def self.effective_timeout_token: (InvocationContext context) -> Concurrency::CancellationToken?
   end
 end

@@ -25,7 +25,7 @@ RSpec.describe Phronomy::Tools::Agent, "default composition" do
     seen = []
     definition.define_method(:invoke_async) do |input, config:|
       seen << [self, persistence, input, config]
-      Phronomy::TaskResult.completed({output: (input == "first") ? 42 : nil})
+      Phronomy::AsyncResult.completed({output: (input == "first") ? 42 : nil})
     end
     expect(Phronomy::Agent).not_to receive(:run_once)
     expect(Phronomy::Agent::DefaultPersistence).to receive(:build).ordered.and_return(stores[0])
@@ -49,7 +49,7 @@ RSpec.describe Phronomy::Tools::Agent, "default composition" do
     explicit = Phronomy::Concurrency::CancellationToken.new
     fallback = Phronomy::Concurrency::CancellationToken.new
     config = {cancellation_token: explicit}.freeze
-    task = Phronomy::TaskResult.deferred(name: "tool-composition")
+    task = Phronomy::AsyncResult.deferred(name: "tool-composition")
     seen = []
     definition.define_method(:invoke_async) do |input, config:|
       seen << [self, input, config]
@@ -81,7 +81,7 @@ RSpec.describe Phronomy::Tools::Agent, "default composition" do
       {output: "ok"}
     end
     definition.define_method(:invoke_async) do |input, **options|
-      Phronomy::TaskResult.deferred(name: "fresh-agent").tap { |task| task.complete(invoke(input, **options)) }
+      Phronomy::AsyncResult.deferred(name: "fresh-agent").tap { |task| task.complete(invoke(input, **options)) }
     end
     tool = tool_for(definition)
     expect(tool.execute(input: "one")).to eq("ok")

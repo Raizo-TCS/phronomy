@@ -3,7 +3,7 @@ module Phronomy
     class TeamCancellationRequest
       attr_reader team_execution_id: String
       attr_reader token: Phronomy::Concurrency::CancellationToken
-      attr_reader observations: Hash[String, Array[Phronomy::TaskResult[untyped]]]
+      attr_reader observations: Hash[String, Array[Phronomy::AsyncResult[untyped]]]
       def initialize: (team_execution_id: String, admissions: untyped) -> void
       def attach: () -> Object
       def request: (Object registration) -> bool
@@ -13,7 +13,7 @@ module Phronomy
       def confirm: (cancel: bool, ?terminal: bool) -> untyped
       def terminal: () -> untyped
       def detach: (Object registration) -> untyped
-      def wait: [R] (Phronomy::TaskResult[R] operation) { () -> untyped } -> R
+      def wait: [R] (Phronomy::AsyncResult[R] operation) { () -> untyped } -> R
     end
   end
 end

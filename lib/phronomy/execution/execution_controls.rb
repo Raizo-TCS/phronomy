@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 module Phronomy
-  # Owns invocation control attachment through the observed result's lifetime.
-  # Domain runners carry this operation control, not execution scope internals.
+  # Owns cancellation and deadline subscriptions through the observed result's lifetime.
+  # Operations share cancellation through the token.
   # @api private
   class ExecutionControls
     attr_reader :token
 
-    def self.attach(result, invocation_context:, cancellation_token:)
-      controls = new(invocation_context: invocation_context, cancellation_token: cancellation_token)
+    def self.attach(result, context:, cancellation_token:)
+      controls = new(context: context, cancellation_token: cancellation_token)
       controls.bind(result)
       controls
     rescue
@@ -16,17 +16,17 @@ module Phronomy
       raise
     end
 
-    def initialize(invocation_context:, cancellation_token:)
-      @scope = invocation_context&.__execution_scope
+    def initialize(context:, cancellation_token:)
+      @scope = context&.__execution_scope
       @subscriptions = Concurrency::Subscriptions.new
-      @token = invocation_context ? Concurrency::CancellationToken.new : cancellation_token
-      return unless invocation_context
+      @token = context ? Concurrency::CancellationToken.new : cancellation_token
+      return unless context
 
-      [invocation_context.cancellation_token, cancellation_token].compact.uniq.each do |source|
+      [context.cancellation_token, cancellation_token].compact.uniq.each do |source|
         @subscriptions.cancellation(source) { @token.cancel! }
       end
-      if !@scope && invocation_context.deadline
-        @subscriptions.after(invocation_context.deadline.remaining_seconds) { @token.cancel! }
+      if !@scope && context.deadline
+        @subscriptions.after(context.deadline.remaining_seconds) { @token.cancel! }
       end
       @token.cancel! if @scope && !@scope.__open?
     rescue

@@ -53,12 +53,12 @@ module Phronomy
     def self.define: (Class context_class, ?persistence: _WorkflowStateRepository?) { () -> void } -> Workflow
 
     def invoke: (untyped input, ?config: Hash[untyped, untyped], ?invocation_context: untyped) -> untyped
-    def invoke_async: (untyped input, ?config: Hash[untyped, untyped], ?invocation_context: untyped) -> TaskResult[untyped]
+    def invoke_async: (untyped input, ?config: Hash[untyped, untyped], ?invocation_context: untyped) -> AsyncResult[untyped]
     def stream: (untyped input, ?config: Hash[untyped, untyped], ?invocation_context: untyped) { (untyped) -> void } -> untyped
     def resume: (state: untyped, ?input: untyped) -> untyped
     def send_event: (state: untyped, event: Symbol, ?input: untyped) -> untyped
     def send_saved_event: (workflow_instance_id: String, expected_revision: Integer, event: Symbol, ?input: untyped) -> untyped
-    def reconcile_terminal_async: (recovery: WorkflowTerminalRecovery) -> TaskResult[WorkflowTerminalRecoveryResult]
+    def reconcile_terminal_async: (recovery: WorkflowTerminalRecovery) -> AsyncResult[WorkflowTerminalRecoveryResult]
     def reconcile_terminal: (recovery: WorkflowTerminalRecovery) -> WorkflowTerminalRecoveryResult
     def pending_terminal_recovery: (workflow_instance_id: String) -> WorkflowTerminalRecovery?
     def signal: (workflow_instance_id: String, event: Symbol, ?payload: untyped) -> bool
@@ -66,7 +66,7 @@ module Phronomy
     class Builder
       def initial: (Symbol state_name) -> untyped
       def state: (Symbol name, ?action: untyped) -> untyped
-      def task_state: (Symbol name, start: ^(untyped) -> TaskResult[untyped], apply: ^(untyped, untyped) -> untyped) -> void
+      def task_state: (Symbol name, start: ^(untyped) -> AsyncResult[untyped], apply: ^(untyped, untyped) -> untyped) -> void
       def entry: (Symbol name, untyped callable) -> untyped
       def exit: (Symbol name, untyped callable) -> untyped
       def wait_state: (Symbol name) -> untyped

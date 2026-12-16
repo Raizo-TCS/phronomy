@@ -6,7 +6,7 @@ module Phronomy
     #
     # A transaction opens, runs and closes on one worker. Return values rather
     # than transaction views: a bound view is closed when the block finishes.
-    # Timeout includes queue wait. Timeout/cancellation settles TaskResult but
+    # Timeout includes queue wait. Timeout/cancellation settles AsyncResult but
     # does not interrupt running I/O or guarantee rollback of a started write.
     # Construction starts no Runtime; the default pool is resolved per operation.
     # An explicitly injected pool remains owned by its caller.
@@ -28,7 +28,7 @@ module Phronomy
       # @param cancellation_token [Concurrency::CancellationToken, nil]
       # @param timeout [Numeric, nil] operation-wide submit timeout
       # @yieldparam view [Storage::View] view valid only within this transaction
-      # @return [Phronomy::TaskResult] the pool's original completion handle
+      # @return [Phronomy::AsyncResult] the pool's original completion handle
       # @api public
       def transaction_async(cancellation_token: nil, timeout: nil, &operation)
         raise ArgumentError, "transaction_async requires a block" unless operation

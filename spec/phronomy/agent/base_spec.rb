@@ -156,12 +156,12 @@ RSpec.describe Phronomy::Agent::Base do
       end.new
     end
 
-    it "returns a TaskResult" do
+    it "returns an AsyncResult" do
       allow_any_instance_of(Phronomy::Agent::ExecutionCoordinator).to receive(:start) do
-        Phronomy::TaskResult.new(name: "stub").tap { |t| t.complete({output: "ok"}) }
+        Phronomy::AsyncResult.new(name: "stub").tap { |t| t.complete({output: "ok"}) }
       end
       task = agent.invoke_async("hi")
-      expect(task).to be_a(Phronomy::TaskResult)
+      expect(task).to be_a(Phronomy::AsyncResult)
       task.wait_result
     end
 
@@ -172,7 +172,7 @@ RSpec.describe Phronomy::Agent::Base do
         m.call(*a, **kw)
       end
       allow_any_instance_of(Phronomy::Agent::ExecutionCoordinator).to receive(:start) do
-        Phronomy::TaskResult.new(name: "stub").tap { |t| t.complete({output: "ok"}) }
+        Phronomy::AsyncResult.new(name: "stub").tap { |t| t.complete({output: "ok"}) }
       end
       agent.invoke_async("hi").wait_result
       expect(invoke_called).to be(false)
@@ -180,7 +180,7 @@ RSpec.describe Phronomy::Agent::Base do
 
     it "registers the task with Runtime so shutdown can drain it" do
       allow_any_instance_of(Phronomy::Agent::ExecutionCoordinator).to receive(:start) do
-        Phronomy::TaskResult.new(name: "stub").tap { |t| t.complete({output: "ok"}) }
+        Phronomy::AsyncResult.new(name: "stub").tap { |t| t.complete({output: "ok"}) }
       end
       task = agent.invoke_async("hi")
       expect(task.wait_result[:output]).to eq("ok")
@@ -260,7 +260,7 @@ RSpec.describe "Agent::Base invocation_context: keyword argument (Issue #301)" d
     captured = {}
     allow_any_instance_of(Phronomy::Agent::ExecutionCoordinator).to receive(:start) do |_coord, _input, config: {}, **|
       captured = config
-      Phronomy::TaskResult.new(name: "stub-ic").tap { |t| t.complete({output: "ok"}) }
+      Phronomy::AsyncResult.new(name: "stub-ic").tap { |t| t.complete({output: "ok"}) }
     end
     block.call
     captured

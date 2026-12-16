@@ -126,7 +126,7 @@ RSpec.describe "Correlated child approval recovery through the original Runtime"
     expect(receipt.continuation_state).to eq(:resumed)
     expect(receipt).to be_resolved
     expect(receipt).to be_physical_complete
-    expect(receipt.execution_task).to be_a(Phronomy::TaskResult)
+    expect(receipt.execution_task).to be_a(Phronomy::AsyncResult)
     if hosted_authority
       expect(receipt.hosted_invocation).to be_a(Phronomy::Agent::HostedInvocation)
       expect(receipt.hosted_invocation).not_to equal(@decision)

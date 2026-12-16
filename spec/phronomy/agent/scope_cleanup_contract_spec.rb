@@ -13,7 +13,7 @@ RSpec.describe "Scope cleanup result and retry contract" do
         free = scope.create(definition)
         allow(owner).to receive(:unload!).and_raise(failure)
         expect(free).to receive(:unload!).once.and_call_original
-        Phronomy::TaskResult.completed(:answer)
+        Phronomy::AsyncResult.completed(:answer)
       end
     }.to raise_error(Phronomy::Agent::ScopeCleanupError) { |error|
       recovery = error.scope
@@ -33,7 +33,7 @@ RSpec.describe "Scope cleanup result and retry contract" do
     expect {
       Phronomy::Agent.open_scope do |scope|
         failures.each { |failure| allow(scope.create(definition)).to receive(:unload!).and_raise(failure) }
-        Phronomy::TaskResult.failed(primary)
+        Phronomy::AsyncResult.failed(primary)
       end
     }.to raise_error(Phronomy::Agent::ScopeCleanupError) { |error|
       expect(error.primary_error).to equal(primary)
@@ -48,16 +48,16 @@ RSpec.describe "Scope cleanup result and retry contract" do
     expect {
       Phronomy::Agent.open_scope { |scope|
         scope.create(definition)
-        Phronomy::TaskResult.failed(error)
+        Phronomy::AsyncResult.failed(error)
       }
     }.to raise_error { |raised| expect(raised).to equal(error) }
   end
 
   it "does not traverse Task arrays or recursively unwrap a Task value" do
-    pending = Phronomy::TaskResult.deferred
+    pending = Phronomy::AsyncResult.deferred
     value = [pending]
     expect(Phronomy::Agent.open_scope { value }).to equal(value)
-    expect(Phronomy::Agent.open_scope { Phronomy::TaskResult.completed(pending) }).to equal(pending)
+    expect(Phronomy::Agent.open_scope { Phronomy::AsyncResult.completed(pending) }).to equal(pending)
     expect(pending).not_to be_done
   end
 

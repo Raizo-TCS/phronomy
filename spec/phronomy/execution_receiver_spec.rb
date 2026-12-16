@@ -109,7 +109,7 @@ RSpec.describe "Engine execution receiver lifecycle (ADR-042; F0/F3/F4, no X0)" 
   it "does not let a continuation acquire a new admission while draining" do
     receiver
     event_loop.begin_draining
-    task = Phronomy::TaskResult.deferred(name: "illegal-admission")
+    task = Phronomy::AsyncResult.deferred(name: "illegal-admission")
     event_loop.instance_variable_get(:@thread).report_on_exception = false
     expect(receiver.post(:admit, completion: task)).to be(true)
     expect { task.wait_result(timeout: 3) }.to raise_error(Phronomy::RuntimeShutdownError)
@@ -117,8 +117,8 @@ RSpec.describe "Engine execution receiver lifecycle (ADR-042; F0/F3/F4, no X0)" 
   end
 
   it "fails both the dispatching and queued requests if the loop fails" do
-    first = Phronomy::TaskResult.deferred(name: "dispatching")
-    second = Phronomy::TaskResult.deferred(name: "queued")
+    first = Phronomy::AsyncResult.deferred(name: "dispatching")
+    second = Phronomy::AsyncResult.deferred(name: "queued")
     event_loop.instance_variable_get(:@thread).report_on_exception = false
     receiver.post(:barrier)
     take(receiver.entered)

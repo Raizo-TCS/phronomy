@@ -2,56 +2,51 @@
 
 require_relative "../common/managed_object"
 require_relative "execution_notifications"
+require_relative "execution"
+require_relative "wait_policy"
+require_relative "concurrency/result_collector"
 
 module Phronomy
   # A thread-free asynchronous completion handle.
   #
-  # TaskResult represents completion, failure, cancellation, callbacks, and
+  # AsyncResult represents completion, failure, cancellation, callbacks, and
   # synchronous observation of work started by its owner.
   #
-  # Framework components own TaskResult settlement. Application code should observe a
-  # TaskResult through {#wait_result}, {#on_complete}, {#map}, and state readers rather
+  # Framework components own AsyncResult settlement. Application code should observe an
+  # AsyncResult through {#wait_result}, {#on_complete}, {#map}, and state readers rather
   # than calling {#complete}, {#fail}, or {#cancel!}. Operation-wide cancellation
   # is supplied through the CancellationToken accepted by the API that created
-  # the TaskResult.
-  class TaskResult
+  # the AsyncResult.
+  class AsyncResult
     include Phronomy::ManagedObject
 
     STATES = %i[pending completed failed cancelled].freeze
     TERMINAL_STATES = %i[completed failed cancelled].freeze
     private_constant :TERMINAL_STATES
 
-    # A shallow immutable input-position record. Application values are retained
-    # by reference; they are neither copied nor frozen by this record.
-    # @api public
-    class Outcome < Struct.new(:index, :status, :value, :error)
-      def initialize(**fields)
-        super
-        freeze
-      end
-    end
-
     # Observe already-created results without taking ownership of their work.
     # Invalid inputs are rejected before any completion subscription is added.
-    # @param results [Array<TaskResult>]
-    # @return [TaskResult<Array<Outcome>>]
-    # @raise [TypeError] for a non-Array list or non-TaskResult element
+    # @param results [Array<AsyncResult>]
+    # @return [AsyncResult<Array<Execution::Outcome>>]
+    # @raise [TypeError] for a non-Array list or non-AsyncResult element
     # @api public
     def self.all_settled(results)
       raise TypeError, "results must be an Array" unless results.is_a?(Array)
 
       inputs = results.dup
       inputs.each_with_index do |result, index|
-        unless result.is_a?(Phronomy::TaskResult)
-          raise TypeError, "results[#{index}] must be a Phronomy::TaskResult"
+        unless result.is_a?(Phronomy::AsyncResult)
+          raise TypeError, "results[#{index}] must be a Phronomy::AsyncResult"
         end
       end
-      combined = Phronomy::TaskResult.deferred(name: "all-settled")
-      collector = Concurrency::ResultCollector.new(inputs.length) do |_, outcomes|
-        combined.complete(outcomes)
+      combined = Phronomy::AsyncResult.deferred(name: "all-settled")
+      collector = Concurrency::ResultCollector.new(inputs.size)
+      combined.complete(collector.close) if inputs.empty?
+      inputs.each_with_index do |source, index|
+        source.on_complete do
+          combined.complete(collector.close) if collector.record([index], source)&.remaining == 0
+        end
       end
-      inputs.each_with_index { |result, index| collector.watch(index, result) }
-      collector.finish(:completed)
       combined
     end
 
@@ -62,26 +57,26 @@ module Phronomy
     end
 
     # Public factories for already-settled values. No execution is started.
-    # Always create a base TaskResult: there is no physical worker to supervise.
+    # Always create a base AsyncResult: there is no physical worker to supervise.
     # @param value [Object] already available result
     # @param name [String, nil] optional diagnostic name
-    # @return [Phronomy::TaskResult] a completed base TaskResult
+    # @return [Phronomy::AsyncResult] a completed base AsyncResult
     # @api public
     def self.completed(value = nil, name: nil)
-      Phronomy::TaskResult.deferred(name: name).tap { |task| task.complete(value) }
+      Phronomy::AsyncResult.deferred(name: name).tap { |task| task.complete(value) }
     end
 
     # Represents an already known failure without raising the stored error.
     # Observation through wait_result raises it; on_complete receives it.
     # @param error [Exception] original failure object
     # @param name [String, nil] optional diagnostic name
-    # @return [Phronomy::TaskResult] a failed base TaskResult
+    # @return [Phronomy::AsyncResult] a failed base AsyncResult
     # @raise [ArgumentError] if error is not an Exception
     # @api public
     def self.failed(error, name: nil)
       raise ArgumentError, "error must be an Exception" unless error.is_a?(Exception)
 
-      Phronomy::TaskResult.deferred(name: name).tap { |task| task.fail(error) }
+      Phronomy::AsyncResult.deferred(name: name).tap { |task| task.fail(error) }
     end
 
     attr_reader :name, :parent
@@ -106,13 +101,13 @@ module Phronomy
       @mutex.synchronize { @status }
     end
 
-    # @return [Boolean] whether the TaskResult has reached a terminal state
+    # @return [Boolean] whether the AsyncResult has reached a terminal state
     # @api public
     def done?
       @mutex.synchronize { TERMINAL_STATES.include?(@status) }
     end
 
-    # @return [Boolean] whether the TaskResult has not yet reached a terminal state
+    # @return [Boolean] whether the AsyncResult has not yet reached a terminal state
     # @api public
     def alive?
       !done?
@@ -126,10 +121,10 @@ module Phronomy
     # @param timeout [Numeric, nil] maximum seconds this caller will block
     # @return [Object] the completed value
     # @raise [Phronomy::TimeoutError] when the waiter-local timeout expires
-    # @raise [Exception] the error that settled the TaskResult
+    # @raise [Exception] the error that settled the AsyncResult
     # @api public
     def wait_result(timeout: nil)
-      Phronomy::WaitPolicy.check!(:task_result_wait) { !done? }
+      Phronomy::WaitPolicy.check!(:async_result_wait) { !done? }
 
       deadline = timeout && monotonic_now + timeout.to_f
       value, error = @mutex.synchronize do
@@ -138,7 +133,7 @@ module Phronomy
             remaining = deadline - monotonic_now
             if remaining <= 0
               raise Phronomy::TimeoutError,
-                "timed out waiting for TaskResult #{@name || "(unnamed)"}"
+                "timed out waiting for AsyncResult #{@name || "(unnamed)"}"
             end
             @cond.wait(@mutex, remaining)
           else
@@ -152,11 +147,11 @@ module Phronomy
       value
     end
 
-    # Compatibility wait that does not re-raise the TaskResult error.
+    # Compatibility wait that does not re-raise the AsyncResult error.
     # Returns self when settled, nil on timeout.
     # @api private
     def join(limit = nil)
-      Phronomy::WaitPolicy.check!(:task_result_join) { !done? }
+      Phronomy::WaitPolicy.check!(:async_result_join) { !done? }
 
       deadline = limit && monotonic_now + limit.to_f
       @mutex.synchronize do
@@ -178,7 +173,7 @@ module Phronomy
     # The callback may run on the thread settling the result or on the thread
     # registering after settlement. Callbacks must be thread-safe and return quickly.
     # A callback failure is logged and does not suppress delivery to other
-    # completion callbacks or change the TaskResult's already-settled result.
+    # completion callbacks or change the AsyncResult's already-settled result.
     #
     # @yield [value, error]
     # @return [self]
@@ -198,26 +193,26 @@ module Phronomy
       self
     end
 
-    # Settles this TaskResult successfully. Framework-owned settlement API.
+    # Settles this AsyncResult successfully. Framework-owned settlement API.
     # @api private
     def complete(value = nil)
       settle!(:completed, value: value)
     end
 
-    # Settles this TaskResult with a failure. Framework-owned settlement API.
+    # Settles this AsyncResult with a failure. Framework-owned settlement API.
     # @api private
     def fail(error)
       raise ArgumentError, "error is required" unless error
       settle!(:failed, error: error)
     end
 
-    # Settles this TaskResult as cancelled. Framework-owned settlement API.
+    # Settles this AsyncResult as cancelled. Framework-owned settlement API.
     #
     # This method does not propagate backwards into a CancellationToken that may
-    # have been used to create the TaskResult. Tokens can be shared across operations;
+    # have been used to create the AsyncResult. Tokens can be shared across operations;
     # operation-wide cancellation is owned by the creating API.
     # @api private
-    def cancel!(error = Phronomy::CancellationError.new("TaskResult cancelled"))
+    def cancel!(error = Phronomy::CancellationError.new("AsyncResult cancelled"))
       changed = settle!(:cancelled, error: error)
       if changed
         children = @mutex.synchronize { @children.dup }
@@ -226,7 +221,7 @@ module Phronomy
       self
     end
 
-    # Creates a derived TaskResult by transforming this TaskResult's successful result.
+    # Creates a derived AsyncResult by transforming this AsyncResult's successful result.
     # @api public
     def map(&block)
       raise ArgumentError, "map requires a block" unless block
@@ -235,9 +230,9 @@ module Phronomy
     end
 
     # Transform a successful value into the result of another asynchronous step.
-    # The block must return a TaskResult. No implicit wrapping or nested value
+    # The block must return an AsyncResult. No implicit wrapping or nested value
     # flattening is performed by map.
-    # @return [TaskResult]
+    # @return [AsyncResult]
     # @api public
     def flat_map(&block)
       raise ArgumentError, "flat_map requires a block" unless block

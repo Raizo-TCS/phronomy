@@ -4,7 +4,7 @@ module Phronomy
   module Agent
     # Observes a reserved execution using ordinary Agent admission and Recovery.
     # Durable reads/materialization run off EventLoop. Workers never wait for a
-    # child lifecycle: the existing EventLoop completion waiter settles TaskResult.
+    # child lifecycle: the existing EventLoop completion waiter settles AsyncResult.
     # @api private
     class ExactExecution
       Wait = Data.define(:coordinator, :agent, :execution_id)
@@ -98,7 +98,7 @@ module Phronomy
         end
         observers = Array(state.invocation.config[:phronomy_exact_observers])
         state.invocation.merge_config!(phronomy_exact_observers: (observers + [@completion]).uniq.freeze)
-        waiter = Phronomy::TaskResult.deferred(name: "exact-wait:#{@id}")
+        waiter = Phronomy::AsyncResult.deferred(name: "exact-wait:#{@id}")
         waiter.on_complete { |_result, failure| reconcile(failure) }
         @environment.registry.register_agent_completion_waiter(@id, waiter)
       rescue => failure

@@ -58,7 +58,7 @@ The routing diagram shows actual durable phases. A failed response does not
 create an `unknown` routing phase: storage may be pending or stable while a
 caller cannot establish which. The client diagram shows one observation's end.
 A new explicit request does not reopen its predecessor. Cancel is an independent
-job-control/progress caller here, not cancellation of a TaskResult observer.
+job-control/progress caller here, not cancellation of an AsyncResult observer.
 
 ## Exact snapshot, custody observation and fresh guarded write
 

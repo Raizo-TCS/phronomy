@@ -48,7 +48,7 @@ module Phronomy
 
       # The recovery runner uses this task for replay of a framework Tool batch.
       # @api private
-      class FrameworkRecoveryTask < Phronomy::TaskResult
+      class FrameworkRecoveryTask < Phronomy::AsyncResult
       end
 
       # Recovery publishes a receipt only after its own coordination commit.
@@ -59,7 +59,7 @@ module Phronomy
       # A local setup failure may transfer to the existing terminal protocol only
       # after it retained an operation or returned an accepted worker handle.
       TerminalCustody = Data.define(:coordinator, :operation, :task, :retained_owner, :error) do
-        def accepted? = !retained_owner.nil? || task.is_a?(Phronomy::TaskResult)
+        def accepted? = !retained_owner.nil? || task.is_a?(Phronomy::AsyncResult)
       end
       private_constant :TerminalCustody
       private_constant :ApprovalOperation, :RecoveredCoordinationWait
@@ -146,7 +146,7 @@ module Phronomy
         @agent.send(:_reject_removed_generic_identity_keys!, config)
         result_task = OperationResult.new(agent: @agent, name: "agent-#{@agent.agent_id}-#{mode}")
         controls = Phronomy::InvocationControls.new(
-          invocation_context: config[:invocation_context],
+          context: config[:invocation_context],
           cancellation_token: config[:cancellation_token]
         )
         controls.bind(result_task, track_completion: false)
@@ -205,7 +205,7 @@ module Phronomy
       # Submit the committed wait for final ownership checks on the EventLoop.
       # @api private
       def request_hosted_detach(wait, task:, parent:)
-        completion = Phronomy::TaskResult.deferred(name: "detach-hosted-approval")
+        completion = Phronomy::AsyncResult.deferred(name: "detach-hosted-approval")
         command = DetachHostedWait.new(coordinator: self, wait: wait, task: task, parent: parent, completion: completion)
         accepted = @agent.__execution_environment.registry.post(command, completion: completion)
         raise Phronomy::RuntimeShutdownError, "EventLoop rejected hosted detach" unless accepted
@@ -1795,7 +1795,7 @@ module Phronomy
         end
         task = environment.submit(admission: :immediate) do
           # Only the operation-specific immutable durable snapshot crosses the
-          # worker boundary. TaskResult/listener delivery state stays outside it.
+          # worker boundary. AsyncResult/listener delivery state stays outside it.
           @outcome_committer.commit_outcome(operation)
         end
         delivery.result_task.track(task) if delivery.result_task.respond_to?(:track)
@@ -2341,7 +2341,7 @@ module Phronomy
       def dispatch_approval_listener(listener, request)
         return unless listener
 
-        Phronomy::Blocking.call_async do
+        Phronomy::Invocation.run_async do
           listener.call(request)
         end.on_complete do |_value, error|
           report_approval_dispatch_failure(error) if error

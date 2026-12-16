@@ -74,7 +74,6 @@ RSpec.describe "Responsibility-based source layout" do
 
   it "loads execution vocabulary alone and preserves its identity during eager application loading" do
     stdout, stderr, status = isolated_ruby(<<~RUBY)
-      require "phronomy/execution/runnable"
       require "phronomy/invocation/invocation_context"
       require "phronomy/engine/fsm_protocol"
       require "phronomy/execution/cancellation_error"
@@ -90,15 +89,15 @@ RSpec.describe "Responsibility-based source layout" do
       abort "cancellation changed" unless token.cancelled?
       abort "settings eagerly loaded" if Phronomy.const_defined?(:RuntimeSettings, false)
       abort "runtime eagerly loaded" if Phronomy.const_defined?(:Runtime, false)
-      abort "service eagerly loaded" if Phronomy.const_defined?(:TaskResult, false)
+      abort "service eagerly loaded" if Phronomy.const_defined?(:AsyncResult, false)
       require "phronomy"
       Zeitwerk::Loader.eager_load_all
       abort "marker identity changed" unless Phronomy::ManagedObject.equal?(marker)
       abort "token identity changed" unless Phronomy::Concurrency::CancellationToken.equal?(token_class)
       abort "unexpected namespace" if Phronomy.const_defined?(:ExecutionContract, false) || Phronomy.const_defined?(:ExecutionServices, false)
       abort "default Runtime started" if Phronomy::Runtime.default_if_initialized_for_test
-      location = Phronomy.const_source_location(:TaskResult).first
-      abort "service not moved" unless location.end_with?("/execution/task_result.rb")
+      location = Phronomy.const_source_location(:AsyncResult).first
+      abort "service not moved" unless location.end_with?("/execution/async_result.rb")
       agent = Phronomy::Agent::Base.allocate
       agent.send(:_check_event_loop_reentrancy, :invoke, :invoke_async)
       abort "guard started Runtime" if Phronomy::Runtime.default_if_initialized_for_test
@@ -108,7 +107,7 @@ RSpec.describe "Responsibility-based source layout" do
 
   it "isolates result notifications before the application installs a reporter" do
     stdout, stderr, status = isolated_ruby(<<~RUBY)
-      require "phronomy/execution/task_result"
+      require "phronomy/execution/async_result"
       require "phronomy/execution/concurrency/physical_completion_task"
       delivered = []
       task = Phronomy::Concurrency::PhysicalCompletionTask.deferred

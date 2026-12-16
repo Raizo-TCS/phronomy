@@ -79,13 +79,13 @@ and no callback waits for execution, storage or network delivery.
 
 Operation failures and cancellation notify the Workflow with `{error: error}`.
 A false signal result and a raised signal exception each notify the required
-`on_delivery_error` callback once. A failure of that callback follows TaskResult's
+`on_delivery_error` callback once. A failure of that callback follows AsyncResult's
 existing logger policy; it is not retried and does not rewrite the task result.
 The application observes delivery errors and chooses cancellation/recovery.
 
 Signal acceptance does not guarantee transition completion or a durable save.
 Incomplete tasks retain their subscriptions until settlement under the existing
-TaskResult lifecycle. The caller still owns operation cancellation and lifetime;
+AsyncResult lifecycle. The caller still owns operation cancellation and lifetime;
 this recipe installs no Runtime shutdown hook or global subscription registry.
 
 See [the full application recipe](application-recipes.md#workflow-completion-and-failures)

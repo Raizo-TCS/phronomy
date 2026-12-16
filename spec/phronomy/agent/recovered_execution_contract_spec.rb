@@ -30,10 +30,10 @@ RSpec.describe "Recovered execution continuation ownership (F2/F3; no X0 dispatc
     Phronomy::Agent::AgentInvocation.new(agent: agent, input: nil, config: {},
       execution_id: execution.execution_id)
   end
-  let(:result_task) { Phronomy::TaskResult.deferred(name: "recovered-contract-result") }
+  let(:result_task) { Phronomy::AsyncResult.deferred(name: "recovered-contract-result") }
 
   def on_loop(&action)
-    completed = Phronomy::TaskResult.deferred(name: "contract-event-loop")
+    completed = Phronomy::AsyncResult.deferred(name: "contract-event-loop")
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_command|
       completed.complete(action.call)
@@ -120,7 +120,7 @@ RSpec.describe "Recovered execution continuation ownership (F2/F3; no X0 dispatc
 
   it "fails both observers for stale initial preparation without releasing another lifecycle" do
     original = install
-    loaded = Phronomy::TaskResult.deferred(name: "stale-preparation-load")
+    loaded = Phronomy::AsyncResult.deferred(name: "stale-preparation-load")
     command = Phronomy::Agent::ExecutionCoordinator::RecoverPreparationCommand.new(
       coordinator: coordinator, execution_id: execution.execution_id,
       expected_execution_revision: execution.execution_revision - 1,

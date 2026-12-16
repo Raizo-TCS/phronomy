@@ -32,13 +32,11 @@ RSpec.describe "Security specs (Issue #214)" do
   end
 
   # ---------------------------------------------------------------------------
-  # A minimal Runnable that wraps its block result in a trace span.
+  # A minimal callable that wraps its block result in a trace span.
   # Returns the value as-is (simulates a chain step).
   # ---------------------------------------------------------------------------
   let(:traceable_step) do
     Class.new do
-      include Phronomy::Runnable
-
       def invoke(input, config: {})
         Phronomy::Tracing::Observation.trace("step", input: input) { [input.upcase, nil] }
       end
@@ -346,20 +344,18 @@ RSpec.describe "Security specs (Issue #214)" do
   # must not appear in any tracer span when trace_pii is false.
   #
   # Since Phronomy::Tool::Base does not create independent spans, this is verified via a
-  # minimal Runnable that mimics the agent.invoke span shape carrying a
+  # minimal callable that mimics the agent.invoke span shape carrying a
   # tool-result payload.  This guards against regressions if tool spans are
   # added in the future.
   # -------------------------------------------------------------------------
   describe "trace_pii: false — tool call args and result redaction (Issue #252)" do
-    # A Runnable that simulates an agent span whose output contains a tool
+    # A callable that simulates an agent span whose output contains a tool
     # result with PII (credit card number in this case).
     let(:sensitive_tool_result) { "Tool result: card 4111-1111-1111-1111" }
 
     let(:tool_span_step) do
       result_ref = sensitive_tool_result
       Class.new do
-        include Phronomy::Runnable
-
         define_method(:invoke) do |input, config: {}|
           # Simulate the shape that agent.invoke returns: a Hash with :output
           # and :messages keys, where :output may contain tool call data.

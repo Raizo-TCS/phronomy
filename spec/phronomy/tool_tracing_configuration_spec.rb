@@ -194,7 +194,7 @@ RSpec.describe "Tool and Tracing configuration behavior" do
         config.tracer = first
         config.trace_pii = record_pii
       }
-      task = Phronomy::TaskResult.deferred
+      task = Phronomy::AsyncResult.deferred
       Phronomy::Tracing::Automatic.observe_task(task, "pending", input: "secret input", user_id: "user")
       Phronomy.reset_configuration!
       Phronomy.configure { |config|

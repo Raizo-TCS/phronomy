@@ -20,7 +20,7 @@ keep their distinct public result meanings.
 
 ## Preserve responsibility after an observation ends
 
-The original Agent owner retains an uncertain terminal operation before exposing its recovery capability. The original caller's observation can then end with an explicit recovery error while the accepted job remains owned. A later recovery request creates a new observation; it does not reopen an earlier failed or cancelled TaskResult.
+The original Agent owner retains an uncertain terminal operation before exposing its recovery capability. The original caller's observation can then end with an explicit recovery error while the accepted job remains owned. A later recovery request creates a new observation; it does not reopen an earlier failed or cancelled AsyncResult.
 
 For example, an application awaiting `invoke_async` receives `Agent::TerminalRecoveryError`. Its recovery reference remains usable even if that application discards the failed task. If the original observer cancelled before receiving the error, `pending_terminal_recovery(execution_id:)` discovers the retained operation by the accepted execution identity.
 
@@ -37,7 +37,7 @@ For example, after a rollback, `reconcile_terminal` returns `confirmed_pre` and 
 | Method | Behavior |
 | --- | --- |
 | `pending_terminal_recovery(execution_id:)` | Local lookup on the original Runtime's existing registry. No persistence I/O, new Runtime or coordinator. Returns nil when absent or owned by a different Agent incarnation. |
-| `reconcile_terminal_async(recovery:)` | A fresh `TaskResult<TerminalRecoveryResult>` for classification and original-owner application. It performs no persistence write. |
+| `reconcile_terminal_async(recovery:)` | A fresh `AsyncResult<TerminalRecoveryResult>` for classification and original-owner application. It performs no persistence write. |
 | `reconcile_terminal(recovery:)` | Blocking host-thread form of the same operation. EventLoop blocking is rejected. |
 | `retry_terminal_async(recovery:)` | A fresh observation of an explicitly requested captured-write retry. An exact post-state causes no duplicate write; changed evidence prevents replay. |
 | `retry_terminal(recovery:)` | Blocking host-thread form of the same persistence retry. |

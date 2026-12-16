@@ -171,11 +171,11 @@ validation of the applied local post-state before a release-only retry.
 | Model concept | Implementation responsibility |
 | --- | --- |
 | `server` and one recovery lane | `OutcomeRecoveryOperation` and its terminal specialization use `RetainedAttempts` for the original slot and at most one explicit reconciliation/retry slot. |
-| `CaptureWorker` | `RetainedAttempts#record_worker_locked` publishes into `AttemptCompletion` independently of logical TaskResult completion; original terminal submission preserves its owner-specific admission rules. |
+| `CaptureWorker` | `RetainedAttempts#record_worker_locked` publishes into `AttemptCompletion` independently of logical AsyncResult completion; original terminal submission preserves its owner-specific admission rules. |
 | `ApplyPost` | `ExecutionCoordinator#apply_retained_terminal_on_event_loop` checks exact live state and applies once on the captured EventLoop. |
 | `ReleasePost` | `ExecutionRegistry#release_terminal_operation` checks physical/deferred work and atomically releases custody and admission. |
 | Original closed observation | `TerminalRecoveryOperation#fail_original` settles only that observation; recovery does not reopen it or replay its callback. |
-| New `clients` | Each explicit call receives its own TaskResult and immutable receipt. |
+| New `clients` | Each explicit call receives its own AsyncResult and immutable receipt. |
 | `wire` | Ready delivery can fail while the physical slot and mailbox remain retained. |
 | Stopped retained owner | `ExecutionRegistry#shutdown` preserves retained obligations; `idle?` remains false while any is retained. |
 | `settled` and `authoritative` | Backend/environmental premises; no new Runtime capability gate is claimed. |
