@@ -109,7 +109,7 @@
 
 <h2>Overview</h2><div class="docstring">
   <div class="discussion">
-    <p>Cooperative cancellation token for Agent/Tool work.</p>
+    <p>Cooperative cancellation token for operations.</p>
 
   </div>
 </div>
@@ -576,7 +576,7 @@ by one callback is logged and the remaining callbacks are still delivered.</p>
     <p>Registers a callback for explicit cancellation.</p>
 <p>Deadline expiry by itself only changes <span class='object_link'><a href="#cancelled%3F-instance_method" title="Phronomy::Concurrency::CancellationToken#cancelled? (method)">#cancelled?</a></span>. Components that need
 callback delivery for a monotonic deadline must promote that deadline to
-<code>cancel!</code> through the Runtime timer queue.</p>
+an explicit cancellation notification.</p>
 <p>Cancellation callbacks are independent notifications. Failure of one
 callback is logged and does not suppress delivery to other callbacks.</p>
 
@@ -756,7 +756,7 @@ callback is logged and does not suppress delivery to other callbacks.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:39 2026 by
+  Generated on Wed Dec 16 09:52:53 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

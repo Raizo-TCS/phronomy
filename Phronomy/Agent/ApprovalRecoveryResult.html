@@ -664,7 +664,7 @@ error describes recovery; execution_task separately observes resumed work.</p>
     <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>only confirmed approval pre-state can restore the wait</span><span class='tstring_end'>&quot;</span></span>
   <span class='kw'>end</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_continuation_state'>continuation_state</span> <span class='op'>==</span> <span class='symbol'>:resumed</span>
-    <span class='kw'>unless</span> <span class='id identifier rubyid_outcome'>outcome</span> <span class='op'>==</span> <span class='symbol'>:confirmed_post</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_execution_task'>execution_task</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></span><span class='rparen'>)</span>
+    <span class='kw'>unless</span> <span class='id identifier rubyid_outcome'>outcome</span> <span class='op'>==</span> <span class='symbol'>:confirmed_post</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_execution_task'>execution_task</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></span><span class='rparen'>)</span>
       <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>resumed approval requires confirmed post-state and an execution observation</span><span class='tstring_end'>&quot;</span></span>
     <span class='kw'>end</span>
   <span class='kw'>elsif</span> <span class='op'>!</span><span class='id identifier rubyid_execution_task'>execution_task</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
@@ -1404,7 +1404,7 @@ or resumed its continuation. The execution itself need not be terminal.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:34 2026 by
+  Generated on Wed Dec 16 09:52:50 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

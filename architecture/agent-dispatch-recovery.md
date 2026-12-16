@@ -16,7 +16,7 @@ For example, a Tool batch with a saved dispatch record must not be regenerated f
 
 | Responsibility | Owner and evidence | Not implied by success |
 | --- | --- | --- |
-| Caller observation | One original or later `TaskResult` and its received result/error | Saved outcome, worker termination or release of the execution |
+| Caller observation | One original or later `AsyncResult` and its received result/error | Saved outcome, worker termination or release of the execution |
 | Barrier persistence | Complete root, execution, journal, content and cancellation evidence under the original Store guard | Owner application or external dispatch |
 | Original continuation | Original Agent, exact live session and captured prepared input or batch | Provider/Tool success after continuation admission |
 | Physical work | Original preparation and each explicit recovery worker | Whole Agent job completion |
@@ -71,7 +71,7 @@ For example, an input hook fails before `ExecutionChange.perform`, and its `llm_
 
 A confirmed pre-state cannot be marked applied or resumed. A saved post-state alone also cannot create an execution observer before the handoff. These restrictions keep the public value shape consistent with the retained owner protocol.
 
-For example, constructing a receipt with `confirmed_pre` plus `resumed` is rejected. A valid resolved receipt can still contain an execution TaskResult that subsequently fails; that later failure does not rewrite the earlier persistence proof or falsely reopen the original caller's closed observation.
+For example, constructing a receipt with `confirmed_pre` plus `resumed` is rejected. A valid resolved receipt can still contain an execution AsyncResult that subsequently fails; that later failure does not rewrite the earlier persistence proof or falsely reopen the original caller's closed observation.
 
 ## Preserve the ordinary application
 

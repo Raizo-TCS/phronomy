@@ -71,12 +71,12 @@
   <dl>
     <dt>Inherits:</dt>
     <dd>
-      <span class="inheritName"><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></span>
+      <span class="inheritName"><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></span>
       
         <ul class="fullTree">
           <li>Object</li>
           
-            <li class="next"><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></li>
+            <li class="next"><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></li>
           
             <li class="next">Phronomy::Concurrency::PhysicalCompletionTask</li>
           
@@ -110,12 +110,10 @@
   <strong>This class is part of a private API.</strong>
   You should avoid using this class if possible, as it may be removed or be changed in the future.
 </p>
-<p>Private TaskResult specialization used when logical completion and physical
+<p>Private AsyncResult specialization used when logical completion and physical
 completion are intentionally different boundaries.</p>
-<p>Offload cancellation/timeout may settle the caller-facing TaskResult while a
-worker is still executing. EventLoop supervision must observe the later
-physical-completion boundary without adding domain-specific state to the
-public Phronomy::TaskResult contract.</p>
+<p>Cancellation or timeout may settle the caller-facing result before work
+stops. Observers can track the end of the underlying operation separately.</p>
 
   </div>
 </div>
@@ -132,16 +130,16 @@ public Phronomy::TaskResult contract.</p>
   <h2>Constant Summary</h2>
   
   <h3 class="inherited">Constants inherited
-     from <span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></h3>
-  <p class="inherited"><span class='object_link'><a href="../TaskResult.html#STATES-constant" title="Phronomy::TaskResult::STATES (constant)">TaskResult::STATES</a></span></p>
+     from <span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></h3>
+  <p class="inherited"><span class='object_link'><a href="../AsyncResult.html#STATES-constant" title="Phronomy::AsyncResult::STATES (constant)">AsyncResult::STATES</a></span></p>
 
 
 
 
   <h2>Instance Attribute Summary</h2>
   
-  <h3 class="inherited">Attributes inherited from <span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></h3>
-  <p class="inherited"><span class='object_link'><a href="../TaskResult.html#name-instance_method" title="Phronomy::TaskResult#name (method)">#name</a></span>, <span class='object_link'><a href="../TaskResult.html#parent-instance_method" title="Phronomy::TaskResult#parent (method)">#parent</a></span></p>
+  <h3 class="inherited">Attributes inherited from <span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></h3>
+  <p class="inherited"><span class='object_link'><a href="../AsyncResult.html#name-instance_method" title="Phronomy::AsyncResult#name (method)">#name</a></span>, <span class='object_link'><a href="../AsyncResult.html#parent-instance_method" title="Phronomy::AsyncResult#parent (method)">#parent</a></span></p>
 
 
   
@@ -256,8 +254,8 @@ public Phronomy::TaskResult contract.</p>
   
   
   
-  <h3 class="inherited">Methods inherited from <span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></h3>
-  <p class="inherited"><span class='object_link'><a href="../TaskResult.html#__bind_execution-instance_method" title="Phronomy::TaskResult#__bind_execution (method)">#__bind_execution</a></span>, <span class='object_link'><a href="../TaskResult.html#__execution_scope-instance_method" title="Phronomy::TaskResult#__execution_scope (method)">#__execution_scope</a></span>, <span class='object_link'><a href="../TaskResult.html#__snapshot-instance_method" title="Phronomy::TaskResult#__snapshot (method)">#__snapshot</a></span>, <span class='object_link'><a href="../TaskResult.html#__unsubscribe-instance_method" title="Phronomy::TaskResult#__unsubscribe (method)">#__unsubscribe</a></span>, <span class='object_link'><a href="../TaskResult.html#alive%3F-instance_method" title="Phronomy::TaskResult#alive? (method)">#alive?</a></span>, <span class='object_link'><a href="../TaskResult.html#all_settled-class_method" title="Phronomy::TaskResult.all_settled (method)">all_settled</a></span>, <span class='object_link'><a href="../TaskResult.html#cancel!-instance_method" title="Phronomy::TaskResult#cancel! (method)">#cancel!</a></span>, <span class='object_link'><a href="../TaskResult.html#complete-instance_method" title="Phronomy::TaskResult#complete (method)">#complete</a></span>, <span class='object_link'><a href="../TaskResult.html#completed-class_method" title="Phronomy::TaskResult.completed (method)">completed</a></span>, <span class='object_link'><a href="../TaskResult.html#deferred-class_method" title="Phronomy::TaskResult.deferred (method)">deferred</a></span>, <span class='object_link'><a href="../TaskResult.html#done%3F-instance_method" title="Phronomy::TaskResult#done? (method)">#done?</a></span>, <span class='object_link'><a href="../TaskResult.html#fail-instance_method" title="Phronomy::TaskResult#fail (method)">#fail</a></span>, <span class='object_link'><a href="../TaskResult.html#failed-class_method" title="Phronomy::TaskResult.failed (method)">failed</a></span>, <span class='object_link'><a href="../TaskResult.html#flat_map-instance_method" title="Phronomy::TaskResult#flat_map (method)">#flat_map</a></span>, <span class='object_link'><a href="../TaskResult.html#join-instance_method" title="Phronomy::TaskResult#join (method)">#join</a></span>, <span class='object_link'><a href="../TaskResult.html#map-instance_method" title="Phronomy::TaskResult#map (method)">#map</a></span>, <span class='object_link'><a href="../TaskResult.html#on_complete-instance_method" title="Phronomy::TaskResult#on_complete (method)">#on_complete</a></span>, <span class='object_link'><a href="../TaskResult.html#status-instance_method" title="Phronomy::TaskResult#status (method)">#status</a></span>, <span class='object_link'><a href="../TaskResult.html#wait_result-instance_method" title="Phronomy::TaskResult#wait_result (method)">#wait_result</a></span></p>
+  <h3 class="inherited">Methods inherited from <span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></h3>
+  <p class="inherited"><span class='object_link'><a href="../AsyncResult.html#__bind_execution-instance_method" title="Phronomy::AsyncResult#__bind_execution (method)">#__bind_execution</a></span>, <span class='object_link'><a href="../AsyncResult.html#__execution_scope-instance_method" title="Phronomy::AsyncResult#__execution_scope (method)">#__execution_scope</a></span>, <span class='object_link'><a href="../AsyncResult.html#__snapshot-instance_method" title="Phronomy::AsyncResult#__snapshot (method)">#__snapshot</a></span>, <span class='object_link'><a href="../AsyncResult.html#__unsubscribe-instance_method" title="Phronomy::AsyncResult#__unsubscribe (method)">#__unsubscribe</a></span>, <span class='object_link'><a href="../AsyncResult.html#alive%3F-instance_method" title="Phronomy::AsyncResult#alive? (method)">#alive?</a></span>, <span class='object_link'><a href="../AsyncResult.html#all_settled-class_method" title="Phronomy::AsyncResult.all_settled (method)">all_settled</a></span>, <span class='object_link'><a href="../AsyncResult.html#cancel!-instance_method" title="Phronomy::AsyncResult#cancel! (method)">#cancel!</a></span>, <span class='object_link'><a href="../AsyncResult.html#complete-instance_method" title="Phronomy::AsyncResult#complete (method)">#complete</a></span>, <span class='object_link'><a href="../AsyncResult.html#completed-class_method" title="Phronomy::AsyncResult.completed (method)">completed</a></span>, <span class='object_link'><a href="../AsyncResult.html#deferred-class_method" title="Phronomy::AsyncResult.deferred (method)">deferred</a></span>, <span class='object_link'><a href="../AsyncResult.html#done%3F-instance_method" title="Phronomy::AsyncResult#done? (method)">#done?</a></span>, <span class='object_link'><a href="../AsyncResult.html#fail-instance_method" title="Phronomy::AsyncResult#fail (method)">#fail</a></span>, <span class='object_link'><a href="../AsyncResult.html#failed-class_method" title="Phronomy::AsyncResult.failed (method)">failed</a></span>, <span class='object_link'><a href="../AsyncResult.html#flat_map-instance_method" title="Phronomy::AsyncResult#flat_map (method)">#flat_map</a></span>, <span class='object_link'><a href="../AsyncResult.html#join-instance_method" title="Phronomy::AsyncResult#join (method)">#join</a></span>, <span class='object_link'><a href="../AsyncResult.html#map-instance_method" title="Phronomy::AsyncResult#map (method)">#map</a></span>, <span class='object_link'><a href="../AsyncResult.html#on_complete-instance_method" title="Phronomy::AsyncResult#on_complete (method)">#on_complete</a></span>, <span class='object_link'><a href="../AsyncResult.html#status-instance_method" title="Phronomy::AsyncResult#status (method)">#status</a></span>, <span class='object_link'><a href="../AsyncResult.html#wait_result-instance_method" title="Phronomy::AsyncResult#wait_result (method)">#wait_result</a></span></p>
 
   
   
@@ -296,15 +294,15 @@ public Phronomy::TaskResult contract.</p>
       <pre class="lines">
 
 
+14
+15
 16
 17
 18
-19
-20
-21</pre>
+19</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/concurrency/physical_completion_task.rb', line 16</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/concurrency/physical_completion_task.rb', line 14</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>name:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>parent:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>super</span>
@@ -365,6 +363,8 @@ public Phronomy::TaskResult contract.</p>
       <pre class="lines">
 
 
+51
+52
 53
 54
 55
@@ -374,12 +374,10 @@ public Phronomy::TaskResult contract.</p>
 59
 60
 61
-62
-63
-64</pre>
+62</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/concurrency/physical_completion_task.rb', line 53</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/concurrency/physical_completion_task.rb', line 51</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_mark_physical_complete!'>mark_physical_complete!</span>
   <span class='id identifier rubyid_callbacks'>callbacks</span> <span class='op'>=</span> <span class='ivar'>@physical_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -453,6 +451,8 @@ can no longer affect the owning execution.</p>
       <pre class="lines">
 
 
+32
+33
 34
 35
 36
@@ -464,12 +464,10 @@ can no longer affect the owning execution.</p>
 42
 43
 44
-45
-46
-47</pre>
+45</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/concurrency/physical_completion_task.rb', line 34</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/concurrency/physical_completion_task.rb', line 32</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_on_physical_complete'>on_physical_complete</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='id identifier rubyid_callback'>callback</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>on_physical_complete requires a block</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_callback'>callback</span>
@@ -531,12 +529,12 @@ can no longer affect the owning execution.</p>
       <pre class="lines">
 
 
-25
-26
-27</pre>
+23
+24
+25</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/concurrency/physical_completion_task.rb', line 25</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/concurrency/physical_completion_task.rb', line 23</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_physical_complete?'>physical_complete?</span>
   <span class='ivar'>@physical_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@physical_complete</span> <span class='rbrace'>}</span>
@@ -551,7 +549,7 @@ can no longer affect the owning execution.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:40 2026 by
+  Generated on Wed Dec 16 09:52:54 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

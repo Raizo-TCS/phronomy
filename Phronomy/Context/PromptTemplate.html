@@ -89,11 +89,6 @@
   
   
   
-  <dl>
-      <dt>Includes:</dt>
-      <dd><span class='object_link'><a href="../Runnable.html" title="Phronomy::Runnable (module)">Runnable</a></span></dd>
-  </dl>
-  
   
 
   
@@ -110,7 +105,7 @@
 <h2>Overview</h2><div class="docstring">
   <div class="discussion">
     <p>A prompt template that substitutes {variable} placeholders in a string.</p>
-<p>As a Runnable, #invoke accepts a Hash of variables and returns a Hash
+<p>#invoke accepts a Hash of variables and returns a Hash
 with :prompt (and optionally :system) keys.</p>
 
   </div>
@@ -315,7 +310,7 @@ with :prompt (and optionally :system) keys.</p>
   
 
   
-    <span class="summary_desc"><div class='inline'><p>Runnable interface: accepts a Hash of variable values.</p></div></span>
+    <span class="summary_desc"><div class='inline'><p>Accepts a Hash of variable values.</p></div></span>
   
 </li>
 
@@ -346,18 +341,6 @@ with :prompt (and optionally :system) keys.</p>
     
   
 
-
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <h3 class="inherited">Methods included from <span class='object_link'><a href="../Runnable.html" title="Phronomy::Runnable (module)">Runnable</a></span></h3>
-  <p class="inherited"><span class='object_link'><a href="../Runnable.html#batch-instance_method" title="Phronomy::Runnable#batch (method)">#batch</a></span>, <span class='object_link'><a href="../Runnable.html#stream-instance_method" title="Phronomy::Runnable#stream (method)">#stream</a></span></p>
 <div id="constructor_details" class="method_details_list">
   <h2>Constructor Details</h2>
   
@@ -419,13 +402,13 @@ with :prompt (and optionally :system) keys.</p>
       <pre class="lines">
 
 
+30
+31
 32
-33
-34
-35</pre>
+33</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 32</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 30</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>template:</span><span class='comma'>,</span> <span class='label'>system_template:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@template</span> <span class='op'>=</span> <span class='id identifier rubyid_template'>template</span>
@@ -467,12 +450,12 @@ with :prompt (and optionally :system) keys.</p>
       <pre class="lines">
 
 
-27
-28
-29</pre>
+25
+26
+27</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 27</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 25</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_system_template'>system_template</span>
   <span class='ivar'>@system_template</span>
@@ -508,12 +491,12 @@ with :prompt (and optionally :system) keys.</p>
       <pre class="lines">
 
 
-27
-28
-29</pre>
+25
+26
+27</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 27</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 25</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_template'>template</span>
   <span class='ivar'>@template</span>
@@ -582,12 +565,12 @@ with :prompt (and optionally :system) keys.</p>
       <pre class="lines">
 
 
-42
-43
-44</pre>
+40
+41
+42</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 42</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 40</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_format'>format</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_variables'>variables</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_substitute'>substitute</span><span class='lparen'>(</span><span class='ivar'>@template</span><span class='comma'>,</span> <span class='id identifier rubyid_variables'>variables</span><span class='rparen'>)</span>
@@ -650,12 +633,12 @@ Returns nil when no system template was set.</p>
       <pre class="lines">
 
 
-52
-53
-54</pre>
+50
+51
+52</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 52</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 50</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_format_system'>format_system</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_variables'>variables</span><span class='rparen'>)</span>
   <span class='ivar'>@system_template</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_substitute'>substitute</span><span class='lparen'>(</span><span class='ivar'>@system_template</span><span class='comma'>,</span> <span class='id identifier rubyid_variables'>variables</span><span class='rparen'>)</span>
@@ -676,7 +659,7 @@ Returns nil when no system template was set.</p>
   
 </h3><div class="docstring">
   <div class="discussion">
-    <p>Runnable interface: accepts a Hash of variable values.
+    <p>Accepts a Hash of variable values.
 Returns { prompt: String, system: String|nil }.</p>
 
   </div>
@@ -718,16 +701,16 @@ Returns { prompt: String, system: String|nil }.</p>
       <pre class="lines">
 
 
+60
+61
 62
 63
 64
 65
-66
-67
-68</pre>
+66</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 62</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 60</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_invoke'>invoke</span><span class='lparen'>(</span><span class='id identifier rubyid_input'>input</span><span class='comma'>,</span> <span class='label'>config:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_vars'>vars</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_input'>normalize_input</span><span class='lparen'>(</span><span class='id identifier rubyid_input'>input</span><span class='rparen'>)</span>
@@ -778,14 +761,14 @@ Returns { prompt: String, system: String|nil }.</p>
       <pre class="lines">
 
 
+72
+73
 74
 75
-76
-77
-78</pre>
+76</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 74</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/context/prompt_template.rb', line 72</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_variables'>variables</span>
   <span class='id identifier rubyid_names'>names</span> <span class='op'>=</span> <span class='ivar'>@template</span><span class='period'>.</span><span class='id identifier rubyid_scan'>scan</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="#PLACEHOLDER-constant" title="Phronomy::Context::PromptTemplate::PLACEHOLDER (constant)">PLACEHOLDER</a></span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_flatten'>flatten</span>
@@ -802,7 +785,7 @@ Returns { prompt: String, system: String|nil }.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:32 2026 by
+  Generated on Wed Dec 16 09:52:49 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

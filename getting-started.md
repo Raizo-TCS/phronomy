@@ -144,7 +144,7 @@ messages = agent.transcript_messages
 messages.each { |message| puts "#{message.role}: #{message.content}" }
 ```
 
-`transcript_messages_async` returns a TaskResult with the same frozen array of
+`transcript_messages_async` returns an AsyncResult with the same frozen array of
 `LLMAdapter::Message` values. For the same durable root, these match
 `result[:messages]`, including Tool calls, Tool results, non-text content and
 opaque metadata. The operation selects root/generation and Journal records in one
@@ -207,13 +207,13 @@ Supplying both `on_event:` and a construction block is an error. If `load`
 resolves an already-live same-process Agent, supplying any new listener/block
 is also an error; the existing binding is immutable for that Runtime incarnation.
 
-`Phronomy::TaskResult` is the common caller-facing completion handle for asynchronous
+`Phronomy::AsyncResult` is the common caller-facing completion handle for asynchronous
 Phronomy work. Logical lifecycle progress is driven by EventLoop/FSMSession;
 synchronous work that must execute away from EventLoop is submitted to
-OffloadPool. Both paths expose completion as a `TaskResult`.
+OffloadPool. Both paths expose completion as an `AsyncResult`.
 
-`TaskResult#wait_result` is for an external caller. Do not block EventLoop waiting for
-a TaskResult that can only complete through that same EventLoop.
+`AsyncResult#wait_result` is for an external caller. Do not block EventLoop waiting for
+an AsyncResult that can only complete through that same EventLoop.
 
 Streaming uses the same Agent-incarnation listener:
 
@@ -235,7 +235,7 @@ EventLoop and therefore should return quickly.
 ## Human-in-the-loop approval
 
 A Tool requiring approval suspends the durable logical execution without
-settling the original execution TaskResult. Approval notification is delivered
+settling the original execution AsyncResult. Approval notification is delivered
 through the same Agent listener as `:approval_required`:
 
 ```ruby
@@ -327,7 +327,7 @@ application/Workflow-definition boundary; there is no per-invocation backend
 switch.
 
 Use `task_state` when a state starts an asynchronous operation and needs its
-terminal result before proceeding. `start` returns the TaskResult immediately;
+terminal result before proceeding. `start` returns the AsyncResult immediately;
 `apply` updates the current Workflow context on EventLoop. Guards run after
 successful application. Ordinary entry and transition actions remain synchronous.
 
@@ -373,7 +373,7 @@ Parent cancellation stops application of the result; cancelling the child itself
 requires explicit controls passed by the application. See the
 [task-state contract](architecture/dx05-workflow-task-state.md) for these boundaries.
 
-Returning a TaskResult from an ordinary entry/transition action remains an error.
+Returning an AsyncResult from an ordinary entry/transition action remains an error.
 
 ## Agent as Tool
 

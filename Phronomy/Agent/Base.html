@@ -91,7 +91,7 @@
   
   <dl>
       <dt>Includes:</dt>
-      <dd><span class='object_link'><a href="ApprovalRecoveryApi.html" title="Phronomy::Agent::ApprovalRecoveryApi (module)">ApprovalRecoveryApi</a></span>, <span class='object_link'><a href="AsyncEventApi.html" title="Phronomy::Agent::AsyncEventApi (module)">AsyncEventApi</a></span>, <span class='object_link'><a href="BeforeLLMInput.html" title="Phronomy::Agent::BeforeLLMInput (module)">BeforeLLMInput</a></span>, <span class='object_link'><a href="DispatchRecoveryApi.html" title="Phronomy::Agent::DispatchRecoveryApi (module)">DispatchRecoveryApi</a></span>, <span class='object_link'><a href="Filterable.html" title="Phronomy::Agent::Filterable (module)">Filterable</a></span>, <span class='object_link'><a href="InitialPreparationRecoveryApi.html" title="Phronomy::Agent::InitialPreparationRecoveryApi (module)">InitialPreparationRecoveryApi</a></span>, <span class='object_link'><a href="LifetimeApi.html" title="Phronomy::Agent::LifetimeApi (module)">LifetimeApi</a></span>, <span class='object_link'><a href="OutcomeRecoveryApi.html" title="Phronomy::Agent::OutcomeRecoveryApi (module)">OutcomeRecoveryApi</a></span>, <span class='object_link'><a href="TerminalRecoveryApi.html" title="Phronomy::Agent::TerminalRecoveryApi (module)">TerminalRecoveryApi</a></span>, <span class='object_link'><a href="../ManagedObject.html" title="Phronomy::ManagedObject (module)">ManagedObject</a></span>, <span class='object_link'><a href="../Runnable.html" title="Phronomy::Runnable (module)">Runnable</a></span></dd>
+      <dd><span class='object_link'><a href="ApprovalRecoveryApi.html" title="Phronomy::Agent::ApprovalRecoveryApi (module)">ApprovalRecoveryApi</a></span>, <span class='object_link'><a href="AsyncEventApi.html" title="Phronomy::Agent::AsyncEventApi (module)">AsyncEventApi</a></span>, <span class='object_link'><a href="BeforeLLMInput.html" title="Phronomy::Agent::BeforeLLMInput (module)">BeforeLLMInput</a></span>, <span class='object_link'><a href="DispatchRecoveryApi.html" title="Phronomy::Agent::DispatchRecoveryApi (module)">DispatchRecoveryApi</a></span>, <span class='object_link'><a href="Filterable.html" title="Phronomy::Agent::Filterable (module)">Filterable</a></span>, <span class='object_link'><a href="InitialPreparationRecoveryApi.html" title="Phronomy::Agent::InitialPreparationRecoveryApi (module)">InitialPreparationRecoveryApi</a></span>, <span class='object_link'><a href="LifetimeApi.html" title="Phronomy::Agent::LifetimeApi (module)">LifetimeApi</a></span>, <span class='object_link'><a href="OutcomeRecoveryApi.html" title="Phronomy::Agent::OutcomeRecoveryApi (module)">OutcomeRecoveryApi</a></span>, <span class='object_link'><a href="TerminalRecoveryApi.html" title="Phronomy::Agent::TerminalRecoveryApi (module)">TerminalRecoveryApi</a></span>, <span class='object_link'><a href="../ManagedObject.html" title="Phronomy::ManagedObject (module)">ManagedObject</a></span></dd>
   </dl>
   
   
@@ -1053,7 +1053,7 @@ and execution hooks. Instance methods handle invocation.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#transcript_messages_async-instance_method" title="#transcript_messages_async (instance method)">#<strong>transcript_messages_async</strong>  &#x21d2; TaskResult&lt;Array&lt;LLMAdapter::Message&gt;&gt; </a>
+      <a href="#transcript_messages_async-instance_method" title="#transcript_messages_async (instance method)">#<strong>transcript_messages_async</strong>  &#x21d2; AsyncResult&lt;Array&lt;LLMAdapter::Message&gt;&gt; </a>
     
 
     
@@ -1100,18 +1100,6 @@ and execution hooks. Instance methods handle invocation.</p>
   
   <h3 class="inherited">Methods included from <span class='object_link'><a href="Filterable.html" title="Phronomy::Agent::Filterable (module)">Filterable</a></span></h3>
   <p class="inherited"><span class='object_link'><a href="Filterable.html#add_input_filter-instance_method" title="Phronomy::Agent::Filterable#add_input_filter (method)">#add_input_filter</a></span>, <span class='object_link'><a href="Filterable.html#add_output_filter-instance_method" title="Phronomy::Agent::Filterable#add_output_filter (method)">#add_output_filter</a></span>, <span class='object_link'><a href="Filterable.html#add_tool_result_filter-instance_method" title="Phronomy::Agent::Filterable#add_tool_result_filter (method)">#add_tool_result_filter</a></span>, <span class='object_link'><a href="Filterable.html#included-class_method" title="Phronomy::Agent::Filterable.included (method)">included</a></span></p>
-
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <h3 class="inherited">Methods included from <span class='object_link'><a href="../Runnable.html" title="Phronomy::Runnable (module)">Runnable</a></span></h3>
-  <p class="inherited"><span class='object_link'><a href="../Runnable.html#batch-instance_method" title="Phronomy::Runnable#batch (method)">#batch</a></span>, <span class='object_link'><a href="../Runnable.html#invoke-instance_method" title="Phronomy::Runnable#invoke (method)">#invoke</a></span>, <span class='object_link'><a href="../Runnable.html#stream-instance_method" title="Phronomy::Runnable#stream (method)">#stream</a></span></p>
 
   
   
@@ -1243,6 +1231,7 @@ and execution hooks. Instance methods handle invocation.</p>
       <pre class="lines">
 
 
+373
 374
 375
 376
@@ -1311,11 +1300,10 @@ and execution hooks. Instance methods handle invocation.</p>
 439
 440
 441
-442
-443</pre>
+442</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 374</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 373</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span>
   <span class='label'>agent_id:</span> <span class='kw'>nil</span><span class='comma'>,</span>
@@ -1423,12 +1411,12 @@ and execution hooks. Instance methods handle invocation.</p>
       <pre class="lines">
 
 
+371
 372
-373
-374</pre>
+373</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 372</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 371</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_id'>agent_id</span>
   <span class='ivar'>@agent_id</span>
@@ -1464,12 +1452,12 @@ and execution hooks. Instance methods handle invocation.</p>
       <pre class="lines">
 
 
+371
 372
-373
-374</pre>
+373</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 372</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 371</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_persistence'>persistence</span>
   <span class='ivar'>@persistence</span>
@@ -1523,6 +1511,7 @@ and execution hooks. Instance methods handle invocation.</p>
       <pre class="lines">
 
 
+174
 175
 176
 177
@@ -1541,11 +1530,10 @@ and execution hooks. Instance methods handle invocation.</p>
 190
 191
 192
-193
-194</pre>
+193</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 175</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 174</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_definition'>agent_definition</span><span class='lparen'>(</span><span class='label'>id:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>version:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='op'>!</span><span class='id identifier rubyid_id'>id</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>||</span> <span class='op'>!</span><span class='id identifier rubyid_version'>version</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
@@ -1587,16 +1575,16 @@ and execution hooks. Instance methods handle invocation.</p>
       <pre class="lines">
 
 
+139
 140
 141
 142
 143
 144
-145
-146</pre>
+145</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 140</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 139</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_cache_instructions'>cache_instructions</span><span class='lparen'>(</span><span class='id identifier rubyid_enabled'>enabled</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_enabled'>enabled</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
@@ -1636,6 +1624,7 @@ than durable Agent state.</p>
       <pre class="lines">
 
 
+160
 161
 162
 163
@@ -1647,11 +1636,10 @@ than durable Agent state.</p>
 169
 170
 171
-172
-173</pre>
+172</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 161</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 160</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_context_policy'>context_policy</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_args'>args</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
@@ -1686,6 +1674,7 @@ than durable Agent state.</p>
       <pre class="lines">
 
 
+195
 196
 197
 198
@@ -1705,11 +1694,10 @@ than durable Agent state.</p>
 212
 213
 214
-215
-216</pre>
+215</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 196</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 195</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_create'>create</span><span class='lparen'>(</span>
   <span class='label'>agent_id:</span> <span class='const'>SecureRandom</span><span class='period'>.</span><span class='id identifier rubyid_uuid'>uuid</span><span class='comma'>,</span>
@@ -1775,15 +1763,15 @@ Persistence and returns nil when this Runtime has no live owner.</p>
       <pre class="lines">
 
 
+274
 275
 276
 277
 278
-279
-280</pre>
+279</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 275</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 274</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
@@ -1811,17 +1799,17 @@ Persistence and returns nil when this Runtime has no live owner.</p>
       <pre class="lines">
 
 
+52
 53
 54
 55
 56
 57
 58
-59
-60</pre>
+59</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 53</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 52</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_instructions'>instructions</span><span class='lparen'>(</span><span class='id identifier rubyid_text'>text</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_text'>text</span> <span class='op'>||</span> <span class='id identifier rubyid_block_given?'>block_given?</span>
@@ -1862,6 +1850,7 @@ mutable Agent execution state remains EventLoop-owned.</p>
       <pre class="lines">
 
 
+284
 285
 286
 287
@@ -1875,11 +1864,10 @@ mutable Agent execution state remains EventLoop-owned.</p>
 295
 296
 297
-298
-299</pre>
+298</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 285</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 284</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_live_for_execution'>live_for_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_owner'>owner</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Agent.html" title="Phronomy::Agent (module)">Agent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="ExecutionRegistry.html" title="Phronomy::Agent::ExecutionRegistry (class)">ExecutionRegistry</a></span></span><span class='period'>.</span><span class='id identifier rubyid_existing_current'><span class='object_link'><a href="ExecutionRegistry.html#existing_current-class_method" title="Phronomy::Agent::ExecutionRegistry.existing_current (method)">existing_current</a></span></span><span class='op'>&amp;.</span><span class='id identifier rubyid_agent_execution_owner'>agent_execution_owner</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
@@ -1939,6 +1927,7 @@ without a Persistence reload; otherwise the durable Agent is hydrated.</p>
       <pre class="lines">
 
 
+219
 220
 221
 222
@@ -1977,11 +1966,10 @@ without a Persistence reload; otherwise the durable Agent is hydrated.</p>
 255
 256
 257
-258
-259</pre>
+258</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 220</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 219</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_load'>load</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>persistence:</span><span class='comma'>,</span> <span class='label'>on_event:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>execution_wiring:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_event_block'>event_block</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>persistence is required</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_persistence'>persistence</span>
@@ -2054,16 +2042,16 @@ The limit is captured at admission; zero admits no LLM call.</p>
       <pre class="lines">
 
 
+131
 132
 133
 134
 135
 136
-137
-138</pre>
+137</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 132</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 131</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_max_iterations'>max_iterations</span><span class='lparen'>(</span><span class='id identifier rubyid_val'>val</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_val'>val</span>
@@ -2092,6 +2080,7 @@ The limit is captured at admission; zero admits no LLM call.</p>
       <pre class="lines">
 
 
+147
 148
 149
 150
@@ -2099,11 +2088,10 @@ The limit is captured at admission; zero admits no LLM call.</p>
 152
 153
 154
-155
-156</pre>
+155</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 148</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 147</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_max_output_tokens'>max_output_tokens</span><span class='lparen'>(</span><span class='id identifier rubyid_val'>val</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_val'>val</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
@@ -2134,16 +2122,16 @@ The limit is captured at admission; zero admits no LLM call.</p>
       <pre class="lines">
 
 
+44
 45
 46
 47
 48
 49
-50
-51</pre>
+50</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 45</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 44</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_model'>model</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_name'>name</span>
@@ -2172,17 +2160,17 @@ The limit is captured at admission; zero admits no LLM call.</p>
       <pre class="lines">
 
 
+111
 112
 113
 114
 115
 116
 117
-118
-119</pre>
+118</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 112</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 111</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_provider'>provider</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_name'>name</span>
@@ -2239,15 +2227,15 @@ Returns nil when there is no retained identity operation to observe.</p>
       <pre class="lines">
 
 
+265
 266
 267
 268
 269
-270
-271</pre>
+270</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 266</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 265</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_reconcile_identity'>reconcile_identity</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>persistence:</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_blocking_forbidden?'><span class='object_link'><a href="../WaitPolicy.html#blocking_forbidden%3F-class_method" title="Phronomy::WaitPolicy.blocking_forbidden? (method)">blocking_forbidden?</a></span></span>
@@ -2275,16 +2263,16 @@ Returns nil when there is no retained identity operation to observe.</p>
       <pre class="lines">
 
 
+120
 121
 122
 123
 124
 125
-126
-127</pre>
+126</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 121</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 120</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_temperature'>temperature</span><span class='lparen'>(</span><span class='id identifier rubyid_val'>val</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_val'>val</span>
@@ -2313,6 +2301,7 @@ Returns nil when there is no retained identity operation to observe.</p>
       <pre class="lines">
 
 
+77
 78
 79
 80
@@ -2321,11 +2310,10 @@ Returns nil when there is no retained identity operation to observe.</p>
 83
 84
 85
-86
-87</pre>
+86</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 78</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 77</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tool_aliases'>tool_aliases</span>
   <span class='id identifier rubyid_own'>own</span> <span class='op'>=</span> <span class='ivar'>@tool_aliases</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
@@ -2357,6 +2345,7 @@ Returns nil when there is no retained identity operation to observe.</p>
       <pre class="lines">
 
 
+61
 62
 63
 64
@@ -2370,11 +2359,10 @@ Returns nil when there is no retained identity operation to observe.</p>
 72
 73
 74
-75
-76</pre>
+75</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 62</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 61</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tools'>tools</span><span class='lparen'>(</span><span class='id identifier rubyid_definitions'>definitions</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_definitions'>definitions</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
@@ -2482,6 +2470,7 @@ No Agent instance or Runtime resource is created by this factory.</p>
       <pre class="lines">
 
 
+97
 98
 99
 100
@@ -2493,11 +2482,10 @@ No Agent instance or Runtime resource is created by this factory.</p>
 106
 107
 108
-109
-110</pre>
+109</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 98</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 97</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_with_tools'>with_tools</span><span class='lparen'>(</span><span class='id identifier rubyid_definitions'>definitions</span><span class='comma'>,</span> <span class='label'>id:</span><span class='comma'>,</span> <span class='label'>version:</span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_definitions'>definitions</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Hash</span><span class='rparen'>)</span>
@@ -2551,12 +2539,12 @@ No Agent instance or Runtime resource is created by this factory.</p>
       <pre class="lines">
 
 
+340
 341
-342
-343</pre>
+342</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 341</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 340</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___execution_environment'>__execution_environment</span>
   <span class='ivar'>@_phronomy_runtime_owner</span> <span class='op'>||</span> <span class='const'><span class='object_link'><a href="ExecutionEnvironment.html" title="Phronomy::Agent::ExecutionEnvironment (class)">ExecutionEnvironment</a></span></span><span class='period'>.</span><span class='id identifier rubyid_current'><span class='object_link'><a href="ExecutionEnvironment.html#current-class_method" title="Phronomy::Agent::ExecutionEnvironment.current (method)">current</a></span></span>
@@ -2594,12 +2582,12 @@ No Agent instance or Runtime resource is created by this factory.</p>
       <pre class="lines">
 
 
+345
 346
-347
-348</pre>
+347</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 346</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 345</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___execution_wiring'>__execution_wiring</span>
   <span class='ivar'>@_phronomy_execution_wiring</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
@@ -2650,12 +2638,12 @@ No Agent instance or Runtime resource is created by this factory.</p>
       <pre class="lines">
 
 
+354
 355
-356
-357</pre>
+356</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 355</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 354</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___framework_call?'>__framework_call?</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='rparen'>)</span>
   <span class='id identifier rubyid___framework_tool_replayable?'>__framework_tool_replayable?</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='rparen'>)</span> <span class='op'>||</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid___execution_wiring'>__execution_wiring</span><span class='lbracket'>[</span><span class='symbol'>:phronomy_control_bindings</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_binding'>binding</span><span class='op'>|</span> <span class='id identifier rubyid_binding'>binding</span><span class='period'>.</span><span class='id identifier rubyid_tool_name'>tool_name</span> <span class='op'>==</span> <span class='id identifier rubyid_name'>name</span> <span class='rbrace'>}</span>
@@ -2706,10 +2694,10 @@ No Agent instance or Runtime resource is created by this factory.</p>
       <pre class="lines">
 
 
-352</pre>
+351</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 352</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 351</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___framework_tool_replayable?'>__framework_tool_replayable?</span><span class='lparen'>(</span><span class='id identifier rubyid__name'>_name</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='kw'>false</span></pre>
     </td>
@@ -2745,10 +2733,10 @@ No Agent instance or Runtime resource is created by this factory.</p>
       <pre class="lines">
 
 
-361</pre>
+360</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 361</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 360</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___invocation_config'>__invocation_config</span><span class='lparen'>(</span><span class='id identifier rubyid_config'>config</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span></pre>
     </td>
@@ -2781,12 +2769,12 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+681
 682
-683
-684</pre>
+683</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 682</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 681</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___replace_root'>__replace_root</span><span class='lparen'>(</span><span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span><span class='rparen'>)</span>
   <span class='ivar'>@root</span> <span class='op'>=</span> <span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span>
@@ -2811,6 +2799,7 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+515
 516
 517
 518
@@ -2818,11 +2807,10 @@ operation result has been validated by ExecutionCoordinator.</p>
 520
 521
 522
-523
-524</pre>
+523</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 516</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 515</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_add_knowledge'>add_knowledge</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='label'>metadata:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='kw'>do</span>
@@ -2853,15 +2841,15 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+444
 445
 446
 447
 448
-449
-450</pre>
+449</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 445</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 444</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_root'>agent_root</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>read_only:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -2889,6 +2877,7 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+504
 505
 506
 507
@@ -2897,11 +2886,10 @@ operation result has been validated by ExecutionCoordinator.</p>
 510
 511
 512
-513
-514</pre>
+513</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 505</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 504</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_clear_knowledge!'>clear_knowledge!</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='kw'>do</span>
@@ -2933,6 +2921,7 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+492
 493
 494
 495
@@ -2942,11 +2931,10 @@ operation result has been validated by ExecutionCoordinator.</p>
 499
 500
 501
-502
-503</pre>
+502</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 493</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 492</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_clear_transcript!'>clear_transcript!</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='kw'>do</span>
@@ -2979,6 +2967,7 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+537
 538
 539
 540
@@ -2987,11 +2976,10 @@ operation result has been validated by ExecutionCoordinator.</p>
 543
 544
 545
-546
-547</pre>
+546</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 538</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 537</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_close!'>close!</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='kw'>do</span>
@@ -3032,12 +3020,12 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+367
 368
-369
-370</pre>
+369</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 368</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 367</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_event_listener'>event_listener</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>read_only:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='id identifier rubyid__phronomy_event_listener'>_phronomy_event_listener</span> <span class='rbrace'>}</span>
@@ -3062,6 +3050,7 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+451
 452
 453
 454
@@ -3069,11 +3058,10 @@ operation result has been validated by ExecutionCoordinator.</p>
 456
 457
 458
-459
-460</pre>
+459</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 452</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 451</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_journal_projection'>journal_projection</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>read_only:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -3104,12 +3092,12 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+362
 363
-364
-365</pre>
+364</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 363</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 362</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_knowledge_snapshot'>knowledge_snapshot</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='period'>.</span><span class='id identifier rubyid_knowledge_snapshot'>knowledge_snapshot</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -3134,6 +3122,7 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+548
 549
 550
 551
@@ -3170,11 +3159,10 @@ operation result has been validated by ExecutionCoordinator.</p>
 582
 583
 584
-585
-586</pre>
+585</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 549</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 548</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_purge!'>purge!</span>
   <span class='kw'>return</span> <span class='kw'>true</span> <span class='kw'>if</span> <span class='ivar'>@_phronomy_runtime_owner_state</span> <span class='op'>==</span> <span class='symbol'>:purged</span>
@@ -3234,6 +3222,7 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+525
 526
 527
 528
@@ -3243,11 +3232,10 @@ operation result has been validated by ExecutionCoordinator.</p>
 532
 533
 534
-535
-536</pre>
+535</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 526</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 525</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_reset_context!'>reset_context!</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='kw'>do</span>
@@ -3280,6 +3268,7 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+791
 792
 793
 794
@@ -3287,11 +3276,10 @@ operation result has been validated by ExecutionCoordinator.</p>
 796
 797
 798
-799
-800</pre>
+799</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 792</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 791</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tool_approval_policy'>tool_approval_policy</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span> <span class='kw'>do</span>
@@ -3322,14 +3310,14 @@ operation result has been validated by ExecutionCoordinator.</p>
       <pre class="lines">
 
 
+461
 462
 463
 464
-465
-466</pre>
+465</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 462</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 461</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transcript'>transcript</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>read_only:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -3379,13 +3367,13 @@ Application authorization and presentation filtering remain caller-owned.</p>
       <pre class="lines">
 
 
+471
 472
 473
-474
-475</pre>
+474</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 472</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 471</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transcript_messages'>transcript_messages</span>
   <span class='id identifier rubyid__check_event_loop_reentrancy'>_check_event_loop_reentrancy</span><span class='lparen'>(</span><span class='symbol'>:transcript_messages</span><span class='comma'>,</span> <span class='symbol'>:transcript_messages_async</span><span class='rparen'>)</span>
@@ -3399,7 +3387,7 @@ Application authorization and presentation filtering remain caller-owned.</p>
       <div class="method_details ">
   <h3 class="signature " id="transcript_messages_async-instance_method">
   
-    #<strong>transcript_messages_async</strong>  &#x21d2; <tt><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span>&lt;Array&lt;<span class='object_link'><a href="../LLMAdapter/Message.html" title="Phronomy::LLMAdapter::Message (class)">LLMAdapter::Message</a></span>&gt;&gt;</tt> 
+    #<strong>transcript_messages_async</strong>  &#x21d2; <tt><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span>&lt;Array&lt;<span class='object_link'><a href="../LLMAdapter/Message.html" title="Phronomy::LLMAdapter::Message (class)">LLMAdapter::Message</a></span>&gt;&gt;</tt> 
   
 
   
@@ -3419,7 +3407,7 @@ Application authorization and presentation filtering remain caller-owned.</p>
     <li>
       
       
-        <span class='type'>(<tt><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span>&lt;Array&lt;<span class='object_link'><a href="../LLMAdapter/Message.html" title="Phronomy::LLMAdapter::Message (class)">LLMAdapter::Message</a></span>&gt;&gt;</tt>)</span>
+        <span class='type'>(<tt><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span>&lt;Array&lt;<span class='object_link'><a href="../LLMAdapter/Message.html" title="Phronomy::LLMAdapter::Message (class)">LLMAdapter::Message</a></span>&gt;&gt;</tt>)</span>
       
       
       
@@ -3433,6 +3421,7 @@ Application authorization and presentation filtering remain caller-owned.</p>
       <pre class="lines">
 
 
+479
 480
 481
 482
@@ -3443,11 +3432,10 @@ Application authorization and presentation filtering remain caller-owned.</p>
 487
 488
 489
-490
-491</pre>
+490</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 480</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/base.rb', line 479</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transcript_messages_async'>transcript_messages_async</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>async:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>read_only:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -3471,7 +3459,7 @@ Application authorization and presentation filtering remain caller-owned.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:30 2026 by
+  Generated on Wed Dec 16 09:52:47 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

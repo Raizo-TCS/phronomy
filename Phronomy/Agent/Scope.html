@@ -152,7 +152,7 @@ Runtime-bound, process-local, and must not be persisted as Workflow state.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#create_async-instance_method" title="#create_async (instance method)">#<strong>create_async</strong>(agent_class, **options, &amp;listener)  &#x21d2; TaskResult&lt;Agent::Base&gt; </a>
+      <a href="#create_async-instance_method" title="#create_async (instance method)">#<strong>create_async</strong>(agent_class, **options, &amp;listener)  &#x21d2; AsyncResult&lt;Agent::Base&gt; </a>
     
 
     
@@ -220,7 +220,7 @@ Runtime-bound, process-local, and must not be persisted as Workflow state.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#load_async-instance_method" title="#load_async (instance method)">#<strong>load_async</strong>(agent_class, agent_id, persistence:, **options, &amp;listener)  &#x21d2; TaskResult&lt;Agent::Base&gt; </a>
+      <a href="#load_async-instance_method" title="#load_async (instance method)">#<strong>load_async</strong>(agent_class, agent_id, persistence:, **options, &amp;listener)  &#x21d2; AsyncResult&lt;Agent::Base&gt; </a>
     
 
     
@@ -385,7 +385,7 @@ Runtime-bound, process-local, and must not be persisted as Workflow state.</p>
       <div class="method_details ">
   <h3 class="signature " id="create_async-instance_method">
   
-    #<strong>create_async</strong>(agent_class, **options, &amp;listener)  &#x21d2; <tt><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span>&lt;<span class='object_link'><a href="Base.html" title="Phronomy::Agent::Base (class)">Agent::Base</a></span>&gt;</tt> 
+    #<strong>create_async</strong>(agent_class, **options, &amp;listener)  &#x21d2; <tt><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span>&lt;<span class='object_link'><a href="Base.html" title="Phronomy::Agent::Base (class)">Agent::Base</a></span>&gt;</tt> 
   
 
   
@@ -405,7 +405,7 @@ Runtime-bound, process-local, and must not be persisted as Workflow state.</p>
     <li>
       
       
-        <span class='type'>(<tt><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span>&lt;<span class='object_link'><a href="Base.html" title="Phronomy::Agent::Base (class)">Agent::Base</a></span>&gt;</tt>)</span>
+        <span class='type'>(<tt><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span>&lt;<span class='object_link'><a href="Base.html" title="Phronomy::Agent::Base (class)">Agent::Base</a></span>&gt;</tt>)</span>
       
       
       
@@ -431,7 +431,7 @@ Runtime-bound, process-local, and must not be persisted as Workflow state.</p>
 <span class='kw'>def</span> <span class='id identifier rubyid_create_async'>create_async</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_class'>agent_class</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_listener'>listener</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_materialize'>materialize</span><span class='lparen'>(</span><span class='symbol'>:create</span><span class='comma'>,</span> <span class='id identifier rubyid_agent_class'>agent_class</span><span class='comma'>,</span> <span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='id identifier rubyid_listener'>listener</span><span class='comma'>,</span> <span class='label'>async:</span> <span class='kw'>true</span><span class='rparen'>)</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
-  <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_failed'><span class='object_link'><a href="../TaskResult.html#failed-class_method" title="Phronomy::TaskResult.failed (method)">failed</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
+  <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_failed'><span class='object_link'><a href="../AsyncResult.html#failed-class_method" title="Phronomy::AsyncResult.failed (method)">failed</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -496,7 +496,7 @@ listener or different Store for an already live instance is rejected.</p>
       <div class="method_details ">
   <h3 class="signature " id="load_async-instance_method">
   
-    #<strong>load_async</strong>(agent_class, agent_id, persistence:, **options, &amp;listener)  &#x21d2; <tt><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span>&lt;<span class='object_link'><a href="Base.html" title="Phronomy::Agent::Base (class)">Agent::Base</a></span>&gt;</tt> 
+    #<strong>load_async</strong>(agent_class, agent_id, persistence:, **options, &amp;listener)  &#x21d2; <tt><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span>&lt;<span class='object_link'><a href="Base.html" title="Phronomy::Agent::Base (class)">Agent::Base</a></span>&gt;</tt> 
   
 
   
@@ -516,7 +516,7 @@ listener or different Store for an already live instance is rejected.</p>
     <li>
       
       
-        <span class='type'>(<tt><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span>&lt;<span class='object_link'><a href="Base.html" title="Phronomy::Agent::Base (class)">Agent::Base</a></span>&gt;</tt>)</span>
+        <span class='type'>(<tt><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span>&lt;<span class='object_link'><a href="Base.html" title="Phronomy::Agent::Base (class)">Agent::Base</a></span>&gt;</tt>)</span>
       
       
       
@@ -542,7 +542,7 @@ listener or different Store for an already live instance is rejected.</p>
 <span class='kw'>def</span> <span class='id identifier rubyid_load_async'>load_async</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_class'>agent_class</span><span class='comma'>,</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>persistence:</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_listener'>listener</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_materialize'>materialize</span><span class='lparen'>(</span><span class='symbol'>:load</span><span class='comma'>,</span> <span class='id identifier rubyid_agent_class'>agent_class</span><span class='comma'>,</span> <span class='id identifier rubyid_options'>options</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>persistence:</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='id identifier rubyid_listener'>listener</span><span class='comma'>,</span> <span class='label'>async:</span> <span class='kw'>true</span><span class='rparen'>)</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
-  <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_failed'><span class='object_link'><a href="../TaskResult.html#failed-class_method" title="Phronomy::TaskResult.failed (method)">failed</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
+  <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_failed'><span class='object_link'><a href="../AsyncResult.html#failed-class_method" title="Phronomy::AsyncResult.failed (method)">failed</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -653,7 +653,7 @@ listener or different Store for an already live instance is rejected.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:32 2026 by
+  Generated on Wed Dec 16 09:52:48 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

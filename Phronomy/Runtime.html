@@ -1081,12 +1081,12 @@ management. This read cannot initiate cleanup or call participants.</p>
       <pre class="lines">
 
 
-270
-271
-272</pre>
+272
+273
+274</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 270</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 272</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid___deferred_cleanup_finalized?'>__deferred_cleanup_finalized?</span>
   <span class='ivar'>@shutdown_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@participant_finalization_complete</span> <span class='op'>==</span> <span class='kw'>true</span> <span class='rbrace'>}</span>
@@ -1655,8 +1655,6 @@ After positive physical and owner evidence, run deferred finalizers once.</p>
       <pre class="lines">
 
 
-280
-281
 282
 283
 284
@@ -1701,10 +1699,12 @@ After positive physical and owner evidence, run deferred finalizers once.</p>
 323
 324
 325
-326</pre>
+326
+327
+328</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 280</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 282</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_reconcile_shutdown'>reconcile_shutdown</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_event_loop_current?'>event_loop_current?</span>
@@ -1843,7 +1843,9 @@ After positive physical and owner evidence, run deferred finalizers once.</p>
 262
 263
 264
-265</pre>
+265
+266
+267</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 195</span>
@@ -1864,11 +1866,11 @@ After positive physical and owner evidence, run deferred finalizers once.</p>
 
     <span class='id identifier rubyid_drain_deadline'>drain_deadline</span> <span class='op'>=</span> <span class='id identifier rubyid_monotonic_now'>monotonic_now</span> <span class='op'>+</span> <span class='id identifier rubyid_timeout'>timeout</span>
     <span class='id identifier rubyid_loop_instance'>loop_instance</span><span class='comma'>,</span> <span class='id identifier rubyid_participants'>participants</span> <span class='op'>=</span> <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
+      <span class='ivar'>@event_loop</span><span class='op'>&amp;.</span><span class='id identifier rubyid_begin_draining'>begin_draining</span>
       <span class='ivar'>@state</span> <span class='op'>=</span> <span class='symbol'>:draining</span> <span class='kw'>unless</span> <span class='ivar'>@state</span> <span class='op'>==</span> <span class='symbol'>:failed</span>
       <span class='id identifier rubyid_begin_draining_participants'>begin_draining_participants</span>
       <span class='lbracket'>[</span><span class='ivar'>@event_loop</span><span class='comma'>,</span> <span class='ivar'>@shutdown_participants</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='rbracket'>]</span>
     <span class='kw'>end</span>
-    <span class='id identifier rubyid_loop_instance'>loop_instance</span><span class='op'>&amp;.</span><span class='id identifier rubyid_begin_draining'>begin_draining</span>
 
     <span class='id identifier rubyid_participants_idle'>participants_idle</span> <span class='op'>=</span> <span class='id identifier rubyid_wait_for_participants'>wait_for_participants</span><span class='lparen'>(</span><span class='id identifier rubyid_participants'>participants</span><span class='comma'>,</span> <span class='id identifier rubyid_drain_deadline'>drain_deadline</span><span class='rparen'>)</span>
     <span class='ivar'>@timer_service</span><span class='period'>.</span><span class='id identifier rubyid_wait_until_idle'>wait_until_idle</span><span class='lparen'>(</span><span class='id identifier rubyid_drain_deadline'>drain_deadline</span><span class='rparen'>)</span>
@@ -1882,7 +1884,9 @@ After positive physical and owner evidence, run deferred finalizers once.</p>
     <span class='id identifier rubyid_event_loop_status'>event_loop_status</span><span class='comma'>,</span> <span class='id identifier rubyid_pools_stopped'>pools_stopped</span><span class='comma'>,</span> <span class='id identifier rubyid_timers_idle'>timers_idle</span><span class='comma'>,</span> <span class='id identifier rubyid_subsystem_error'>subsystem_error</span> <span class='op'>=</span>
       <span class='id identifier rubyid_shutdown_resources'>shutdown_resources</span><span class='lparen'>(</span><span class='id identifier rubyid_loop_instance'>loop_instance</span><span class='comma'>,</span> <span class='label'>deadline:</span> <span class='id identifier rubyid_stop_deadline'>stop_deadline</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_participant_error'>participant_error</span> <span class='op'>=</span> <span class='ivar'>@lifecycle_mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@shutdown_participant_error</span> <span class='rbrace'>}</span>
-    <span class='id identifier rubyid_loop_cleanup_complete'>loop_cleanup_complete</span> <span class='op'>=</span> <span class='id identifier rubyid_loop_idle'>loop_idle</span> <span class='op'>&amp;&amp;</span>
+    <span class='comment'># A session still active at the initial drain deadline can finish
+</span>    <span class='comment'># normally while pending deadlines are delivered during grace.
+</span>    <span class='id identifier rubyid_loop_cleanup_complete'>loop_cleanup_complete</span> <span class='op'>=</span> <span class='lparen'>(</span><span class='id identifier rubyid_loop_idle'>loop_idle</span> <span class='op'>||</span> <span class='id identifier rubyid_event_loop_status'>event_loop_status</span> <span class='op'>==</span> <span class='symbol'>:terminated</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span>
       <span class='lparen'>(</span><span class='op'>!</span><span class='id identifier rubyid_loop_instance'>loop_instance</span> <span class='op'>||</span> <span class='op'>!</span><span class='id identifier rubyid_loop_instance'>loop_instance</span><span class='period'>.</span><span class='id identifier rubyid_thread_alive?'>thread_alive?</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span>
       <span class='id identifier rubyid_event_loop_status'>event_loop_status</span> <span class='op'>!=</span> <span class='symbol'>:cancel_timeout</span> <span class='op'>&amp;&amp;</span>
       <span class='lparen'>(</span><span class='op'>!</span><span class='id identifier rubyid_loop_instance'>loop_instance</span> <span class='op'>||</span> <span class='id identifier rubyid_loop_instance'>loop_instance</span><span class='period'>.</span><span class='id identifier rubyid___receiver_cleanup_complete?'>__receiver_cleanup_complete?</span><span class='rparen'>)</span>
@@ -1995,7 +1999,7 @@ After positive physical and owner evidence, run deferred finalizers once.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:30 2026 by
+  Generated on Wed Dec 16 09:52:47 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

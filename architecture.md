@@ -107,13 +107,17 @@ The separately documented external backend-test entry
 `phronomy/testing/persistence_contract` retains its existing opt-in loading
 contract and is excluded from production automatic loading.
 
-Execution owns result composition, deadlines, cancellation and scope binding.
-The public entry points in `invocation/` validate or create an
-`InvocationContext`. They pass its execution controls to the shared rules.
-For example, deriving a context for a child keeps the caller's approval policy
-while replacing the parent task ID. Only the approval path interprets that
-policy. The normal application entry loads these methods on the existing
-`Execution` class and exposes `Blocking.call_async` under its original name.
+Invocation owns the [public execution API](async-composition.md). It validates
+inputs, keeps the application objects and passes a position-based starter to
+the runner. Only the approval path interprets approval policy.
+
+Execution defines the runner protocol, cancellation and deadline controls,
+scope admission and ordered results. Closing the scope freezes all positions
+and closes admission in the same critical section.
+
+Engine implements the protocol. A parent FSM session coordinates each batch
+and each single composition. The runtime composition root supplies the runner
+and submission destination. A single synchronous job needs only the latter.
 
 Engine owns Event. Engine, Agent and Workflow each check synchronous action
 results and share the exception hierarchy in `action_errors/`.

@@ -67,6 +67,21 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <a href="docs/changelog/0.14-and-earlier.md"><code>docs/changelog/0.14-and-earlier.md</code></a>.</p>
 <hr />
 <h2 id="_Unreleased_">[Unreleased]</h2>
+<h3 id="Changed">Changed</h3>
+<ul>
+<li>Use <code>Invocation.run[_async]</code> for synchronous jobs and <code>Invocation.compose[_async]</code>
+for asynchronous starters. The synchronous entry points wait for the same work.
+A parent session starts batch positions in order and arbitrates completion,
+timeouts and cancellation on the EventLoop.</li>
+<li>Rename <code>TaskResult</code> to <code>AsyncResult</code>. A stopped dispatcher can now surface
+<code>ExecutionIncompleteError</code> with the frozen partial outcomes and original cause.</li>
+</ul>
+<h3 id="Removed">Removed</h3>
+<ul>
+<li>Remove <code>Blocking</code>, <code>Execution.run[_async]</code> and the shared <code>Runnable</code> mixin.
+Existing Agent and Workflow entry points retain their own behavior.
+See the <a href="docs/migrations/invocation.md">invocation migration</a>.</li>
+</ul>
 <h2 id="_0_39_0____2026_12_14">[0.39.0] - 2026-12-14</h2>
 <h3 id="Changed">Changed</h3>
 <ul>
@@ -1542,7 +1557,7 @@ for work that can only be dispatched by that same EventLoop.</li>
 </ul></div></div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:28 2026 by
+  Generated on Wed Dec 16 09:52:46 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

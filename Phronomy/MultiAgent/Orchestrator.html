@@ -567,18 +567,6 @@
   
   
   
-  <h3 class="inherited">Methods included from <span class='object_link'><a href="../Runnable.html" title="Phronomy::Runnable (module)">Runnable</a></span></h3>
-  <p class="inherited"><span class='object_link'><a href="../Runnable.html#batch-instance_method" title="Phronomy::Runnable#batch (method)">#batch</a></span>, <span class='object_link'><a href="../Runnable.html#invoke-instance_method" title="Phronomy::Runnable#invoke (method)">#invoke</a></span>, <span class='object_link'><a href="../Runnable.html#stream-instance_method" title="Phronomy::Runnable#stream (method)">#stream</a></span></p>
-
-  
-  
-  
-  
-  
-  
-  
-  
-  
   
   
   
@@ -1031,7 +1019,7 @@
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_subagent'>subagent</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='id identifier rubyid_agent_class'>agent_class</span><span class='comma'>,</span> <span class='label'>on_error:</span> <span class='symbol'>:raise</span><span class='comma'>,</span> <span class='label'>inherit_knowledge:</span> <span class='kw'>true</span><span class='rparen'>)</span>
   <span class='comment'># A subagent Tool is logically asynchronous: ToolInvocation starts the
-</span>  <span class='comment'># child Agent and resumes when its completion TaskResult settles. It must not
+</span>  <span class='comment'># child Agent and resumes when its completion AsyncResult settles. It must not
 </span>  <span class='comment'># occupy an OffloadPool worker while waiting for the child.
 </span>  <span class='id identifier rubyid_tool_class'>tool_class</span> <span class='op'>=</span> <span class='const'>Class</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Tool.html" title="Phronomy::Tool (module)">Tool</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Tool/Base.html" title="Phronomy::Tool::Base (class)">Base</a></span></span><span class='rparen'>)</span> <span class='kw'>do</span>
     <span class='id identifier rubyid_execution_mode'>execution_mode</span> <span class='symbol'>:cooperative</span>
@@ -1059,7 +1047,7 @@
         <span class='kw'>end</span>
       <span class='kw'>end</span>
     <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
-      <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_failed'><span class='object_link'><a href="../TaskResult.html#failed-class_method" title="Phronomy::TaskResult.failed (method)">failed</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='comma'>,</span> <span class='label'>name:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>subagent-dispatch-failed</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
+      <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_failed'><span class='object_link'><a href="../AsyncResult.html#failed-class_method" title="Phronomy::AsyncResult.failed (method)">failed</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='comma'>,</span> <span class='label'>name:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>subagent-dispatch-failed</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
     <span class='kw'>end</span>
 
     <span class='id identifier rubyid_private'>private</span>
@@ -1494,7 +1482,7 @@ execution suspends again the host can release the pair with this handle.</p>
       <span class='kw'>true</span>
     <span class='kw'>end</span>
   <span class='rbrace'>}</span>
-  <span class='id identifier rubyid_execution'>execution</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Execution.html" title="Phronomy::Execution (class)">Execution</a></span></span><span class='period'>.</span><span class='id identifier rubyid_run_async'><span class='object_link'><a href="../Execution.html#run_async-class_method" title="Phronomy::Execution.run_async (method)">run_async</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_children'>children</span><span class='comma'>,</span>
+  <span class='id identifier rubyid_execution'>execution</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Invocation.html" title="Phronomy::Invocation (class)">Invocation</a></span></span><span class='period'>.</span><span class='id identifier rubyid_compose_async'><span class='object_link'><a href="../Invocation.html#compose_async-class_method" title="Phronomy::Invocation.compose_async (method)">compose_async</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_children'>children</span><span class='comma'>,</span>
     <span class='label'>timeout:</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='comma'>,</span>
     <span class='label'>invocation_context:</span> <span class='id identifier rubyid_invocation_context'>invocation_context</span><span class='comma'>,</span> <span class='label'>max_concurrency:</span> <span class='id identifier rubyid_max_concurrency'>max_concurrency</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_child'>child</span><span class='comma'>,</span> <span class='id identifier rubyid_run'>run</span><span class='op'>|</span>
     <span class='id identifier rubyid_run'>run</span><span class='period'>.</span><span class='id identifier rubyid_start_child'>start_child</span><span class='lparen'>(</span>
@@ -1514,7 +1502,7 @@ execution suspends again the host can release the pair with this handle.</p>
       <span class='kw'>end</span>
       <span class='kw'>if</span> <span class='id identifier rubyid_keep_successful'>keep_successful</span>
         <span class='id identifier rubyid_owners'>owners</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_agent'>agent</span><span class='op'>|</span> <span class='id identifier rubyid___execution_environment'>__execution_environment</span><span class='period'>.</span><span class='id identifier rubyid_ownership'>ownership</span><span class='period'>.</span><span class='id identifier rubyid_cancel_expected_unload'>cancel_expected_unload</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
-        <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_completed'><span class='object_link'><a href="../TaskResult.html#completed-class_method" title="Phronomy::TaskResult.completed (method)">completed</a></span></span><span class='lparen'>(</span><span class='kw'>nil</span><span class='rparen'>)</span>
+        <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_completed'><span class='object_link'><a href="../AsyncResult.html#completed-class_method" title="Phronomy::AsyncResult.completed (method)">completed</a></span></span><span class='lparen'>(</span><span class='kw'>nil</span><span class='rparen'>)</span>
       <span class='kw'>else</span>
         <span class='id identifier rubyid_release_direct_children'>release_direct_children</span><span class='lparen'>(</span><span class='id identifier rubyid_owners'>owners</span><span class='rparen'>)</span>
       <span class='kw'>end</span>
@@ -1652,7 +1640,7 @@ or terminal-parent acknowledgement. The stored history remains intact.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:32 2026 by
+  Generated on Wed Dec 16 09:52:49 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

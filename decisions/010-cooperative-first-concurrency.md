@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — revised for a single TaskResult completion contract and the OffloadPool
+Accepted — revised for a single AsyncResult completion contract and the OffloadPool
 execution boundary.
 
 ## Context
@@ -19,7 +19,7 @@ executes is separate from the object used by callers to observe completion.
 ## Decision
 
 Framework lifecycle coordination uses one Runtime-owned EventLoop and explicit
-FSMSession state/events. **`Phronomy::TaskResult` is the single caller-facing completion
+FSMSession state/events. **`Phronomy::AsyncResult` is the single caller-facing completion
 handle**, not an execution backend.
 
 There are two framework execution mechanisms:
@@ -28,23 +28,38 @@ There are two framework execution mechanisms:
 - **OffloadPool** for synchronous work that must execute on bounded worker OS
   Threads away from EventLoop.
 
-Both mechanisms surface asynchronous completion as `Phronomy::TaskResult`.
+Both mechanisms surface asynchronous completion as `Phronomy::AsyncResult`.
 
 Phronomy defines two Tool execution modes:
 
 - `:cooperative` — short, EventLoop-safe work, or a specialized asynchronous
   implementation that starts another Phronomy lifecycle and immediately returns
-  a TaskResult;
+  an AsyncResult;
 - `:offloaded` — synchronous work that must not run on EventLoop. It executes in
-  the bounded OffloadPool and returns a TaskResult.
+  the bounded OffloadPool and returns an AsyncResult.
 
 Workload classification such as I/O-bound versus CPU-bound is application-owned.
 Phronomy does not provide separate `:blocking_io`, `:cpu_bound`, or
 `:external_process` Tool execution modes.
 
 Logical waits are never offloaded merely to obtain concurrency. Waiting for an
-Agent, Workflow, ToolInvocation, approval, timer, or another TaskResult is represented
+Agent, Workflow, ToolInvocation, approval, timer, or another AsyncResult is represented
 as FSMSession state plus a later EventLoop event.
+
+## Application orchestration
+
+`Invocation.run` and `run_async` submit synchronous work to the selected
+destination. A single submission retains its original completion handle.
+`Invocation.compose` and `compose_async` run short starters on the EventLoop.
+Each starter returns the final handle to observe.
+
+Engine owns one parent FSMSession per batch or single composition. Execution
+defines the position protocol and the shared scope for admission and ordered
+records. Invocation retains the input objects and the application context.
+The session processes completion and cancellation in delivery order.
+A timer posts a cancellation request. The generic session has no deadline
+policy. A lost delivery after a decision preserves that decision. Loss before
+a decision returns `ExecutionIncompleteError` with the recorded progress.
 
 ## Runtime model
 
@@ -65,7 +80,7 @@ Runtime
 └─ EventLoop-driven timers
 
 EventLoop / FSMSession ─┐
-                       ├─> TaskResult = completion handle
+                       ├─> AsyncResult = completion handle
 OffloadPool ────────────┘
 ```
 
@@ -91,11 +106,11 @@ resource domains.
 An EventLoop action must not block while waiting for a free OffloadPool queue
 slot. Framework-owned EventLoop-origin submissions therefore use non-blocking
 admission (`on_full: :raise`) and propagate `BackpressureError` through the normal
-FSM/TaskResult completion path.
+FSM/AsyncResult completion path.
 
 ## Timeout and cancellation
 
-An OffloadPool submit-time timeout settles the caller-facing TaskResult with
+An OffloadPool submit-time timeout settles the caller-facing AsyncResult with
 `TimeoutError`. It does not asynchronously interrupt a running worker Thread. If
 execution has already started, the private Operation becomes abandoned, the
 worker may continue until the submitted synchronous call returns, and that
@@ -104,8 +119,8 @@ eventual worker result is discarded.
 The cancellation token passed to `OffloadPool#submit` follows the same model:
 
 - cancellation before worker execution prevents the submitted block from
-  starting and settles the TaskResult as cancelled;
-- cancellation after worker execution starts settles the TaskResult immediately, marks
+  starting and settles the AsyncResult as cancelled;
+- cancellation after worker execution starts settles the AsyncResult immediately, marks
   the private Operation abandoned, and allows the worker to continue;
 - cancellation does not use `Thread#raise`;
 - application code may observe the same CancellationToken and terminate its own
@@ -114,18 +129,18 @@ The cancellation token passed to `OffloadPool#submit` follows the same model:
 A submit token with a monotonic deadline is connected to the Runtime timer queue,
 so deadline expiry becomes explicit cancellation without a polling Thread.
 
-`TaskResult#wait_result(timeout:)` is a synchronous bridge for non-EventLoop callers.
+`AsyncResult#wait_result(timeout:)` is a synchronous bridge for non-EventLoop callers.
 Its timeout is waiter-local: it raises `TimeoutError` only to that caller and does
-not settle the TaskResult, cancel the submitted operation, or mark an OffloadPool
+not settle the AsyncResult, cancel the submitted operation, or mark an OffloadPool
 Operation abandoned.
 
-Framework components own TaskResult settlement. Application code should request
+Framework components own AsyncResult settlement. Application code should request
 operation-wide cancellation through the CancellationToken accepted by the API
-that created the TaskResult rather than calling TaskResult settlement methods directly. A
-TaskResult cancellation must not implicitly cancel a shared CancellationToken in the
+that created the AsyncResult rather than calling AsyncResult settlement methods directly. A
+AsyncResult cancellation must not implicitly cancel a shared CancellationToken in the
 reverse direction.
 
-Independent `TaskResult#on_complete` notification callbacks are fault-isolated. Their
+Independent `AsyncResult#on_complete` notification callbacks are fault-isolated. Their
 execution thread is not guaranteed, so callbacks must be thread-safe and should
 return quickly. Framework lifecycle code normally converts completion into an
 explicit EventLoop event.
@@ -136,7 +151,7 @@ explicit EventLoop event.
 caller-facing timeout or cancellation won after worker execution had already
 started. `offload_pool_abandoned_active` is current-state: it counts only those
 abandoned operations whose synchronous workers are still occupying OffloadPool
-capacity. TaskResult does not expose abandonment as caller-facing completion state;
+capacity. AsyncResult does not expose abandonment as caller-facing completion state;
 that distinction remains private OffloadPool execution/observability state.
 
 ## CPU-bound work
@@ -154,7 +169,7 @@ does not reintroduce a Tool-level workload class.
 A component that truly uses a native asynchronous driver and does not create a
 Phronomy-owned OS Thread does not need an OffloadPool worker. If such an
 extension point is formally introduced, it must still adapt completion into a
-`Phronomy::TaskResult`; it must not expose provider-specific futures or private Runtime
+`Phronomy::AsyncResult`; it must not expose provider-specific futures or private Runtime
 operation records as Phronomy's completion contract.
 
 The current VectorStore and Embeddings extension contracts are synchronous; their
@@ -168,14 +183,14 @@ OffloadPool worker
   → wait_result
 ```
 
-and equivalently for Workflow/ToolInvocation/TaskResult lifecycles.
+and equivalently for Workflow/ToolInvocation/AsyncResult lifecycles.
 
 The correct model is:
 
 ```text
 parent FSMSession
   → start child lifecycle
-  → return TaskResult immediately
+  → return AsyncResult immediately
   → child settles
   → post parent EventLoop event
 ```
@@ -183,8 +198,8 @@ parent FSMSession
 ## Consequences
 
 - There is one explicit framework continuation model: FSMSession + EventLoop.
-- There is one caller-facing completion abstraction: TaskResult.
-- TaskResult stays thread-free and represents settlement only.
+- There is one caller-facing completion abstraction: AsyncResult.
+- AsyncResult stays thread-free and represents settlement only.
 - OffloadPool owns bounded OS-thread execution and its private Operation state.
 - Tool execution classification remains `:cooperative` / `:offloaded`.
 - CPU/I/O classification and resource sizing are application responsibilities.

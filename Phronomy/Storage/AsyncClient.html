@@ -107,7 +107,7 @@
     <p>Asynchronous execution of a synchronous raw storage backend.</p>
 <p>A transaction opens, runs and closes on one worker. Return values rather
 than transaction views: a bound view is closed when the block finishes.
-Timeout includes queue wait. Timeout/cancellation settles TaskResult but
+Timeout includes queue wait. Timeout/cancellation settles AsyncResult but
 does not interrupt running I/O or guarantee rollback of a started write.
 Construction starts no Runtime; the default pool is resolved per operation.
 An explicitly injected pool remains owned by its caller.</p>
@@ -159,7 +159,7 @@ An explicitly injected pool remains owned by its caller.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#transaction_async-instance_method" title="#transaction_async (instance method)">#<strong>transaction_async</strong>(cancellation_token: nil, timeout: nil) {|view| ... } &#x21d2; Phronomy::TaskResult </a>
+      <a href="#transaction_async-instance_method" title="#transaction_async (instance method)">#<strong>transaction_async</strong>(cancellation_token: nil, timeout: nil) {|view| ... } &#x21d2; Phronomy::AsyncResult </a>
     
 
     
@@ -272,7 +272,7 @@ An explicitly injected pool remains owned by its caller.</p>
       <div class="method_details first">
   <h3 class="signature first" id="transaction_async-instance_method">
   
-    #<strong>transaction_async</strong>(cancellation_token: nil, timeout: nil) {|view| ... } &#x21d2; <tt><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">Phronomy::TaskResult</a></span></tt> 
+    #<strong>transaction_async</strong>(cancellation_token: nil, timeout: nil) {|view| ... } &#x21d2; <tt><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">Phronomy::AsyncResult</a></span></tt> 
   
 
   
@@ -344,7 +344,7 @@ capacity. Explicit nested backend transactions retain savepoint semantics.</p>
     <li>
       
       
-        <span class='type'>(<tt><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">Phronomy::TaskResult</a></span></tt>)</span>
+        <span class='type'>(<tt><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">Phronomy::AsyncResult</a></span></tt>)</span>
       
       
       
@@ -402,7 +402,7 @@ capacity. Explicit nested backend transactions retain savepoint semantics.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:33 2026 by
+  Generated on Wed Dec 16 09:52:49 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

@@ -91,7 +91,7 @@
   
   <dl>
       <dt>Includes:</dt>
-      <dd><span class='object_link'><a href="ManagedObject.html" title="Phronomy::ManagedObject (module)">ManagedObject</a></span>, <span class='object_link'><a href="Runnable.html" title="Phronomy::Runnable (module)">Runnable</a></span></dd>
+      <dd><span class='object_link'><a href="ManagedObject.html" title="Phronomy::ManagedObject (module)">ManagedObject</a></span></dd>
   </dl>
   
   
@@ -432,18 +432,6 @@ to the same FSMSession before that session becomes halted/completed.</p>
   
   
   
-  
-  
-  
-  <h3 class="inherited">Methods included from <span class='object_link'><a href="Runnable.html" title="Phronomy::Runnable (module)">Runnable</a></span></h3>
-  <p class="inherited"><span class='object_link'><a href="Runnable.html#batch-instance_method" title="Phronomy::Runnable#batch (method)">#batch</a></span></p>
-
-  
-  
-  
-  
-  
-  
   <div id="constructor_details" class="method_details_list">
   <h2>Constructor Details</h2>
   
@@ -475,6 +463,8 @@ to the same FSMSession before that session becomes halted/completed.</p>
       <pre class="lines">
 
 
+71
+72
 73
 74
 75
@@ -507,12 +497,10 @@ to the same FSMSession before that session becomes halted/completed.</p>
 102
 103
 104
-105
-106
-107</pre>
+105</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 73</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 71</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span>
   <span class='label'>state_class:</span><span class='comma'>,</span>
@@ -591,6 +579,8 @@ progression therefore remain EventLoop-owned.</p>
       <pre class="lines">
 
 
+214
+215
 216
 217
 218
@@ -604,12 +594,10 @@ progression therefore remain EventLoop-owned.</p>
 226
 227
 228
-229
-230
-231</pre>
+229</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 216</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 214</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_deliver_on_event_loop'>deliver_on_event_loop</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_assert_execution_owner!'>assert_execution_owner!</span>
@@ -660,13 +648,13 @@ progression therefore remain EventLoop-owned.</p>
       <pre class="lines">
 
 
+107
+108
 109
-110
-111
-112</pre>
+110</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 109</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 107</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_invoke'>invoke</span><span class='lparen'>(</span><span class='id identifier rubyid_input'>input</span><span class='comma'>,</span> <span class='label'>config:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_ensure_blocking_call_allowed!'>ensure_blocking_call_allowed!</span><span class='lparen'>(</span><span class='symbol'>:invoke</span><span class='comma'>,</span> <span class='symbol'>:invoke_async</span><span class='rparen'>)</span>
@@ -705,12 +693,12 @@ progression therefore remain EventLoop-owned.</p>
       <pre class="lines">
 
 
-114
-115
-116</pre>
+112
+113
+114</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 114</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 112</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_invoke_deferred'>invoke_deferred</span><span class='lparen'>(</span><span class='id identifier rubyid_input'>input</span><span class='comma'>,</span> <span class='label'>config:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_start_new_execution'>start_new_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_input'>input</span><span class='comma'>,</span> <span class='id identifier rubyid_config'>config</span><span class='rparen'>)</span>
@@ -748,17 +736,17 @@ progression therefore remain EventLoop-owned.</p>
       <pre class="lines">
 
 
+133
+134
 135
 136
 137
 138
 139
-140
-141
-142</pre>
+140</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 135</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 133</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_pending_terminal_recovery'>pending_terminal_recovery</span><span class='lparen'>(</span><span class='label'>workflow_instance_id:</span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_workflow_instance_id'>workflow_instance_id</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>String</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_workflow_instance_id'>workflow_instance_id</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
@@ -801,13 +789,13 @@ progression therefore remain EventLoop-owned.</p>
       <pre class="lines">
 
 
+128
+129
 130
-131
-132
-133</pre>
+131</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 130</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 128</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_reconcile_terminal'>reconcile_terminal</span><span class='lparen'>(</span><span class='label'>recovery:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_ensure_blocking_call_allowed!'>ensure_blocking_call_allowed!</span><span class='lparen'>(</span><span class='symbol'>:reconcile_terminal</span><span class='comma'>,</span> <span class='symbol'>:reconcile_terminal_async</span><span class='rparen'>)</span>
@@ -846,6 +834,8 @@ progression therefore remain EventLoop-owned.</p>
       <pre class="lines">
 
 
+116
+117
 118
 119
 120
@@ -854,12 +844,10 @@ progression therefore remain EventLoop-owned.</p>
 123
 124
 125
-126
-127
-128</pre>
+126</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 118</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 116</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_reconcile_terminal_async'>reconcile_terminal_async</span><span class='lparen'>(</span><span class='label'>recovery:</span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_recovery'>recovery</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="WorkflowTerminalRecovery.html" title="Phronomy::WorkflowTerminalRecovery (class)">WorkflowTerminalRecovery</a></span></span><span class='rparen'>)</span>
@@ -905,12 +893,12 @@ progression therefore remain EventLoop-owned.</p>
       <pre class="lines">
 
 
-151
-152
-153</pre>
+149
+150
+151</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 151</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 149</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_resume'>resume</span><span class='lparen'>(</span><span class='label'>state:</span><span class='comma'>,</span> <span class='label'>input:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_send_event'>send_event</span><span class='lparen'>(</span><span class='label'>state:</span> <span class='id identifier rubyid_state'>state</span><span class='comma'>,</span> <span class='label'>event:</span> <span class='symbol'>:resume</span><span class='comma'>,</span> <span class='label'>input:</span> <span class='id identifier rubyid_input'>input</span><span class='rparen'>)</span>
@@ -948,6 +936,8 @@ progression therefore remain EventLoop-owned.</p>
       <pre class="lines">
 
 
+153
+154
 155
 156
 157
@@ -963,12 +953,10 @@ progression therefore remain EventLoop-owned.</p>
 167
 168
 169
-170
-171
-172</pre>
+170</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 155</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 153</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_send_event'>send_event</span><span class='lparen'>(</span><span class='label'>state:</span><span class='comma'>,</span> <span class='label'>event:</span><span class='comma'>,</span> <span class='label'>input:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_ensure_blocking_call_allowed!'>ensure_blocking_call_allowed!</span><span class='lparen'>(</span><span class='symbol'>:send_event</span><span class='comma'>,</span> <span class='symbol'>:signal</span><span class='rparen'>)</span>
@@ -1021,6 +1009,8 @@ progression therefore remain EventLoop-owned.</p>
       <pre class="lines">
 
 
+172
+173
 174
 175
 176
@@ -1031,12 +1021,10 @@ progression therefore remain EventLoop-owned.</p>
 181
 182
 183
-184
-185
-186</pre>
+184</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 174</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 172</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_send_saved_event'>send_saved_event</span><span class='lparen'>(</span><span class='label'>workflow_instance_id:</span><span class='comma'>,</span> <span class='label'>expected_revision:</span><span class='comma'>,</span> <span class='label'>event:</span><span class='comma'>,</span> <span class='label'>input:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_blocking_forbidden?'><span class='object_link'><a href="WaitPolicy.html#blocking_forbidden%3F-class_method" title="Phronomy::WaitPolicy.blocking_forbidden? (method)">blocking_forbidden?</a></span></span>
@@ -1100,6 +1088,8 @@ routing identity and is not exposed here.</p>
       <pre class="lines">
 
 
+190
+191
 192
 193
 194
@@ -1116,12 +1106,10 @@ routing identity and is not exposed here.</p>
 205
 206
 207
-208
-209
-210</pre>
+208</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 192</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 190</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_signal'>signal</span><span class='lparen'>(</span><span class='label'>workflow_instance_id:</span><span class='comma'>,</span> <span class='label'>event:</span><span class='comma'>,</span> <span class='label'>payload:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>workflow_instance_id is required</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>if</span> <span class='id identifier rubyid_workflow_instance_id'>workflow_instance_id</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
@@ -1188,15 +1176,15 @@ routing identity and is not exposed here.</p>
       <pre class="lines">
 
 
+142
+143
 144
 145
 146
-147
-148
-149</pre>
+147</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 144</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_runner.rb', line 142</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_stream'>stream</span><span class='lparen'>(</span><span class='id identifier rubyid_input'>input</span><span class='comma'>,</span> <span class='label'>config:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_observer'>observer</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_ensure_blocking_call_allowed!'>ensure_blocking_call_allowed!</span><span class='lparen'>(</span><span class='symbol'>:stream</span><span class='comma'>,</span> <span class='symbol'>:invoke_async</span><span class='rparen'>)</span>
@@ -1214,7 +1202,7 @@ routing identity and is not exposed here.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:37 2026 by
+  Generated on Wed Dec 16 09:52:52 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

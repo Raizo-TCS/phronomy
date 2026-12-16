@@ -75,7 +75,7 @@ The same principle applies to Workflow run/resume operations.
 One active Agent run/resume segment.
 
 The span starts after `execution_id` has been established and the active segment
-is about to run. It ends when that segment's caller-facing TaskResult settles.
+is about to run. It ends when that segment's caller-facing AsyncResult settles.
 
 Suspension closes the active span. Later approval/recovery continuation creates a
 new `agent.execution` span correlated by the same logical `execution_id`.
@@ -85,7 +85,7 @@ execution.
 
 ### `workflow.execution`
 
-One Workflow run/resume operation, ending with that operation's TaskResult settlement.
+One Workflow run/resume operation, ending with that operation's AsyncResult settlement.
 The durable identity is `workflow_instance_id`.
 
 ### `llm.call`
@@ -131,7 +131,7 @@ API, EventLoop span registry, or durable span state.
 A backend such as OpenTelemetry may preserve natural lexical nesting where its
 own context is active. That adapter behavior does not establish a Phronomy-wide
 guarantee that automatic spans form one backend-native parent/child tree across
-TaskResult/EventLoop/Offload/Runtime boundaries.
+AsyncResult/EventLoop/Offload/Runtime boundaries.
 
 ## 8. `trace_pii`
 
@@ -178,7 +178,7 @@ Submission never waits for queue space. If the tracing pool is full or the
 Runtime rejects new work during shutdown, the automatic boundary reports a
 warning and does not retry or run the tracer inline on the EventLoop. Accepted
 trace work remains owned by Runtime shutdown; a worker that exceeds the shutdown
-budget can leave cleanup incomplete. A completed business TaskResult does not
+budget can leave cleanup incomplete. A completed business AsyncResult does not
 prove that its trace has been exported, and trace delivery is not durable.
 
 This separates deferred completion admission, not all tracing execution cost.

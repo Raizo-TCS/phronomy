@@ -117,7 +117,7 @@ operations that would otherwise occupy the EventLoop for too long. The work
 may be blocking I/O, CPU-bound Ruby processing, or another application-defined
 synchronous call. Phronomy deliberately does not classify the workload by
 cause; the application decides whether a unit of work is EventLoop-safe.</p>
-<p>Logical waits are different. Waiting for another Phronomy TaskResult, Agent,
+<p>Logical waits are different. Waiting for another Phronomy AsyncResult, Agent,
 Workflow, ToolInvocation, timer, or FSMSession must remain an explicit
 EventLoop/FSMSession continuation and must not consume an OffloadPool worker.
 See ADR-010.</p>
@@ -125,7 +125,7 @@ See ADR-010.</p>
 <ol>
 <li>The total number of worker OS threads is capped.</li>
 <li>Queue depth is bounded (backpressure when the pool is saturated).</li>
-<li>Per-operation timeouts and cancellation settle the caller-facing TaskResult.</li>
+<li>Per-operation timeouts and cancellation settle the caller-facing AsyncResult.</li>
 <li>Operations that settle after worker execution has started are tracked as
 abandoned until that worker returns.</li>
 <li>Metrics expose active work, queue depth, cumulative abandonment,
@@ -440,7 +440,7 @@ resource isolation may use named pools via <span class='object_link'><a href="..
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#submit-instance_method" title="#submit (instance method)">#<strong>submit</strong>(timeout: nil, cancellation_token: nil, on_full: :wait, full_timeout: nil, on_rejected: nil) { ... } &#x21d2; Phronomy::TaskResult </a>
+      <a href="#submit-instance_method" title="#submit (instance method)">#<strong>submit</strong>(timeout: nil, cancellation_token: nil, on_full: :wait, full_timeout: nil, on_rejected: nil) { ... } &#x21d2; Phronomy::AsyncResult </a>
     
 
     
@@ -1337,7 +1337,7 @@ remaining items, without blocking on a full-queue push.</p>
       <div class="method_details ">
   <h3 class="signature " id="submit-instance_method">
   
-    #<strong>submit</strong>(timeout: nil, cancellation_token: nil, on_full: :wait, full_timeout: nil, on_rejected: nil) { ... } &#x21d2; <tt><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">Phronomy::TaskResult</a></span></tt> 
+    #<strong>submit</strong>(timeout: nil, cancellation_token: nil, on_full: :wait, full_timeout: nil, on_rejected: nil) { ... } &#x21d2; <tt><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">Phronomy::AsyncResult</a></span></tt> 
   
 
   
@@ -1350,18 +1350,18 @@ remaining items, without blocking on a full-queue push.</p>
   You should avoid using this method if possible, as it may be removed or be changed in the future.
 </p>
 <p>Submits synchronous off-EventLoop work to the pool.</p>
-<p>Returns a <span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span> immediately after queue admission; the block
+<p>Returns a <span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span> immediately after queue admission; the block
 runs on a worker thread. Do not submit logical waits (for example waiting
-for a child Agent TaskResult) merely to make them asynchronous; those belong to
+for a child Agent AsyncResult) merely to make them asynchronous; those belong to
 FSMSession/EventLoop completion events.</p>
 <p>A submit-time <code>timeout</code> is an operation-wide deadline measured from the
-start of this method, including queue wait. The timer settles the TaskResult and
+start of this method, including queue wait. The timer settles the AsyncResult and
 notifies <code>on_complete</code> without forcibly interrupting a running worker. If
 the deadline fires before worker execution starts, the block is skipped.
 If it fires after execution starts, the private Operation is marked
 abandoned and the eventual worker result is discarded.</p>
 <p>The submit <code>cancellation_token</code> is also operation-wide. Explicit
-cancellation settles the TaskResult immediately. A token with a monotonic
+cancellation settles the AsyncResult immediately. A token with a monotonic
 deadline is attached to the Runtime timer queue so deadline expiry becomes
 explicit cancellation without adding a polling Thread. Cancellation before
 execution skips the block; cancellation after execution starts abandons
@@ -1371,7 +1371,7 @@ only the caller-facing result and never uses Thread#raise.</p>
 with <code>on_full: :raise</code> and handle backpressure asynchronously.
 EventLoop callers requesting a waiting policy are rejected before any
 operation, timer, or cancellation subscription is created. Application
-code should use Phronomy::Blocking.call_async.</p>
+code should use the public submission API.</p>
 <p>The optional rejection callback reports only a definite refusal before
 queue admission: a full nonblocking queue, a closed queue, or an already
 stopped pool. It runs synchronously before the submission exception is
@@ -1489,7 +1489,7 @@ Callback failure cannot replace the original submission exception.</p>
     <li>
       
       
-        <span class='type'>(<tt><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">Phronomy::TaskResult</a></span></tt>)</span>
+        <span class='type'>(<tt><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">Phronomy::AsyncResult</a></span></tt>)</span>
       
       
       
@@ -1887,7 +1887,7 @@ timer queue provider is configured</p></div>
   You should avoid using this method if possible, as it may be removed or be changed in the future.
 </p>
 <p>Whether shutdown has closed admission and all workers have exited.
-Logical TaskResult settlement alone does not establish this fact.</p>
+Logical AsyncResult settlement alone does not establish this fact.</p>
 
   </div>
 </div>
@@ -1933,7 +1933,7 @@ Logical TaskResult settlement alone does not establish this fact.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:35 2026 by
+  Generated on Wed Dec 16 09:52:51 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

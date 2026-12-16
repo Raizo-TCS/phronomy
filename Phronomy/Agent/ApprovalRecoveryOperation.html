@@ -2262,7 +2262,7 @@ EventLoop may restore the wait or start the already-authorized continuation.</p>
       <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/approval_recovery_operation.rb', line 162</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_observe'>observe</span>
-  <span class='id identifier rubyid_observer'>observer</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TaskResult.html" title="Phronomy::TaskResult (class)">TaskResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_deferred'><span class='object_link'><a href="../TaskResult.html#deferred-class_method" title="Phronomy::TaskResult.deferred (method)">deferred</a></span></span><span class='lparen'>(</span><span class='label'>name:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>agent-approval-reconcile:</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_recovery_id'>recovery_id</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_observer'>observer</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_deferred'><span class='object_link'><a href="../AsyncResult.html#deferred-class_method" title="Phronomy::AsyncResult.deferred (method)">deferred</a></span></span><span class='lparen'>(</span><span class='label'>name:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>agent-approval-reconcile:</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_recovery_id'>recovery_id</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='ivar'>@attempts</span><span class='period'>.</span><span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='id identifier rubyid_observer'>observer</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_registry'>registry</span><span class='comma'>,</span> <span class='id identifier rubyid_resolved'>resolved</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='lbracket'>[</span><span class='ivar'>@registry</span><span class='comma'>,</span> <span class='id identifier rubyid_resolved_locked?'>resolved_locked?</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_resolved'>resolved</span>
@@ -2896,7 +2896,7 @@ Its terminal handoff may abandon those children, never uncertain admission.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:39 2026 by
+  Generated on Wed Dec 16 09:52:54 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

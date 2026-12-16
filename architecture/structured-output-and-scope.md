@@ -173,8 +173,8 @@ state machine or exception handler is required in the Agent.
 
 | Operation | Confirmed output failure | Operation failure |
 | --- | --- | --- |
-| `invoke`, `invoke_async`, `stream`, `stream_async` | Raise/fail the TaskResult with `OutputError` | Raise/fail the TaskResult |
-| `start_reserved_async`, `resume_async`, `resume` | Return the existing execution-result hash with `status: :failed` and saved `error` diagnostic | Raise/fail the TaskResult |
+| `invoke`, `invoke_async`, `stream`, `stream_async` | Raise/fail the AsyncResult with `OutputError` | Raise/fail the AsyncResult |
+| `start_reserved_async`, `resume_async`, `resume` | Return the existing execution-result hash with `status: :failed` and saved `error` diagnostic | Raise/fail the AsyncResult |
 | `Store#observe_execution` | Return an `ExecutionObservation` containing the saved status and error | Raise when observation cannot be completed |
 
 The exact-execution rule also applies to other confirmed terminal states,
@@ -253,7 +253,7 @@ retains the Result and the original OutputError cause in the same process.
 ## Symmetric lifetime rules
 
 `Agent.open_scope` and `GeneratorVerifier.open` wait exactly once when the direct
-block return is a TaskResult. They then attempt all releases. Other values, arrays
+block return is an AsyncResult. They then attempt all releases. Other values, arrays
 and nested Tasks are not recursively awaited. Failure/cancellation is re-raised
 with the same identity if cleanup succeeds. Double failure retains primary_error,
 all cleanup failures, the scope/pipeline recovery handle and the primary cause.

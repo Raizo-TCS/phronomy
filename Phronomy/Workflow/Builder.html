@@ -348,6 +348,9 @@
       <pre class="lines">
 
 
+119
+120
+121
 122
 123
 124
@@ -355,13 +358,10 @@
 126
 127
 128
-129
-130
-131
-132</pre>
+129</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 122</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 119</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='id identifier rubyid_context_class'>context_class</span><span class='comma'>,</span> <span class='label'>persistence:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@context_class</span> <span class='op'>=</span> <span class='id identifier rubyid_context_class'>context_class</span>
@@ -401,6 +401,9 @@
       <pre class="lines">
 
 
+197
+198
+199
 200
 201
 202
@@ -438,13 +441,10 @@
 234
 235
 236
-237
-238
-239
-240</pre>
+237</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 200</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 197</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_build'>build</span>
   <span class='id identifier rubyid_validate_graph!'>validate_graph!</span>
@@ -507,12 +507,12 @@
       <pre class="lines">
 
 
-149
-150
-151</pre>
+146
+147
+148</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 149</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 146</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_entry'>entry</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='id identifier rubyid_callable'>callable</span><span class='rparen'>)</span>
   <span class='lparen'>(</span><span class='ivar'>@entry_actions</span><span class='lbracket'>[</span><span class='id identifier rubyid_name'>name</span><span class='rbracket'>]</span> <span class='op'>||=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span> <span class='op'>&lt;&lt;</span> <span class='id identifier rubyid_callable'>callable</span>
@@ -537,12 +537,12 @@
       <pre class="lines">
 
 
-153
-154
-155</pre>
+150
+151
+152</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 153</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 150</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_exit'>exit</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='id identifier rubyid_callable'>callable</span><span class='rparen'>)</span>
   <span class='lparen'>(</span><span class='ivar'>@exit_actions</span><span class='lbracket'>[</span><span class='id identifier rubyid_name'>name</span><span class='rbracket'>]</span> <span class='op'>||=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span> <span class='op'>&lt;&lt;</span> <span class='id identifier rubyid_callable'>callable</span>
@@ -576,12 +576,12 @@
       <pre class="lines">
 
 
-134
-135
-136</pre>
+131
+132
+133</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 134</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 131</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initial'>initial</span><span class='lparen'>(</span><span class='id identifier rubyid_state_name'>state_name</span><span class='rparen'>)</span> <span class='comment'># rubocop:disable Style/TrivialAccessors
 </span>  <span class='ivar'>@initial</span> <span class='op'>=</span> <span class='id identifier rubyid_state_name'>state_name</span>
@@ -605,7 +605,7 @@
     <p>Declares a Workflow state.</p>
 <p>Entry actions are synchronous Run-to-Completion callbacks. To start
 asynchronous work owned by this state, use task_state. Ordinary actions
-return the context or nil; returning Phronomy::TaskResult is an error.</p>
+return the context or nil; returning Phronomy::AsyncResult is an error.</p>
 
   </div>
 </div>
@@ -618,14 +618,14 @@ return the context or nil; returning Phronomy::TaskResult is an error.</p>
       <pre class="lines">
 
 
+140
+141
+142
 143
-144
-145
-146
-147</pre>
+144</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 143</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 140</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_state'>state</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='label'>action:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_reject_task_state_overlap!'>reject_task_state_overlap!</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='rparen'>)</span>
@@ -682,7 +682,7 @@ Task completion is correlated to this state entry, not a durable ID.</p>
       
       
         &mdash;
-        <div class='inline'><p>short callback accepting a context snapshot and returning TaskResult</p></div>
+        <div class='inline'><p>short callback accepting a context snapshot and returning AsyncResult</p></div>
       
     </li>
   
@@ -709,6 +709,9 @@ Task completion is correlated to this state entry, not a durable ID.</p>
       <pre class="lines">
 
 
+167
+168
+169
 170
 171
 172
@@ -716,13 +719,10 @@ Task completion is correlated to this state entry, not a durable ID.</p>
 174
 175
 176
-177
-178
-179
-180</pre>
+177</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 170</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 167</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_task_state'>task_state</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='label'>start:</span><span class='comma'>,</span> <span class='label'>apply:</span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_name'>name</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Symbol</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_start'>start</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:call</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_apply'>apply</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:call</span><span class='rparen'>)</span>
@@ -756,7 +756,7 @@ Task completion is correlated to this state entry, not a durable ID.</p>
 Transition actions are synchronous Run-to-Completion callbacks executed
 after the source exit callbacks and before the target entry callbacks.
 They may start asynchronous work and register listeners, but returning
-Phronomy::TaskResult is an error; completion must arrive as a later event.</p>
+Phronomy::AsyncResult is an error; completion must arrive as a later event.</p>
 
   </div>
 </div>
@@ -769,19 +769,19 @@ Phronomy::TaskResult is an error; completion must arrive as a later event.</p>
       <pre class="lines">
 
 
+186
+187
+188
 189
 190
 191
 192
 193
 194
-195
-196
-197
-198</pre>
+195</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 189</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 186</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transition'>transition</span><span class='lparen'>(</span><span class='label'>from:</span><span class='comma'>,</span> <span class='label'>to:</span><span class='comma'>,</span> <span class='label'>guard:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>on:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>action:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_destination'>destination</span> <span class='op'>=</span> <span class='id identifier rubyid_to'>to</span>
@@ -813,13 +813,13 @@ Phronomy::TaskResult is an error; completion must arrive as a later event.</p>
       <pre class="lines">
 
 
-157
-158
-159
-160</pre>
+154
+155
+156
+157</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 157</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow.rb', line 154</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_wait_state'>wait_state</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_reject_task_state_overlap!'>reject_task_state_overlap!</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='rparen'>)</span>
@@ -835,7 +835,7 @@ Phronomy::TaskResult is an error; completion must arrive as a later event.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:33 2026 by
+  Generated on Wed Dec 16 09:52:49 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

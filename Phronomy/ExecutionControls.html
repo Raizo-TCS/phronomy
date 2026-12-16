@@ -108,8 +108,8 @@
   <strong>This class is part of a private API.</strong>
   You should avoid using this class if possible, as it may be removed or be changed in the future.
 </p>
-<p>Owns invocation control attachment through the observed result's lifetime.
-Domain runners carry this operation control, not execution scope internals.</p>
+<p>Owns cancellation and deadline subscriptions through the observed result's lifetime.
+Operations share cancellation through the token.</p>
 
   </div>
 </div>
@@ -170,7 +170,7 @@ Domain runners carry this operation control, not execution scope internals.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#attach-class_method" title="attach (class method)">.<strong>attach</strong>(result, invocation_context:, cancellation_token:)  &#x21d2; Object </a>
+      <a href="#attach-class_method" title="attach (class method)">.<strong>attach</strong>(result, context:, cancellation_token:)  &#x21d2; Object </a>
     
 
     
@@ -290,7 +290,7 @@ Domain runners carry this operation control, not execution scope internals.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(invocation_context:, cancellation_token:)  &#x21d2; ExecutionControls </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(context:, cancellation_token:)  &#x21d2; ExecutionControls </a>
     
 
     
@@ -343,7 +343,7 @@ Domain runners carry this operation control, not execution scope internals.</p>
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(invocation_context:, cancellation_token:)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::ExecutionControls (class)">ExecutionControls</a></span></tt> 
+    #<strong>initialize</strong>(context:, cancellation_token:)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::ExecutionControls (class)">ExecutionControls</a></span></tt> 
   
 
   
@@ -389,17 +389,17 @@ Domain runners carry this operation control, not execution scope internals.</p>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_controls.rb', line 19</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>invocation_context:</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span><span class='rparen'>)</span>
-  <span class='ivar'>@scope</span> <span class='op'>=</span> <span class='id identifier rubyid_invocation_context'>invocation_context</span><span class='op'>&amp;.</span><span class='id identifier rubyid___execution_scope'>__execution_scope</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>context:</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span><span class='rparen'>)</span>
+  <span class='ivar'>@scope</span> <span class='op'>=</span> <span class='id identifier rubyid_context'>context</span><span class='op'>&amp;.</span><span class='id identifier rubyid___execution_scope'>__execution_scope</span>
   <span class='ivar'>@subscriptions</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Concurrency.html" title="Phronomy::Concurrency (module)">Concurrency</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Concurrency/Subscriptions.html" title="Phronomy::Concurrency::Subscriptions (class)">Subscriptions</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Concurrency/ResultSubscriptions.html#initialize-instance_method" title="Phronomy::Concurrency::ResultSubscriptions#initialize (method)">new</a></span></span>
-  <span class='ivar'>@token</span> <span class='op'>=</span> <span class='id identifier rubyid_invocation_context'>invocation_context</span> <span class='op'>?</span> <span class='const'><span class='object_link'><a href="Concurrency.html" title="Phronomy::Concurrency (module)">Concurrency</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Concurrency/CancellationToken.html" title="Phronomy::Concurrency::CancellationToken (class)">CancellationToken</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Concurrency/CancellationToken.html#initialize-instance_method" title="Phronomy::Concurrency::CancellationToken#initialize (method)">new</a></span></span> <span class='op'>:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span>
-  <span class='kw'>return</span> <span class='kw'>unless</span> <span class='id identifier rubyid_invocation_context'>invocation_context</span>
+  <span class='ivar'>@token</span> <span class='op'>=</span> <span class='id identifier rubyid_context'>context</span> <span class='op'>?</span> <span class='const'><span class='object_link'><a href="Concurrency.html" title="Phronomy::Concurrency (module)">Concurrency</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Concurrency/CancellationToken.html" title="Phronomy::Concurrency::CancellationToken (class)">CancellationToken</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Concurrency/CancellationToken.html#initialize-instance_method" title="Phronomy::Concurrency::CancellationToken#initialize (method)">new</a></span></span> <span class='op'>:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span>
+  <span class='kw'>return</span> <span class='kw'>unless</span> <span class='id identifier rubyid_context'>context</span>
 
-  <span class='lbracket'>[</span><span class='id identifier rubyid_invocation_context'>invocation_context</span><span class='period'>.</span><span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='comma'>,</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_compact'>compact</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_source'>source</span><span class='op'>|</span>
+  <span class='lbracket'>[</span><span class='id identifier rubyid_context'>context</span><span class='period'>.</span><span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='comma'>,</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_compact'>compact</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_source'>source</span><span class='op'>|</span>
     <span class='ivar'>@subscriptions</span><span class='period'>.</span><span class='id identifier rubyid_cancellation'>cancellation</span><span class='lparen'>(</span><span class='id identifier rubyid_source'>source</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='ivar'>@token</span><span class='period'>.</span><span class='id identifier rubyid_cancel!'>cancel!</span> <span class='rbrace'>}</span>
   <span class='kw'>end</span>
-  <span class='kw'>if</span> <span class='op'>!</span><span class='ivar'>@scope</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_invocation_context'>invocation_context</span><span class='period'>.</span><span class='id identifier rubyid_deadline'>deadline</span>
-    <span class='ivar'>@subscriptions</span><span class='period'>.</span><span class='id identifier rubyid_after'>after</span><span class='lparen'>(</span><span class='id identifier rubyid_invocation_context'>invocation_context</span><span class='period'>.</span><span class='id identifier rubyid_deadline'>deadline</span><span class='period'>.</span><span class='id identifier rubyid_remaining_seconds'>remaining_seconds</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='ivar'>@token</span><span class='period'>.</span><span class='id identifier rubyid_cancel!'>cancel!</span> <span class='rbrace'>}</span>
+  <span class='kw'>if</span> <span class='op'>!</span><span class='ivar'>@scope</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_context'>context</span><span class='period'>.</span><span class='id identifier rubyid_deadline'>deadline</span>
+    <span class='ivar'>@subscriptions</span><span class='period'>.</span><span class='id identifier rubyid_after'>after</span><span class='lparen'>(</span><span class='id identifier rubyid_context'>context</span><span class='period'>.</span><span class='id identifier rubyid_deadline'>deadline</span><span class='period'>.</span><span class='id identifier rubyid_remaining_seconds'>remaining_seconds</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='ivar'>@token</span><span class='period'>.</span><span class='id identifier rubyid_cancel!'>cancel!</span> <span class='rbrace'>}</span>
   <span class='kw'>end</span>
   <span class='ivar'>@token</span><span class='period'>.</span><span class='id identifier rubyid_cancel!'>cancel!</span> <span class='kw'>if</span> <span class='ivar'>@scope</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='ivar'>@scope</span><span class='period'>.</span><span class='id identifier rubyid___open?'>__open?</span>
 <span class='kw'>rescue</span>
@@ -471,7 +471,7 @@ Domain runners carry this operation control, not execution scope internals.</p>
       <div class="method_details first">
   <h3 class="signature first" id="attach-class_method">
   
-    .<strong>attach</strong>(result, invocation_context:, cancellation_token:)  &#x21d2; <tt>Object</tt> 
+    .<strong>attach</strong>(result, context:, cancellation_token:)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -508,8 +508,8 @@ Domain runners carry this operation control, not execution scope internals.</p>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/execution/execution_controls.rb', line 10</span>
 
-<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_attach'>attach</span><span class='lparen'>(</span><span class='id identifier rubyid_result'>result</span><span class='comma'>,</span> <span class='label'>invocation_context:</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_controls'>controls</span> <span class='op'>=</span> <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>invocation_context:</span> <span class='id identifier rubyid_invocation_context'>invocation_context</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_attach'>attach</span><span class='lparen'>(</span><span class='id identifier rubyid_result'>result</span><span class='comma'>,</span> <span class='label'>context:</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_controls'>controls</span> <span class='op'>=</span> <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>context:</span> <span class='id identifier rubyid_context'>context</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_controls'>controls</span><span class='period'>.</span><span class='id identifier rubyid_bind'>bind</span><span class='lparen'>(</span><span class='id identifier rubyid_result'>result</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_controls'>controls</span>
 <span class='kw'>rescue</span>
@@ -770,7 +770,7 @@ closed scope must not acquire the domain's admission slot or start I/O.</p>
 </div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:34 2026 by
+  Generated on Wed Dec 16 09:52:50 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

@@ -87,15 +87,16 @@ tracking <code>main</code> directly.</p>
 <li><strong>Multi-Agent Handoff</strong> — semantic Source-to-Target responsibility transfer with policy-bounded Context projection and persisted active responsibility and exact Target recovery within one Persistence domain.</li>
 <li><strong>EventLoop + FSMSession</strong> — the framework control plane for logical lifecycle coordination.</li>
 <li><strong>OffloadPool</strong> — bounded operating-system-thread execution boundary for synchronous work that must not run on EventLoop.</li>
-<li><strong>TaskResult</strong> — the common thread-free completion handle returned by Phronomy asynchronous APIs, including OffloadPool-backed work.</li>
-<li><strong>TaskResult.completed / TaskResult.failed</strong> — already-settled application results without starting execution.</li>
-<li><strong>TaskResult.map / flat_map / all_settled</strong> — result transformation, asynchronous chaining and ordered all-settled observation.</li>
-<li><strong>Execution.run_async / run</strong> — start application JOBs and join their final results under a whole-execution timeout and cancellation scope.</li>
-<li><strong>Blocking.call_async</strong> — submits synchronous application work to the existing bounded OffloadPool without waiting for queue space.</li>
+<li><strong>AsyncResult</strong> — the common thread-free completion handle returned by Phronomy asynchronous APIs, including OffloadPool-backed work.</li>
+<li><strong>AsyncResult.completed / AsyncResult.failed</strong> — already-settled application results without starting execution.</li>
+<li><strong>AsyncResult.map / flat_map / all_settled</strong> — result transformation, asynchronous chaining and ordered all-settled observation.</li>
+<li><strong>Invocation.compose / compose_async</strong> — start asynchronous operations and collect their final results within one cancellation scope.</li>
+<li><strong>Invocation.run / run_async</strong> — submit synchronous work to the bounded OffloadPool and wait for the result or receive an AsyncResult.</li>
 <li><strong>Journal / Context Policy / Manifest</strong> — canonical history plus per-LLM-call context selection.</li>
 </ul>
 <p>See <a href="docs/features.md">Features and Application Programming Interface (API) stability</a> for the full feature matrix.</p>
-<p>The following table describes application API availability and stability for v0.39.0.
+<p>The following table covers v0.39.0 and changes on the development branch.
+Rows marked Unreleased require the development checkout.
 The <a href="CHANGELOG.md#0390---2026-12-14">execution changes in v0.39.0</a> keep the
 public entry points available through <code>require &quot;phronomy&quot;</code>.
 The public persistence resource catalogs are available starting with v0.35.0.
@@ -121,6 +122,21 @@ the current saved representation.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>Invocation.run</code>, <code>.run_async</code>, <code>.compose</code>, <code>.compose_async</code></td>
+<td>Unreleased</td>
+<td>Run synchronous work on workers or compose short asynchronous starters. Each supports single and ordered batch execution. <a href="docs/async-composition.md">Guide</a></td>
+</tr>
+<tr>
+<td><code>AsyncResult</code>, <code>Execution::Outcome</code>, <code>ExecutionIncompleteError</code></td>
+<td>Unreleased</td>
+<td>Observe completion, inspect each input position and retain progress when delivery stops.</td>
+</tr>
+<tr>
+<td><code>Blocking</code>, <code>Execution.run</code>, <code>Execution.run_async</code>, <code>Runnable</code>, <code>TaskResult</code></td>
+<td>Removed (unreleased)</td>
+<td>Migrate to the new invocation and result APIs. <a href="docs/migrations/invocation.md">Migration</a></td>
+</tr>
 <tr>
 <td><code>PersistenceComposition.resources</code> and <code>.agent_resources</code></td>
 <td>Beta (since v0.35.0)</td>
@@ -425,8 +441,8 @@ dependencies, stateful Agent setup, streaming, and Workflow examples.</p>
 </code></pre>
 <p><code>Phronomy::Tool::Base</code> is the public base class for application-defined Tools.</p>
 <p>For non-blocking top-level use, call <code>invoke_async</code> and keep the returned
-<code>Phronomy::TaskResult</code>. Inside Phronomy lifecycle callbacks, do not block waiting for
-another TaskResult; continue through explicit events instead.</p>
+<code>Phronomy::AsyncResult</code>. Inside Phronomy lifecycle callbacks, do not block waiting for
+another AsyncResult; continue through explicit events instead.</p>
 <pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_task'>task</span> <span class='op'>=</span> <span class='const'>ResearchAgent</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='period'>.</span><span class='id identifier rubyid_invoke_async'>invoke_async</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Research Ruby AI frameworks</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
 <span class='id identifier rubyid_result'>result</span> <span class='op'>=</span> <span class='id identifier rubyid_task'>task</span><span class='period'>.</span><span class='id identifier rubyid_wait_result'>wait_result</span>   <span class='comment'># top-level/external caller only
 </span></code></pre>
@@ -457,13 +473,13 @@ Public per-invocation <code>on_event:</code> / listener blocks are removed.</p>
 └─ EventLoop-driven timers
 
 EventLoop / FSMSession ─┐
-                       ├─&gt; TaskResult = completion handle
+                       ├─&gt; AsyncResult = completion handle
 OffloadPool ────────────┘
 </code></pre>
 <p>Logical waiting remains in EventLoop/FSMSession state. Synchronous work that
 would block EventLoop uses the bounded OffloadPool. OffloadPool-specific queue,
 worker, timeout, and abandonment state remains private runtime machinery; callers
-observe completion through <code>Phronomy::TaskResult</code>. See
+observe completion through <code>Phronomy::AsyncResult</code>. See
 <a href="docs/runtime-and-concurrency.md">Runtime and concurrency</a> for the detailed
 contracts, timeout/cancellation semantics, metrics, and callback rules.</p>
 <h2 id="Documentation">Documentation</h2>
@@ -472,7 +488,7 @@ contracts, timeout/cancellation semantics, metrics, and callback rules.</p>
 <li><a href="docs/application-recipes.md">Application recipes</a> — complete persistence, streaming, and Workflow examples, including explicit failure handling.</li>
 <li><a href="docs/features.md">Features and API stability</a> — public feature matrix and stability labels.</li>
 <li><a href="docs/architecture.md">Architecture</a> — canonical current explanatory architecture entry and authority navigation.</li>
-<li><a href="docs/runtime-and-concurrency.md">Runtime and concurrency</a> — EventLoop, FSMSession, TaskResult, OffloadPool, cancellation, observability.</li>
+<li><a href="docs/runtime-and-concurrency.md">Runtime and concurrency</a> — EventLoop, FSMSession, AsyncResult, OffloadPool, cancellation, observability.</li>
 <li><a href="docs/async-composition.md">Result composition and Execution</a> — application JOBs, map/flat_map, fan-in snapshots, context ownership and migration.</li>
 <li><a href="docs/mcp-client.md">MCP client</a> — Model Context Protocol (MCP) integration and supported schema subset.</li>
 <li><a href="docs/migrations/0.15.md">Migration from 0.15-era APIs</a>.</li>
@@ -513,7 +529,7 @@ bundle exec rspec spec/phronomy
 <a href="https://opensource.org/licenses/MIT">MIT License</a>.</p></div></div>
 
       <div id="footer">
-  Generated on Sun Dec 13 18:20:27 2026 by
+  Generated on Wed Dec 16 09:52:45 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>
