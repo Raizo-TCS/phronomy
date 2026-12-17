@@ -234,7 +234,7 @@ module Phronomy
           timeout: timeout,
           cancellation_token: @config[:cancellation_token]
         ) { evaluator.send(:evaluate_authorization_command, command) }
-        environment.registry.supervise_agent_operation(@execution_id, operation)
+        environment.receiver.supervise_agent_operation(@execution_id, operation)
         operation.on_complete do |outcome, error|
           callback.call(
             error ? evaluator.send(:authorization_failure_result, tool_invocation_id, error) : outcome
@@ -271,7 +271,7 @@ module Phronomy
           **@agent.send(:_build_caller_meta, @config)
         )
         operation = start_async_tool_operation(environment)
-        environment.registry.supervise_agent_operation(@execution_id, operation)
+        environment.receiver.supervise_agent_operation(@execution_id, operation)
 
         evaluator = self.class
         tool_invocation_id = @id.to_s.freeze

@@ -66,10 +66,10 @@ RSpec.describe "Standalone hosted approval", :integration do
 
   it "keeps the owner and its wait available when the EventLoop rejects detach" do
     handle, request = start
-    registry = agent.__execution_environment.registry
+    control_receiver = agent.__execution_environment.receiver
     RSpec::Mocks.with_temporary_scope do
-      allow(registry).to receive(:post).and_call_original
-      allow(registry).to receive(:post)
+      allow(control_receiver).to receive(:post).and_call_original
+      allow(control_receiver).to receive(:post)
         .with(anything, hash_including(completion: kind_of(Phronomy::AsyncResult))).and_return(false)
       expect { handle.detach!(approval_request_id: request.id) }
         .to raise_error(Phronomy::RuntimeShutdownError, "EventLoop rejected hosted detach")

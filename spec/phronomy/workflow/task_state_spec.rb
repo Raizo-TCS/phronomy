@@ -12,7 +12,8 @@ RSpec.describe "Workflow task_state" do
       field :values, default: -> { [] }
     end
   end
-  let(:registry) { Phronomy::WorkflowExecutionRegistry.for(Phronomy::Runtime.instance.event_loop) }
+  let(:control_receiver) { Phronomy::WorkflowExecutionEnvironment.current.receiver }
+  let(:registry) { control_receiver.registry }
 
   def take(queue)
     Timeout.timeout(3) { queue.pop }
@@ -262,7 +263,7 @@ RSpec.describe "Workflow task_state" do
     })
     task = app.invoke_async({}, config: {workflow_instance_id: "rejected"})
     take(entered)
-    allow(registry).to receive(:post).and_wrap_original do |original, command, **options|
+    allow(control_receiver).to receive(:post).and_wrap_original do |original, command, **options|
       command.is_a?(Phronomy::WorkflowTaskReception::Notification) ? false : original.call(command, **options)
     end
     source.complete(5)
@@ -279,7 +280,7 @@ RSpec.describe "Workflow task_state" do
     })
     task = app.invoke_async({})
     take(entered)
-    allow(registry).to receive(:post).and_wrap_original do |original, command, **options|
+    allow(control_receiver).to receive(:post).and_wrap_original do |original, command, **options|
       raise error if command.is_a?(Phronomy::WorkflowTaskReception::Notification)
       original.call(command, **options)
     end
@@ -315,7 +316,7 @@ RSpec.describe "Workflow task_state" do
     expect(reception).to be_a(Phronomy::WorkflowTaskReception)
     app.signal(workflow_instance_id: "references", event: :stop)
     result(task)
-    expect(reception.instance_variable_get(:@registry)).to be_nil
+    expect(reception.instance_variable_get(:@receiver)).to be_nil
     expect(reception.instance_variable_get(:@source)).to be_nil
     expect(registry.instance_variable_get(:@task_executions)).to be_empty
   end
@@ -448,11 +449,11 @@ RSpec.describe "Workflow task_state" do
     })
     task = app.invoke_async({}, config: {workflow_instance_id: "unavailable"})
     take(entered)
-    allow(registry).to receive(:post).and_return(false)
+    allow(control_receiver).to receive(:post).and_return(false)
     source.complete(2)
     expect { result(task) }.to raise_error(Phronomy::RuntimeShutdownError)
     expect(registry.workflow_admission_owner("unavailable")).not_to be_nil
-    allow(registry).to receive(:post).and_call_original
+    allow(control_receiver).to receive(:post).and_call_original
     expect(Phronomy::Runtime.instance.shutdown(timeout: 1).cleanup_complete?).to be(true)
   end
 
@@ -471,7 +472,7 @@ RSpec.describe "Workflow task_state" do
     receipt = sources.first.instance_variable_get(:@on_complete_callbacks).first.binding.receiver
     app.signal(workflow_instance_id: "stale-delivery", event: :again)
     take(entered)
-    registry.task_delivery_failed(receipt, IOError.new("late transport failure"))
+    control_receiver.task_delivery_failed(receipt, IOError.new("late transport failure"))
     sources.last.complete(6)
     expect(result(task).value).to eq(6)
   end

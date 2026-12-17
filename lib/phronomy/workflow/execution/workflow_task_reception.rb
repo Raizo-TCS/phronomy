@@ -11,8 +11,8 @@ module Phronomy
 
     attr_reader :owner_token
 
-    def initialize(registry:, owner_token:)
-      @registry = registry
+    def initialize(receiver:, owner_token:)
+      @receiver = receiver
       @owner_token = owner_token
       @mutex = Mutex.new
       @source = nil
@@ -20,53 +20,53 @@ module Phronomy
     end
 
     def watch(source)
-      @mutex.synchronize { @source = source if @registry }
+      @mutex.synchronize { @source = source if @receiver }
       source.on_complete(&method(:completed))
     end
 
     def completed(value, error)
-      registry, source = claim
-      return unless registry
+      receiver, source = claim
+      return unless receiver
 
-      deliver(registry, Notification.new(reception: self,
+      deliver(receiver, Notification.new(reception: self,
         status: source.status, value: value, error: error))
     end
 
     def cancelled
-      registry, = claim
-      deliver(registry, Cancellation.new(reception: self)) if registry
+      receiver, = claim
+      deliver(receiver, Cancellation.new(reception: self)) if receiver
     end
 
     def close
       @mutex.synchronize do
-        @registry = nil
+        @receiver = nil
         @source = nil
       end
       nil
     end
 
     def active?
-      @mutex.synchronize { !@registry.nil? }
+      @mutex.synchronize { !@receiver.nil? }
     end
 
     private
 
     def claim
       @mutex.synchronize do
-        return [nil, nil] if @notified || !@registry
+        return [nil, nil] if @notified || !@receiver
 
         @notified = true
-        [@registry, @source]
+        [@receiver, @source]
       end
     end
 
-    def deliver(registry, command)
-      return if registry.post(command)
+    def deliver(receiver, command)
+      return if receiver.post(command)
 
-      registry.task_delivery_failed(self,
+      receiver.task_delivery_failed(self,
         Phronomy::RuntimeShutdownError.new("Runtime rejected Workflow task completion"))
     rescue => error
-      registry.task_delivery_failed(self, error)
+      receiver.task_delivery_failed(self, error)
     end
   end
 end

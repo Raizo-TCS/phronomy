@@ -12,7 +12,8 @@ RSpec.describe "Recovered execution continuation ownership (F2/F3; no X0 dispatc
   let(:agent) { agent_class.new(agent_id: "continuation-owner", persistence: Phronomy::PersistenceComposition.in_memory.agent) }
   let(:coordinator) { agent.send(:execution_coordinator) }
   let(:runtime) { Phronomy::Runtime.instance }
-  let(:registry) { Phronomy::Agent::ExecutionRegistry.for(runtime.event_loop) }
+  let(:control_receiver) { Phronomy::Agent::EngineEnvironment.new(runtime: runtime).receiver }
+  let(:registry) { control_receiver.registry }
   let(:execution) do
     record = Phronomy::Agent::JournalRecord.new(
       agent_id: agent.agent_id, execution_id: "recovered-execution",
@@ -41,7 +42,7 @@ RSpec.describe "Recovered execution continuation ownership (F2/F3; no X0 dispatc
       completed.fail(error)
     end
     command = Struct.new(:coordinator).new(handler)
-    registry.post(command, completion: completed)
+    control_receiver.post(command, completion: completed)
     completed.wait_result(timeout: 3)
   end
 

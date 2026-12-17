@@ -13,11 +13,9 @@ RSpec.describe Phronomy::Agent::DispatchRecoveryOperation do
   let(:invocation) { Object.new }
   let(:registry) do
     Class.new do
-      attr_accessor :owner, :reject_ready, :accept_owner
-      attr_reader :messages
+      attr_accessor :owner, :accept_owner
 
       def initialize
-        @messages = []
         @accept_owner = true
       end
 
@@ -35,15 +33,26 @@ RSpec.describe Phronomy::Agent::DispatchRecoveryOperation do
         value.resolution_released!
         true
       end
+    end.new
+  end
+  let(:receiver) do
+    Class.new do
+      attr_reader :registry, :messages
+      attr_accessor :reject_ready
+
+      def initialize(registry)
+        @registry = registry
+        @messages = []
+      end
 
       def post(value, completion: nil)
         return false if @reject_ready && value.is_a?(Phronomy::Agent::DispatchRecoveryOperation::Ready)
         @messages << value
         true
       end
-    end.new
+    end.new(registry)
   end
-  let(:environment) { double("environment", registry: registry) }
+  let(:environment) { double("environment", receiver: receiver, registry: registry) }
   let(:coordinator) { double("coordinator") }
   let(:preparer) { double("dispatch preparer") }
   let(:evidence) { double("complete dispatch evidence") }
@@ -62,8 +71,8 @@ RSpec.describe Phronomy::Agent::DispatchRecoveryOperation do
   end
 
   def drain
-    until registry.messages.empty?
-      message = registry.messages.shift
+    until receiver.messages.empty?
+      message = receiver.messages.shift
       message.operation.deliver(message)
     end
   end
@@ -282,13 +291,13 @@ RSpec.describe Phronomy::Agent::DispatchRecoveryOperation do
   end
 
   it "retains a successful worker result when its Ready delivery is rejected" do
-    registry.reject_ready = true
+    receiver.reject_ready = true
     allow(preparer).to receive(:prepare_provider).and_return(outcome)
     operation.start
     complete_worker(0)
     expect(original.__snapshot.last).to be_a(Phronomy::Agent::DispatchRecoveryError)
     expect(@applied).to be_empty
-    registry.reject_ready = false
+    receiver.reject_ready = false
     observation = operation.observe
     drain
 
@@ -303,13 +312,13 @@ RSpec.describe Phronomy::Agent::DispatchRecoveryOperation do
       if extension
         command.execution.metadata = {"execution_extension" => {"binding_key" => "ordinary", "binding_version" => 1}}
       end
-      registry.reject_ready = true
+      receiver.reject_ready = true
       allow(preparer).to receive(:prepare_provider).and_return(outcome)
       operation.start
       complete_worker(0)
       original_error = original.__snapshot.last
       expect(original_error).to be_a(Phronomy::Agent::DispatchRecoveryError)
-      registry.reject_ready = false
+      receiver.reject_ready = false
 
       %i[reconcile retry].each do |kind|
         observation = operation.observe(kind)
@@ -395,14 +404,14 @@ RSpec.describe Phronomy::Agent::DispatchRecoveryOperation do
   end
 
   it "can hand a retained early failure onward after its original Ready delivery was rejected" do
-    registry.reject_ready = true
+    receiver.reject_ready = true
     error = ArgumentError.new("input preparation failed before the barrier")
     allow(preparer).to receive(:prepare_provider).and_raise(error)
     operation.start
     complete_worker(0)
     expect(original.__snapshot.last).to be_a(Phronomy::Agent::DispatchRecoveryError)
     expect(@stopped).to be_empty
-    registry.reject_ready = false
+    receiver.reject_ready = false
     observed = operation.observe
     drain
     expect(observed.wait_result.outcome).to eq(:not_prepared)

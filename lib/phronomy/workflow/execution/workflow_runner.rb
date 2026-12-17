@@ -197,10 +197,10 @@ module Phronomy
           "Valid events: #{@external_events.keys.inspect}"
       end
 
-      registry = @environment.existing_registry
-      return false unless registry
+      receiver = @environment.existing_receiver
+      return false unless receiver
 
-      registry.post_to_workflow(
+      receiver.post_to_workflow(
         workflow_instance_id: workflow_instance_id,
         event: event_name,
         payload: payload
@@ -646,7 +646,7 @@ module Phronomy
       execution = execution.with(result_task: result_task)
       registry = @environment.registry
       task_execution = unless @task_states.empty?
-        WorkflowTaskExecution.new(definitions: @task_states, registry: registry,
+        WorkflowTaskExecution.new(definitions: @task_states, receiver: @environment.receiver,
           environment: @environment, owner_token: execution.owner_token, result_task: result_task,
           cancellation_token: execution.cancellation_token)
       end
@@ -665,8 +665,7 @@ module Phronomy
         fsm_session_id: session.id
       )
 
-      source_task = Phronomy::AsyncResult.deferred(name: "workflow-source:#{session.id}")
-      source_task.on_complete do |result, error|
+      @environment.register_observed_session(session, name: "workflow-source:#{session.id}") do |result, error|
         finalize_execution(
           registry: registry, execution: execution,
           result_task: result_task,
@@ -675,7 +674,6 @@ module Phronomy
           task_execution: task_execution
         )
       end
-      @environment.register_session(session, completion: source_task)
       result_task
     rescue => error
       if @environment.executing?
@@ -687,7 +685,7 @@ module Phronomy
       raise error
     end
 
-    # Called from source_task completion on EventLoop, after the FSMSession has
+    # Called on session completion by the serial owner, after the FSMSession has
     # accepted the durable terminal result (when a durable barrier is required).
     def finalize_execution(registry:, execution:, result_task:, result:, error:, task_execution: nil)
       assert_execution_owner!
@@ -732,7 +730,7 @@ module Phronomy
       )
 
       Phronomy::WorkflowTerminalOperation.new(runner_identity: @recovery_identity, environment: @environment,
-        registry: @environment.registry, execution: execution, command: operation,
+        execution: execution, command: operation,
         terminal_type: terminal_type, event_sink: event_sink, context_class: @state_class).start
       terminal_type
     end
@@ -826,7 +824,7 @@ module Phronomy
     def post_control(command)
       admission = command.is_a?(StartCommand) || command.is_a?(ResumeCommand)
       completion = admission ? command.result_task : command.request.result_task
-      @environment.registry.post(command,
+      @environment.receiver.post(command,
         admission: admission, completion: completion)
     end
 

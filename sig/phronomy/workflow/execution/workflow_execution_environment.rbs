@@ -1,14 +1,31 @@
 module Phronomy
+  class WorkflowExecutionRegistry
+    def idle_locked?: () -> bool
+    def stopped_cleanup_ready_locked?: () -> bool
+  end
+
+  interface _WorkflowDelivery
+    def registry: () -> WorkflowExecutionRegistry
+    def post: (untyped command, ?admission: bool, ?completion: AsyncResult[untyped]?) -> bool
+    def stopped_workers_quiescent?: () -> bool
+    def transfer_stopped_terminal: (untyped operation) { () -> untyped } -> untyped
+    def post_to_workflow: (workflow_instance_id: String, event: Symbol, ?payload: untyped) -> bool
+    def task_delivery_failed: (untyped reception, Exception error) -> untyped
+  end
+
   # Private connection selected by composition, not a public application API.
   class WorkflowExecutionEnvironment
     def self.install_provider: (^() -> WorkflowExecutionEnvironment provider) -> untyped
     def self.current: () -> WorkflowExecutionEnvironment
-    def registry: () -> untyped
-    def existing_registry: () -> untyped
+    def receiver: () -> _WorkflowDelivery
+    def existing_receiver: () -> _WorkflowDelivery?
+    def registry: () -> WorkflowExecutionRegistry
+    def existing_registry: () -> WorkflowExecutionRegistry?
     def executing?: () -> bool
     def submit: [V] (**untyped options) { () -> V } -> AsyncResult[V]
     def compile_transitions: (**untyped definition) -> untyped
     def build_session: (**untyped options) -> untyped
+    def register_observed_session: (untyped session, name: String) { (untyped, Exception?) -> untyped } -> untyped
     def register_session: (untyped session, completion: AsyncResult[untyped]) -> untyped
     def subscribe_cancellation: (Concurrency::CancellationToken token) { () -> void } -> untyped
   end

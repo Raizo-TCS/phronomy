@@ -71,7 +71,7 @@ RSpec.describe "Unified Persistence architecture regression guards" do
 
     expect(class_api).to include("def live_for_execution")
     expect(class_api).not_to match(/\bdef approve(?:_async)?\b/)
-    expect(lookup).to include("ExecutionRegistry.existing_current&.agent_execution_owner")
+    expect(lookup).to include("ExecutionEnvironment.current.existing_registry&.agent_execution_owner")
     expect(lookup).not_to include("persistence.executions.load")
     expect(lookup).not_to include("persistence.agents.load")
     expect(base).to include("records: _journal_records_snapshot")

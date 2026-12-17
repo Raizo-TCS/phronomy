@@ -58,10 +58,8 @@ RSpec.describe "Tool#call_async compatibility" do
     invocation = build_ready_invocation(tool: tool, arguments: {"value" => "ok"})
     runtime = instance_double(Phronomy::Runtime)
     environment = Phronomy::Agent::EngineEnvironment.new(runtime: runtime)
-    event_loop_dbl = instance_double(Phronomy::EventLoop)
-    allow(runtime).to receive(:event_loop).and_return(event_loop_dbl)
-    registry = instance_double(Phronomy::Agent::ExecutionRegistry, supervise_agent_operation: nil)
-    allow(Phronomy::Agent::ExecutionRegistry).to receive(:for).with(event_loop_dbl).and_return(registry)
+    receiver = instance_double(Phronomy::Agent::EngineReceiver, supervise_agent_operation: nil)
+    allow(environment).to receive(:receiver).and_return(receiver)
     operation = Phronomy::AsyncResult.deferred(name: "offloaded-tool")
     operation.complete("ok")
 
@@ -106,10 +104,8 @@ RSpec.describe "Tool#call_async compatibility" do
     )
     runtime = instance_double(Phronomy::Runtime)
     environment = Phronomy::Agent::EngineEnvironment.new(runtime: runtime)
-    event_loop_dbl = instance_double(Phronomy::EventLoop)
-    allow(runtime).to receive(:event_loop).and_return(event_loop_dbl)
-    registry = instance_double(Phronomy::Agent::ExecutionRegistry, supervise_agent_operation: nil)
-    allow(Phronomy::Agent::ExecutionRegistry).to receive(:for).with(event_loop_dbl).and_return(registry)
+    receiver = instance_double(Phronomy::Agent::EngineReceiver, supervise_agent_operation: nil)
+    allow(environment).to receive(:receiver).and_return(receiver)
 
     expect(Phronomy::Tool::ToolExecutor).not_to receive(:call_async)
 
@@ -156,10 +152,8 @@ RSpec.describe "Tool#call_async compatibility" do
     invocation = build_ready_invocation(tool: tool_class.new, arguments: {"value" => "x"})
     runtime = instance_double(Phronomy::Runtime)
     environment = Phronomy::Agent::EngineEnvironment.new(runtime: runtime)
-    event_loop_dbl = instance_double(Phronomy::EventLoop)
-    allow(runtime).to receive(:event_loop).and_return(event_loop_dbl)
-    registry = instance_double(Phronomy::Agent::ExecutionRegistry, supervise_agent_operation: nil)
-    allow(Phronomy::Agent::ExecutionRegistry).to receive(:for).with(event_loop_dbl).and_return(registry)
+    receiver = instance_double(Phronomy::Agent::EngineReceiver, supervise_agent_operation: nil)
+    allow(environment).to receive(:receiver).and_return(receiver)
     # start_execution without a block — the internal callback guard fires.
     expect { invocation.start_execution(environment: environment) }.to raise_error(StandardError)
   end

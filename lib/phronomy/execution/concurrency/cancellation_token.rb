@@ -10,6 +10,7 @@ module Phronomy
       include Phronomy::ManagedObject
 
       # Creates a token that expires after +seconds+ measured with the monotonic clock.
+      # Expiration changes {#cancelled?}. Only {#cancel!} delivers callbacks.
       # @api public
       def self.timeout_after(seconds)
         monotonic_deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
@@ -35,12 +36,12 @@ module Phronomy
 
       # Registers a callback for explicit cancellation.
       #
-      # Deadline expiry by itself only changes {#cancelled?}. Components that need
-      # callback delivery for a monotonic deadline must promote that deadline to
-      # an explicit cancellation notification.
+      # A deadline alone never delivers this callback, even if it has already
+      # expired. Calling {#cancel!} after expiry still notifies subscribers.
+      # A callback registered after explicit cancellation runs immediately.
       #
       # Cancellation callbacks are independent notifications. Failure of one
-      # callback is logged and does not suppress delivery to other callbacks.
+      # callback is reported and does not suppress delivery to other callbacks.
       #
       # @return [self]
       # @api public
@@ -64,7 +65,7 @@ module Phronomy
       # registrations are not retained for the lifetime of a long-lived token.
       #
       # Cancellation callbacks are isolated from one another: a StandardError raised
-      # by one callback is logged and the remaining callbacks are still delivered.
+      # by one callback is reported and the remaining callbacks are still delivered.
       #
       # @return [self]
       # @api public

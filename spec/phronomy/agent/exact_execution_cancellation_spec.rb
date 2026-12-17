@@ -110,9 +110,11 @@ RSpec.describe Phronomy::Agent::ExactExecution do
     registry = double(agent_execution_owner: true, agent_execution_state: state)
     environment = agent.__execution_environment
     allow(environment).to receive(:existing_registry).and_return(registry)
+    control_receiver = double("receiver")
+    allow(environment).to receive(:receiver).and_return(control_receiver)
     allow(environment).to receive(:registry).and_return(registry)
     posts = 0
-    allow(registry).to receive(:post) do |command, completion:|
+    allow(control_receiver).to receive(:post) do |command, completion:|
       posts += 1
       if posts == 1
         expect(cancellation_recorded?).to be(false)

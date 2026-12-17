@@ -6,7 +6,7 @@ RSpec.describe "Execution retirement completion custody" do
   let(:runtime) { Phronomy::Runtime.new }
   let(:event_loop) { runtime.event_loop }
   let(:receiver_class) do
-    Class.new(Phronomy::ExecutionReceiver) do
+    Class.new(Phronomy::EventLoopReceiver) do
       attr_accessor :mode
       attr_reader :attempts, :adopted, :legacy_notifications, :shutdown_error
 
@@ -15,10 +15,6 @@ RSpec.describe "Execution retirement completion custody" do
         @mode = :accept
         @attempts = []
         @legacy_notifications = []
-      end
-
-      def post(message, completion: nil)
-        post_message(message, completion: completion)
       end
 
       def deliver(message)
@@ -64,7 +60,8 @@ RSpec.describe "Execution retirement completion custody" do
       end
     end
   end
-  let(:receiver) { receiver_class.for(event_loop) }
+  let(:receivers) { Phronomy::EventLoopReceiver::Registry.new(runtime: runtime) }
+  let(:receiver) { receivers.fetch_or_register(receiver_class) }
 
   def on_owner(&operation)
     task = Phronomy::AsyncResult.deferred

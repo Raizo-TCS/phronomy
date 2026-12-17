@@ -48,6 +48,18 @@ explicit compatibility decision.
   dependency minimization must not weaken accepted durability,
   ownership, security-boundary, or extension contracts.
 
+### Execution and Engine responsibilities
+
+| Module | Responsibility |
+|---|---|
+| Execution | Defines the shared contracts for running and cancelling operations, reporting completion, and retrieving results. |
+| Engine | Drives execution and manages the runtime environment from startup through shutdown. |
+
+For example, `Phronomy::Invocation.run_async { File.read(path) }` returns an
+`AsyncResult`. Execution defines how `wait_result` returns the file contents
+or raises an error. Engine runs the read on an `OffloadPool` worker and shuts
+down the pool when the runtime stops.
+
 ## Responsibility groups and dependency graphs
 
 Dependency views describe a directed graph of responsibility groups, not a
@@ -269,13 +281,20 @@ its generic shutdown participant contract. Feature code reserves identities,
 handles feature exceptions, and detaches owners after completed cleanup.
 See [ADR-041](decisions/041-feature-owned-identity-registries.md).
 
-Agent and Workflow also own their distinct execution registries. EventLoop
-retains them through Engine's internal `ExecutionReceiver` contract, dispatches
-queued messages and combines generic session/delivery counts with their idle
-predicates. Normal mutation remains on the EventLoop thread; only final
-invalidation after join runs on the management thread. EventLoop has no Agent
-or Workflow dispatch branch. See
-[ADR-042](decisions/042-feature-owned-execution-state.md).
+Agent and Workflow each own their execution records. Engine defines the
+internal `EventLoopReceiver` contract and the `EventLoopChannel` transport.
+The feature bindings implement that contract in `Agent::EngineReceiver` and
+`WorkflowEngineReceiver`. Each receiver shares one registry with the feature
+controller on the same loop. A registry checks ownership and updates records
+using the supplied synchronization and admission operations.
+
+For example, a Workflow signal looks up the existing receiver without starting
+a loop. Under one lifecycle lock the receiver obtains the active session ID
+from the registry and Engine enqueues the event. Only the serial owner mutates
+live state. After shutdown, a retained session can transfer only through the
+original receiver and terminal operation. See
+[ADR-042](decisions/042-feature-owned-execution-state.md) and
+[ADR-067](decisions/067-agent-progress-and-engine-connection.md).
 
 `MultiAgent::SharedState` owns sequential peer coordination through a findings
 store created for each invocation. It equips member Agents with shared-store

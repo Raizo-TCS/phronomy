@@ -1,0 +1,39 @@
+# frozen_string_literal: true
+
+module Phronomy
+  # Transport and lifecycle operations bound to one EventLoop.
+  # @api private
+  class EventLoopChannel
+    def initialize(event_loop)
+      @event_loop = event_loop
+    end
+
+    def bound_to?(owner) = @event_loop.equal?(owner)
+    def current? = @event_loop.current?
+
+    def stopped_workers_quiescent? = @event_loop.__stopped_workers_quiescent?
+
+    def transfer_stopped_session(receiver, session_id, operation, &block)
+      @event_loop.__transfer_stopped_session(receiver, session_id, operation, &block)
+    end
+
+    def synchronize(&block)
+      @event_loop.__synchronize_execution_state(&block)
+    end
+
+    def admit(receiver, &block)
+      @event_loop.__admit_execution(receiver, &block)
+    end
+
+    def post(receiver, message, admission:, completion:)
+      @event_loop.__post_execution(receiver, message, admission: admission, completion: completion)
+    end
+
+    def route(receiver, type:, payload:)
+      @event_loop.__route_execution_event(receiver) do
+        target = yield
+        target && Phronomy::Event.new(type: type, target_id: target, payload: payload)
+      end
+    end
+  end
+end

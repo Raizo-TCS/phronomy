@@ -204,11 +204,11 @@ module Phronomy
         admission = command.is_a?(InstallCommand) || command.is_a?(ResolveCommand)
         completion = admission ? command.completion : command.request.completion
         begin
-          registry = @environment.registry
+          receiver = @environment.receiver
         rescue Phronomy::RuntimeShutdownError
           return false
         end
-        registry.post(command, admission: admission, completion: completion)
+        receiver.post(command, admission: admission, completion: completion)
       end
     end
   end

@@ -30,14 +30,14 @@ module Phronomy
         end
         assert_custody_query_available!
         ownership.with_idle_owners(anchor, executions.keys) do |owners|
-          registry = existing_registry
+          target = existing_receiver
           owners.each do |id, owner|
             if owner && !owner.persistence.equal?(persistence)
               raise Phronomy::Persistence::StateConflictError, "History Agent belongs to another Store"
             end
-            next unless registry
-            if registry.agent_execution_admitted?(id) || executions.fetch(id).any? { |execution_id|
-              registry.observe_execution_custody(agent_id: id, execution_id: execution_id, environment: self).wait_result
+            next unless target
+            if target.registry.agent_execution_admitted?(id) || executions.fetch(id).any? { |execution_id|
+              target.observe_execution_custody(agent_id: id, execution_id: execution_id, environment: self).wait_result
             }
               raise Phronomy::AgentBusyError, "Agent #{id.inspect} retains local execution custody"
             end
@@ -47,8 +47,10 @@ module Phronomy
         end
       end
 
-      def registry = raise(NotImplementedError)
-      def existing_registry = raise(NotImplementedError)
+      def receiver = raise(NotImplementedError)
+      def existing_receiver = raise(NotImplementedError)
+      def registry = receiver.registry
+      def existing_registry = existing_receiver&.registry
       def ownership = raise(NotImplementedError)
       def existing_ownership = raise(NotImplementedError)
       def assert_custody_query_available! = raise(NotImplementedError)
@@ -59,6 +61,7 @@ module Phronomy
       def build_llm_client(adapter:) = raise(NotImplementedError)
       def build_agent_session(invocation:, resume_event: nil, resume_phase: nil) = raise(NotImplementedError)
       def build_tool_session(invocation:, parent_sink:, resume_event: nil, resume_phase: nil) = raise(NotImplementedError)
+      def register_observed_session(session, name:, &on_complete) = raise(NotImplementedError)
       def register_session(session, completion:) = raise(NotImplementedError)
     end
   end

@@ -33,6 +33,41 @@ RSpec.describe "Group 29: Phronomy::Workflow DSL", :integration do
     yield nil
   end
 
+  it "routes concurrent Workflow segments through one receiver with independent owners" do
+    entered = Queue.new
+    workflow = Phronomy::Workflow.define(WorkflowTestContext) do
+      initial :waiting
+      state :waiting, action: ->(context) {
+        entered << true
+        context
+      }
+      state :done
+      transition from: :waiting, on: :finish, to: :done
+      transition from: :done, to: :__finish__
+    end
+
+    environment = Phronomy::WorkflowExecutionEnvironment.current
+    expect(workflow.signal(workflow_instance_id: "missing", event: :finish)).to be(false)
+    expect(environment.existing_receiver).to be_nil
+    first = workflow.invoke_async({value: "one"}, config: {workflow_instance_id: "W001"})
+    expect(entered.pop(timeout: 3)).to be(true)
+    receiver = environment.existing_receiver
+    second = workflow.invoke_async({value: "two"}, config: {workflow_instance_id: "W002"})
+    expect(entered.pop(timeout: 3)).to be(true)
+    expect(environment.existing_receiver).to equal(receiver)
+    records = receiver.registry
+    owner = records.workflow_admission_owner("W001")
+    expect(owner).not_to be_nil
+    expect(records.workflow_admission_owner("W002")).not_to equal(owner)
+
+    expect(workflow.signal(workflow_instance_id: "W002", event: :finish)).to be(true)
+    expect(second.wait_result(timeout: 3).value).to eq("two")
+    expect(records.workflow_admission_owner("W001")).to equal(owner)
+    expect(workflow.signal(workflow_instance_id: "W002", event: :finish)).to be(false)
+    expect(workflow.signal(workflow_instance_id: "W001", event: :finish)).to be(true)
+    expect(first.wait_result(timeout: 3).value).to eq("one")
+  end
+
   it "returns the accepted stopped terminal receipt after replacing the original Runtime" do
     runtime = Phronomy::Runtime.instance
     repository = Phronomy::PersistenceComposition.in_memory.workflow

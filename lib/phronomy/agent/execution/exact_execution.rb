@@ -58,7 +58,7 @@ module Phronomy
               source.on_complete { |_value, failure| reconcile(failure) }
             when :active
               command = Wait.new(coordinator: self, agent: @agent, execution_id: @id)
-              posted = @environment.registry.post(command, completion: @completion)
+              posted = @environment.receiver.post(command, completion: @completion)
               @completion.settle(error: Phronomy::RuntimeShutdownError.new("Exact execution observer rejected")) unless posted
             end
           end

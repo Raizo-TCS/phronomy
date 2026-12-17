@@ -5,19 +5,20 @@ module Phronomy
   # transition compilation do not start workers or register execution state.
   # @api private
   class WorkflowEngineEnvironment < WorkflowExecutionEnvironment
-    def initialize(runtime: Phronomy::Runtime.instance)
+    def initialize(runtime: Phronomy::Runtime.instance, receivers: Phronomy::EventLoopReceiver::Registry.new(runtime: runtime))
+      @receivers = receivers
       @runtime = runtime
       @submitter = Phronomy::ExecutionBinding.new(runtime: runtime)
     end
 
-    def registry
-      receiver = WorkflowExecutionRegistry.for(@runtime.event_loop)
+    def receiver
+      target = @receivers.fetch_or_register(WorkflowEngineReceiver)
+      # Shutdown reports expose this key independently of the delivery target.
       @runtime.__shutdown_participant(key: WorkflowExecutionRegistry) ||
-        @runtime.__register_shutdown_participant(key: WorkflowExecutionRegistry, participant: receiver)
-      receiver
+        @runtime.__register_shutdown_participant(key: WorkflowExecutionRegistry, participant: target)
     end
 
-    def existing_registry = WorkflowExecutionRegistry.existing_for(@runtime)
+    def existing_receiver = @receivers.find(WorkflowEngineReceiver)
     def executing? = @runtime.event_loop_current?
 
     def supports_submission_rejection? = true
@@ -42,12 +43,18 @@ module Phronomy
         terminal_policy: persist && WorkflowTerminalPolicy.new(persist: persist))
     end
 
+    def register_observed_session(session, name:, &on_complete)
+      source = Phronomy::AsyncResult.deferred(name: name)
+      source.on_complete(&on_complete)
+      register_session(session, completion: source)
+    end
+
     def register_session(session, completion:)
-      receiver = registry
-      @runtime.event_loop.register(session, completion: completion, receiver: receiver, retirement_handlers: {
-        adopt: receiver.method(:adopt_retirement),
-        acknowledge: receiver.method(:acknowledge_retained_retirement),
-        stopped_owner: receiver.method(:stopped_terminal_owner_locked)
+      target = receiver
+      @runtime.event_loop.register(session, completion: completion, receiver: target, retirement_handlers: {
+        adopt: target.registry.method(:adopt_retirement),
+        acknowledge: target.registry.method(:acknowledge_retained_retirement),
+        stopped_owner: target.registry.method(:stopped_terminal_owner_locked)
       })
     end
 

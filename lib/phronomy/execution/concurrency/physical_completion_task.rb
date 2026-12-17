@@ -6,7 +6,9 @@ module Phronomy
     # completion are intentionally different boundaries.
     #
     # Cancellation or timeout may settle the caller-facing result before work
-    # stops. Observers can track the end of the underlying operation separately.
+    # stops. Use #on_complete to observe the result and #on_physical_complete
+    # to learn when the work can no longer affect the execution. Settling the
+    # result alone does not authorize the release of resources still in use.
     #
     # @api private
     class PhysicalCompletionTask < Phronomy::AsyncResult

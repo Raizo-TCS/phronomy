@@ -57,7 +57,7 @@ RSpec.describe "Direct Orchestrator child lifetime" do
     rescue => error
       result.fail(error)
     end
-    Phronomy::Agent::ExecutionEnvironment.current.registry.post(Struct.new(:coordinator).new(handler), completion: result)
+    Phronomy::Agent::ExecutionEnvironment.current.receiver.post(Struct.new(:coordinator).new(handler), completion: result)
     result.wait_result(timeout: 3)
   end
 

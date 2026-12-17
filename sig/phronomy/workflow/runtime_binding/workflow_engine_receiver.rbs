@@ -1,0 +1,15 @@
+module Phronomy
+  class WorkflowEngineReceiver < EventLoopReceiver
+    include _WorkflowDelivery
+    def stopped_cleanup_ready_locked?: () -> bool
+    def shutdown_cleanup_ready?: () -> bool
+    def begin_draining: () -> untyped
+    def wait_until_idle: (Numeric deadline) -> bool
+  end
+
+  class WorkflowEngineEnvironment < WorkflowExecutionEnvironment
+    def initialize: (?runtime: Runtime, ?receivers: EventLoopReceiver::Registry) -> void
+    def receiver: () -> WorkflowEngineReceiver
+    def existing_receiver: () -> WorkflowEngineReceiver?
+  end
+end

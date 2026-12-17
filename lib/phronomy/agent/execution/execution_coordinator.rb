@@ -207,7 +207,7 @@ module Phronomy
       def request_hosted_detach(wait, task:, parent:)
         completion = Phronomy::AsyncResult.deferred(name: "detach-hosted-approval")
         command = DetachHostedWait.new(coordinator: self, wait: wait, task: task, parent: parent, completion: completion)
-        accepted = @agent.__execution_environment.registry.post(command, completion: completion)
+        accepted = @agent.__execution_environment.receiver.post(command, completion: completion)
         raise Phronomy::RuntimeShutdownError, "EventLoop rejected hosted detach" unless accepted
         completion
       end
@@ -2451,7 +2451,7 @@ module Phronomy
         when TerminalCommitReady then command.delivery.result_task
         when DeferredTerminalCommand then command.result_task
         end
-        environment.registry.post(command,
+        environment.receiver.post(command,
           admission: admission, completion: completion)
       rescue Phronomy::RuntimeShutdownError
         false

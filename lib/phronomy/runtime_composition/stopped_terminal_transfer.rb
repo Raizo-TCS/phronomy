@@ -25,22 +25,22 @@ module Phronomy
 
     def reconcile_stopped_terminal(recipient, retry_save: false)
       reservation = Object.new
-      registry = @mutex.synchronize do
+      receiver = @mutex.synchronize do
         return receipt_for!(recipient) if @accepted_recipient
 
         if @reservation
           raise Phronomy::RuntimeShutdownError, "terminal custody is busy or has no physical completion proof"
         end
-        original_registry = @prepare_locked.call
+        original_receiver = @prepare_locked.call
         @reservation = reservation
-        original_registry
+        original_receiver
       end
-      unless registry.stopped_workers_quiescent? && registry.owns_terminal_operation?(@owner)
+      unless receiver.stopped_workers_quiescent? && receiver.registry.owns_terminal_operation?(@owner)
         raise Phronomy::RuntimeShutdownError, "original dispatcher and workers must have stopped"
       end
 
       receipt = StoppedTerminalCustody::Receipt.new(**@read.call(retry_save: retry_save))
-      accept_and_release(registry, recipient, receipt)
+      accept_and_release(receiver, recipient, receipt)
       receipt
     ensure
       @mutex.synchronize { @reservation = nil if @reservation.equal?(reservation) }
@@ -54,9 +54,9 @@ module Phronomy
       raise Phronomy::Error, "a different recipient already accepted this terminal disposition"
     end
 
-    def accept_and_release(registry, recipient, receipt)
+    def accept_and_release(receiver, recipient, receipt)
       Thread.handle_interrupt(Object => :never) do
-        registry.transfer_stopped_terminal(@owner) do
+        receiver.transfer_stopped_terminal(@owner) do
           @mutex.synchronize do
             @verify_locked.call
             StoppedTerminalCustody.instance_method(:accept).bind_call(recipient, self, receipt)

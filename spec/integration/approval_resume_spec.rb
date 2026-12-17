@@ -48,7 +48,8 @@ RSpec.describe "Group 30: Approval Resume", :integration do
         evaluated << request.invocation_context
         :allow
       }
-      parent = Phronomy::InvocationContext.new(user_id: "reviewer", token_budget: 512,
+      original = Phronomy::Concurrency::CancellationToken.new
+      parent = Phronomy::InvocationContext.new(user_id: "reviewer", token_budget: 512, cancellation_token: original,
         task_id: "job", approval_policy: policy)
       aggregate = Phronomy::Invocation.compose_async([agent], invocation_context: parent) do |worker, execution|
         execution.start_child(parent_task_id: "root") do |context, token|
@@ -59,6 +60,10 @@ RSpec.describe "Group 30: Approval Resume", :integration do
       outcome = aggregate.wait_result(timeout: 5).first
       expect(outcome.error).to be_nil
       expect(outcome.value.fetch(:output)).to eq("The tool ran successfully.")
+      expect(parent.cancellation_token).to equal(original)
+      expect(parent.parent_task_id).to be_nil
+      expect(parent.__execution_scope).to be_nil
+      expect(original).not_to be_cancelled
       expect(evaluated.pop(true)).to eq(user_id: "reviewer", task_id: "job", parent_task_id: "root", token_budget: 512)
       expect(evaluated).to be_empty
       expect(approvals).to be_empty

@@ -63,7 +63,7 @@ RSpec.describe "Agent Tool child lifetime" do
     rescue => error
       result.fail(error)
     end
-    Phronomy::Agent::ExecutionEnvironment.current.registry.post(Struct.new(:coordinator).new(handler), completion: result)
+    Phronomy::Agent::ExecutionEnvironment.current.receiver.post(Struct.new(:coordinator).new(handler), completion: result)
     result.wait_result(timeout: 3)
   end
 
@@ -406,7 +406,7 @@ RSpec.describe "Agent Tool child lifetime" do
       expect(registry.agent_execution_admitted?(agent_id)).to be(false)
       executions = store.executions.list(agent_id)
       expect(executions.map(&:status)).to eq([:completed])
-      custody = registry.observe_execution_custody(agent_id: agent_id,
+      custody = environment.receiver.observe_execution_custody(agent_id: agent_id,
         execution_id: executions.first.execution_id, environment: environment)
       expect(custody.wait_result(timeout: 3)).to be(false)
     end

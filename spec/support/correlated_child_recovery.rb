@@ -172,7 +172,7 @@ RSpec.shared_context "a correlated child with uncertain persistence" do
     completion = Phronomy::AsyncResult.deferred(name: "child-recovery-owner-barrier")
     receiver = Object.new
     receiver.define_singleton_method(:deliver_on_event_loop) { |_message| completion.complete(action ? action.call : true) }
-    @child_registry.post(Struct.new(:coordinator).new(receiver), completion: completion)
+    @recovery_child.__execution_environment.receiver.post(Struct.new(:coordinator).new(receiver), completion: completion)
     child_result(completion)
   end
 

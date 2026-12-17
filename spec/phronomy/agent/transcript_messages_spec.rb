@@ -15,7 +15,7 @@ RSpec.describe "Agent transcript Message reads" do
     rescue => error
       completion.fail(error)
     end
-    agent.__execution_environment.registry.post(Struct.new(:coordinator).new(handler), completion: completion)
+    agent.__execution_environment.receiver.post(Struct.new(:coordinator).new(handler), completion: completion)
     completion.wait_result(timeout: 3)
   end
 

@@ -19,7 +19,8 @@ module Phronomy
       def initialize(agent:, coordinator:, environment:, command:, delivery:, committer:, admission_token: nil)
         @agent = agent
         @agent_reference = WeakRef.new(agent)
-        @coordinator, @environment, @registry = coordinator, environment, environment.registry
+        @receiver = environment.receiver
+        @coordinator, @environment, @registry = coordinator, environment, @receiver.registry
         @persistence, @committer = agent.persistence, committer
         @command, @delivery, @admission_token = command, delivery, admission_token
         @agent_id, @execution_id = agent.agent_id.to_s.freeze, command.execution_id
@@ -70,7 +71,7 @@ module Phronomy
       def new_stopped_recipient
         transfer = @mutex.synchronize do
           @stopped_transfer ||= Phronomy::StoppedTerminalCustody.send(:build_transfer, owner: self, mutex: @mutex,
-            prepare_locked: method(:stopped_transfer_registry_locked!),
+            prepare_locked: method(:stopped_transfer_receiver_locked!),
             verify_locked: method(:verify_stopped_transfer_locked!), read: method(:read_stopped_terminal))
         end
         transfer.new_recipient
@@ -121,7 +122,7 @@ module Phronomy
       def released
         @mutex.synchronize do
           @ownership_state = :released
-          @agent = @coordinator = @environment = @registry = @persistence = @committer = nil
+          @agent = @coordinator = @environment = @receiver = @registry = @persistence = @committer = nil
           @command = @delivery = @intended = @evidence = @planning = @preparation = @prepared_input = @suspension_task = @live_execution_before = @admission_token = @captured_observation = nil
           @attempts.release_references_locked(nil)
           @original_waiters = []
@@ -150,10 +151,10 @@ module Phronomy
         raise ArgumentError, "unsupported Agent #{recovery_kind} recovery operation" unless %i[reconcile retry submission].include?(kind)
         observer = Phronomy::AsyncResult.deferred(name: "agent-#{recovery_kind}-#{kind}:#{@recovery_id}")
         @attempts.register(observer)
-        registry, settled = @mutex.synchronize { [@registry, @stopped_transfer&.receipt_locked || @ownership_state == :released] }
+        receiver, settled = @mutex.synchronize { [@receiver, @stopped_transfer&.receipt_locked || @ownership_state == :released] }
         if settled
           observer.complete(build_result)
-        elsif !registry || !registry.post(Observe.new(operation: self, observer: observer, kind: kind),
+        elsif !receiver || !receiver.post(Observe.new(operation: self, observer: observer, kind: kind),
           completion: delivery_observer(observer))
           observer.complete(unavailable_result(Phronomy::RuntimeShutdownError.new("Original Agent owner is unavailable")))
         end
@@ -312,9 +313,9 @@ module Phronomy
       end
 
       def signal(id)
-        registry = @mutex.synchronize { @registry }
-        return unless registry
-        return if registry.post(Ready.new(operation: self, attempt_id: id))
+        receiver = @mutex.synchronize { @receiver }
+        return unless receiver
+        return if receiver.post(Ready.new(operation: self, attempt_id: id))
         delivery_failed(id, Phronomy::RuntimeShutdownError.new("Agent owner rejected terminal evidence"))
       rescue => error
         delivery_failed(id, error)
@@ -568,8 +569,8 @@ module Phronomy
           submission_state: submission, error: error, **receipt_details(saved_outcome, approval_request))
       end
 
-      def stopped_transfer_registry_locked!
-        return @registry if @registry && @uncertain && @attempts.quiescent_locked?
+      def stopped_transfer_receiver_locked!
+        return @receiver if @receiver && @uncertain && @attempts.quiescent_locked?
 
         raise Phronomy::RuntimeShutdownError, "terminal custody is busy or has no physical completion proof"
       end

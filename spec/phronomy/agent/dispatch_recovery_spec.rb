@@ -34,7 +34,7 @@ RSpec.describe "Agent dispatch recovery through its original Runtime" do
     rescue => error
       result.fail(error)
     end
-    @registry.post(Struct.new(:coordinator).new(handler), completion: result)
+    @control_receiver.post(Struct.new(:coordinator).new(handler), completion: result)
     result_of(result)
   end
 
@@ -91,7 +91,8 @@ RSpec.describe "Agent dispatch recovery through its original Runtime" do
       nil
     }
     @runtime = Phronomy::Runtime.instance
-    @registry = Phronomy::Agent::ExecutionRegistry.for(@runtime.event_loop)
+    @control_receiver = Phronomy::Agent::EngineEnvironment.new(runtime: @runtime).receiver
+    @registry = @control_receiver.registry
     @environment = @agent.__execution_environment
     @token = Phronomy::Concurrency::CancellationToken.new
     install_dispatch_fault(kind, mode)
@@ -373,7 +374,7 @@ RSpec.describe "Agent dispatch recovery through its original Runtime" do
   end
   it "retains a successful preparation when initial Ready delivery is refused" do
     setup_dispatch(kind: :tool, mode: :none)
-    allow(@registry).to receive(:post).and_wrap_original do |original, command, **options|
+    allow(@control_receiver).to receive(:post).and_wrap_original do |original, command, **options|
       if command.is_a?(Phronomy::Agent::DispatchRecoveryOperation::Ready) &&
           command.attempt_id.nil? && command.operation.dispatch_kind == :tool
         false
@@ -382,14 +383,14 @@ RSpec.describe "Agent dispatch recovery through its original Runtime" do
       end
     end
     start_unknown
-    allow(@registry).to receive(:post).and_call_original
+    allow(@control_receiver).to receive(:post).and_call_original
     expect_completed(reconcile)
   end
 
   it "retains a completed reconciliation when Ready delivery is refused" do
     setup_dispatch(kind: :provider)
     start_unknown
-    allow(@registry).to receive(:post).and_wrap_original do |original, command, **options|
+    allow(@control_receiver).to receive(:post).and_wrap_original do |original, command, **options|
       if command.is_a?(Phronomy::Agent::DispatchRecoveryOperation::Ready) && command.attempt_id
         false
       else
@@ -397,7 +398,7 @@ RSpec.describe "Agent dispatch recovery through its original Runtime" do
       end
     end
     expect_retained(reconcile, outcome: :unavailable)
-    allow(@registry).to receive(:post).and_call_original
+    allow(@control_receiver).to receive(:post).and_call_original
     expect_completed(reconcile)
   end
 
@@ -419,8 +420,8 @@ RSpec.describe "Agent dispatch recovery through its original Runtime" do
     operation = @recovery.send(:operation)
     answer = expect_completed(reconcile)
     2.times do
-      @registry.post(Phronomy::Agent::DispatchRecoveryOperation::Ready.new(operation: operation, attempt_id: nil))
-      @registry.post(Phronomy::Agent::DispatchRecoveryOperation::Ready.new(operation: operation, attempt_id: Object.new))
+      @control_receiver.post(Phronomy::Agent::DispatchRecoveryOperation::Ready.new(operation: operation, attempt_id: nil))
+      @control_receiver.post(Phronomy::Agent::DispatchRecoveryOperation::Ready.new(operation: operation, attempt_id: Object.new))
     end
     on_owner { true }
     expect(result_of(reconcile.execution_task)).to eq(answer)
@@ -514,7 +515,7 @@ RSpec.describe "Agent dispatch recovery through its original Runtime" do
 
   it "does not resume the old streaming listener after initial Ready rejection" do
     setup_dispatch(kind: :provider, mode: :none)
-    allow(@registry).to receive(:post).and_wrap_original do |original, command, **options|
+    allow(@control_receiver).to receive(:post).and_wrap_original do |original, command, **options|
       if command.is_a?(Phronomy::Agent::DispatchRecoveryOperation::Ready) &&
           command.attempt_id.nil? && command.operation.dispatch_kind == :provider
         false
@@ -523,7 +524,7 @@ RSpec.describe "Agent dispatch recovery through its original Runtime" do
       end
     end
     start_unknown(stream: true)
-    allow(@registry).to receive(:post).and_call_original
+    allow(@control_receiver).to receive(:post).and_call_original
     expect_completed(reconcile)
     expect(@stream_calls.size).to eq(2)
     expect(@events.count { |event| event.type == :token }).to eq(0)
@@ -730,7 +731,7 @@ RSpec.describe "Agent dispatch recovery through its original Runtime" do
           end
         end
       else
-        allow(@registry).to receive(:post).and_wrap_original do |original, command, **options|
+        allow(@control_receiver).to receive(:post).and_wrap_original do |original, command, **options|
           if command.is_a?(Phronomy::Agent::DispatchRecoveryOperation::Ready) &&
               command.attempt_id.nil? && command.operation.dispatch_kind == kind && reject_initial_ready
             refused = true

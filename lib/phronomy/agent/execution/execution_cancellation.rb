@@ -10,7 +10,7 @@ module Phronomy
 
       def self.signal(execution_id, agent_id, environment:)
         command = Command.new(coordinator: new(environment), execution_id: execution_id, agent_id: agent_id)
-        environment.registry.post(command)
+        environment.receiver.post(command)
       end
 
       def initialize(environment)

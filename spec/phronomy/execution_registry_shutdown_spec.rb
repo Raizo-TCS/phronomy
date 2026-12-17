@@ -25,7 +25,7 @@ RSpec.describe "Feature execution drain boundaries (ADR-042; F0/F3, no X0)" do
     event_loop = runtime.event_loop
     event_loop.begin_draining
     expect(workflow.signal(workflow_instance_id: "missing", event: :finish)).to be(false)
-    expect(Phronomy::WorkflowExecutionRegistry.existing_for(runtime)).to be_nil
+    expect(Phronomy::WorkflowEngineEnvironment.new(runtime: runtime).existing_registry).to be_nil
   end
 
   it "waits across Agent admission before FSM creation and rejects a late invoke" do

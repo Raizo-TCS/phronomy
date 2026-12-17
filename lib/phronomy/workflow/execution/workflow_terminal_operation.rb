@@ -14,15 +14,16 @@ module Phronomy
     attr_reader :workflow_instance_id, :recovery_id, :owner_token,
       :fsm_session_id, :recovery
 
-    def initialize(runner_identity:, environment:, registry:, execution:, command:,
+    def initialize(runner_identity:, environment:, execution:, command:,
       terminal_type:, event_sink:, context_class:)
       @runner_identity = runner_identity
       @environment = environment
-      @registry = registry
+      @receiver = environment.receiver
+      @registry = @receiver.registry
       @command = command
       @workflow_instance_id = execution.workflow_instance_id.to_s.freeze
       @owner_token = execution.owner_token
-      @fsm_session_id = registry.workflow_admission_fsm_session_id(@workflow_instance_id)
+      @fsm_session_id = @registry.workflow_admission_fsm_session_id(@workflow_instance_id)
       @terminal_type = terminal_type
       @event_sink = event_sink
       @context_class = context_class
@@ -54,7 +55,7 @@ module Phronomy
     def new_stopped_recipient
       transfer = @mutex.synchronize do
         @stopped_transfer ||= Phronomy::StoppedTerminalCustody.send(:build_transfer, owner: self, mutex: @mutex,
-          prepare_locked: method(:stopped_transfer_registry_locked!),
+          prepare_locked: method(:stopped_transfer_receiver_locked!),
           verify_locked: method(:verify_stopped_transfer_locked!), read: method(:read_stopped_terminal))
       end
       transfer.new_recipient
@@ -152,7 +153,7 @@ module Phronomy
       @mutex.synchronize do
         @ownership_state = :released
         @original_observer = nil
-        @environment = @registry = @command = @event_sink = nil
+        @environment = @receiver = @registry = @command = @event_sink = nil
         @attempts.release_task_locked(nil)
       end
     end
@@ -179,10 +180,10 @@ module Phronomy
       end
       observer = AsyncResult.deferred(name: "workflow-reconcile:#{@recovery_id}")
       @attempts.register(observer)
-      registry, released = @mutex.synchronize { [@registry, @ownership_state == :released] }
+      receiver, released = @mutex.synchronize { [@receiver, @ownership_state == :released] }
       if released
         observer.complete(build_result)
-      elsif !registry || !registry.post(Observe.new(operation: self, observer: observer),
+      elsif !receiver || !receiver.post(Observe.new(operation: self, observer: observer),
         completion: delivery_observer(observer))
         observer.complete(unavailable_result(Phronomy::RuntimeShutdownError.new("Original Workflow owner is unavailable")))
       end
@@ -210,8 +211,8 @@ module Phronomy
 
     private
 
-    def stopped_transfer_registry_locked!
-      return @registry if @registry && @uncertain && @attempts.quiescent_locked?
+    def stopped_transfer_receiver_locked!
+      return @receiver if @receiver && @uncertain && @attempts.quiescent_locked?
 
       raise Phronomy::RuntimeShutdownError, "terminal custody is busy or has no physical completion proof"
     end
@@ -253,9 +254,9 @@ module Phronomy
     end
 
     def signal(id)
-      registry = @mutex.synchronize { @registry }
-      return unless registry
-      return if registry.post(Ready.new(operation: self, attempt_id: id))
+      receiver = @mutex.synchronize { @receiver }
+      return unless receiver
+      return if receiver.post(Ready.new(operation: self, attempt_id: id))
       delivery_failed(id, Phronomy::RuntimeShutdownError.new("Workflow owner rejected terminal evidence"))
     rescue => error
       delivery_failed(id, error)

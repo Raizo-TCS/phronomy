@@ -55,8 +55,8 @@ module Phronomy
           cancellation_token: cancellation_token, on_rejected: on_rejected, &operation)
       end
 
-      # The capability only permits sending the callback; only the callback's
-      # invocation supplies evidence. Never retry a failed submission.
+      # Support for the callback allows it to be passed to the submitter.
+      # Only a delivered callback proves rejection. Never retry a failed submission.
       # @api private
       def submit_with_rejection_evidence(submitter, admission:, admission_timeout: nil,
         timeout: nil, cancellation_token: nil, on_rejected: nil, &operation)

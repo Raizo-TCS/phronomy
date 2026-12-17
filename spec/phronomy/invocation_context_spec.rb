@@ -42,6 +42,27 @@ RSpec.describe Phronomy::InvocationContext do
       expect(merged.approval_policy).to be(policy)
     end
 
+    it "derives a scoped copy with an independent token and the same policies" do
+      token = Phronomy::Concurrency::CancellationToken.new
+      parent = described_class.new(user_id: "owner", task_id: "task", parent_task_id: "root",
+        deadline: Phronomy::Concurrency::Deadline.in(30), cancellation_token: token,
+        approval_policy: Object.new, redaction_policy: Object.new, token_budget: 256)
+      child = Phronomy::Invocation.compose(invocation_context: parent) do |invocation|
+        Phronomy::AsyncResult.completed(invocation.context)
+      end
+
+      expect(child).not_to equal(parent)
+      expect(child.cancellation_token).to equal(child.__execution_scope.token)
+      expect(child.cancellation_token).not_to equal(token)
+      expect(parent.cancellation_token).to equal(token)
+      expect(parent.__execution_scope).to be_nil
+      expect(token).not_to be_cancelled
+      %i[user_id task_id parent_task_id deadline approval_policy redaction_policy token_budget].each do |field|
+        expect(child.public_send(field)).to equal(parent.public_send(field))
+      end
+      expect(child.merge(parent_task_id: "child").__execution_scope).to equal(child.__execution_scope)
+    end
+
     it "keeps unspecified attributes" do
       base = described_class.new(user_id: "original", task_id: "task-1")
       merged = base.merge(user_id: "new")

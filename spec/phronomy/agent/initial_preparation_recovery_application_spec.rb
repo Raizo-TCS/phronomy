@@ -142,7 +142,7 @@ RSpec.describe "Initial preparation recovery through the original Runtime" do
     completion = Phronomy::AsyncResult.deferred(name: "initial-recovery-owner-barrier")
     receiver = Object.new
     receiver.define_singleton_method(:deliver_on_event_loop) { |_message| completion.complete(action ? action.call : true) }
-    agent.__execution_environment.registry.post(Struct.new(:coordinator).new(receiver), completion: completion)
+    agent.__execution_environment.receiver.post(Struct.new(:coordinator).new(receiver), completion: completion)
     result_of(completion)
   end
 
@@ -429,11 +429,11 @@ RSpec.describe "Initial preparation recovery through the original Runtime" do
 
   it "rediscovers retained preparation after its original Ready notification is refused" do
     open_case
-    registry = @source.__execution_environment.registry
+    control_receiver = @source.__execution_environment.receiver
     ready_type = Phronomy::Agent::InitialPreparationRecoveryOperation.const_get(:Ready)
     refused = 0
     refused_message = nil
-    allow(registry).to receive(:post).and_wrap_original do |original, message, **options|
+    allow(control_receiver).to receive(:post).and_wrap_original do |original, message, **options|
       if message.is_a?(ready_type) && refused.zero?
         refused += 1
         refused_message = message
@@ -447,7 +447,7 @@ RSpec.describe "Initial preparation recovery through the original Runtime" do
     @recovery = @source.pending_initial_preparation_recovery
     expect(@recovery).not_to be_nil
     expect(refused).to eq(1)
-    registry.post(refused_message)
+    control_receiver.post(refused_message)
     owner_barrier
     expect(@source.pending_initial_preparation_recovery).to equal(@recovery)
     expect(@recorder.calls).to be_empty
@@ -506,10 +506,11 @@ RSpec.describe "Initial preparation recovery through the original Runtime" do
       admission_calls += 1
       admission.accept
     end
-    registry = @source.__execution_environment.registry
+    control_receiver = @source.__execution_environment.receiver
+    registry = control_receiver.registry
     ready_type = Phronomy::Agent::InitialPreparationRecoveryOperation.const_get(:Ready)
     refused = 0
-    allow(registry).to receive(:post).and_wrap_original do |original, message, **options|
+    allow(control_receiver).to receive(:post).and_wrap_original do |original, message, **options|
       if message.is_a?(ready_type) && refused.zero?
         refused += 1
         false

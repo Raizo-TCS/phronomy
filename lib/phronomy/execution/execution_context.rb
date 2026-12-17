@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module Phronomy
-  # Controls shared by an operation and its descendants. The including value
-  # supplies merge so a derived copy keeps any additional caller-owned fields.
+  # Controls shared by an operation and its descendants. Reading controls and
+  # binding a scope do not require the ability to derive another context.
   # @api private
   module ExecutionContext
     attr_reader :task_id, :parent_task_id, :cancellation_token, :deadline

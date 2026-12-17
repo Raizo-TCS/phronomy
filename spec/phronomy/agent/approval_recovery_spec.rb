@@ -54,7 +54,7 @@ RSpec.describe "Standalone approval recovery through the original Runtime" do
     rescue => error
       result.fail(error)
     end
-    @registry.post(Struct.new(:coordinator).new(handler), completion: result)
+    @control_receiver.post(Struct.new(:coordinator).new(handler), completion: result)
     result_of(result)
   end
 
@@ -116,7 +116,8 @@ RSpec.describe "Standalone approval recovery through the original Runtime" do
     @original = @agent.invoke_async("read", config: {cancellation_token: @token})
     @request = take(@approvals)
     @runtime = Phronomy::Runtime.instance
-    @registry = Phronomy::Agent::ExecutionRegistry.for(@runtime.event_loop)
+    @control_receiver = Phronomy::Agent::EngineEnvironment.new(runtime: @runtime).receiver
+    @registry = @control_receiver.registry
     @environment = @agent.__execution_environment
     @coordinator = on_owner { @registry.agent_execution_state(@request.execution_id).coordinator }
     @before = durable_snapshot

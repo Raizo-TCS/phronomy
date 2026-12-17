@@ -58,7 +58,7 @@ RSpec.describe "Synchronous participant application through the original Runtime
     rescue => error
       completion.fail(error)
     end
-    @agent.__execution_environment.registry.post(Struct.new(:coordinator).new(receiver), completion: completion)
+    @agent.__execution_environment.receiver.post(Struct.new(:coordinator).new(receiver), completion: completion)
     result_of(completion)
   end
 
@@ -260,10 +260,10 @@ RSpec.describe "Synchronous participant application through the original Runtime
         expect(stored.metadata["execution_extension"]).to be_nil
         expect(count_snapshot).to eq(provider: 1, tool: 1, participant: {dispatch: 2})
       end
-      registry = @agent.__execution_environment.registry
+      control_receiver = @agent.__execution_environment.receiver
       ready_type = (stage == :dispatch) ? Phronomy::Agent::DispatchRecoveryOperation::Ready : Phronomy::Agent::OutcomeRecoveryOperation::Ready
       reject_ready = true
-      allow(registry).to receive(:post).and_wrap_original do |original, message, **options|
+      allow(control_receiver).to receive(:post).and_wrap_original do |original, message, **options|
         if reject_ready && message.is_a?(ready_type)
           false
         else

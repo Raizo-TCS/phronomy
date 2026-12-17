@@ -6,12 +6,12 @@ module Phronomy
 
   class EventLoop
     class ReceiverRegistration < Data
-      attr_reader receiver: _ExecutionReceiver
+      attr_reader receiver: _EventLoopReceiver
       attr_reader cleanup_ready: (^() -> bool)?
     end
 
     class SessionRegistration < Data
-      attr_reader receiver: _ExecutionReceiver
+      attr_reader receiver: _EventLoopReceiver
       attr_reader retirement_handlers: {
         ?adopt: ^(String, ExecutionRetirement) -> untyped,
         ?acknowledge: ^(String, ExecutionRetirement) -> untyped,

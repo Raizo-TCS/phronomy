@@ -130,7 +130,7 @@ RSpec.describe "Native parent dispatch recovery through the original Runtime" do
     completion = Phronomy::AsyncResult.deferred(name: "parent-recovery-owner-barrier")
     receiver = Object.new
     receiver.define_singleton_method(:deliver_on_event_loop) { |_message| completion.complete(action ? action.call : true) }
-    parent.__execution_environment.registry.post(Struct.new(:coordinator).new(receiver), completion: completion)
+    parent.__execution_environment.receiver.post(Struct.new(:coordinator).new(receiver), completion: completion)
     result_of(completion)
   end
 

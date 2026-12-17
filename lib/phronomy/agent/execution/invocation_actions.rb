@@ -150,7 +150,7 @@ module Phronomy
             request, cancellation_token: config[:cancellation_token]
           )
         end
-        environment.registry.supervise_agent_operation(
+        environment.receiver.supervise_agent_operation(
           invocation.execution_id,
           operation
         )

@@ -354,8 +354,13 @@ class ProjectTests(unittest.TestCase):
         owners = {
             '_ExecutionScope': 'execution',
             '_TimerQueue': 'engine/concurrency',
-            '_ExecutionReceiver': 'execution',
-            '_ExecutionChannel': 'execution',
+            '_EventLoopReceiver': 'engine',
+            '_EventLoopChannel': 'engine',
+            '_EventLoopReceiverFactory': 'engine',
+            'Agent::_Delivery': 'agent',
+            'Agent::_ExecutionRecords': 'agent',
+            'Agent::_ExecutionOwner': 'agent',
+            '_WorkflowDelivery': 'workflow/execution',
             '_FSMEventSink': 'engine',
             '_TerminalPolicy': 'engine',
         }

@@ -18,8 +18,7 @@ module Phronomy
 
       def register(session, result_task, source_name: "#{result_task.name}-source")
         assert_event_loop!
-        source = Phronomy::AsyncResult.deferred(name: source_name)
-        source.on_complete do |invocation, error|
+        @environment.register_observed_session(session, name: source_name) do |invocation, error|
           @on_complete.call(
             execution_id: session.context.execution_id,
             result_task: result_task,
@@ -28,7 +27,6 @@ module Phronomy
             fsm_session_id: session.id
           )
         end
-        @environment.register_session(session, completion: source)
         session
       end
 
@@ -93,14 +91,12 @@ module Phronomy
       private
 
       def register_child(child, session, parent_event_sink)
-        completion = Phronomy::AsyncResult.deferred(name: "tool-session:#{child.id}")
-        completion.on_complete do |_result, error|
+        @environment.register_observed_session(session, name: "tool-session:#{child.id}") do |_result, error|
           next unless error
 
           child.mark_framework_failed!(error)
           parent_event_sink.post(:tool_failed, {tool_invocation_id: child.id})
         end
-        @environment.register_session(session, completion: completion)
       end
 
       def assert_event_loop!

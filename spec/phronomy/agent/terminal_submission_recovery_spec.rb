@@ -58,7 +58,8 @@ RSpec.describe "Agent terminal submission recovery through the original Runtime"
       configuration.llm_adapter = adapter
     end
     @runtime = Phronomy::Runtime.instance
-    @registry = Phronomy::Agent::ExecutionRegistry.for(@runtime.event_loop)
+    @control_receiver = Phronomy::Agent::EngineEnvironment.new(runtime: @runtime).receiver
+    @registry = @control_receiver.registry
     @store = Phronomy::PersistenceComposition.in_memory.agent
     @agent_class = Class.new(Phronomy::Agent::Base) do
       agent_definition id: "terminal-submission-runtime", version: 1
@@ -499,7 +500,7 @@ RSpec.describe "Agent terminal submission recovery through the original Runtime"
     rescue => error
       received << error
     end
-    expect(@registry.post(Struct.new(:coordinator).new(receiver))).to be(true)
+    expect(@control_receiver.post(Struct.new(:coordinator).new(receiver))).to be(true)
     expect(take(received)).to be_a(Phronomy::EventLoopReentrancyError)
     expect(@counts).to eq(provider: 2, tool: 1)
     expect_released(submit_again)

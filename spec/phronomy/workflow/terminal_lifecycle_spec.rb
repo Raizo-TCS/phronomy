@@ -7,7 +7,7 @@ RSpec.describe "Workflow terminal lifecycle through Runtime" do
   let(:persistence) { Phronomy::PersistenceComposition.in_memory.workflow }
   let(:stored) { persistence }
   let(:runtime) { Phronomy::Runtime.instance }
-  let(:registry) { Phronomy::WorkflowExecutionRegistry.for(runtime.event_loop) }
+  let(:registry) { Phronomy::WorkflowEngineEnvironment.new(runtime: runtime).registry }
   let(:context_class) do
     Class.new do
       include Phronomy::WorkflowContext

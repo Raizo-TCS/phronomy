@@ -1,0 +1,22 @@
+module Phronomy
+  module Agent
+    class ExecutionRegistry
+      include _ExecutionRecords
+      def idle_locked?: () -> bool
+      def stopped_cleanup_ready_locked?: () -> bool
+    end
+
+    class EngineReceiver < EventLoopReceiver
+      include _Delivery
+      def stopped_cleanup_ready_locked?: () -> bool
+    end
+
+    class EngineEnvironment < ExecutionEnvironment
+      def initialize: (?runtime: Runtime, ?receivers: EventLoopReceiver::Registry) -> void
+      def receiver: () -> EngineReceiver
+      def existing_receiver: () -> EngineReceiver?
+      def registry: () -> ExecutionRegistry
+      def existing_registry: () -> ExecutionRegistry?
+    end
+  end
+end

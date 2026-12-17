@@ -23,8 +23,8 @@ RSpec.describe "Tool child execution environment" do
       config: {authorization_timeout: 3}
     ).tap(&:validate!)
   end
-  let(:registry) { double("owning registry", supervise_agent_operation: nil) }
-  let(:environment) { instance_double(Phronomy::Agent::ExecutionEnvironment, registry: registry) }
+  let(:receiver) { double("delivery", supervise_agent_operation: nil) }
+  let(:environment) { instance_double(Phronomy::Agent::ExecutionEnvironment, receiver: receiver) }
 
   it "submits authorization to the supplied environment and applies its result only on delivery" do
     child = invocation
@@ -36,7 +36,7 @@ RSpec.describe "Tool child execution environment" do
       work = block
       operation
     }
-    expect(registry).to receive(:supervise_agent_operation).with("execution-1", operation)
+    expect(receiver).to receive(:supervise_agent_operation).with("execution-1", operation)
     expect(Phronomy::Runtime).not_to receive(:instance)
     expect(Phronomy::Agent::ExecutionEnvironment).not_to receive(:current)
     outcome = nil
@@ -58,7 +58,7 @@ RSpec.describe "Tool child execution environment" do
       work = block
       operation
     }
-    expect(registry).to receive(:supervise_agent_operation).with("execution-1", operation)
+    expect(receiver).to receive(:supervise_agent_operation).with("execution-1", operation)
     expect(Phronomy::Runtime).not_to receive(:instance)
     expect(Phronomy::Agent::ExecutionEnvironment).not_to receive(:current)
     outcome = nil

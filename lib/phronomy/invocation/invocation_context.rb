@@ -47,6 +47,9 @@ module Phronomy
       @redaction_policy = redaction_policy
     end
 
+    # Derive a new context without changing the original. A scope can supply
+    # its own cancellation token while preserving the caller's identity and
+    # policies. Further copies inherit the scope unless explicitly rebound.
     # @api private
     def merge(**overrides)
       copy = InvocationContext.new(

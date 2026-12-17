@@ -16,12 +16,15 @@ module Phronomy
       end
     end
 
-    def registry = raise(NotImplementedError)
-    def existing_registry = raise(NotImplementedError)
+    def receiver = raise(NotImplementedError)
+    def existing_receiver = raise(NotImplementedError)
+    def registry = receiver.registry
+    def existing_registry = existing_receiver&.registry
     def executing? = raise(NotImplementedError)
     def submit(**options, &operation) = raise(NotImplementedError)
     def compile_transitions(**definition) = raise(NotImplementedError)
     def build_session(**options) = raise(NotImplementedError)
+    def register_observed_session(session, name:, &on_complete) = raise(NotImplementedError)
     def register_session(session, completion:) = raise(NotImplementedError)
     def retire_session(fsm_session_id:, error:) = raise(NotImplementedError)
     def subscribe_cancellation(token, &callback) = raise(NotImplementedError)

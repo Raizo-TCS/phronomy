@@ -1,0 +1,63 @@
+module Phronomy
+  interface _EventLoopReceiver
+    def idle?: () -> bool
+    def deliver: (untyped message) -> untyped
+    def shutdown: (error: Exception?) -> untyped
+  end
+
+  interface _EventLoopChannel
+    def bound_to?: (EventLoop owner) -> bool
+    def current?: () -> bool
+    def stopped_workers_quiescent?: () -> bool
+    def transfer_stopped_session: (EventLoopReceiver receiver, String session_id, untyped operation) { (bool retained) -> untyped } -> untyped
+    def synchronize: [V] () { () -> V } -> V
+    def admit: [V] (EventLoopReceiver receiver) { () -> V } -> V
+    def post: (EventLoopReceiver receiver, untyped message, admission: bool, completion: AsyncResult[untyped]?) -> bool
+    def route: (EventLoopReceiver receiver, type: Symbol, payload: untyped) { () -> String? } -> bool
+  end
+
+  interface _EventLoopReceiverFactory[out R]
+    def new: (channel: _EventLoopChannel) -> R
+  end
+
+  class EventLoopReceiver
+    class Registry
+      def initialize: (runtime: Runtime) -> void
+      def fetch_or_register: [R < EventLoopReceiver] (_EventLoopReceiverFactory[R] receiver_class) -> R
+      def find: [R < EventLoopReceiver] (_EventLoopReceiverFactory[R] receiver_class) -> R?
+    end
+
+    def initialize: (channel: _EventLoopChannel) -> void
+    def __bound_to?: (EventLoop owner) -> bool
+    def idle?: () -> bool
+    def deliver: (untyped message) -> untyped
+    def shutdown: (error: Exception?) -> untyped
+
+    def post: (untyped message, ?admission: bool, ?completion: AsyncResult[untyped]?) -> bool
+
+    private
+
+    def synchronize: [V] () { () -> V } -> V
+    def admit: [V] () { () -> V } -> V
+    def route_event: (type: Symbol, ?payload: untyped) { () -> String? } -> bool
+    def assert_serial_owner!: () -> void
+  end
+
+  class EventLoop
+    def __execution_receiver: [R < EventLoopReceiver] (key: _EventLoopReceiverFactory[R]) -> R?
+    def __register_execution_receiver: [R < EventLoopReceiver] (key: _EventLoopReceiverFactory[R], receiver: R, ?cleanup_ready: (^() -> bool)?) -> R
+    def __synchronize_execution_state: [V] () { () -> V } -> V
+    def __admit_execution: [V] (EventLoopReceiver receiver) { () -> V } -> V
+    def __post_execution: (EventLoopReceiver receiver, untyped message, ?admission: bool, ?completion: AsyncResult[untyped]?) -> bool
+    def __route_execution_event: (EventLoopReceiver receiver) { () -> untyped } -> bool
+    def __stopped_workers_quiescent?: () -> bool
+    def __transfer_stopped_session: (EventLoopReceiver receiver, String session_id, untyped operation) { (bool retained) -> untyped } -> untyped
+    def __stopped_cleanup_verified?: () -> bool
+    def __receiver_cleanup_complete?: () -> bool
+  end
+
+  class Runtime
+    def __stopped_workers_quiescent?: () -> bool
+    def __event_loop_if_initialized: () -> EventLoop?
+  end
+end

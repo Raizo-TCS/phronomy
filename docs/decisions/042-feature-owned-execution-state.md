@@ -16,25 +16,32 @@ retaining them behind dynamic calls would not remove the ownership problem.
 ## Decision
 
 `Agent::ExecutionRegistry` owns Agent admission, immutable execution entries,
-read-only owner lookup, completion waiters and physical quiescence supervision.
+read-only owner lookup, completion waiters and records of outstanding work.
 `WorkflowExecutionRegistry`, under `workflow/execution/`, owns Workflow segment
 admission, instance-to-session routing and recovery-required admissions.
 Both retain the existing semantic identities, exceptions and durable barriers.
 Neither registry is the Runtime-lifetime Agent/Team identity registry of ADR-041.
 
-All normal feature state mutation still runs on the one EventLoop thread.
-Workers only enqueue results or physical-completion notifications. The Engine
-`ExecutionReceiver` base defines an internal registration/delivery/lifecycle
-contract; it is not an application callback or plugin SPI. Feature code creates
-its receiver lazily. Engine never constructs a concrete feature receiver and
-does not interpret feature IDs, commands, admission states or exceptions.
-Runtime provides only a non-creating EventLoop lookup for feature inspection.
+The EventLoop thread serializes live feature state changes. Workers enqueue
+results or physical completion notifications. Engine defines the internal
+`EventLoopReceiver` contract and binds each receiver to its loop through an
+`EventLoopChannel`. Feature bindings choose their receiver class. Engine
+registers it without interpreting feature IDs, commands, states or exceptions.
+
+`Agent::EngineReceiver` and `WorkflowEngineReceiver` dispatch commands and
+observe the same records that their controllers use. Each registry receives
+three operations for synchronization, admission and serial ownership checks.
+It can enforce these rules independently of the delivery mechanism.
 
 ### Registration, delivery and drain
 
 One EventLoop strongly retains one receiver per feature key. Registration is
 allowed only while running. Existing lookup never reopens admission or creates
-another loop. A receiver is bound to its original EventLoop.
+another loop. The runtime-bound `EventLoopReceiver::Registry` separates
+`fetch_or_register` from `find`. Only the former can start the loop. Both
+consult the same registration table on the original EventLoop. Importantly,
+Workflow registers the receiver for shutdown under the original
+`WorkflowExecutionRegistry` key exposed by shutdown reports.
 
 The generic FIFO delivery contains a registered receiver, immutable command,
 admission flag and optional caller completion. An in-memory envelope token
@@ -59,7 +66,7 @@ their exclusion without indefinitely preventing shutdown.
 Feature state reads/writes and Engine idleness use the same lifecycle mutex.
 `idle?` is called with that lock held and must be short, nonblocking, and must
 not call Runtime or reacquire the lock. Other state operations use the shared
-synchronization helper. Delivery, TaskResult callbacks and receiver shutdown
+synchronization helper. Delivery, AsyncResult callbacks and receiver shutdown
 execute outside the lock. Workflow routing resolves the admission and enqueues
 to the currently admitted FSM under that same lock; it does not use a stale
 lookup followed by an independent enqueue.
@@ -72,7 +79,9 @@ how to retain its logical admission. Engine does not inspect Workflow state.
 
 On dispatcher failure, new delivery is closed. Engine fails current/queued
 request completions and FSM waiters, then notifies every receiver with the
-failure on the failing EventLoop thread. Each receiver clears its own state.
+failure on the failing EventLoop thread. Feature registries collect the
+remaining records under the lifecycle lock. Feature shutdown handlers retain
+unresolved operations and notify observers after releasing the lock.
 
 On normal shutdown, Engine notifies receivers only after its thread has joined.
 This is exclusive final reference invalidation, not management-thread execution

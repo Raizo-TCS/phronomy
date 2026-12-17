@@ -1,11 +1,37 @@
 module Phronomy
   module Agent
+    # Shared lookup contract for the Agent entry and lifecycle. Concrete
+    # execution records and mutation authority stay with the serial owner.
+    interface _ExecutionRecords
+      def agent_execution_admitted?: (String agent_id) -> bool
+      def agent_execution_owner: (String execution_id) -> _ExecutionOwner?
+      def owns_terminal_operation?: (untyped operation) -> bool
+    end
+
+    interface _ExecutionOwner
+      def execution_id: () -> String
+      def agent: () -> Base
+      def coordinator: () -> untyped
+      def status: () -> Symbol
+    end
+
+    interface _Delivery
+      def registry: () -> _ExecutionRecords
+      def post: (untyped command, ?admission: bool, ?completion: AsyncResult[untyped]?) -> bool
+      def stopped_workers_quiescent?: () -> bool
+      def transfer_stopped_terminal: (untyped operation) { () -> untyped } -> untyped
+      def observe_execution_custody: (agent_id: String, execution_id: String, environment: ExecutionEnvironment) -> AsyncResult[bool]
+      def supervise_agent_operation: [T] (String execution_id, T operation) -> T
+    end
+
     # Private composition port; serial ownership and routing are process-local.
     class ExecutionEnvironment
       def self.install_provider: (^() -> ExecutionEnvironment provider) -> untyped
       def self.current: () -> ExecutionEnvironment
-      def registry: () -> untyped
-      def existing_registry: () -> untyped
+      def receiver: () -> _Delivery
+      def existing_receiver: () -> _Delivery?
+      def registry: () -> _ExecutionRecords
+      def existing_registry: () -> _ExecutionRecords?
       def assert_custody_query_available!: () -> void
       def with_idle_history_owners: [R] (persistence: Store, executions: Hash[String, Array[String]], ?anchor: Base?) { () -> R } -> R
       def ownership: () -> untyped
@@ -16,6 +42,7 @@ module Phronomy
       def submit_authorization: [V] (timeout: Numeric?, cancellation_token: Concurrency::CancellationToken?) { () -> V } -> AsyncResult[V]
       def build_agent_session: (invocation: untyped, ?resume_event: Symbol?, ?resume_phase: Symbol?) -> untyped
       def build_tool_session: (invocation: untyped, parent_sink: untyped, ?resume_event: Symbol?, ?resume_phase: Symbol?) -> untyped
+      def register_observed_session: (untyped session, name: String) { (untyped, Exception?) -> untyped } -> untyped
       def register_session: (untyped session, completion: AsyncResult[untyped]) -> untyped
     end
   end

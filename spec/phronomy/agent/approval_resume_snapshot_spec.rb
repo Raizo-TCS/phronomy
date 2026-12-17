@@ -12,7 +12,8 @@ RSpec.describe "Participant approval resume snapshot ownership (F0/F2/F3; no X0)
   let(:agent) { agent_class.new(agent_id: "approval-owner", persistence: Phronomy::PersistenceComposition.in_memory.agent) }
   let(:coordinator) { agent.send(:execution_coordinator) }
   let(:runtime) { Phronomy::Runtime.instance }
-  let(:registry) { Phronomy::Agent::ExecutionRegistry.for(runtime.event_loop) }
+  let(:control_receiver) { Phronomy::Agent::EngineEnvironment.new(runtime: runtime).receiver }
+  let(:registry) { control_receiver.registry }
   let(:execution) do
     record = Phronomy::Agent::JournalRecord.new(
       agent_id: agent.agent_id, execution_id: "approval-execution",
@@ -51,7 +52,7 @@ RSpec.describe "Participant approval resume snapshot ownership (F0/F2/F3; no X0)
     rescue => error
       completed.fail(error)
     end
-    registry.post(Struct.new(:coordinator).new(handler), completion: completed)
+    control_receiver.post(Struct.new(:coordinator).new(handler), completion: completed)
     completed.wait_result(timeout: 3)
   end
 

@@ -30,7 +30,8 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
 
   def setup_agent(mode: :post, response: "retained answer", provider_error: nil, tools: false)
     @runtime = Phronomy::Runtime.instance
-    @registry = Phronomy::Agent::ExecutionRegistry.for(@runtime.event_loop)
+    @control_receiver = Phronomy::Agent::EngineEnvironment.new(runtime: @runtime).receiver
+    @registry = @control_receiver.registry
     @store = Phronomy::PersistenceComposition.in_memory.agent
     @counts = counts = Hash.new(0)
     replies = [Phronomy::LLMAdapter::Response.new(content: response, finish_reason: :stop)]
@@ -180,7 +181,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
       waiting.release.pop
       raise IOError, "injected original owner failure"
     end
-    expect(@registry.post(Struct.new(:coordinator).new(receiver))).to be(true)
+    expect(@control_receiver.post(Struct.new(:coordinator).new(receiver))).to be(true)
     take(waiting.entered)
     waiting
   end
@@ -192,7 +193,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
       action.call
       done << true
     end
-    expect(@registry.post(Struct.new(:coordinator).new(receiver))).to be(true)
+    expect(@control_receiver.post(Struct.new(:coordinator).new(receiver))).to be(true)
     take(done)
   end
 
@@ -423,7 +424,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
   it "retains finished evidence when recovery Ready delivery is refused" do
     setup_agent
     start_unknown
-    allow(@registry).to receive(:post).and_wrap_original do |original, command, **options|
+    allow(@control_receiver).to receive(:post).and_wrap_original do |original, command, **options|
       if command.is_a?(Phronomy::Agent::TerminalRecoveryOperation::Ready) && command.attempt_id
         false
       else
@@ -435,7 +436,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
 
     expect_retained(refused, outcome: :unavailable)
     reads = @fault[:recovery_loads]
-    allow(@registry).to receive(:post).and_call_original
+    allow(@control_receiver).to receive(:post).and_call_original
     expect_released(reconcile)
     expect(@fault[:recovery_loads]).to eq(reads)
     expect(@counts[:provider]).to eq(1)
@@ -443,7 +444,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
 
   it "reports recovery for an initial Ready refusal and later applies the successful save" do
     setup_agent
-    allow(@registry).to receive(:post).and_wrap_original do |original, command, **options|
+    allow(@control_receiver).to receive(:post).and_wrap_original do |original, command, **options|
       if command.is_a?(Phronomy::Agent::TerminalRecoveryOperation::Ready) && command.attempt_id.nil?
         false
       else
@@ -451,7 +452,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
       end
     end
     start_unknown
-    allow(@registry).to receive(:post).and_call_original
+    allow(@control_receiver).to receive(:post).and_call_original
 
     expect_released(reconcile)
 
@@ -876,7 +877,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
     take(read_gate.entered)
     owner_gate = block_owner_then_fail
     accepted = Queue.new
-    allow(@registry).to receive(:post).and_wrap_original do |original, command, **options|
+    allow(@control_receiver).to receive(:post).and_wrap_original do |original, command, **options|
       original.call(command, **options).tap do |value|
         if value && command.is_a?(Phronomy::Agent::TerminalRecoveryOperation::Ready) && command.attempt_id
           accepted << true

@@ -6,13 +6,14 @@ module Phronomy
     # Construction alone starts no Runtime resources and creates no registry.
     # @api private
     class EngineEnvironment < ExecutionEnvironment
-      def initialize(runtime: Phronomy::Runtime.instance)
+      def initialize(runtime: Phronomy::Runtime.instance, receivers: Phronomy::EventLoopReceiver::Registry.new(runtime: runtime))
+        @receivers = receivers
         @runtime = runtime
         @submitter = Phronomy::ExecutionBinding.new(runtime: runtime)
       end
 
-      def registry = ExecutionRegistry.for(@runtime.event_loop)
-      def existing_registry = ExecutionRegistry.existing_for(@runtime)
+      def receiver = @receivers.fetch_or_register(EngineReceiver)
+      def existing_receiver = @receivers.find(EngineReceiver)
 
       def ownership
         existing_ownership || @runtime.__register_shutdown_participant(
@@ -65,6 +66,12 @@ module Phronomy
         ToolSessionBuilder.build(invocation: invocation, environment: self,
           event_loop: @runtime.event_loop, parent_event_sink: parent_sink,
           resume_event: resume_event, resume_phase: resume_phase)
+      end
+
+      def register_observed_session(session, name:, &on_complete)
+        source = Phronomy::AsyncResult.deferred(name: name)
+        source.on_complete(&on_complete)
+        register_session(session, completion: source)
       end
 
       def register_session(session, completion:)

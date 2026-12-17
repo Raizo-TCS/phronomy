@@ -101,7 +101,7 @@ module Phronomy
     # Feature constructors are side-effect free and run outside this lock.
     # @api private
     def __register_execution_receiver(key:, receiver:, cleanup_ready: nil)
-      unless receiver.is_a?(Phronomy::ExecutionReceiver) && receiver.__bound_to?(self)
+      unless receiver.is_a?(Phronomy::EventLoopReceiver) && receiver.__bound_to?(self)
         raise ArgumentError, "execution receiver must implement the Engine contract for this EventLoop"
       end
       @lifecycle_mutex.synchronize do

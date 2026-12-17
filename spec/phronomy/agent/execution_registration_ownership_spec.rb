@@ -14,7 +14,8 @@ RSpec.describe "Agent execution registration ownership" do
   let(:owner) { agent_class.create(agent_id: "registered-owner") }
   let(:candidate) { agent_class.create(agent_id: "rejected-candidate") }
   let(:runtime) { Phronomy::Runtime.instance }
-  let(:registry) { Phronomy::Agent::ExecutionRegistry.for(runtime.event_loop) }
+  let(:control_receiver) { Phronomy::Agent::EngineEnvironment.new(runtime: runtime).receiver }
+  let(:registry) { control_receiver.registry }
   let(:execution_id) { "shared-execution-id" }
 
   before do
@@ -37,7 +38,7 @@ RSpec.describe "Agent execution registration ownership" do
     rescue => error
       completion.fail(error)
     end
-    registry.post(Struct.new(:coordinator).new(handler), completion: completion)
+    control_receiver.post(Struct.new(:coordinator).new(handler), completion: completion)
     completion.wait_result(timeout: 3)
   end
 

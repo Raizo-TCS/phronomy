@@ -195,9 +195,10 @@ RSpec.describe Phronomy::Agent::Base do
       original, request = invoke_and_suspend(agent, approvals)
       runtime = Phronomy::Runtime.instance
       event_loop = runtime.event_loop
-      registry = Phronomy::Agent::ExecutionRegistry.existing_for(runtime)
+      control_receiver = Phronomy::Agent::EngineEnvironment.new(runtime: runtime).existing_receiver
+      registry = control_receiver.registry
       cleanup_context = nil
-      allow(registry).to receive(:shutdown).and_wrap_original do |method, **args|
+      allow(control_receiver).to receive(:shutdown).and_wrap_original do |method, **args|
         cleanup_context = [event_loop.current?, event_loop.thread_alive?]
         method.call(**args)
       end
@@ -230,7 +231,7 @@ RSpec.describe Phronomy::Agent::Base do
 
     it "resumes the same live Agent owner without exposing mutable Runtime state" do
       original, request = invoke_and_suspend(agent, approvals)
-      owner = Phronomy::Agent::ExecutionRegistry.existing_for(Phronomy::Runtime.instance)&.agent_execution_owner(request.execution_id)
+      owner = Phronomy::Agent::ExecutionEnvironment.current.existing_registry&.agent_execution_owner(request.execution_id)
 
       expect(owner.agent).to be(agent)
       expect(owner.status).to eq(:suspended)
@@ -284,7 +285,7 @@ RSpec.describe Phronomy::Agent::Base do
         /not a suspended execution of this agent/
       )
       expect(original).not_to be_done
-      expect(Phronomy::Agent::ExecutionRegistry.existing_for(Phronomy::Runtime.instance)&.agent_execution_owner(request.execution_id)&.status)
+      expect(Phronomy::Agent::ExecutionEnvironment.current.existing_registry&.agent_execution_owner(request.execution_id)&.status)
         .to eq(:suspended)
 
       allow(tool_instance).to receive(:call).and_return("done")
@@ -319,7 +320,7 @@ RSpec.describe Phronomy::Agent::Base do
 
     it "returns the same live owner Agent through Agent::Base" do
       _original, request = invoke_and_suspend(agent, approvals)
-      owner = Phronomy::Agent::ExecutionRegistry.existing_for(Phronomy::Runtime.instance)&.agent_execution_owner(request.execution_id)
+      owner = Phronomy::Agent::ExecutionEnvironment.current.existing_registry&.agent_execution_owner(request.execution_id)
 
       resolved = Phronomy::Agent::Base.live_for_execution(request.execution_id)
 
