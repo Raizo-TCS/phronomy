@@ -120,9 +120,10 @@ not another terminal state of AsyncResult. A JOB's record refers to its final
 returned result, so completed transformed values are retained; an unfinished
 inner `flat_map` result makes that JOB unfinished.
 
-The parent session decides when it handles the final completion or a cancellation
-event. The timer posts a cancellation event with a timeout reason. The session makes no clock comparison
-when handling completion. A decision survives subsequent delivery failure.
+Invocation decides the batch outcome when its parent state machine handles
+the final completion or a cancellation event. Engine delivers these events
+in order. The timer callback posts a cancellation event with a timeout reason.
+Completion handling makes no clock comparison. A decision survives subsequent delivery failure.
 A known registration refusal preserves the original error. An uncertain
 registration fails as incomplete, without automatic resubmission. At timeout
 or cancellation the parent fixes the records before requesting child
@@ -207,8 +208,9 @@ outer `flat_map` returning `Invocation.run_async(timeout: 5) { ... }`. That new
 operation's five seconds start when it is invoked, independently of the first
 execution's deadline. There is no `compose` argument or separate fan-out entrance.
 
-Engine implements the runner contract defined by Execution. Orchestrator remains above the Agent
-layer: `dispatch_parallel[_async]` retains Agent construction, knowledge
+Invocation implements the runner contract defined by Execution. Engine drives
+the supplied state machine. Orchestrator remains above the Agent layer.
+Its `dispatch_parallel[_async]` retains Agent construction, knowledge
 inheritance, bounded active children and `on_error` policy, and delegates its
 runtime coordination to Invocation. AgentExecution remains the durable Agent
 record; ExecutionCoordinator keeps admission, persistence, approval, recovery

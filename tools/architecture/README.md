@@ -372,7 +372,9 @@ reference to Engine, Tracing or domain orchestration.
 G68/M95 owns the public invocation context and the entry points typed with it.
 The four entry points are defined on `Invocation` in `invocation/invocation.rb`.
 The runner contract, execution scope, observer and submission API remain in
-G58. Engine supplies the registered implementation of the runner. G69/M96 owns the synchronous
+G58. G68/M95 implements the runner and owns its termination rules. Runtime
+composition supplies the Engine session binding through the runner's factory.
+G69/M96 owns the synchronous
 action errors shared by Engine, Agent and Workflow and depends only on common
 definitions. Execution cannot reach either group through Ruby or RBS.
 

@@ -1,0 +1,12 @@
+module Phronomy
+  class EventLoopSessionBinding
+    def initialize: (runtime: Runtime, context: Object, entry_point: Symbol,
+      entry_actions: Hash[Symbol, ^(untyped) -> void], declared_states: Array[Symbol],
+      external_events: Hash[Symbol, Array[{ from: Symbol }]], phase_machine_class: Class) -> void
+    def register: (completion: AsyncResult[untyped], on_rejected: ^() -> void) -> AsyncResult[untyped]
+    def admitted?: () -> bool
+    def dispatch_turn: () -> (:continue | :yield | :stop)
+    def post: (Symbol type, untyped payload, ?failure_message: String?) -> bool
+    def after: (Numeric seconds) { () -> void } -> ^() -> void
+  end
+end

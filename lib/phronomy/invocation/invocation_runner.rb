@@ -1,19 +1,19 @@
 # frozen_string_literal: true
 
 module Phronomy
-  # Each request owns one parent session. Only its dispatcher advances the
-  # cursor, returns capacity or decides the outcome of an accepted request.
+  # Defines how a batch or a single composition advances and ends. Each
+  # request gets its own parent and a session supplied by composition.
   # @api private
-  class ExecutionRunner
-    def initialize(runtime:)
-      @runtime = runtime
+  class InvocationRunner
+    def initialize(&open_session)
+      @open_session = open_session
     end
 
     def start(scope:, max_concurrency:, deadline:, cancellation_token:, &starter)
-      Parent.new(scope, max_concurrency, deadline, cancellation_token, starter).start(@runtime)
+      Parent.new(scope, max_concurrency, deadline, cancellation_token, starter).start(&@open_session)
     end
 
-    # The transition methods run only on delivery by FSMSession. No callback
+    # The transition methods run only on event delivery. No callback
     # tests the clock or advances the session directly.
     class Phase
       attr_accessor :context, :current_event
@@ -41,8 +41,13 @@ module Phronomy
     private_constant :Phase
 
     class Parent
-      EVENTS = %i[child_completed resume cancel].to_h { |name| [name, [{from: :running}]] }.freeze
-      ENTRY = {running: ->(parent) { parent.begin_work }}.freeze
+      MACHINE = {
+        entry_point: :running,
+        entry_actions: {running: ->(parent) { parent.begin_work }}.freeze,
+        declared_states: %i[running completed cancelled].freeze,
+        external_events: %i[child_completed resume cancel].to_h { |name| [name, [{from: :running}]] }.freeze,
+        phase_machine_class: Phase
+      }.freeze
       Watch = Data.define(:source, :positions)
 
       def initialize(scope, limit, deadline, token, starter)
@@ -58,19 +63,16 @@ module Phronomy
         @decision_mutex = Mutex.new
       end
 
-      def start(runtime)
+      def start
         if (reason = initial_decision)
           decide(reason)
           return publish
         end
 
-        @loop = runtime.event_loop
-        @timers = runtime.__timer_queue
-        session = build_session
-        @sink = session.event_sink
+        @session = yield(context: self, **MACHINE)
         delivery = AsyncResult.deferred(name: "execution-session")
         delivery.on_complete { |_, error| publish(error) }
-        register(session, delivery)
+        register(delivery)
         @result
       rescue => error
         reject(error)
@@ -79,16 +81,15 @@ module Phronomy
       def begin_work
         return if @decision
 
-        @subscriptions.explicit_cancellation(@token) { @sink.post(:cancel, :cancelled) }
+        @subscriptions.explicit_cancellation(@token) { @session.post(:cancel, :cancelled) }
         if @deadline
           remaining = @deadline.remaining_seconds
           if remaining.zero?
-            @sink.post(:cancel, :timeout)
+            @session.post(:cancel, :timeout)
             return
           end
-          callback = -> { @sink.post(:cancel, :timeout) }
-          @timers.schedule(seconds: remaining, &callback)
-          @subscriptions.add { @timers.cancel(callback) }
+          unsubscribe = @session.after(remaining) { @session.post(:cancel, :timeout) }
+          @subscriptions.add(&unsubscribe)
         end
         advance(first: true) unless @token.cancelled?
         nil
@@ -139,23 +140,16 @@ module Phronomy
         :completed if @scope.count.zero?
       end
 
-      def build_session
-        FSMSession.new(context: self, entry_point: :running, entry_actions: ENTRY,
-          auto_state_set: {}, declared_states: %i[running completed cancelled],
-          wait_state_names: [], external_events: EVENTS, phase_machine_class: Phase,
-          recursion_limit: 32, recursion_limit_scope: :automatic_chain, event_loop: @loop)
-      end
-
-      def register(session, delivery)
+      def register(delivery)
         refused = false
-        @loop.register(session, completion: delivery, admission: true, on_rejected: -> { refused = true })
+        @session.register(completion: delivery, on_rejected: -> { refused = true })
       rescue => error
         return reject(error) if refused
 
         # A lost reply can leave a live session. Close the scope first, then
         # let the dispatcher retire any accepted copy, without resubmission.
         publish(error)
-        @sink.post(:cancel, :incomplete) if @loop.admitted_fsm_session?(session.id)
+        @session.post(:cancel, :incomplete) if @session.admitted?
       end
 
       def reject(error)
@@ -167,7 +161,7 @@ module Phronomy
       def advance(first:)
         while @next_index < @scope.count && @active < @limit
           unless first
-            case @loop.__dispatch_turn
+            case @session.dispatch_turn
             when :stop then return
             when :yield then return reserve_resume
             end
@@ -184,8 +178,7 @@ module Phronomy
 
       def reserve_resume
         @resume = Object.new.freeze
-        return if @sink.post(:resume, @resume)
-        raise RuntimeShutdownError, "Could not resume execution"
+        @session.post(:resume, @resume, failure_message: "Could not resume execution")
       end
 
       def start_one(starter, index)
@@ -203,7 +196,7 @@ module Phronomy
           watch.positions << index
         else
           watch = @watching[source] = Watch.new(source, [index])
-          @subscriptions.result(source) { @sink.post(:child_completed, watch) }
+          @subscriptions.result(source) { @session.post(:child_completed, watch) }
         end
       end
 

@@ -109,15 +109,19 @@ contract and is excluded from production automatic loading.
 
 Invocation owns the [public execution API](async-composition.md). It validates
 inputs, keeps the application objects and passes a position-based starter to
-the runner. Only the approval path interprets approval policy.
+the runner. Its `InvocationRunner` defines the parent state machine for a
+batch or a single composition. It allocates slots, decides when to close the
+scope and publishes the result. Only the approval path interprets approval policy.
 
 Execution defines the runner protocol, cancellation and deadline controls,
 scope admission and ordered results. Closing the scope freezes all positions
 and closes admission in the same critical section.
 
-Engine implements the protocol. A parent FSM session coordinates each batch
-and each single composition. The runtime composition root supplies the runner
-and submission destination. A single synchronous job needs only the latter.
+Engine binds that state machine to one runtime through `EventLoopSessionBinding`.
+It registers the session, delivers events and schedules timer callbacks.
+The composition root supplies this binding to the runner and registers the
+runner and submission destination with Execution. A single synchronous job
+needs only the submission destination.
 
 Engine owns Event. Engine, Agent and Workflow each check synchronous action
 results and share the exception hierarchy in `action_errors/`.

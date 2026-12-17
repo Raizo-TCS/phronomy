@@ -439,6 +439,27 @@ RSpec.describe "Group 37: Invocation dispatch and completion", :integration do
     expect(api.run([1, 2]) { dispatcher.current? }.map(&:value)).to eq([false, false])
   end
 
+  it "reuses a failed child's slot and completes the batch only after every position settles" do
+    first = result.deferred
+    failure = IOError.new("second failed")
+    started = Queue.new
+    children = [first, result.failed(failure), result.completed(:third)]
+    batch = api.compose_async(children, max_concurrency: 2) do |child, _|
+      started << child
+      child
+    end
+
+    expect(Array.new(3) { started.pop(timeout: 5) }).to eq(children)
+    expect(batch).not_to be_done
+    first.complete(:first)
+    outcomes = batch.wait_result(timeout: 5)
+    expect(outcomes.map(&:status)).to eq(%i[completed failed completed])
+    expect(outcomes.map(&:value)).to eq([:first, nil, :third])
+    expect(outcomes[1].error).to equal(failure)
+  ensure
+    first&.complete(:cleanup) unless first&.done?
+  end
+
   it "gives another parent a turn before starting the fourth position" do
     trace = []
     source = result.deferred

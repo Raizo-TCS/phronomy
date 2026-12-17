@@ -53,13 +53,14 @@ destination. A single submission retains its original completion handle.
 `Invocation.compose` and `compose_async` run short starters on the EventLoop.
 Each starter returns the final handle to observe.
 
-Engine owns one parent FSMSession per batch or single composition. Execution
-defines the position protocol and the shared scope for admission and ordered
-records. Invocation retains the input objects and the application context.
-The session processes completion and cancellation in delivery order.
-A timer posts a cancellation request. The generic session has no deadline
-policy. A lost delivery after a decision preserves that decision. Loss before
-a decision returns `ExecutionIncompleteError` with the recorded progress.
+Invocation retains the input objects and application context. Its runner
+defines the parent transitions and decides the outcome in event delivery
+order. Execution defines the position protocol and the shared scope for
+admission and ordered records. Engine drives one parent FSMSession per batch
+or single composition and calls the registered timer callback when due.
+The callback posts a cancellation request. The runner preserves an existing
+decision if delivery stops and otherwise returns `ExecutionIncompleteError`
+with the recorded progress.
 
 ## Runtime model
 

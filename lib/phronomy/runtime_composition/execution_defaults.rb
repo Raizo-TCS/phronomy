@@ -8,7 +8,10 @@ Phronomy::Execution.backend_provider = lambda {
 }
 
 Phronomy::Execution.runner_provider = lambda {
-  Phronomy::ExecutionRunner.new(runtime: Phronomy::Runtime.instance)
+  runtime = Phronomy::Runtime.instance
+  Phronomy::InvocationRunner.new do |**definition|
+    Phronomy::EventLoopSessionBinding.new(runtime: runtime, **definition)
+  end
 }
 
 # Resolve the logger at delivery time so scoped configuration changes apply.

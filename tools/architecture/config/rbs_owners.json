@@ -35,6 +35,7 @@
   "Phronomy::Agent::execution_wiring": "lib/phronomy/agent",
   "Phronomy::_ExecutionChannel": "lib/phronomy/execution",
   "Phronomy::_ExecutionRunner": "lib/phronomy/execution",
+  "Phronomy::_InvocationSession": "lib/phronomy/invocation",
   "Phronomy::_ExecutionSubmitter": "lib/phronomy/execution",
   "Phronomy::GeneratorVerifier::_ApprovalListener": "lib/phronomy/generation",
   "Phronomy::MultiAgent::SharedState::_SharingTools": "lib/phronomy/multi_agent/shared_state",

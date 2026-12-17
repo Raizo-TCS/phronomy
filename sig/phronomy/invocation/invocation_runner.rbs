@@ -1,0 +1,23 @@
+module Phronomy
+  interface _InvocationSession
+    def register: (completion: AsyncResult[untyped], on_rejected: ^() -> void) -> void
+    def admitted?: () -> bool
+    def dispatch_turn: () -> (:continue | :yield | :stop)
+    def post: (Symbol type, untyped payload, ?failure_message: String?) -> bool
+    def after: (Numeric seconds) { () -> void } -> ^() -> void
+  end
+
+  class InvocationRunner
+    def initialize: () {
+      (context: Object, entry_point: Symbol, entry_actions: Hash[Symbol, ^(untyped) -> void],
+       declared_states: Array[Symbol], external_events: Hash[Symbol, Array[{ from: Symbol }]],
+       phase_machine_class: Class) -> _InvocationSession
+    } -> void
+    def start: [V] (
+      scope: ExecutionScopeState,
+      max_concurrency: Integer?,
+      deadline: Concurrency::Deadline?,
+      cancellation_token: Concurrency::CancellationToken
+    ) { (Integer index) -> AsyncResult[V] } -> AsyncResult[Array[Execution::Outcome[V]]]
+  end
+end
