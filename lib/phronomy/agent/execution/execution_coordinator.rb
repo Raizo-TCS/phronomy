@@ -323,10 +323,21 @@ module Phronomy
         when ResumeCommitReady
           apply_resume_commit_on_event_loop(command)
         when TerminalCommitReady
-          apply_terminal_commit_on_event_loop(command)
+          environment.publish_save(command.operation, command.error) do |delivery_error|
+            if delivery_error
+              environment.registry.agent_completion_waiters(command.operation.execution_id).each do |observer|
+                observer.fail(delivery_error)
+              end
+            else
+              apply_terminal_commit_on_event_loop(command)
+            end
+          end
         when DeferredTerminalCommand
           resume_deferred_terminal_on_event_loop(command)
-        when ExecutionCancellation::Command, SuspensionCancelledCommand
+        when ExecutionCancellation::Command
+          environment.registry.terminal_operation(command.execution_id)&.request_wait_cancellation
+          cancel_suspended_on_event_loop(command.execution_id)
+        when SuspensionCancelledCommand
           cancel_suspended_on_event_loop(command.execution_id)
         else
           raise Phronomy::Error, "unknown Agent control command: #{command.class}"
@@ -535,7 +546,7 @@ module Phronomy
           mode: request.mode,
           event_listener: request.on_event
         )
-        environment.build_agent_session(invocation: invocation)
+        environment.build_agent_session(persist_outcome: true, invocation: invocation)
       end
 
       def register_initial_session_on_event_loop(request, prepared, owner: nil)
@@ -1845,7 +1856,7 @@ module Phronomy
       # Accepted custody is independent of a participant's private replay
       # capability. The committer alone decides whether proof can be captured.
       def outcome_recovery_eligible?(operation)
-        !!operation.wiring[:phronomy_execution_participant]
+        operation.wiring[:phronomy_execution_participant] || operation.standalone_approval_wait?
       end
 
       # Observation completion is distinct from releasing the retained job.
@@ -1955,15 +1966,8 @@ module Phronomy
           # to the installed suspended execution in that case.
           raise error unless owner.released?
         end
-        if ordinary_delivery
-          dispatch_approval_listener(delivery.approval_listener, outcome.approval_request)
-          callback_error = deliver_terminal(delivery.application_listener, :approval_required, request: outcome.approval_request)
-          report_nonterminal_callback_error(callback_error, :approval_required, outcome.result)
-          Array(state.invocation.config[:phronomy_exact_observers]).each do |task|
-            fail_task(task, Phronomy::ExecutionRehydrationRequiredError.new("Execution #{command.execution_id} requires approval"))
-          end
-        end
-        cancel_suspended_on_event_loop(command.execution_id) if cancelled
+        publish_approval_wait(command.execution_id, state.invocation, delivery, outcome,
+          notify: ordinary_delivery, cancelled: cancelled)
       end
 
       def apply_retained_outcome_state(owner, outcome, environment)
@@ -2169,6 +2173,16 @@ module Phronomy
           state: :suspended
         )
         bind_suspended_cancellation(operation.execution_id, state.invocation, delivery.result_task)
+        publish_approval_wait(operation.execution_id, state.invocation, delivery, outcome)
+      end
+
+      def publish_approval_wait(execution_id, invocation, delivery, outcome, notify: true, cancelled: false)
+        if cancelled || invocation.cancellation_requested?
+          cancel_suspended_on_event_loop(execution_id)
+          return
+        end
+        return unless notify
+
         dispatch_approval_listener(delivery.approval_listener, outcome.approval_request)
         callback_error = deliver_terminal(
           delivery.application_listener,
@@ -2180,8 +2194,8 @@ module Phronomy
           :approval_required,
           outcome.result
         )
-        Array(state&.invocation&.config&.fetch(:phronomy_exact_observers, [])).each do |task|
-          fail_task(task, Phronomy::ExecutionRehydrationRequiredError.new("Execution #{operation.execution_id} requires approval"))
+        Array(invocation.config[:phronomy_exact_observers]).each do |task|
+          fail_task(task, Phronomy::ExecutionRehydrationRequiredError.new("Execution #{execution_id} requires approval"))
         end
       end
 

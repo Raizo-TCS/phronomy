@@ -215,6 +215,29 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     @runtime&.shutdown(timeout: 0.03, cancel_grace: 0.2)
   end
 
+  it "reports recovery if the session cannot post its retirement request" do
+    setup_workflow
+    allow(@runtime.event_loop).to receive(:post).and_wrap_original do |post, event|
+      (event.type == :recovery_required) ? false : post.call(event)
+    end
+    @original = @workflow.invoke_async({}, config: {workflow_instance_id: @id})
+    session = take(@sessions)
+    eventually { @registry.workflow_admission_fsm_session_id(@id) == session.id }
+    expect(@workflow.signal(workflow_instance_id: @id, event: :finish)).to be(true)
+    expect { result_of(@original) }.to raise_error(Phronomy::WorkflowTerminalRecoveryError) do |error|
+      @recovery = error.recovery
+    end
+    @owner = @registry.workflow_admission_owner(@id)
+    expect(@owner).not_to be_nil
+    expect_retained(reconcile, outcome: :unavailable)
+    allow(@runtime.event_loop).to receive(:post).and_call_original
+    expect_retained(reconcile, outcome: :unavailable)
+    eventually { @registry.workflow_admission_state(@id) == :recovery_required }
+    expect(reconcile.ownership_state).to eq(:released)
+    expect(@repository.counts[:saves]).to eq(1)
+    expect(@actions.size).to eq(1)
+  end
+
   it "reconciles a real commit through the retained owner without saving or running the graph again" do
     setup_workflow
     start_unknown

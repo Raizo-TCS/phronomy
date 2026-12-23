@@ -167,7 +167,7 @@ module Phronomy
         advance_or_halt
       end
     rescue => error
-      finish_with_error(error)
+      handle_operation_error(error)
     ensure
       # The session owns its context between events. A tracker retained by the
       # state-machine library or VM must not retain that live context as well.
@@ -196,7 +196,7 @@ module Phronomy
 
       fire_and_advance!(event)
     rescue => error
-      finish_with_error(error)
+      handle_operation_error(error)
     ensure
       # fire_and_advance! rebinds the context for the next accepted transition.
       @tracker.context = nil if @tracker
@@ -391,6 +391,7 @@ module Phronomy
       decision = @terminal_policy.decision_for(event)
       case decision.action
       when :complete
+        return finish_with_error(@pending_operation_error) if @pending_terminal_type == :error
         complete_terminal!(@pending_terminal_type)
       when :fail
         finish_with_error(decision.error)
@@ -417,6 +418,17 @@ module Phronomy
       post_terminal_event(terminal_type, @ctx)
     end
 
+    def handle_operation_error(error)
+      return finish_with_error(error) unless @terminal_lifecycle_state == :running &&
+        @terminal_policy.respond_to?(:start_failure)
+      @terminal_lifecycle_state = :awaiting_terminal
+      @pending_terminal_type = :error
+      @pending_operation_error = error
+      @terminal_policy.start_failure(error: error, context: @ctx, event_sink: @event_sink)
+    rescue => failure
+      finish_with_error(failure)
+    end
+
     def finish_with_error(error)
       return if @done
 
@@ -435,6 +447,7 @@ module Phronomy
       )
       return if accepted
 
+      @terminal_policy.retirement_refused(error) if @terminal_policy.respond_to?(:retirement_refused)
       Phronomy::RuntimeSettings.current.logger&.warn(
         "[Phronomy::FSMSession] EventLoop rejected recovery-required event for #{@id}"
       )
@@ -450,6 +463,11 @@ module Phronomy
       )
       return if accepted
 
+      if @terminal_policy.respond_to?(:delivery_refused)
+        @terminal_policy.delivery_refused(Phronomy::RuntimeShutdownError.new(
+          "EventLoop rejected terminal notification for #{@id}"
+        ))
+      end
       Phronomy::RuntimeSettings.current.logger&.warn(
         "[Phronomy::FSMSession] EventLoop rejected terminal event " \
           "#{type.inspect} for #{@id}"

@@ -3,6 +3,10 @@
 ## Status
 
 Accepted on the architecture refactoring branch, 2026-09-23.
+Amended by [069-session-completion-and-approval-cancellation](069-session-completion-and-approval-cancellation.md).
+Managed Agent sessions now use the terminal policy protocol. The amendment
+also describes how retained owners notify callers when recovery is required.
+
 Amends the implementation ownership in
 [ADR-026](026-workflow-runtime-admission-and-durable-terminal-barrier.md).
 Preserves the ordering and failure semantics clarified by

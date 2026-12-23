@@ -18,7 +18,7 @@ module Phronomy
 
       def register(session, result_task, source_name: "#{result_task.name}-source")
         assert_event_loop!
-        @environment.register_observed_session(session, name: source_name) do |invocation, error|
+        finish = lambda do |invocation, error|
           @on_complete.call(
             execution_id: session.context.execution_id,
             result_task: result_task,
@@ -27,17 +27,18 @@ module Phronomy
             fsm_session_id: session.id
           )
         end
+        observer = session.context.save_boundary.observe(finish)
+        @environment.register_observed_session(session, name: source_name, &observer)
         session
       end
 
       def resume(invocation, result_task, resume_event:, resume_phase:,
         source_name: "#{result_task.name}-source")
         assert_event_loop!
-        session = @environment.build_agent_session(
+        session = @environment.build_agent_session(persist_outcome: true,
           invocation: invocation,
           resume_event: resume_event,
-          resume_phase: resume_phase
-        )
+          resume_phase: resume_phase)
         @environment.registry.replace_agent_execution(
           invocation.execution_id,
           invocation: invocation,

@@ -18,6 +18,39 @@ outcome owner. It retains uncertainty without inferring persistence replay from
 the public synchronous callback contract. `TerminalRecovery` and `OutcomeRecovery`
 keep their distinct public result meanings.
 
+## Standalone approval waits
+
+[ADR-069](../decisions/069-session-completion-and-approval-cancellation.md)
+extends outcome recovery to eligible standalone approval waits. It leaves
+the contracts for correlated children, participant writes and approval
+decisions separate.
+
+For example, an Agent asks a human before running a Tool. If the save reply
+and its first readback are both lost, the original caller receives
+`Agent::OutcomeRecoveryError`. Keep its `recovery` reference. Calling
+`reconcile_outcome_async(recovery:)` on that Agent checks what was saved.
+
+| Evidence | Owner action |
+| --- | --- |
+| Exact pre-state | Keep the owner. An explicit `retry_outcome_async(recovery:)` rechecks the evidence before writing the captured proposal. |
+| Exact saved wait | Install the suspended execution. Use the receipt's approval request after application. The failed caller and its listeners stay closed. |
+| Mismatch or unreadable state | Keep responsibility and report `unresolved` or `unavailable`. |
+
+A durable cancellation request has separate authority. For the first
+standalone wait, the original owner can act after transfer is confirmed and
+the previous worker has stopped. Under the original store's transaction and
+Agent guard, compare the execution, root, journal, related state and content
+against the captured evidence, allowing only the requested cancellation marker.
+Start a new cancellation from the actual active or suspended execution.
+Capture that write before submitting its records. If it rolls back, a later
+explicit retry can save only the cancellation. The provider and Tool do not
+run again.
+
+If a previous approval decision exists or another durable change conflicts
+with the evidence, this special transition is unavailable. A request recorded
+after the worker's final read may also arrive after an approval notification.
+The owner can cancel an installed wait, but cannot retract a delivered message.
+
 ## Preserve responsibility after an observation ends
 
 The original Agent owner retains an uncertain terminal operation before exposing its recovery capability. The original caller's observation can then end with an explicit recovery error while the accepted job remains owned. A later recovery request creates a new observation; it does not reopen an earlier failed or cancelled AsyncResult.

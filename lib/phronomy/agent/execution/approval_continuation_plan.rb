@@ -14,16 +14,17 @@ module Phronomy
         @configured = false
         @captured_cancellation = cancel_requested
         @original_token = invocation.config[:cancellation_token]
-        parent = environment.build_agent_session(invocation: invocation,
+        parent = environment.build_agent_session(persist_outcome: true, invocation: invocation,
           resume_event: :resume, resume_phase: :suspended)
         @parent_id = parent.id
         source = Phronomy::AsyncResult.deferred(name: "#{result_task.name}-source")
-        source.on_complete do |value, error|
+        finish = lambda do |value, error|
           @cancellation&.close
           @on_complete.call(execution_id: invocation.execution_id,
             result_task: result_task, invocation: value || invocation,
             error: error, fsm_session_id: parent.id)
         end
+        source.on_complete(&invocation.save_boundary.observe(finish))
         @sessions = [{session: parent, completion: source, accepted: false, unknown: false}]
         invocation.tool_invocations.each do |child|
           event, phase = if child.awaiting_approval?

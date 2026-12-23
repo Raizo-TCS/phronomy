@@ -6,6 +6,8 @@ module Phronomy
     # Construction alone starts no Runtime resources and creates no registry.
     # @api private
     class EngineEnvironment < ExecutionEnvironment
+      include Phronomy::EventLoopSessions
+
       def initialize(runtime: Phronomy::Runtime.instance, receivers: Phronomy::EventLoopReceiver::Registry.new(runtime: runtime))
         @receivers = receivers
         @runtime = runtime
@@ -57,8 +59,8 @@ module Phronomy
         Phronomy::LLMAdapter::AsyncClient.new(adapter: adapter, submitter: self)
       end
 
-      def build_agent_session(invocation:, resume_event: nil, resume_phase: nil)
-        EngineSessionBuilder.build(invocation: invocation, environment: self,
+      def build_agent_session(invocation:, persist_outcome: false, resume_event: nil, resume_phase: nil)
+        EngineSessionBuilder.build(invocation: invocation, environment: self, persist_outcome: persist_outcome,
           event_loop: @runtime.event_loop, resume_event: resume_event, resume_phase: resume_phase)
       end
 
@@ -68,13 +70,12 @@ module Phronomy
           resume_event: resume_event, resume_phase: resume_phase)
       end
 
-      def register_observed_session(session, name:, &on_complete)
-        source = Phronomy::AsyncResult.deferred(name: name)
-        source.on_complete(&on_complete)
-        register_session(session, completion: source)
-      end
-
       def register_session(session, completion:)
+        if session.context.is_a?(AgentInvocation) && (boundary = session.context.save_boundary)
+          return @runtime.event_loop.register(session, completion: completion, receiver: receiver,
+            retirement_handlers: {adopt: boundary.method(:receive_retirement),
+                                  acknowledge: boundary.method(:acknowledge)})
+        end
         @runtime.event_loop.register(session, completion: completion)
       end
     end

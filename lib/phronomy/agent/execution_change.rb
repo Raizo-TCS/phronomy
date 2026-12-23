@@ -62,7 +62,9 @@ module Phronomy
 
       # @api private
       def perform_once
-        if @prepare_outcome
+        if @prepare_outcome && !@participant
+          coordinator.atomic { |scope| prepare_standalone_wait(scope) }
+        elsif @prepare_outcome
           @participant.__send__(:commit_prepared_outcome, self)
         elsif @participant
           @participant.commit(self)
@@ -238,6 +240,19 @@ module Phronomy
           participant: @participant, prepare_outcome: @prepare_outcome, on_preparation: @on_preparation, on_partial: @on_partial, read_facts: read_facts, select_plan: select_plan, approval_selection: @approval_selection)
         @on_planning&.call(planning)
         planning
+      end
+
+      # Stage the complete wait before the first write, including on rollback.
+      def prepare_standalone_wait(scope)
+        prepare_in(scope)
+        assert_prepared_scope!(scope)
+        @used = true
+        plan = @store.participate(scope) do |records|
+          assert_current_execution!(records)
+          @prepare_outcome.call(records, nil, false, @cancel_requested)
+        end
+        input = TerminalPersistenceEvidence::CapturedInput.standalone(plan, before: @before, persistence: @store)
+        apply_prepared_outcome_in(scope, input)
       end
 
       def apply_prepared_outcome_in(scope, input)

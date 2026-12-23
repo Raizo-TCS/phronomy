@@ -85,6 +85,38 @@ RSpec.describe "Group 30: Approval Resume", :integration do
       expect(approvals).to be_empty
     end
 
+    it "suppresses approval if cancellation reached the owner after the save but before publication" do
+      saved = Queue.new
+      release = Queue.new
+      received = Queue.new
+      allow_any_instance_of(Phronomy::Agent::ExecutionOutcomeCommitter)
+        .to receive(:commit_outcome).and_wrap_original do |write, operation, **options|
+          outcome = write.call(operation, **options)
+          if outcome.type == :suspended
+            saved << outcome.execution.execution_id
+            release.pop
+          end
+          outcome
+        end
+      allow_any_instance_of(Phronomy::Agent::ExecutionCancellation)
+        .to receive(:deliver_on_event_loop).and_wrap_original do |deliver, command|
+          deliver.call(command)
+          received << command.execution_id
+        end
+
+      token = Phronomy::Concurrency::CancellationToken.new
+      original = agent.invoke_async("Please use the approval tool", config: {cancellation_token: token})
+      id = Timeout.timeout(5) { saved.pop }
+      expect(agent.cancel_async(id).wait_result(timeout: 5).cancellation_requested).to be(true)
+      expect(Timeout.timeout(5) { received.pop }).to eq(id)
+      release << true
+      expect { original.wait_result(timeout: 5) }.to raise_error(Phronomy::CancellationError)
+      expect(approvals).to be_empty
+      expect(agent.persistence.executions.load(id).status).to eq(:cancelled)
+    ensure
+      release << true
+    end
+
     it "keeps invoke_async pending while the execution is durably suspended" do
       task = agent.invoke_async("Please use the approval tool")
       request = approvals.pop

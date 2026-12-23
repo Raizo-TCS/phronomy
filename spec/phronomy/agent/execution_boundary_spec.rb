@@ -68,12 +68,15 @@ RSpec.describe "Agent-owned execution boundary" do
     token = Phronomy::Concurrency::CancellationToken.new
     coordinator = double("coordinator")
     expect(coordinator).to receive(:deliver_on_event_loop).with(an_instance_of(Phronomy::Agent::ExecutionCancellation::Command))
-    state = double("state", coordinator: coordinator, agent: double("agent", agent_id: "agent-1"), invocation: double("invocation", config: {cancellation_token: token}))
+    agent = double("agent", agent_id: "agent-1")
+    invocation = Phronomy::Agent::AgentInvocation.new(agent: agent, input: "run", config: {cancellation_token: token})
+    state = double("state", coordinator: coordinator, agent: agent, invocation: invocation)
     allow(registry).to receive(:agent_execution_state).with("execution-1").and_return(state)
     allow(control_receiver).to receive(:post) { |command| command.coordinator.deliver_on_event_loop(command) }
     expect(Phronomy::Agent::ExecutionEnvironment).not_to receive(:current)
     Phronomy::Agent::ExecutionCancellation.signal("execution-1", "agent-1", environment: environment)
     expect(token).to be_cancelled
+    expect(invocation).to be_cancellation_requested
   end
 
   it "does not deliver cancellation to a different Agent owner" do
@@ -81,10 +84,13 @@ RSpec.describe "Agent-owned execution boundary" do
     control_receiver = double("receiver")
     environment = double("environment", registry: registry, receiver: control_receiver)
     token = Phronomy::Concurrency::CancellationToken.new
-    state = double("state", agent: double("agent", agent_id: "other-agent"), invocation: double("invocation", config: {cancellation_token: token}))
+    agent = double("agent", agent_id: "other-agent")
+    invocation = Phronomy::Agent::AgentInvocation.new(agent: agent, input: "run", config: {cancellation_token: token})
+    state = double("state", agent: agent, invocation: invocation)
     allow(registry).to receive(:agent_execution_state).and_return(state)
     allow(control_receiver).to receive(:post) { |command| command.coordinator.deliver_on_event_loop(command) }
     Phronomy::Agent::ExecutionCancellation.signal("execution-1", "agent-1", environment: environment)
     expect(token).not_to be_cancelled
+    expect(invocation).not_to be_cancellation_requested
   end
 end

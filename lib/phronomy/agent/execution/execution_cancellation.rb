@@ -20,7 +20,7 @@ module Phronomy
       def deliver_on_event_loop(command)
         state = @environment.registry.agent_execution_state(command.execution_id)
         return unless state && state.agent.agent_id == command.agent_id
-        state.invocation&.config&.fetch(:cancellation_token, nil)&.cancel!
+        state.invocation&.request_cancellation!
         state.coordinator.deliver_on_event_loop(command)
       end
     end

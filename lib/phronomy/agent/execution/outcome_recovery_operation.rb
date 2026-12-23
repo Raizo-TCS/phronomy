@@ -36,7 +36,9 @@ module Phronomy
         @evidence = @planning = @preparation = @prepared_input = @intended = @confirmation = @execution_observation = @captured_observation = nil
         @saved_outcome = @approval_request = @suspension_task = nil
         @original_error = @last_error = nil
-        @uncertain = @initial_delivered = @captured_cancellation_requested = false
+        @uncertain = @captured_cancellation_requested = false
+        @save_delivery = :pending
+        @waiting_observers = []
         @submission_state = :unknown
         @application_state, @ownership_state = :pending, :retained
       end
@@ -195,12 +197,52 @@ module Phronomy
         failure
       end
 
+      # Cancellation is a command in its own right. Never convert a read-only
+      # reconciliation or a persistence-only retry into a different write.
+      def request_wait_cancellation
+        return unless @command&.standalone_approval_wait?
+        @cancel_wait = true
+        progress_wait_cancellation
+      end
+
+      # An observation can fail before Engine has acknowledged the transfer.
+      # This field is accessed only on the original serial owner.
+      def await_transfer(policy, error)
+        @pending_transfer = policy
+        mark_uncertain_on_owner(error)
+        @waiting_observers.shift(@waiting_observers.size).each do |observer, _kind|
+          observer.complete(unavailable_result(error))
+        end
+      end
+
+      def confirm_transfer(policy)
+        return unless @pending_transfer.equal?(policy)
+        @pending_transfer = nil
+        @save_delivery = :finished
+        progress_wait_cancellation
+        true
+      end
+
       def retain_original_waiters(waiters)
         @mutex.synchronize { @original_waiters |= waiters }
         acknowledge_original_if_quiet
       end
 
       private
+
+      def progress_wait_cancellation
+        return unless @cancel_wait && @save_delivery == :finished && @registry&.owns_terminal_operation?(self)
+        return unless @registry.agent_execution_quiescent?(execution_id)
+        ready = @mutex.synchronize do
+          @uncertain && !@confirmation && @evidence&.first_standalone_wait? &&
+            @attempts.quiescent_locked? && !@attempts.active_snapshot_locked
+        end
+        return unless ready
+
+        @cancel_wait = false
+        observer = Phronomy::AsyncResult.deferred(name: "agent-cancel-wait:#{recovery_id}")
+        begin_recovery_attempt(observer, :cancel_wait)
+      end
 
       def acknowledge_original_if_quiet
         waiters = @mutex.synchronize { (@uncertain && @attempts.snapshot_locked(nil)[:physical]) ? @original_waiters.dup : [] }
@@ -222,6 +264,11 @@ module Phronomy
             on_prepared: method(:capture_prepared_input), on_preparation: method(:capture_preparation),
             on_planning: method(:capture_planning),
             on_observation: method(:capture_observation))
+          if @command.standalone_approval_wait? && result.type == :suspended
+            # The durable request can precede delivery of its owner signal.
+            cancelled = @persistence.cancellation_requested?(agent_id: agent_id, execution_id: execution_id)
+            @mutex.synchronize { @captured_cancellation_requested ||= cancelled }
+          end
           capture_worker(id, result, nil)
           result
         rescue Exception => error # rubocop:disable Lint/RescueException
@@ -341,25 +388,36 @@ module Phronomy
         refresh_attempt(nil)
         slot, uncertain = @mutex.synchronize { [@attempts.snapshot_locked(nil), @uncertain] }
         return unless slot[:logical]
-        return if @mutex.synchronize { @initial_delivered || @ownership_state == :released }
+        return progress_wait_cancellation unless @save_delivery == :pending && !released?
         return if !slot[:physical] && !slot[:error] && !uncertain
-        if slot[:error] || uncertain
-          error = slot[:error] || @last_error || Phronomy::Error.new("Agent #{recovery_kind} save requires explicit recovery")
-          mark_uncertain_on_owner(error)
-          @mutex.synchronize { @initial_delivered = true }
-          return
+        error = slot[:error]
+        error ||= @last_error || Phronomy::Error.new("Agent #{recovery_kind} save requires explicit recovery") if uncertain
+        @save_delivery = :publishing
+        @environment.publish_save(@command, error) do |delivery_error|
+          publish_initial(slot, error || delivery_error)
         end
-        @mutex.synchronize { @initial_delivered = true }
+      rescue => error
+        mark_uncertain_on_owner(error)
+      end
+
+      def publish_initial(slot, error)
+        @save_delivery = :finished
+        return mark_uncertain_on_owner(error) if error
         remember_post(slot[:result])
         apply_confirmation
       rescue => error
         mark_uncertain_on_owner(error)
+      ensure
+        @waiting_observers.shift(@waiting_observers.size).each do |observer, kind|
+          observe_on_owner(observer, kind)
+        end
       end
 
       def mark_uncertain_on_owner(error)
         failure = fail_original(error)
         coordinator = @mutex.synchronize { @coordinator }
         coordinator&.send(:terminal_recovery_failed_on_event_loop, self, failure)
+        progress_wait_cancellation
         failure
       end
 
@@ -373,8 +431,18 @@ module Phronomy
         unless registry&.owns_terminal_operation?(self)
           return observer.complete(unavailable_result(Phronomy::Error.new("Agent #{recovery_kind} recovery owner no longer matches")))
         end
+        if @pending_transfer
+          @pending_transfer.request_transfer
+          return observer.complete(unavailable_result(Phronomy::Error.new("Session retirement is not confirmed")))
+        end
         unless physical
           return observer.complete(unavailable_result(Phronomy::Error.new("Original Agent save is still physically active")))
+        end
+        # The original Ready may have been refused. Even then, observe the
+        # session's completion or transfer before applying a recovered result.
+        unless @save_delivery == :finished
+          @waiting_observers << [observer, kind]
+          return deliver_initial
         end
         return observe_active_attempt(observer, active, kind) if active
         if @mutex.synchronize { @confirmation == :committed }
@@ -447,6 +515,16 @@ module Phronomy
             raise Phronomy::Error, "Complete Agent outcome proposal could not construct its persistence proof" unless evidence
             capture_evidence(evidence)
           end
+          if kind == :cancel_wait
+            next evidence.cancel_wait(persistence: persistence, command: @command, committer: @committer) do |proof, outcome|
+              # From this point, even a lost commit reply refers to the new
+              # cancellation. A later retry may replay only these exact bytes.
+              @mutex.synchronize do
+                @evidence = proof
+                @intended = outcome
+              end
+            end
+          end
           evidence.public_send(kind, persistence: persistence, original_error: @original_error)
         end
         watch(id)
@@ -511,6 +589,8 @@ module Phronomy
         end
       rescue => error
         @attempts.retire(id).each { |observer| observer.complete(unavailable_result(error)) }
+      ensure
+        progress_wait_cancellation
       end
 
       def remember_post(outcome)

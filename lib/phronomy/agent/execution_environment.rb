@@ -47,6 +47,17 @@ module Phronomy
         end
       end
 
+      # Route through the original invocation. Sessionless work has its own owner.
+      def publish_save(command, error, &publish)
+        state = registry.agent_execution_state(command.execution_id) if command.state_required
+        boundary = state&.invocation&.save_boundary
+        return publish.call unless boundary&.waiting_for?(command.fsm_session_id)
+        return if boundary.deliver(error, &publish)
+        boundary.delivery_refused(Phronomy::ExecutionRehydrationRequiredError.new(
+          "Terminal result delivery rejected for #{command.execution_id}"
+        ))
+      end
+
       def receiver = raise(NotImplementedError)
       def existing_receiver = raise(NotImplementedError)
       def registry = receiver.registry
@@ -59,10 +70,11 @@ module Phronomy
       def submit(**options, &operation) = raise(NotImplementedError)
       def submit_authorization(timeout:, cancellation_token:, &operation) = raise(NotImplementedError)
       def build_llm_client(adapter:) = raise(NotImplementedError)
-      def build_agent_session(invocation:, resume_event: nil, resume_phase: nil) = raise(NotImplementedError)
+      def build_agent_session(invocation:, persist_outcome: false, resume_event: nil, resume_phase: nil) = raise(NotImplementedError)
       def build_tool_session(invocation:, parent_sink:, resume_event: nil, resume_phase: nil) = raise(NotImplementedError)
       def register_observed_session(session, name:, &on_complete) = raise(NotImplementedError)
       def register_session(session, completion:) = raise(NotImplementedError)
+      def retire_session(fsm_session_id:, error:) = raise(NotImplementedError)
     end
   end
 end

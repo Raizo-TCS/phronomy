@@ -5,6 +5,8 @@ module Phronomy
   # transition compilation do not start workers or register execution state.
   # @api private
   class WorkflowEngineEnvironment < WorkflowExecutionEnvironment
+    include Phronomy::EventLoopSessions
+
     def initialize(runtime: Phronomy::Runtime.instance, receivers: Phronomy::EventLoopReceiver::Registry.new(runtime: runtime))
       @receivers = receivers
       @runtime = runtime
@@ -43,12 +45,6 @@ module Phronomy
         terminal_policy: persist && WorkflowTerminalPolicy.new(persist: persist))
     end
 
-    def register_observed_session(session, name:, &on_complete)
-      source = Phronomy::AsyncResult.deferred(name: name)
-      source.on_complete(&on_complete)
-      register_session(session, completion: source)
-    end
-
     def register_session(session, completion:)
       target = receiver
       @runtime.event_loop.register(session, completion: completion, receiver: target, retirement_handlers: {
@@ -56,13 +52,6 @@ module Phronomy
         acknowledge: target.registry.method(:acknowledge_retained_retirement),
         stopped_owner: target.registry.method(:stopped_terminal_owner_locked)
       })
-    end
-
-    def retire_session(fsm_session_id:, error:)
-      @runtime.__event_loop_if_initialized&.post(Phronomy::Event.new(
-        type: :recovery_required, target_id: Phronomy::EventLoop::SYSTEM_CHANNEL_ID,
-        payload: {fsm_session_id: fsm_session_id, error: error}
-      )) || false
     end
 
     def subscribe_cancellation(token, &callback)
