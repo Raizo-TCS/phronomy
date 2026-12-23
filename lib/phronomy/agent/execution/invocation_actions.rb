@@ -281,12 +281,7 @@ module Phronomy
 
         children.reject(&:terminal?).each do |child|
           session = environment.build_tool_session(invocation: child, parent_sink: parent_event_sink)
-          register_child_session(
-            environment,
-            child,
-            session,
-            parent_event_sink
-          )
+          environment.register_session(session, completion: ExecutionSessionRunner.tool_completion(child, parent_event_sink))
         end
         invocation
       end
@@ -317,7 +312,7 @@ module Phronomy
             resume_phase: :authorized
           )
           begin
-            register_child_session(environment, child, session, event_sink)
+            environment.register_session(session, completion: ExecutionSessionRunner.tool_completion(child, event_sink))
           rescue => error
             child.mark_framework_failed!(error)
             event_sink.post(:tool_failed, {tool_invocation_id: child.id})
@@ -326,20 +321,6 @@ module Phronomy
         post_session_event!(event_sink, :tool_dispatch_prepared, nil)
         invocation
       end
-
-      def self.register_child_session(environment, child, session, parent_event_sink)
-        completion = Phronomy::AsyncResult.deferred(name: "tool-session:#{child.id}")
-        completion.on_complete do |_result, error|
-          next unless error
-
-          # Tool FSMSession completion is settled by EventLoop, so this callback
-          # also executes on EventLoop and remains inside the single-writer domain.
-          child.mark_framework_failed!(error)
-          parent_event_sink.post(:tool_failed, {tool_invocation_id: child.id})
-        end
-        environment.register_session(session, completion: completion)
-      end
-      private_class_method :register_child_session
 
       def self.recording_tool_results_action(invocation)
         invocation.record_tool_results!

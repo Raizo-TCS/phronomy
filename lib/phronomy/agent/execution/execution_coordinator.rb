@@ -1898,18 +1898,22 @@ module Phronomy
           raise Phronomy::Error, "Agent terminal recovery ownership could not be released"
         end
         clear_suspended_cancellation if @suspended_cancellation&.first == command.execution_id
-        event_type, result = retained_terminal_delivery(outcome, delivery)
-        callback_error = if ordinary_delivery
+        publish_terminal_outcome(environment, command, delivery, outcome, notify: ordinary_delivery)
+      end
+
+      # Both paths release ownership before delivery. A recovered result must
+      # settle current waiters without calling a closed observer again.
+      def publish_terminal_outcome(environment, command, delivery, outcome, notify: true)
+        event_type, result = terminal_delivery(outcome, delivery)
+        callback_error = if notify
           payload = (outcome.type == :failed) ? {error: outcome.error} : result
           deliver_terminal(delivery.application_listener, event_type, payload)
         end
-        # A closed observer is never reopened; only ordinary delivery invokes
-        # its application listener, including the original Handoff payload.
         settle_execution_waiters(environment, command.execution_id, delivery.result_task,
           callback_error, event_type, result, outcome.error, registered: command.state_required)
       end
 
-      def retained_terminal_delivery(outcome, delivery)
+      def terminal_delivery(outcome, delivery)
         case outcome.type
         when :failed then [terminal_event_type(outcome.error), nil]
         when :handed_off
@@ -1938,14 +1942,8 @@ module Phronomy
             # wait authority when only the local release reply was lost.
             raise error unless owner.released?
           end
-          if ordinary_delivery && delivery.result_task.is_a?(OperationResult)
-            delivery.result_task.coordination_wait_execution_id = command.execution_id
-          end
-          if !ordinary_delivery || delivery.result_task.is_a?(FrameworkRecoveryTask)
-            @recovered_coordination_wait = RecoveredCoordinationWait.new(self, command.execution_id, outcome.execution.execution_revision)
-          end
-          terminal_waiters(environment, command.execution_id, delivery.result_task,
-            registered: true).each { |task| fail_task(task, outcome.error) }
+          publish_coordination_wait(environment, command.execution_id, delivery.result_task, outcome,
+            notify: ordinary_delivery, registered: true)
         else
           apply_retained_approval_wait(owner, outcome, state, environment, command, delivery, ordinary_delivery)
         end
@@ -2053,14 +2051,12 @@ module Phronomy
           output_blocked: invocation ? invocation.output_blocked? : false,
           block_error: invocation&.block_error,
           invocation_error: invocation&.error,
-          handoff: handoff_terminal_view(invocation&.handoff_request),
+          handoff: invocation&.handoff_request,
           callback_failure: invocation&.callback_failure,
           source_error: source_error,
           cancel_requested: invocation&.config&.fetch(:cancellation_token, nil)&.cancelled? || false
         )
       end
-
-      def handoff_terminal_view(request) = request
 
       def empty_runtime_snapshot
         {llm_results: [].freeze, runtime_events: [].freeze, active_call: nil}.freeze
@@ -2092,15 +2088,14 @@ module Phronomy
         outcome = ready.outcome
         case outcome.type
         when :coordination_wait
-          release_coordination_wait_on_event_loop(ready, state, environment)
+          release_terminal_ownership(environment, operation.execution_id, state)
+          publish_coordination_wait(environment, operation.execution_id, delivery.result_task, outcome,
+            notify: true, registered: operation.state_required)
         when :suspended
           suspend_execution_on_event_loop(ready, state, environment)
-        when :completed
-          deliver_completed_execution_on_event_loop(ready, state, environment)
-        when :handed_off
-          deliver_handoff_on_event_loop(ready, state, environment)
-        when :failed
-          deliver_failed_execution_on_event_loop(ready, state, environment)
+        when :completed, :handed_off, :failed
+          release_terminal_ownership(environment, operation.execution_id, state)
+          publish_terminal_outcome(environment, operation, delivery, outcome)
         else
           fail_task(
             delivery.result_task,
@@ -2149,18 +2144,15 @@ module Phronomy
         end
       end
 
-      def release_coordination_wait_on_event_loop(ready, state, environment)
-        operation = ready.operation
-        delivery = ready.delivery
-        outcome = ready.outcome
-        release_terminal_ownership(environment, operation.execution_id, state)
-        if delivery.result_task.is_a?(OperationResult)
-          delivery.result_task.coordination_wait_execution_id = operation.execution_id
-        elsif delivery.result_task.is_a?(FrameworkRecoveryTask)
-          @recovered_coordination_wait = RecoveredCoordinationWait.new(self, operation.execution_id, outcome.execution.execution_revision)
+      def publish_coordination_wait(environment, execution_id, result_task, outcome, notify:, registered:)
+        if notify && result_task.is_a?(OperationResult)
+          result_task.coordination_wait_execution_id = execution_id
+        elsif !notify || result_task.is_a?(FrameworkRecoveryTask)
+          @recovered_coordination_wait = RecoveredCoordinationWait.new(self, execution_id, outcome.execution.execution_revision)
         end
-        terminal_waiters(environment, operation.execution_id, delivery.result_task,
-          registered: operation.state_required).each { |task| fail_task(task, outcome.error) }
+        terminal_waiters(environment, execution_id, result_task, registered: registered).each do |task|
+          fail_task(task, outcome.error)
+        end
       end
 
       def suspend_execution_on_event_loop(ready, state, environment)
@@ -2237,51 +2229,6 @@ module Phronomy
       rescue Phronomy::AgentBusyError
         # A resume/terminal transition already owns this suspended boundary.
         nil
-      end
-
-      def deliver_completed_execution_on_event_loop(ready, state, environment)
-        operation = ready.operation
-        delivery = ready.delivery
-        outcome = ready.outcome
-        release_terminal_ownership(environment, operation.execution_id, state)
-        callback_error = deliver_terminal(delivery.application_listener, :done, outcome.result)
-        settle_execution_waiters(
-          environment, operation.execution_id, delivery.result_task,
-          callback_error, :done, outcome.result, registered: operation.state_required
-        )
-      end
-
-      def deliver_handoff_on_event_loop(ready, state, environment)
-        operation = ready.operation
-        delivery = ready.delivery
-        outcome = ready.outcome
-        release_terminal_ownership(environment, operation.execution_id, state)
-        result = outcome.result.merge(
-          handoff_request: delivery.handoff_request,
-          _phronomy_handoff_manifest: delivery.handoff_manifest
-        ).freeze
-        callback_error = deliver_terminal(delivery.application_listener, :handoff, result)
-        settle_execution_waiters(
-          environment, operation.execution_id, delivery.result_task,
-          callback_error, :handoff, result, registered: operation.state_required
-        )
-      end
-
-      def deliver_failed_execution_on_event_loop(ready, state, environment)
-        operation = ready.operation
-        delivery = ready.delivery
-        outcome = ready.outcome
-        release_terminal_ownership(environment, operation.execution_id, state)
-        type = terminal_event_type(outcome.error)
-        callback_error = deliver_terminal(
-          delivery.application_listener,
-          type,
-          error: outcome.error
-        )
-        settle_execution_waiters(
-          environment, operation.execution_id, delivery.result_task,
-          callback_error, type, nil, outcome.error, registered: operation.state_required
-        )
       end
 
       def release_terminal_ownership(environment, execution_id, state)
