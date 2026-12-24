@@ -3,6 +3,8 @@
 require "spec_helper"
 
 RSpec.describe "Engine execution receiver lifecycle (ADR-042; F0/F3/F4, no X0)" do
+  include EventLoopExit
+
   let(:runtime) { Phronomy::Runtime.new }
   let(:event_loop) { runtime.event_loop }
   let(:receiver_class) do
@@ -36,6 +38,8 @@ RSpec.describe "Engine execution receiver lifecycle (ADR-042; F0/F3/F4, no X0)" 
       def idle?
         !@held
       end
+
+      def stopped_cleanup_ready_locked? = !@held
 
       define_method(:shutdown) do |error:|
         @stopped << [error, observed_runtime.__event_loop_if_initialized.current?, observed_runtime.__event_loop_if_initialized.thread_alive?]
@@ -174,6 +178,73 @@ RSpec.describe "Engine execution receiver lifecycle (ADR-042; F0/F3/F4, no X0)" 
     expect(take(receiver.stopped)).to eq([nil, false, false])
   ensure
     receiver.release << true
+  end
+
+  [:before_exit, :final_timers, :after_dispatch].each do |point|
+    it "notifies each receiver once when the shutdown deadline expires at #{point}" do
+      pause_dispatcher_at(point)
+      target = receiver
+      original = stop_at_pause(runtime) do |result|
+        expect(result.event_loop_status).to eq(:cancel_timeout)
+        expect(result).not_to be_cleanup_complete
+        expect(runtime.reconcile_shutdown).not_to be_cleanup_complete
+        expect(target.stopped).to be_empty
+      end
+
+      expect(target.stopped.size).to eq(1) unless point == :after_dispatch
+      2.times do
+        report = runtime.reconcile_shutdown
+        expect(report.original_shutdown).to equal(original)
+        expect(report).to be_cleanup_complete
+      end
+      expect(runtime.shutdown).to equal(original)
+      expect(original).not_to be_cleanup_complete
+      error, owner, alive = target.stopped.pop(true)
+      expect(error).to be_a(Phronomy::RuntimeShutdownError)
+      on_dispatcher = point != :after_dispatch
+      expect([owner, alive]).to eq([on_dispatcher, on_dispatcher])
+      expect(target.stopped).to be_empty
+    end
+  end
+
+  it "leaves an in-flight dispatcher failure notification with its original owner" do
+    target = receiver
+    event_loop.instance_variable_get(:@thread).report_on_exception = false
+    entered, release = Queue.new, Queue.new
+    allow(target).to receive(:shutdown).and_wrap_original do |notify, **options|
+      entered << true
+      release.pop(timeout: 5) || raise("missing notification release")
+      notify.call(**options)
+    end
+    expect(target.post(:explode)).to be(true)
+    take(entered)
+    original = runtime.shutdown(timeout: 0, cancel_grace: 0.2)
+    expect(original).not_to be_cleanup_complete
+    expect(runtime.reconcile_shutdown).not_to be_cleanup_complete
+    expect(target.stopped).to be_empty
+    release << true
+    Timeout.timeout(3) { Thread.pass while event_loop.thread_alive? }
+    2.times { expect(runtime.reconcile_shutdown.original_shutdown).to equal(original) }
+    error, owner, alive = target.stopped.pop(true)
+    expect(error).to be_a(IOError)
+    expect([owner, alive]).to eq([true, true])
+    expect(target).to have_received(:shutdown).once
+  ensure
+    release&.push(true)
+  end
+
+  it "keeps a late shutdown failure visible without repeating receiver notifications" do
+    pause_dispatcher_at(:final_timers)
+    receiver.fail_shutdown = true
+    later = receivers.fetch_or_register(Class.new(receiver_class))
+    original = stop_at_pause(runtime)
+    2.times do
+      report = runtime.reconcile_shutdown
+      expect(report.original_shutdown).to equal(original)
+      expect(report.blockers).to include(:receiver_custody_unverified)
+    end
+    expect(receiver.stopped.size).to eq(1)
+    expect(later.stopped.size).to eq(1)
   end
 
   it "does not let a continuation acquire a new admission while draining" do

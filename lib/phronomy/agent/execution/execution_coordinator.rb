@@ -77,6 +77,7 @@ module Phronomy
         :coordinator, :execution_id, :expected_execution_revision,
         :result_task, :load_completion
       )
+      RestoreApprovalWait = Data.define(:coordinator, :execution_id, :invocation)
       ContinueRecoveredCommand = Data.define(
         :coordinator, :execution_id, :expected_execution_revision,
         :continuation, :invocation, :runtime_projection, :result_task, :error
@@ -305,6 +306,8 @@ module Phronomy
           begin_start_on_event_loop(command)
         when RecoverPreparationCommand
           recover_preparation_on_event_loop(command)
+        when RestoreApprovalWait
+          restore_approval_wait(command)
         when ContinueRecoveredCommand
           continue_recovered_on_event_loop(command)
         when SessionFinishedCommand
@@ -1277,8 +1280,7 @@ module Phronomy
         if task.is_a?(ApprovalOperation) && task.parent_wait
           !binding && task.hosted_context && task.parent_wait.current?
         else
-          # Rehydration installs the exact suspended invocation and admission
-          # without an original observation to bind. Preserve that distinction.
+          # Coordinated waits may have no local cancellation observer.
           !binding || (binding[0].to_s == state.execution_id.to_s && binding[1].equal?(state.invocation))
         end
       end
@@ -2189,6 +2191,14 @@ module Phronomy
         Array(invocation.config[:phronomy_exact_observers]).each do |task|
           fail_task(task, Phronomy::ExecutionRehydrationRequiredError.new("Execution #{execution_id} requires approval"))
         end
+      end
+
+      # The load result belongs to the caller loading this Agent. A restored
+      # standalone wait needs its own completion for the terminal write.
+      def restore_approval_wait(command)
+        task = Phronomy::AsyncResult.deferred(name: "restored-approval:#{command.execution_id}")
+        bind_suspended_cancellation(command.execution_id, command.invocation, task)
+        cancel_suspended_on_event_loop(command.execution_id) if command.invocation.cancellation_requested?
       end
 
       # Suspension closes the FSM session, but not the logical execution.

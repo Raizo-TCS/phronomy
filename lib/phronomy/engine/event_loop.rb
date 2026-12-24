@@ -48,6 +48,7 @@ module Phronomy
       @execution_deliveries = {}
       @session_receivers = {}
       @dispatching_delivery = nil
+      @receiver_shutdown_pending = false
       @receiver_shutdown_error = nil
       @unaccepted_retirements = {}
       @fsms = {}
@@ -184,6 +185,18 @@ module Phronomy
       @lifecycle_mutex.synchronize do
         @receiver_shutdown_error.nil? && @unaccepted_retirements.empty?
       end
+    end
+
+    # Management can claim a normal exit only after the dispatcher has
+    # stopped. A join timeout may defer that claim until reconciliation.
+    # @api private
+    def __finish_joined_receivers
+      error = @lifecycle_mutex.synchronize do
+        return if thread_alive? || !@receiver_shutdown_pending
+        @receiver_shutdown_pending = false
+        @abort_error
+      end
+      shutdown_receivers(error)
     end
 
     # A joined original dispatcher cannot deliver more commands. Pool shutdown
@@ -422,9 +435,9 @@ module Phronomy
             @abort_error = Phronomy::RuntimeShutdownError.new(
               "EventLoop drain deadline expired; retained work requires recovery"
             )
-            # Cooperative stop: an executing callback is never interrupted.
-            # Once it returns, the owner retires queued/live transport work.
-            @queue.push(STOP)
+            # An executing callback finishes cooperatively. A dispatcher
+            # that has already handed off cleanup no longer reads the queue.
+            @queue.push(STOP) unless @receiver_shutdown_pending
           end
           :cancel_timeout
         elsif state == :failed
@@ -484,11 +497,14 @@ module Phronomy
         dispatch(event)
         check_dispatch_time(dispatch_start_ns, event)
       end
-      if @abort_error
-        cleanup_abandoned_work(@abort_error)
-      else
-        fire_due_timers
+      fire_due_timers unless @abort_error
+      # A deadline can expire during the last callback. Decide who owns
+      # receiver shutdown under the same lock that records the timeout.
+      error = @lifecycle_mutex.synchronize do
+        @receiver_shutdown_pending = @abort_error.nil?
+        @abort_error
       end
+      cleanup_abandoned_work(error) if error
     rescue => error
       notify_unexpected_dispatcher_failure(error)
       raise
@@ -757,7 +773,7 @@ module Phronomy
         @thread = nil
         @idle_cond.broadcast
       end
-      shutdown_receivers(nil)
+      __finish_joined_receivers
       @receiver_shutdown_error ? :failed : status
     end
 

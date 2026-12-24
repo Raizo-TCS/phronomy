@@ -6,7 +6,10 @@ require_relative "support/llm_stub"
 require "timeout"
 
 RSpec.describe "Standalone hosted approval", :integration do
-  let(:klass) { IntegrationFactors.approval_resume_agent(IntegrationFactors.approval_tool(result_value: "applied")) }
+  include EventLoopExit
+
+  let(:tool) { IntegrationFactors.approval_tool(result_value: "applied") }
+  let(:klass) { IntegrationFactors.approval_resume_agent(tool) }
   let(:events) { Queue.new }
   let(:agent) { klass.new(on_event: ->(event) { events << event.payload.fetch(:request) if event.type == :approval_required }) }
   let(:reservation) { Phronomy::Agent::ReservedExecution.new(agent_id: agent.agent_id, execution_id: SecureRandom.uuid) }
@@ -16,7 +19,7 @@ RSpec.describe "Standalone hosted approval", :integration do
   let(:token) { Phronomy::Concurrency::CancellationToken.new }
 
   def start
-    LLMStub.activate(responses: [LLMStub.tool_call_response("approval_required_tool", {query: "check"}), "approved"])
+    @provider = LLMStub.activate(responses: [LLMStub.tool_call_response("approval_required_tool", {query: "check"}), "approved"])
     handle = agent.start_hosted(reservation: reservation, input: "run", config: {cancellation_token: token})
     [handle, Timeout.timeout(8) { events.pop }]
   end
@@ -62,6 +65,56 @@ RSpec.describe "Standalone hosted approval", :integration do
     agent.persistence.request_cancellation(agent_id: agent.agent_id, execution_id: request.execution_id)
     expect { handle.detach!(approval_request_id: request.id) }.to raise_error(Phronomy::AgentBusyError)
     expect(agent.persistence.standalone_approval_wait(agent_id: agent.agent_id, execution_id: request.execution_id)).to be_nil
+  end
+
+  [:before_load, :after_load].each do |ordering|
+    it "finishes a detached wait without an answer when cancelled #{ordering}" do
+      effects = Queue.new
+      tool.define_method(:execute) { |query:| effects << query }
+      handle, request = start
+      id = request.execution_id
+      store = agent.persistence
+      handle.detach!(approval_request_id: request.id)
+      if ordering == :before_load
+        store.request_cancellation(agent_id: agent.agent_id, execution_id: id)
+      end
+
+      delivered = Queue.new
+      owner = klass.load(agent.agent_id, persistence: store, on_event: ->(event) { delivered << event })
+      if ordering == :after_load
+        approval = delivered.pop(true)
+        expect(approval.type).to eq(:approval_required)
+        expect(approval.payload.fetch(:request).id).to eq(request.id)
+        expect(owner.cancel_async(id).wait_result(timeout: 3).cancellation_requested).to be(true)
+      end
+      expect(delivered.pop(timeout: 3)&.type).to eq(:cancelled)
+      expect(store.executions.load(id).status).to eq(:cancelled)
+      expect(owner.cancel_async(id).wait_result(timeout: 3).status).to eq(:cancelled)
+      expect(delivered).to be_empty
+      expect(effects).to be_empty
+      expect(@provider.calls.size).to eq(1)
+      expect(owner.unload!).to be(true)
+    end
+  end
+
+  it "settles the original hosted handle when shutdown expires during the final timer pass" do
+    pause_dispatcher_at(:final_timers)
+    handle, request = start
+    store = agent.persistence
+    completions = Queue.new
+    handle.on_complete { |_, error| completions << error }
+    runtime = Phronomy::Runtime.instance
+    original = stop_at_pause(runtime)
+
+    expect(original.event_loop_status).to eq(:cancel_timeout)
+    expect(completions.size).to eq(1)
+    expect { handle.wait_result(timeout: 1) }.to raise_error(Phronomy::RuntimeShutdownError) { |error|
+      expect(error).to equal(completions.pop(true))
+    }
+    expect(store.executions.load(request.execution_id).status).to eq(:suspended)
+    expect(@provider.calls.size).to eq(1)
+    expect(runtime.reconcile_shutdown.original_shutdown).to equal(original)
+    expect(completions).to be_empty
   end
 
   it "keeps the owner and its wait available when the EventLoop rejects detach" do

@@ -54,6 +54,17 @@ one lock. After a clean join, receiver cleanup invalidates retained state;
 a failing receiver makes Runtime cleanup incomplete. Dispatcher failure instead
 notifies receivers on the failing loop thread with the original error.
 
+After the final timer pass, the dispatcher checks whether management recorded
+a join timeout. If the timeout occurred during a callback, the dispatcher lets it finish,
+settles abandoned work and notifies each receiver once with
+`RuntimeShutdownError`. It never interrupts the running callback.
+
+If the dispatcher already handed notification to management when the join
+timed out, call `runtime.reconcile_shutdown` after the thread exits. That call
+delivers the outstanding notification once. An earlier call while the thread
+is alive leaves it pending. The original `:cancel_timeout` report stays
+incomplete. A delivered notification alone does not prove that the Runtime
+has released all resources or that a suspended execution has finished.
 
 ## Live state and durable state
 
@@ -956,6 +967,15 @@ For example, worker A starts a fresh reservation with `agent.start_hosted(reserv
 An incorrect or stale approval, outstanding physical work, concurrent operation, live scope or durable retention prevents transfer. A busy response leaves the host responsible for the claim. A spent reservation is rejected. After a verified worker exit, a host can query `store.standalone_approval_wait(agent_id:, execution_id:)` without loading the Agent. A missing or ineligible wait returns nil. Store errors and owner mismatches propagate. Only reclaim a delivery if the original worker is known to have stopped and its claim still matches.
 
 Worker B loads the Agent with an `on_event:` listener, checks the restored request against the accepted answer and calls `approve` with the execution and approval request IDs. The host owns input deduplication and result acknowledgement. For a direct subagent, use the parent's hosted handle as described below.
+
+For a standalone wait, `cancel_async(execution_id)` records the request and
+returns an observation that may still show `:suspended`. Check the saved
+execution for `:cancelled` before acknowledging cancellation as complete.
+Runtime shutdown gives an accepted cancellation time to notify the owner
+within the drain deadline. If shutdown prevents delivery, the next owner
+loads the same execution and completes the recorded cancellation without
+asking for approval again. Loading the Agent can return before this write
+finishes. A wait that still needs a human answer requires an event listener.
 
 ## Hosting an Orchestrator through a child approval
 

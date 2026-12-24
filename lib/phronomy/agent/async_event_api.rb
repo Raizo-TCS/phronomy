@@ -77,7 +77,9 @@ module Phronomy
       end
 
       def cancel_async(execution_id)
-        __with_operation(async: true) do
+        # Drain the cancellation write through notification, independently of
+        # the original caller that may still be waiting for human approval.
+        __with_operation(async: true, wait_on_shutdown: true) do
           __assert_live_agent!
           environment = __execution_environment
           environment.submit(admission: :immediate) do

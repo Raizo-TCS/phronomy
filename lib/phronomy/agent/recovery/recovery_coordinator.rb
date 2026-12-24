@@ -94,7 +94,7 @@ module Phronomy
             "Agent #{agent.agent_id.inspect} requires Recovery resolution; " \
             "load must register on_event"
         end
-        if execution.status == :suspended &&
+        if execution.status == :suspended && !cancelling_approval?(plan) &&
             !agent.send(:_phronomy_event_listener)
           raise Phronomy::ConfigurationError,
             "Agent #{agent.agent_id.inspect} has a pending approval; " \
