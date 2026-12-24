@@ -13,6 +13,59 @@ RSpec.describe Phronomy::Tool::Operation do
   let(:tool) { tool_class.new }
   let(:submitter) { double("submission connection") }
 
+  it "requires an explicit submission block for internal dispatch" do
+    expect(Phronomy::Execution).not_to receive(:submit)
+    expect(tool).not_to receive(:call)
+    expect {
+      described_class::Dispatch.call(tool: tool, args: {}, cancellation_token: nil, config: {})
+    }.to raise_error(ArgumentError, "a submission block is required")
+  end
+
+  it "propagates a refused submission once without switching to the default destination" do
+    tool_class.execution_mode :offloaded
+    rejection = Phronomy::BackpressureError.new("full")
+    attempts = 0
+    expect(Phronomy::Execution).not_to receive(:submit)
+    expect(tool).not_to receive(:call)
+    expect {
+      described_class::Dispatch.call(tool: tool, args: {value: "work"}, cancellation_token: nil, config: {}) do
+        attempts += 1
+        raise rejection
+      end
+    }.to raise_error(Phronomy::BackpressureError) { |error| expect(error).to equal(rejection) }
+    expect(attempts).to eq(1)
+  end
+
+  it "preserves the exact public keywords for an external submitter" do
+    tool_class.execution_mode :offloaded
+    token = Phronomy::Concurrency::CancellationToken.new
+    calls = []
+    external = Object.new
+    external.define_singleton_method(:submit) do |cancellation_token:, on_full:, &work|
+      calls << [cancellation_token, on_full]
+      Phronomy::AsyncResult.completed(work.call)
+    end
+    expect(tool).to receive(:call).with({value: "ok"}, cancellation_token: token).and_call_original
+    result = described_class.call_async(tool: tool, args: {value: "ok"},
+      cancellation_token: token, submitter: external, on_full: :timeout)
+    expect(result.wait_result).to eq("ok")
+    expect(calls).to eq([[token, :timeout]])
+  end
+
+  {raise: :immediate, wait: :wait, timeout: :wait_up_to}.each do |policy, admission|
+    it "translates #{policy} for the default submission destination" do
+      tool_class.execution_mode :offloaded
+      handle = Phronomy::AsyncResult.deferred
+      expect(Phronomy::Execution).to receive(:submit).with(admission: admission, cancellation_token: nil).once do |&work|
+        handle.complete(work.call)
+        handle
+      end
+      result = described_class.call_async(tool: tool, args: {value: "ok"}, on_full: policy)
+      expect(result).to equal(handle)
+      expect(result.wait_result).to eq("ok")
+    end
+  end
+
   it "executes cooperative work inline without selecting a Runtime or submission mechanism" do
     tool_class.execution_mode :cooperative
     expect(submitter).not_to receive(:submit)

@@ -409,13 +409,16 @@ remain durable conflict defense rather than distributed ownership.
 
 ## Tool execution modes
 
-The default dispatch helper is the private
-`Phronomy::Tool::ToolExecutor`, colocated with Capability
-Base. Agent ToolInvocation supplies Runtime and admission policy for the
-standard path, and owns authorization and logical result handling. Custom
-`call_async` implementations keep the public Tool protocol. This ownership is
-defined by [ADR-035](decisions/035-tool-executor-capability-ownership.md); the
-public `Phronomy::Tool::Base` facade and its Class identity remain unchanged.
+Agent owns Tool authorization, admission and logical result handling.
+The Tool decides how to execute. For a standard offloaded call, it yields
+the work to a block that submits it through the Agent's original execution
+environment. A full queue produces `BackpressureError` without waiting or
+retrying. Accepted work can wait in the queue for a worker.
+
+Cooperative Tools execute inline. Custom `call_async` implementations keep
+the public Tool protocol and their own execution mechanism. External
+submitters supplied to `Tool::Operation.call_async` still receive `on_full:`.
+See [ADR-068](decisions/068-agent-tool-child-progress-and-tool-operation.md).
 
 Agent uses ordinary `RubyLLM::Chat` for both complete and streaming Provider
 calls. The `before_tool_call` callback takes the complete assistant Tool-call

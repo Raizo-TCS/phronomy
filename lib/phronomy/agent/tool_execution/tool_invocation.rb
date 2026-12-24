@@ -456,14 +456,12 @@ module Phronomy
       def start_async_tool_operation(environment)
         tool_config = @tool.class.respond_to?(:__framework_owned_operation?) ?
           @config.merge(phronomy_tool_invocation_id: @id, execution_id: @execution_id).freeze : @config
-        Phronomy::Tool::Operation.call_async(
-          tool: @tool,
-          args: @arguments,
-          cancellation_token: @config[:cancellation_token],
-          config: tool_config,
-          submitter: environment,
-          on_full: :raise
-        )
+        token = @config[:cancellation_token]
+        Phronomy::Tool::Operation::Dispatch.call(
+          tool: @tool, args: @arguments, cancellation_token: token, config: tool_config
+        ) do |work|
+          environment.submit(admission: :immediate, cancellation_token: token, &work)
+        end
       end
 
       def self.build_execution_outcome(tool_invocation_id, result, error)

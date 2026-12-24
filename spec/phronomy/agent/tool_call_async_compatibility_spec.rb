@@ -63,13 +63,8 @@ RSpec.describe "Tool#call_async compatibility" do
     operation = Phronomy::AsyncResult.deferred(name: "offloaded-tool")
     operation.complete("ok")
 
-    expect(Phronomy::Tool::ToolExecutor).to receive(:call_async).with(
-      tool: tool,
-      args: {value: "ok"},
-      cancellation_token: nil,
-      config: {},
-      submitter: environment,
-      on_full: :raise
+    expect(environment).to receive(:submit).with(
+      cancellation_token: nil, admission: :immediate
     ).and_return(operation)
 
     outcome = nil

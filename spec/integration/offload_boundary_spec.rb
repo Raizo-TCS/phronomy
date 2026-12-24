@@ -153,21 +153,10 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
     after { LLMStub.deactivate }
 
     it "does NOT submit the cooperative tool call to pool.submit" do
-      calls_before_tool = []
-      original = pool.method(:submit)
-      pool.define_singleton_method(:submit) do |**kwargs, &blk|
-        calls_before_tool << caller(1, 1).first
-        original.call(**kwargs, &blk)
-      end
-
-      result = agent_class.new.invoke("run cooperative tool")
-      expect(result[:output]).to be_a(String)
-
-      tool_dispatches = calls_before_tool.grep(%r{tool/tool_executor\.rb})
-      expect(tool_dispatches).to be_empty
-    ensure
-      class << pool
-        remove_method :submit
+      PoolSpy.instrument(pool) do |counts|
+        result = agent_class.new.invoke("run cooperative tool")
+        expect(result[:output]).to be_a(String)
+        expect(counts.grep(%r{tool/tool_executor\.rb})).to be_empty
       end
     end
   end
@@ -386,6 +375,47 @@ RSpec.describe "Group 37: waiting on the Runtime EventLoop", :integration do
       observed.fail(error)
     end
     observed.wait_result(timeout: 3)
+  end
+
+  it "reports a full Tool queue once on the owning loop without waiting for a slot" do
+    started = Queue.new
+    release = Queue.new
+    pool = runtime.offload(pool_size: 1, queue_size: 1)
+    running = pool.submit(on_full: :raise) do
+      started << true
+      release.pop
+    end
+    expect(started.pop(timeout: 3)).to be(true)
+    queued = pool.submit(on_full: :raise) { :queued }
+
+    environment = Phronomy::Agent::EngineEnvironment.new(runtime: runtime)
+    allow(environment).to receive(:submit).and_call_original
+    agent = Class.new(Phronomy::Agent::Base) do
+      agent_definition id: "tool-admission", version: 1
+    end.new
+    tool = IntegrationFactors::BbBlockingTool.new
+    token = Phronomy::Concurrency::CancellationToken.new
+    request = Phronomy::Tool::CallRequest.new(id: "call-1", name: tool.name, arguments: {input: "test"})
+    child = Phronomy::Agent::ToolInvocation.new(execution_id: "full-queue", agent: agent,
+      tool: tool, tool_call: request, config: {cancellation_token: token})
+    child.validate!
+    child.restore_state!(status: :authorized)
+    child.mark_queued!
+    expect(tool).not_to receive(:call)
+    outcomes = on_event_loop do
+      delivered = []
+      child.start_execution(environment: environment) { |outcome| delivered << outcome }
+      delivered
+    end
+
+    expect(outcomes.size).to eq(1)
+    expect(outcomes.first.error).to be_a(Phronomy::BackpressureError)
+    expect(environment).to have_received(:submit).with(admission: :immediate, cancellation_token: token).once
+    release << :released
+    expect(running.wait_result(timeout: 3)).to eq(:released)
+    expect(queued.wait_result(timeout: 3)).to eq(:queued)
+  ensure
+    release.close
   end
 
   it "rejects pending waits and synchronous execution with the existing diagnostics" do

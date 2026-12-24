@@ -6,29 +6,51 @@ module Phronomy
     # completion-handle validation. Agent approval/progress are separate owners.
     # @api public
     module Operation
-      # Starts one Tool operation. The submitter implements Execution submission
-      # for the default offloaded path; custom call_async keeps its public protocol
-      # and owns its execution mechanism. Neither receives a concrete Runtime.
+      # Common dispatch for the public operation and framework callers.
+      # Only a standard offloaded call yields work to the supplied destination.
+      # @api private
+      module Dispatch
+        # @yield [work] Submit the zero-argument callable once and return its completion handle.
+        # @api private
+        def self.call(tool:, args:, cancellation_token:, config:, &submit)
+          raise ArgumentError, "a submission block is required" unless submit
+          unless %i[cooperative offloaded].include?(tool.class.execution_mode)
+            raise Phronomy::ConfigurationError,
+              "unknown Tool execution_mode: #{tool.class.execution_mode.inspect}"
+          end
+
+          operation = if custom_async?(tool.method(:call_async))
+            tool.call_async(args, cancellation_token: cancellation_token, config: config)
+          else
+            ToolExecutor.call_async(tool: tool, args: args, cancellation_token: cancellation_token, &submit)
+          end
+          unless operation.respond_to?(:on_complete)
+            raise Phronomy::ToolError,
+              "Tool #{tool.class.name}#call_async must return a completion handle"
+          end
+          operation
+        end
+
+        # @api private
+        def self.custom_async?(method)
+          method.owner != Base
+        end
+      end
+
+      # Starts one Tool operation. External submitters receive the public
+      # on_full keyword. Execution uses its own admission vocabulary.
       # @return [#on_complete] the original completion handle
       # @api public
       def self.call_async(tool:, args:, cancellation_token: nil, config: {},
         submitter: Phronomy::Execution, on_full: :raise)
-        unless %i[cooperative offloaded].include?(tool.class.execution_mode)
-          raise Phronomy::ConfigurationError,
-            "unknown Tool execution_mode: #{tool.class.execution_mode.inspect}"
+        Dispatch.call(tool: tool, args: args, cancellation_token: cancellation_token, config: config) do |work|
+          if submitter.equal?(Phronomy::Execution)
+            admission = {raise: :immediate, timeout: :wait_up_to}.fetch(on_full, :wait)
+            submitter.submit(admission: admission, cancellation_token: cancellation_token, &work)
+          else
+            submitter.submit(cancellation_token: cancellation_token, on_full: on_full, &work)
+          end
         end
-        operation = if custom_async?(tool.method(:call_async))
-          tool.call_async(args, cancellation_token: cancellation_token, config: config)
-        else
-          ToolExecutor.call_async(tool: tool, args: args,
-            cancellation_token: cancellation_token, config: config,
-            submitter: submitter, on_full: on_full)
-        end
-        unless operation.respond_to?(:on_complete)
-          raise Phronomy::ToolError,
-            "Tool #{tool.class.name}#call_async must return a completion handle"
-        end
-        operation
       end
 
       # Decorates synchronous Tool results and custom async completions. A custom
@@ -42,7 +64,7 @@ module Phronomy
       def self.with_result_transform(tool_class, &transform)
         raise ArgumentError, "a result transformation is required" unless transform
         effective_name = tool_class.new.name
-        custom_async_call = custom_async?(tool_class.instance_method(:call_async))
+        custom_async_call = Dispatch.custom_async?(tool_class.instance_method(:call_async))
         decorated = Class.new(tool_class) do
           tool_name effective_name
           define_method(:call) do |args, **kwargs|
@@ -78,11 +100,6 @@ module Phronomy
         end
         callable
       end
-
-      def self.custom_async?(method)
-        method.owner != Base
-      end
-      private_class_method :custom_async?
     end
   end
 end

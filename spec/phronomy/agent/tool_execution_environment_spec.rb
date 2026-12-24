@@ -54,7 +54,7 @@ RSpec.describe "Tool child execution environment" do
     child.mark_queued!
     operation = Phronomy::AsyncResult.deferred
     work = nil
-    expect(environment).to receive(:submit).with(cancellation_token: nil, on_full: :raise) { |&block|
+    expect(environment).to receive(:submit).with(cancellation_token: nil, admission: :immediate) { |&block|
       work = block
       operation
     }
