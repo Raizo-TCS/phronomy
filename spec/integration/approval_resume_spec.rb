@@ -128,6 +128,26 @@ RSpec.describe "Group 30: Approval Resume", :integration do
         .to eq(:suspended)
     end
 
+    it "finds the suspended owner and leaves the Runtime unset after reset" do
+      task = agent.invoke_async("Please use the approval tool")
+      request = approvals.pop(timeout: 5)
+      id = request.execution_id
+      expect(agent_class.get(agent.agent_id)).to equal(agent)
+      expect(agent_class.live_for_execution(id)).to equal(agent)
+
+      agent.approve_async(id, approval_request_id: request.id, approved: true).wait_result(timeout: 5)
+      expect(task.wait_result(timeout: 5).fetch(:execution_id)).to eq(id)
+      expect(Phronomy.reset_runtime!).to be_clean
+
+      expect(agent_class.get(agent.agent_id)).to be_nil
+      expect(agent_class.reconcile_identity(agent.agent_id, persistence: agent.persistence)).to be_nil
+      expect { agent_class.live_for_execution(id) }.to raise_error(Phronomy::ExecutionRehydrationRequiredError)
+      expect(Phronomy::Runtime.default_if_initialized_for_test).to be_nil
+
+      restored = agent_class.load(agent.agent_id, persistence: agent.persistence)
+      expect(agent_class.get(agent.agent_id)).to equal(restored)
+    end
+
     it "settles original and approval Tasks with the same terminal execution" do
       original = agent.invoke_async("Please use the approval tool")
       request = approvals.pop

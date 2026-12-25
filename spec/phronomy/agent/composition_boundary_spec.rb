@@ -15,6 +15,23 @@ RSpec.describe "Agent concrete composition boundary" do
     expect(status.success?).to be(true), output
   end
 
+  it "returns no live Agent without creating a default Runtime" do
+    expect(Phronomy::Agent::Base.get("absent")).to be_nil
+    expect(Phronomy::Runtime.default_if_initialized_for_test).to be_nil
+  end
+
+  it "finds no retained identity operation without creating a default Runtime" do
+    store = Phronomy::PersistenceComposition.in_memory.agent
+    expect(Phronomy::Agent::Base.reconcile_identity("absent", persistence: store)).to be_nil
+    expect(Phronomy::Runtime.default_if_initialized_for_test).to be_nil
+  end
+
+  it "requires rehydration for a missing execution without creating a default Runtime" do
+    expect { Phronomy::Agent::Base.live_for_execution("absent") }
+      .to raise_error(Phronomy::ExecutionRehydrationRequiredError, /no live execution owner/)
+    expect(Phronomy::Runtime.default_if_initialized_for_test).to be_nil
+  end
+
   it "preserves inherited Policy changes and explicit child overrides" do
     parent = Class.new(Phronomy::Agent::Base)
     child = Class.new(parent)

@@ -36,11 +36,16 @@ RSpec.describe Phronomy::MultiAgent::EngineEnvironment do
     other_runtime&.shutdown
   end
 
-  it "recognizes a replacement Runtime without treating another wrapper as a new environment" do
+  it "checks Runtime identity without creating a new default after reset" do
     expect(environment.current?).to be(true)
     expect(described_class.new(runtime: runtime).current?).to be(true)
-    Phronomy.reset_runtime!
+    expect(Phronomy.reset_runtime!).to be_clean
     expect(environment.current?).to be(false)
+    expect(Phronomy::Runtime.default_if_initialized_for_test).to be_nil
+
+    replacement = described_class.new
+    expect(environment.current?).to be(false)
+    expect(replacement.current?).to be(true)
   end
 
   it "submits through the captured Runtime even if the default changes" do

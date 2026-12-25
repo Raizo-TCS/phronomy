@@ -43,6 +43,11 @@ RSpec.describe Phronomy::MultiAgent::TeamCoordinator do
     expect { definition.pool(size: 1, agent: worker, on_error: :ignore) }.to raise_error(ArgumentError)
   end
 
+  it "returns no live Team without creating a default Runtime" do
+    expect(definition.get("absent")).to be_nil
+    expect(Phronomy::Runtime.default_if_initialized_for_test).to be_nil
+  end
+
   it "keeps one live owner for a Team identity" do
     team = definition.create(team_id: "owned", persistence: store)
     expect(definition.get("owned")).to equal(team)

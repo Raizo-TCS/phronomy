@@ -48,16 +48,17 @@ RSpec.describe "Agent-owned execution boundary" do
       agent_definition id: "environment-owner", version: 1
     end
     original = Phronomy::Agent::ExecutionEnvironment.current
-    Phronomy::Agent::ExecutionEnvironment.install_provider(-> { original })
+    previous = Phronomy::Agent::ExecutionEnvironment.install_provider(->(create:) { original })
     agent = klass.new
     other_runtime = Phronomy::Runtime.new
     other = Phronomy::Agent::EngineEnvironment.new(runtime: other_runtime)
-    Phronomy::Agent::ExecutionEnvironment.install_provider(-> { other })
+    Phronomy::Agent::ExecutionEnvironment.install_provider(->(create:) { other })
+    expect(klass.get(agent.agent_id)).to be_nil
     expect(agent.__execution_environment).to be(original)
     expect(other_runtime.__event_loop_if_initialized).to be_nil
     expect(other.existing_ownership).to be_nil
   ensure
-    Phronomy::Agent::ExecutionEnvironment.install_provider(-> { Phronomy::Agent::EngineEnvironment.new })
+    Phronomy::Agent::ExecutionEnvironment.install_provider(previous) if previous
     other_runtime&.shutdown
   end
 

@@ -38,6 +38,24 @@ RSpec.describe "Group 32: TeamCoordinator", :integration do
     LLMStub.tool_call_response("finalize", {summary: ""})
   end
 
+  it "rejects the previous Team after reset without creating a new Runtime" do
+    definition = IntegrationFactors.tc_team_class(pool_size: :single, on_error: :raise,
+      aggregate: :with_block, worker: IntegrationFactors.tc_worker_class)
+    team = definition.create
+    expect(Phronomy.reset_runtime!).to be_clean
+
+    expect { team.invoke("work") }.to raise_error(Phronomy::RuntimeShutdownError, /previous Runtime/)
+    expect { team.resume("old-run") }.to raise_error(Phronomy::RuntimeShutdownError, /previous Runtime/)
+    expect { team.cancel("old-run") }.to raise_error(Phronomy::RuntimeShutdownError, /previous Runtime/)
+    expect(definition.get(team.team_id)).to be_nil
+    expect(Phronomy::Runtime.default_if_initialized_for_test).to be_nil
+
+    restored = definition.load(team.team_id, persistence: team.persistence)
+    expect(definition.get(team.team_id)).to equal(restored)
+    expect { team.invoke("work") }.to raise_error(Phronomy::RuntimeShutdownError, /previous Runtime/)
+    expect(restored.executions).to be_empty
+  end
+
   # ---------------------------------------------------------------------------
   # TC-001: single pool / equal_to_pool (1 task) / raise / with_block
   #   One worker, one task.  The coordinator enqueues the task and finalises.

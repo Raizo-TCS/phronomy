@@ -11,11 +11,24 @@ module Phronomy
       class << self
         def install_provider(provider)
           raise ArgumentError, "Agent execution provider must be callable" unless provider.respond_to?(:call)
+          previous = @provider
           @provider = provider
+          previous
         end
 
         def current
-          @provider&.call || raise(Phronomy::ConfigurationError, "Agent execution environment has not been configured")
+          @provider&.call(create: true) || unconfigured!
+        end
+
+        # A configured provider may have no live environment to inspect.
+        def existing
+          (@provider || unconfigured!).call(create: false)
+        end
+
+        private
+
+        def unconfigured!
+          raise Phronomy::ConfigurationError, "Agent execution environment has not been configured"
         end
       end
 

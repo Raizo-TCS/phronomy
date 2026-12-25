@@ -24,8 +24,8 @@ RSpec.describe "MultiAgent execution connection" do
   end
   let(:main_agent) { double("main Agent", agent_id: "main", persistence: stores.agent) }
 
-  before { port.install_provider(-> { environment }) }
-  after { port.install_provider(-> { Phronomy::MultiAgent::EngineEnvironment.new }) }
+  before { @previous_provider = port.install_provider(->(create:) { environment }) }
+  after { port.install_provider(@previous_provider) }
 
   def build_runner
     Phronomy::MultiAgent::HandoffRunner.new(main_agent: main_agent, persistence: stores.multi_agent)
@@ -57,7 +57,8 @@ RSpec.describe "MultiAgent execution connection" do
 
   it "rejects invalid or missing composition" do
     expect { port.install_provider(Object.new) }.to raise_error(ArgumentError, /callable/)
-    port.install_provider(-> {})
+    port.install_provider(->(create:) {})
+    expect(port.existing).to be_nil
     expect { port.current }.to raise_error(Phronomy::ConfigurationError, /not been configured/)
   end
 
@@ -92,7 +93,7 @@ RSpec.describe "MultiAgent execution connection" do
 
   it "retains Team admission ownership when the provider changes" do
     team = team_class.create(persistence: stores.multi_agent)
-    port.install_provider(-> { raise "must use originating connection" })
+    port.install_provider(->(create:) { raise "must use originating connection" })
     admissions.admit!(team)
     expect { team.invoke("work") }.to raise_error(Phronomy::HandoffError)
     expect(admissions.idle?).to be(false)
@@ -106,7 +107,7 @@ RSpec.describe "MultiAgent execution connection" do
     child_token = nil
     expect(environment).not_to receive(:submit)
     allow(team).to receive(:run_child) do |_run, _child, _klass, _input, _label, _config, token|
-      port.install_provider(-> { raise "must not redirect cancellation" })
+      port.install_provider(->(create:) { raise "must not redirect cancellation" })
       external.cancel!
       expect(token).not_to be_cancelled
       child_token = token
@@ -134,7 +135,7 @@ RSpec.describe "MultiAgent execution connection" do
     expect(Phronomy::Runtime).not_to receive(:instance)
     runner = build_runner
     allow(runner).to receive(:load_state).and_raise(IOError, "read unavailable")
-    port.install_provider(-> { raise "must use originating connection" })
+    port.install_provider(->(create:) { raise "must use originating connection" })
     2.times { expect { runner.invoke("work") }.to raise_error(IOError, "read unavailable") }
     expect(admissions.idle?).to be(true)
   end

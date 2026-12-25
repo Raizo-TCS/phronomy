@@ -20,6 +20,17 @@ RSpec.describe "Multi-Agent Handoff", :integration do
     persistence ? klass.new(persistence: persistence) : klass.new
   end
 
+  it "rejects the previous HandoffRunner after reset without creating a new Runtime" do
+    main = build_agent("handoff-runtime-reset", "Main agent")
+    runner = Phronomy::MultiAgent::HandoffRunner.new(persistence: stores.multi_agent, main_agent: main)
+    expect(Phronomy.reset_runtime!).to be_clean
+
+    expect { runner.invoke("work") }.to raise_error(Phronomy::RuntimeShutdownError, /previous Runtime/)
+    expect { runner.resume("old-run") }.to raise_error(Phronomy::RuntimeShutdownError, /previous Runtime/)
+    expect { runner.cancel("old-run") }.to raise_error(Phronomy::RuntimeShutdownError, /previous Runtime/)
+    expect(Phronomy::Runtime.default_if_initialized_for_test).to be_nil
+  end
+
   it "runs the main Agent when no Handoff is requested" do
     main = build_agent("cg05-main-no-handoff", "Main agent")
     LLMStub.activate(responses: ["Handled by main."])

@@ -26,8 +26,9 @@ module Phronomy
 
     # Private composition port; serial ownership and routing are process-local.
     class ExecutionEnvironment
-      def self.install_provider: (^() -> ExecutionEnvironment provider) -> untyped
+      def self.install_provider: (^(create: bool) -> ExecutionEnvironment? provider) -> (^(create: bool) -> ExecutionEnvironment?)?
       def self.current: () -> ExecutionEnvironment
+      def self.existing: () -> ExecutionEnvironment?
       def receiver: () -> _Delivery
       def existing_receiver: () -> _Delivery?
       def registry: () -> _ExecutionRecords

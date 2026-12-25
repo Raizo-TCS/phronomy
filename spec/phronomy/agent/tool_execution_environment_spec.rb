@@ -79,7 +79,7 @@ RSpec.describe "Tool child execution environment" do
     original = Phronomy::Agent::EngineEnvironment.new(runtime: double("original runtime", event_loop: original_loop))
     parent_sink = double("current parent sink")
     other = double("other environment")
-    Phronomy::Agent::ExecutionEnvironment.install_provider(-> { other })
+    previous = Phronomy::Agent::ExecutionEnvironment.install_provider(->(create:) { other })
     expect(other).not_to receive(:build_tool_session)
     expect(Phronomy::Runtime).not_to receive(:instance)
     first = original.build_tool_session(invocation: child, parent_sink: parent_sink)
@@ -93,6 +93,6 @@ RSpec.describe "Tool child execution environment" do
     expect(child.tool_call_id).to eq("call-1")
     expect(child.execution_id).to eq("execution-1")
   ensure
-    Phronomy::Agent::ExecutionEnvironment.install_provider(-> { Phronomy::Agent::EngineEnvironment.new })
+    Phronomy::Agent::ExecutionEnvironment.install_provider(previous) if previous
   end
 end

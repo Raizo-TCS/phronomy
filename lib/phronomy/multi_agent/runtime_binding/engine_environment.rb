@@ -26,7 +26,8 @@ module Phronomy
       # Lookup must not register a participant, including during shutdown.
       def existing_ownership = @runtime.__shutdown_participant(key: TeamOwnershipRegistry)
 
-      def current? = @runtime.equal?(Phronomy::Runtime.instance)
+      # Check identity only. A stale owner must not create its successor.
+      def current? = @runtime.equal?(Phronomy::Runtime.__default_if_initialized)
 
       def submit(**options, &operation)
         @submitter.submit(**options, &operation)

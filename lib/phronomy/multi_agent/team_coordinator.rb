@@ -84,7 +84,7 @@ module Phronomy
 
         # @api public
         def get(team_id)
-          ExecutionEnvironment.current.existing_ownership&.get(team_id.to_s, klass: self)
+          ExecutionEnvironment.existing&.existing_ownership&.get(team_id.to_s, klass: self)
         end
 
         # @api private
