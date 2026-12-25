@@ -469,6 +469,55 @@ RSpec.describe "Group 37: Invocation dispatch and completion", :integration do
     expect(api.run([1, 2]) { dispatcher.current? }.map(&:value)).to eq([false, false])
   end
 
+  it "keeps later positions on the parent's Runtime when the new default stops" do
+    replacement = Phronomy::Runtime.new
+    started = Queue.new
+    release = Queue.new
+    batch = api.run_async([1, 2], max_concurrency: 1) do |item|
+      if item == 1
+        started << true
+        release.pop
+      end
+      item + 1
+    end
+    expect(started.pop(timeout: 5)).to be(true)
+    Phronomy::Runtime.replace_default_for_test(replacement)
+    expect(replacement.shutdown(timeout: 2)).to be_clean
+    release << true
+    outcomes = batch.wait_result(timeout: 5)
+    expect(outcomes.map(&:status)).to eq(%i[completed completed])
+    expect(outcomes.map(&:value)).to eq([2, 3])
+    expect { api.run { :new_request } }.to raise_error(Phronomy::RuntimeShutdownError)
+  ensure
+    release << true
+    Phronomy::Runtime.restore_default_for_test(runtime)
+    replacement.shutdown(timeout: 2)
+  end
+
+  it "uses the parent's timer queue for a child deadline installed after a default change" do
+    replacement = Phronomy::Runtime.new
+    source = result.deferred
+    ready = Queue.new
+    batch = api.compose_async(timeout: 120) do |invocation|
+      Phronomy::Runtime.replace_default_for_test(replacement)
+      deadline = Phronomy::Concurrency::CancellationToken.timeout_after(60)
+      invocation.start_child(cancellation_token: deadline) do
+        ready << true
+        source
+      end
+    end
+    expect(ready.pop(timeout: 5)).to be(true)
+    expect(runtime.__timer_queue.pending_count).to eq(2)
+    expect(replacement.__event_loop_if_initialized).to be_nil
+    source.complete(:done)
+    expect(batch.wait_result(timeout: 5)).to eq(:done)
+    expect(runtime.__timer_queue.pending_count).to eq(0)
+  ensure
+    source.complete(:cleanup) unless source.done?
+    Phronomy::Runtime.restore_default_for_test(runtime)
+    replacement.shutdown(timeout: 2)
+  end
+
   it "reuses a failed child's slot and completes the batch only after every position settles" do
     first = result.deferred
     failure = IOError.new("second failed")

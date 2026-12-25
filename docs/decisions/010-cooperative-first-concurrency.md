@@ -62,6 +62,13 @@ The callback posts a cancellation request. The runner preserves an existing
 decision if delivery stops and otherwise returns `ExecutionIncompleteError`
 with the recorded progress.
 
+Composition selects one Runtime per request. The parent session, work submitted
+for each position and deadline notifications installed by Invocation use that
+selection until completion. Replacing the default affects later requests only.
+A single synchronous job uses one destination for submission and deadlines
+without opening a parent session. Observing an externally supplied AsyncResult
+does not transfer ownership of the underlying work.
+
 ## Runtime model
 
 ```text

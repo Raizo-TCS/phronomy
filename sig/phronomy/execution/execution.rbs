@@ -7,18 +7,13 @@ module Phronomy
     def submit: [V] (admission: execution_admission, ?admission_timeout: Numeric?, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?) { () -> V } -> AsyncResult[V]
   end
 
-  interface _ExecutionBackend
-    include _ExecutionSubmitter
+  interface _ExecutionTimers
     def after: (Numeric seconds) { () -> void } -> ^() -> untyped
   end
 
-  interface _ExecutionRunner
-    def start: [V] (
-      scope: ExecutionScopeState,
-      max_concurrency: Integer?,
-      deadline: Concurrency::Deadline?,
-      cancellation_token: Concurrency::CancellationToken
-    ) { (Integer index) -> AsyncResult[V] } -> AsyncResult[Array[Execution::Outcome[V]]]
+  interface _ExecutionBackend
+    include _ExecutionSubmitter
+    include _ExecutionTimers
   end
 
   class Execution
@@ -29,9 +24,7 @@ module Phronomy
       attr_reader error: Exception?
     end
 
-    def self.runner_provider=: (^() -> _ExecutionRunner) -> ^() -> _ExecutionRunner
-    def self.runner: () -> _ExecutionRunner
-    def self.submit_blocking: [V] (?context: ExecutionContext?, ?cancellation_token: Concurrency::CancellationToken?, ?timeout: Numeric?) { () -> V } -> AsyncResult[V]
+    def self.submit_blocking: [V] (?backend: _ExecutionBackend, ?context: ExecutionContext?, ?cancellation_token: Concurrency::CancellationToken?, ?timeout: Numeric?) { () -> V } -> AsyncResult[V]
     def self.backend_provider=: (^() -> _ExecutionBackend provider) -> ^() -> _ExecutionBackend
     def self.submit: [V] (?submitter: _ExecutionSubmitter?, ?admission: execution_admission, ?admission_timeout: Numeric?, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?, ?on_rejected: (^(Exception) -> void)?) { () -> V } -> AsyncResult[V]
     def self.submit_with_rejection_evidence: [V] (_ExecutionSubmitter submitter, admission: execution_admission, ?admission_timeout: Numeric?, ?timeout: Numeric?, ?cancellation_token: Concurrency::CancellationToken?, ?on_rejected: (^(Exception) -> void)?) { () -> V } -> AsyncResult[V]

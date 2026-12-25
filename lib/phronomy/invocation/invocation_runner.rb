@@ -5,7 +5,18 @@ module Phronomy
   # request gets its own parent and a session supplied by composition.
   # @api private
   class InvocationRunner
-    def initialize(&open_session)
+    class << self
+      attr_writer :provider
+
+      def current
+        @provider&.call || raise(ConfigurationError, "Invocation runner has not been configured")
+      end
+    end
+
+    attr_reader :backend
+
+    def initialize(backend:, &open_session)
+      @backend = backend
       @open_session = open_session
     end
 

@@ -17,22 +17,17 @@ module Phronomy
     # Composition installs the mechanism. Public values and settled results do
     # not access it; only scheduling/submission requires a configured backend.
     class << self
-      attr_writer :backend_provider, :runner_provider
-
-      # @api private
-      def runner
-        @runner_provider&.call || raise(ConfigurationError, "Execution runner has not been configured")
-      end
+      attr_writer :backend_provider
 
       # Submit one operation, preserving the accepted result and its identity.
       # @api private
-      def submit_blocking(context: nil, cancellation_token: nil, timeout: nil, &operation)
+      def submit_blocking(backend: self.backend, context: nil, cancellation_token: nil, timeout: nil, &operation)
         if context
           controls = ExecutionControls.new(context: context,
-            cancellation_token: cancellation_token)
+            cancellation_token: cancellation_token, timers: backend)
         end
         result = begin
-          submit(admission: :immediate, timeout: timeout,
+          submit(submitter: backend, admission: :immediate, timeout: timeout,
             cancellation_token: controls ? controls.token : cancellation_token, &operation)
         rescue => error
           AsyncResult.failed(error, name: "admission-failed")

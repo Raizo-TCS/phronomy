@@ -3,7 +3,7 @@ module Phronomy
     @scope: _ExecutionScope?
     attr_reader token: Concurrency::CancellationToken?
     def self.attach: [V] (AsyncResult[V] result, context: ExecutionContext?, cancellation_token: Concurrency::CancellationToken?) -> instance
-    def initialize: (context: ExecutionContext?, cancellation_token: Concurrency::CancellationToken?) -> void
+    def initialize: (context: ExecutionContext?, cancellation_token: Concurrency::CancellationToken?, ?timers: _ExecutionTimers?) -> void
     def check_start!: () -> nil
     def bind: [V] (AsyncResult[V] result, ?track_completion: bool) -> AsyncResult[V]
     def track: [V] (AsyncResult[V] result) -> AsyncResult[V]

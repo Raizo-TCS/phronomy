@@ -39,7 +39,7 @@
   "Phronomy::Agent::execution_result": "lib/phronomy/agent",
   "Phronomy::Agent::execution_wiring": "lib/phronomy/agent",
   "Phronomy::_EventLoopChannel": "lib/phronomy/engine",
-  "Phronomy::_ExecutionRunner": "lib/phronomy/execution",
+  "Phronomy::_ExecutionTimers": "lib/phronomy/execution",
   "Phronomy::_InvocationSession": "lib/phronomy/invocation",
   "Phronomy::_ExecutionSubmitter": "lib/phronomy/execution",
   "Phronomy::GeneratorVerifier::_ApprovalListener": "lib/phronomy/generation",

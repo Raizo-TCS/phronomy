@@ -7,9 +7,11 @@ Phronomy::Execution.backend_provider = lambda {
   Phronomy::ExecutionBinding.new(runtime: Phronomy::Runtime.instance)
 }
 
-Phronomy::Execution.runner_provider = lambda {
+# Select once per parent, before installing controls. Session creation and
+# pool acquisition remain lazy, even if a request is already cancelled.
+Phronomy::InvocationRunner.provider = lambda {
   runtime = Phronomy::Runtime.instance
-  Phronomy::InvocationRunner.new do |**definition|
+  Phronomy::InvocationRunner.new(backend: Phronomy::ExecutionBinding.new(runtime: runtime)) do |**definition|
     Phronomy::EventLoopSessionBinding.new(runtime: runtime, **definition)
   end
 }

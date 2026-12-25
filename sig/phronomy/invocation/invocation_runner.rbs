@@ -8,7 +8,10 @@ module Phronomy
   end
 
   class InvocationRunner
-    def initialize: () {
+    def self.provider=: (^() -> InvocationRunner) -> ^() -> InvocationRunner
+    def self.current: () -> InvocationRunner
+    attr_reader backend: _ExecutionBackend
+    def initialize: (backend: _ExecutionBackend) {
       (context: Object, entry_point: Symbol, entry_actions: Hash[Symbol, ^(untyped) -> void],
        declared_states: Array[Symbol], external_events: Hash[Symbol, Array[{ from: Symbol }]],
        phase_machine_class: Class) -> _InvocationSession

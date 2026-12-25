@@ -5,6 +5,11 @@ module Phronomy
     # Services promotes deadlines into control notifications.
     # @api private
     class Subscriptions < ResultSubscriptions
+      def initialize(timers: Execution)
+        super()
+        @timers = timers
+      end
+
       def cancellation(token, &callback)
         return unless token
 
@@ -18,7 +23,7 @@ module Phronomy
           callback.call
           return
         end
-        add(&Phronomy::Execution.after(seconds, &callback))
+        add(&@timers.after(seconds, &callback))
       end
     end
   end
