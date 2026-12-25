@@ -24,9 +24,10 @@ module Phronomy
     def executing?: () -> bool
     def submit: [V] (**untyped options) { () -> V } -> AsyncResult[V]
     def compile_transitions: (**untyped definition) -> untyped
-    def build_session: (**untyped options) -> untyped
+    def build_session: (entry_actions: Hash[Symbol, Array[untyped]], ?persist: (^(terminal_type: Symbol, context: untyped, event_sink: untyped) -> untyped)?, ?task_execution: untyped, **untyped options) -> untyped
     def register_observed_session: (untyped session, name: String) { (untyped, Exception?) -> untyped } -> untyped
     def register_session: (untyped session, completion: AsyncResult[untyped]) -> untyped
+    def retire_session: (fsm_session_id: String, error: Exception) -> bool
     def subscribe_cancellation: (Concurrency::CancellationToken token) { () -> void } -> untyped
   end
 end

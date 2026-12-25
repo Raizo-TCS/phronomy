@@ -49,6 +49,7 @@ RSpec.describe "Group 29: Phronomy::Workflow DSL", :integration do
     environment = Phronomy::WorkflowExecutionEnvironment.current
     expect(workflow.signal(workflow_instance_id: "missing", event: :finish)).to be(false)
     expect(environment.existing_receiver).to be_nil
+    expect(environment.existing_registry).to be_nil
     first = workflow.invoke_async({value: "one"}, config: {workflow_instance_id: "W001"})
     expect(entered.pop(timeout: 3)).to be(true)
     receiver = environment.existing_receiver
@@ -56,6 +57,7 @@ RSpec.describe "Group 29: Phronomy::Workflow DSL", :integration do
     expect(entered.pop(timeout: 3)).to be(true)
     expect(environment.existing_receiver).to equal(receiver)
     records = receiver.registry
+    expect(environment.existing_registry).to equal(records)
     owner = records.workflow_admission_owner("W001")
     expect(owner).not_to be_nil
     expect(records.workflow_admission_owner("W002")).not_to equal(owner)

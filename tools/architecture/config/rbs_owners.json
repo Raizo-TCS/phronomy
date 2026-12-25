@@ -17,6 +17,7 @@
   "Phronomy::_TimerQueue": "lib/phronomy/engine/concurrency",
   "Phronomy::_EventLoopReceiverFactory": "lib/phronomy/engine",
   "Phronomy::Agent::_Delivery": "lib/phronomy/agent",
+  "Phronomy::Agent::_LLMClient": "lib/phronomy/agent",
   "Phronomy::Agent::_ExecutionRecords": "lib/phronomy/agent",
   "Phronomy::Agent::_ExecutionOwner": "lib/phronomy/agent",
   "Phronomy::_WorkflowDelivery": "lib/phronomy/workflow/execution",

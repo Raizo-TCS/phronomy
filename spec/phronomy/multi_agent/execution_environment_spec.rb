@@ -9,7 +9,7 @@ RSpec.describe "MultiAgent execution connection" do
   let(:admissions) { Phronomy::MultiAgent::AdmissionRegistry.new }
   let(:ownership) { Phronomy::MultiAgent::TeamOwnershipRegistry.new }
   let(:environment) do
-    instance_double(Phronomy::MultiAgent::ExecutionEnvironment,
+    instance_double(Phronomy::MultiAgent::EngineEnvironment,
       admissions: admissions, ownership: ownership, existing_ownership: ownership, current?: true)
   end
   let(:worker) do

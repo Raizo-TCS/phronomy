@@ -42,12 +42,15 @@ RSpec.describe "Group 32: TeamCoordinator", :integration do
     definition = IntegrationFactors.tc_team_class(pool_size: :single, on_error: :raise,
       aggregate: :with_block, worker: IntegrationFactors.tc_worker_class)
     team = definition.create
+    environment = Phronomy::MultiAgent::ExecutionEnvironment.existing
+    expect(environment.existing_ownership.get(team.team_id, klass: definition)).to equal(team)
     expect(Phronomy.reset_runtime!).to be_clean
 
     expect { team.invoke("work") }.to raise_error(Phronomy::RuntimeShutdownError, /previous Runtime/)
     expect { team.resume("old-run") }.to raise_error(Phronomy::RuntimeShutdownError, /previous Runtime/)
     expect { team.cancel("old-run") }.to raise_error(Phronomy::RuntimeShutdownError, /previous Runtime/)
     expect(definition.get(team.team_id)).to be_nil
+    expect(environment).not_to be_current
     expect(Phronomy::Runtime.default_if_initialized_for_test).to be_nil
 
     restored = definition.load(team.team_id, persistence: team.persistence)

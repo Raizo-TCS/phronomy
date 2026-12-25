@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe Phronomy::Agent::ToolInvocationActions do
-  let(:environment) { instance_double(Phronomy::Agent::ExecutionEnvironment) }
+  let(:environment) { instance_double(Phronomy::Agent::EngineEnvironment) }
 
   after do
     Phronomy.reset_runtime!

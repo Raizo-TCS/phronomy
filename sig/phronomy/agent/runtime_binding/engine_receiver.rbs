@@ -17,6 +17,8 @@ module Phronomy
       def existing_receiver: () -> EngineReceiver?
       def registry: () -> ExecutionRegistry
       def existing_registry: () -> ExecutionRegistry?
+      def session_admitted?: (String id) -> bool
+      def supports_submission_rejection?: () -> bool
     end
   end
 end

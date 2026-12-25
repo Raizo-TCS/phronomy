@@ -134,6 +134,8 @@ RSpec.describe "Group 30: Approval Resume", :integration do
       id = request.execution_id
       expect(agent_class.get(agent.agent_id)).to equal(agent)
       expect(agent_class.live_for_execution(id)).to equal(agent)
+      expect(Phronomy::Agent::ExecutionEnvironment.existing.existing_registry)
+        .to equal(agent.__execution_environment.registry)
 
       agent.approve_async(id, approval_request_id: request.id, approved: true).wait_result(timeout: 5)
       expect(task.wait_result(timeout: 5).fetch(:execution_id)).to eq(id)

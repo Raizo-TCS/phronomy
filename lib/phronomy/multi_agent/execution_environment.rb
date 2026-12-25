@@ -31,12 +31,6 @@ module Phronomy
           raise Phronomy::ConfigurationError, "MultiAgent execution environment has not been configured"
         end
       end
-
-      def admissions = raise(NotImplementedError)
-      def ownership = raise(NotImplementedError)
-      def existing_ownership = raise(NotImplementedError)
-      def current? = raise(NotImplementedError)
-      def submit(**options, &operation) = raise(NotImplementedError)
     end
   end
 end

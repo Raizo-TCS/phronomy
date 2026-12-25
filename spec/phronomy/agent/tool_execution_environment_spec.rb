@@ -24,7 +24,7 @@ RSpec.describe "Tool child execution environment" do
     ).tap(&:validate!)
   end
   let(:receiver) { double("delivery", supervise_agent_operation: nil) }
-  let(:environment) { instance_double(Phronomy::Agent::ExecutionEnvironment, receiver: receiver) }
+  let(:environment) { instance_double(Phronomy::Agent::EngineEnvironment, receiver: receiver) }
 
   it "submits authorization to the supplied environment and applies its result only on delivery" do
     child = invocation

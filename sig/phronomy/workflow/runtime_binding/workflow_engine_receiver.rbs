@@ -11,5 +11,6 @@ module Phronomy
     def initialize: (?runtime: Runtime, ?receivers: EventLoopReceiver::Registry) -> void
     def receiver: () -> WorkflowEngineReceiver
     def existing_receiver: () -> WorkflowEngineReceiver?
+    def supports_submission_rejection?: () -> bool
   end
 end
