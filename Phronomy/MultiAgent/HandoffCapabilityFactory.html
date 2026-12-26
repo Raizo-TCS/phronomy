@@ -174,17 +174,6 @@
       <pre class="lines">
 
 
-32
-33
-34
-35
-36
-37
-38
-39
-40
-41
-42
 43
 44
 45
@@ -203,10 +192,21 @@
 58
 59
 60
-61</pre>
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/handoff_capability_factory.rb', line 32</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/handoff_capability_factory.rb', line 43</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_build'>build</span><span class='lparen'>(</span><span class='id identifier rubyid_handoff'>handoff</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='id identifier rubyid_handoff'>handoff</span><span class='period'>.</span><span class='id identifier rubyid_send'>send</span><span class='lparen'>(</span><span class='symbol'>:transport_key</span><span class='rparen'>)</span>
@@ -221,13 +221,13 @@
     <span class='id identifier rubyid_param'>param</span> <span class='symbol'>:responsibility</span><span class='comma'>,</span>
       <span class='label'>type:</span> <span class='symbol'>:string</span><span class='comma'>,</span>
       <span class='label'>required:</span> <span class='kw'>true</span><span class='comma'>,</span>
-      <span class='label'>desc:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>The concrete responsibility the target Agent must continue.</span><span class='tstring_end'>&quot;</span></span>
+      <span class='label'>desc:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>A nonblank description of the responsibility the target Agent must continue.</span><span class='tstring_end'>&quot;</span></span>
 
     <span class='id identifier rubyid_policy'>policy</span><span class='period'>.</span><span class='id identifier rubyid_selectable_categories'>selectable_categories</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_category'>category</span><span class='op'>|</span>
       <span class='id identifier rubyid_param'>param</span> <span class='symbol'>:&quot;include_</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_category'>category</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
         <span class='label'>type:</span> <span class='symbol'>:boolean</span><span class='comma'>,</span>
         <span class='label'>required:</span> <span class='kw'>false</span><span class='comma'>,</span>
-        <span class='label'>desc:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Whether to transfer selectable </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_category'>category</span><span class='embexpr_end'>}</span><span class='tstring_content'> Context.</span><span class='tstring_end'>&quot;</span></span>
+        <span class='label'>desc:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Whether to transfer selectable </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_category'>category</span><span class='embexpr_end'>}</span><span class='tstring_content'> Context. Omit or use null for the policy default.</span><span class='tstring_end'>&quot;</span></span>
     <span class='kw'>end</span>
 
     <span class='id identifier rubyid_define_method'>define_method</span><span class='lparen'>(</span><span class='symbol'>:execute</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='op'>**</span><span class='id identifier rubyid__args'>_args</span><span class='op'>|</span>
@@ -248,7 +248,7 @@
 </div>
 
       <div id="footer">
-  Generated on Sat Dec 26 06:08:49 2026 by
+  Generated on Sat Dec 26 12:06:21 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>
