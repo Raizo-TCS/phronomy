@@ -67,6 +67,38 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <a href="docs/changelog/0.14-and-earlier.md"><code>docs/changelog/0.14-and-earlier.md</code></a>.</p>
 <hr />
 <h2 id="_Unreleased_">[Unreleased]</h2>
+<h2 id="_0_41_0____2026_12_27">[0.41.0] - 2026-12-27</h2>
+<h3 id="Changed">Changed</h3>
+<ul>
+<li>Invocation now owns the decision to complete or cancel a batch. Engine
+delivers the events and drives the state machine. Work and deadline timers
+stay on the selected Runtime even if the application replaces the default.</li>
+<li>Agent and Workflow coordinate session completion with persistence. A managed
+Agent waits for the save or an acknowledged transfer of responsibility before
+completing its session.</li>
+<li>Standard offloaded Tools use the Agent's original execution environment.
+A full queue raises <code>BackpressureError</code> without waiting for a free slot.
+Custom <code>call_async</code> implementations retain their existing protocol.</li>
+</ul>
+<h3 id="Fixed">Fixed</h3>
+<ul>
+<li>Restore cancellation handling for recovered approval waits. Deliver a
+cancellation once, including when the request races with a pending save.</li>
+<li>Preserve shutdown notifications when the final callback overlaps the
+dispatcher's join timeout. If management owns a pending notification,
+call <code>runtime.reconcile_shutdown</code> after the dispatcher exits.</li>
+<li>Avoid creating a default Runtime when checking ownership or looking up live
+work. Skip automatic spans for the built-in null tracer during shutdown.</li>
+<li>Validate handoff arguments before transferring control. Omitted and null
+context flags use the policy default. An explicit <code>false</code> excludes the
+selected category.</li>
+</ul>
+<h3 id="Upgrade_notes">Upgrade notes</h3>
+<ul>
+<li>Provide a nonblank string for the handoff responsibility and use booleans
+for explicit context selections. Invalid arguments are rejected before the
+target Agent runs. See the <a href="docs/architecture/multi-agent-handoff.md">handoff guide</a>.</li>
+</ul>
 <h2 id="_0_40_0____2026_12_16">[0.40.0] - 2026-12-16</h2>
 <h3 id="Added">Added</h3>
 <ul>
@@ -1573,7 +1605,7 @@ for work that can only be dispatched by that same EventLoop.</li>
 </ul></div></div>
 
       <div id="footer">
-  Generated on Sat Dec 26 12:06:12 2026 by
+  Generated on Sat Dec 26 15:55:45 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>
