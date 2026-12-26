@@ -125,6 +125,42 @@ RSpec.describe Phronomy::MultiAgent::HandoffCapabilityFactory do
     end
   end
 
+  def selection_for(arguments, policy: Phronomy::MultiAgent::HandoffPolicy.default)
+    edge = Phronomy::MultiAgent::Handoff.new(
+      source_agent: agent_class.new, target_agent: agent_class.new, policy: policy
+    )
+    described_class.build(edge).request(
+      arguments: arguments, llm_call_id: "llm-1", tool_call_id: "call-1"
+    ).selection
+  end
+
+  it "applies policy defaults to omitted and null options while preserving explicit false" do
+    arguments = {"responsibility" => "Continue", "include_history" => nil,
+                 "include_knowledge" => nil, "include_tool_exchanges" => false}.freeze
+    expect(selection_for(arguments)).to eq(
+      current_request: true, history: true, knowledge: false, tool_exchanges: false
+    )
+    policy = Phronomy::MultiAgent::HandoffPolicy.define do
+      required :current_request
+      selectable :history, default: :exclude
+      selectable :knowledge, default: :include
+      forbidden :tool_exchanges
+    end
+    expect(selection_for({responsibility: "Continue", include_knowledge: nil}, policy: policy)).to eq(
+      current_request: true, history: false, knowledge: true, tool_exchanges: false
+    )
+    expect { selection_for({responsibility: "Continue", include_tool_exchanges: nil}, policy: policy) }
+      .to raise_error(ArgumentError, /Unknown Handoff argument/)
+  end
+
+  it "rejects invalid capability arguments before constructing a control request" do
+    [{responsibility: 42}, {responsibility: false}, {responsibility: " "},
+      {responsibility: "Continue", include_history: "false"},
+      {"responsibility" => "Continue"}.merge(responsibility: "Replace")].each do |arguments|
+      expect { selection_for(arguments) }.to raise_error(ArgumentError)
+    end
+  end
+
   it "creates a cooperative private capability without making its Tool name the Handoff identity" do
     source = agent_class.new
     target = agent_class.new
