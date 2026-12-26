@@ -1464,7 +1464,7 @@ Scheduling and aggregation must be pure, replay-safe result calculations.</p>
       <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/team_coordinator.rb', line 86</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='id identifier rubyid_team_id'>team_id</span><span class='rparen'>)</span>
-  <span class='const'><span class='object_link'><a href="ExecutionEnvironment.html" title="Phronomy::MultiAgent::ExecutionEnvironment (class)">ExecutionEnvironment</a></span></span><span class='period'>.</span><span class='id identifier rubyid_current'><span class='object_link'><a href="ExecutionEnvironment.html#current-class_method" title="Phronomy::MultiAgent::ExecutionEnvironment.current (method)">current</a></span></span><span class='period'>.</span><span class='id identifier rubyid_existing_ownership'>existing_ownership</span><span class='op'>&amp;.</span><span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='id identifier rubyid_team_id'>team_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='label'>klass:</span> <span class='kw'>self</span><span class='rparen'>)</span>
+  <span class='const'><span class='object_link'><a href="ExecutionEnvironment.html" title="Phronomy::MultiAgent::ExecutionEnvironment (class)">ExecutionEnvironment</a></span></span><span class='period'>.</span><span class='id identifier rubyid_existing'><span class='object_link'><a href="ExecutionEnvironment.html#existing-class_method" title="Phronomy::MultiAgent::ExecutionEnvironment.existing (method)">existing</a></span></span><span class='op'>&amp;.</span><span class='id identifier rubyid_existing_ownership'>existing_ownership</span><span class='op'>&amp;.</span><span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='id identifier rubyid_team_id'>team_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='label'>klass:</span> <span class='kw'>self</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -2035,7 +2035,7 @@ Recovery settle admitted children; reserved absent children are not started.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:50 2026 by
+  Generated on Sat Dec 26 06:08:45 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

@@ -1139,7 +1139,8 @@ the continuation permission; a worker never starts Provider or Tool work.</p>
 41
 42
 43
-44</pre>
+44
+45</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 22</span>
@@ -1151,7 +1152,8 @@ the continuation permission; a worker never starts Provider or Tool work.</p>
   <span class='kw'>end</span>
   <span class='ivar'>@agent</span><span class='comma'>,</span> <span class='ivar'>@coordinator</span><span class='comma'>,</span> <span class='ivar'>@environment</span> <span class='op'>=</span> <span class='id identifier rubyid_agent'>agent</span><span class='comma'>,</span> <span class='id identifier rubyid_coordinator'>coordinator</span><span class='comma'>,</span> <span class='id identifier rubyid_environment'>environment</span>
   <span class='ivar'>@agent_reference</span> <span class='op'>=</span> <span class='const'>WeakRef</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='rparen'>)</span>
-  <span class='ivar'>@registry</span><span class='comma'>,</span> <span class='ivar'>@persistence</span><span class='comma'>,</span> <span class='ivar'>@preparer</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_registry'>registry</span><span class='comma'>,</span> <span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_persistence'>persistence</span><span class='comma'>,</span> <span class='id identifier rubyid_preparer'>preparer</span>
+  <span class='ivar'>@receiver</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_receiver'>receiver</span>
+  <span class='ivar'>@registry</span><span class='comma'>,</span> <span class='ivar'>@persistence</span><span class='comma'>,</span> <span class='ivar'>@preparer</span> <span class='op'>=</span> <span class='ivar'>@receiver</span><span class='period'>.</span><span class='id identifier rubyid_registry'>registry</span><span class='comma'>,</span> <span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_persistence'>persistence</span><span class='comma'>,</span> <span class='id identifier rubyid_preparer'>preparer</span>
   <span class='ivar'>@command</span><span class='comma'>,</span> <span class='ivar'>@invocation</span><span class='comma'>,</span> <span class='ivar'>@dispatch_kind</span> <span class='op'>=</span> <span class='id identifier rubyid_command'>command</span><span class='comma'>,</span> <span class='id identifier rubyid_invocation'>invocation</span><span class='comma'>,</span> <span class='id identifier rubyid_dispatch_kind'>dispatch_kind</span>
   <span class='ivar'>@agent_id</span><span class='comma'>,</span> <span class='ivar'>@execution_id</span> <span class='op'>=</span> <span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span><span class='comma'>,</span> <span class='id identifier rubyid_command'>command</span><span class='period'>.</span><span class='id identifier rubyid_execution_id'>execution_id</span>
   <span class='ivar'>@fsm_session_id</span><span class='comma'>,</span> <span class='ivar'>@expected_execution_revision</span> <span class='op'>=</span> <span class='id identifier rubyid_command'>command</span><span class='period'>.</span><span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span><span class='comma'>,</span> <span class='id identifier rubyid_command'>command</span><span class='period'>.</span><span class='id identifier rubyid_expected_execution_revision'>expected_execution_revision</span>
@@ -1887,10 +1889,10 @@ the continuation permission; a worker never starts Provider or Tool work.</p>
       <pre class="lines">
 
 
-55</pre>
+56</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 55</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 56</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_application_applied!'>application_applied!</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@application_state</span> <span class='op'>=</span> <span class='symbol'>:applied</span> <span class='rbrace'>}</span></pre>
     </td>
@@ -1939,10 +1941,10 @@ the continuation permission; a worker never starts Provider or Tool work.</p>
       <pre class="lines">
 
 
-53</pre>
+54</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 53</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 54</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_applied?'>applied?</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@application_state</span> <span class='op'>==</span> <span class='symbol'>:applied</span> <span class='rbrace'>}</span></pre>
     </td>
@@ -1979,7 +1981,6 @@ raised call is not evidence of rejection and cannot restore the right.</p>
       <pre class="lines">
 
 
-72
 73
 74
 75
@@ -1987,10 +1988,11 @@ raised call is not evidence of rejection and cannot restore the right.</p>
 77
 78
 79
-80</pre>
+80
+81</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 72</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 73</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_authorize_continuation!'>authorize_continuation!</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2047,14 +2049,14 @@ raised call is not evidence of rejection and cannot restore the right.</p>
       <pre class="lines">
 
 
-46
 47
 48
 49
-50</pre>
+50
+51</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 46</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 47</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_belongs_to?'>belongs_to?</span><span class='lparen'>(</span><span class='id identifier rubyid_candidate'>candidate</span><span class='rparen'>)</span>
   <span class='ivar'>@agent_reference</span><span class='period'>.</span><span class='id identifier rubyid___getobj__'>__getobj__</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_candidate'>candidate</span><span class='rparen'>)</span>
@@ -2107,12 +2109,12 @@ raised call is not evidence of rejection and cannot restore the right.</p>
       <pre class="lines">
 
 
-82
 83
-84</pre>
+84
+85</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 82</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 83</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_captured_cancellation_requested?'>captured_cancellation_requested?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@evidence</span><span class='op'>&amp;.</span><span class='id identifier rubyid_before'>before</span><span class='op'>&amp;.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='int'>0</span><span class='rparen'>)</span><span class='op'>&amp;.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='int'>4</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='kw'>true</span> <span class='rbrace'>}</span>
@@ -2163,10 +2165,10 @@ raised call is not evidence of rejection and cannot restore the right.</p>
       <pre class="lines">
 
 
-56</pre>
+57</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 56</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 57</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_continuation_authorized?'>continuation_authorized?</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@continuation_authorized</span> <span class='rbrace'>}</span></pre>
     </td>
@@ -2202,7 +2204,6 @@ raised call is not evidence of rejection and cannot restore the right.</p>
       <pre class="lines">
 
 
-117
 118
 119
 120
@@ -2212,10 +2213,11 @@ raised call is not evidence of rejection and cannot restore the right.</p>
 124
 125
 126
-127</pre>
+127
+128</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 117</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 118</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_continuation_completed!'>continuation_completed!</span><span class='lparen'>(</span><span class='id identifier rubyid_state'>state</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2262,17 +2264,17 @@ raised admission call leaves this false even when no message is pending.</p>
       <pre class="lines">
 
 
-61
 62
 63
 64
 65
 66
 67
-68</pre>
+68
+69</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 61</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 62</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_continuation_returned!'>continuation_returned!</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2328,10 +2330,10 @@ raised admission call leaves this false even when no message is pending.</p>
       <pre class="lines">
 
 
-57</pre>
+58</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 57</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 58</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_continuation_returned?'>continuation_returned?</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@continuation_returned</span> <span class='rbrace'>}</span></pre>
     </td>
@@ -2367,7 +2369,6 @@ raised admission call leaves this false even when no message is pending.</p>
       <pre class="lines">
 
 
-179
 180
 181
 182
@@ -2375,10 +2376,11 @@ raised admission call leaves this false even when no message is pending.</p>
 184
 185
 186
-187</pre>
+187
+188</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 179</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 180</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_deliver'>deliver</span><span class='lparen'>(</span><span class='id identifier rubyid_message'>message</span><span class='rparen'>)</span>
   <span class='kw'>case</span> <span class='id identifier rubyid_message'>message</span>
@@ -2423,7 +2425,6 @@ its still-live FSM or releases its operation lease.</p>
       <pre class="lines">
 
 
-195
 196
 197
 198
@@ -2432,10 +2433,11 @@ its still-live FSM or releases its operation lease.</p>
 201
 202
 203
-204</pre>
+204
+205</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 195</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 196</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fail_original'>fail_original</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_waiters'>waiters</span><span class='comma'>,</span> <span class='id identifier rubyid_failure'>failure</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2480,7 +2482,6 @@ its still-live FSM or releases its operation lease.</p>
       <pre class="lines">
 
 
-160
 161
 162
 163
@@ -2497,10 +2498,11 @@ its still-live FSM or releases its operation lease.</p>
 174
 175
 176
-177</pre>
+177
+178</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 160</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 161</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_observe'>observe</span><span class='lparen'>(</span><span class='id identifier rubyid_kind'>kind</span> <span class='op'>=</span> <span class='symbol'>:reconcile</span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='qsymbols_beg'>%i[</span><span class='tstring_content'>reconcile</span><span class='words_sep'> </span><span class='tstring_content'>retry</span><span class='tstring_end'>]</span></span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_kind'>kind</span><span class='rparen'>)</span>
@@ -2508,10 +2510,10 @@ its still-live FSM or releases its operation lease.</p>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_observer'>observer</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_deferred'><span class='object_link'><a href="../AsyncResult.html#deferred-class_method" title="Phronomy::AsyncResult.deferred (method)">deferred</a></span></span><span class='lparen'>(</span><span class='label'>name:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>agent-dispatch-</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_kind'>kind</span><span class='embexpr_end'>}</span><span class='tstring_content'>:</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_recovery_id'>recovery_id</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='ivar'>@attempts</span><span class='period'>.</span><span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='id identifier rubyid_observer'>observer</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_registry'>registry</span><span class='comma'>,</span> <span class='id identifier rubyid_resolved'>resolved</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='lbracket'>[</span><span class='ivar'>@registry</span><span class='comma'>,</span> <span class='id identifier rubyid_resolved_locked?'>resolved_locked?</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
+  <span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_resolved'>resolved</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='lbracket'>[</span><span class='ivar'>@receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_resolved_locked?'>resolved_locked?</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_resolved'>resolved</span>
     <span class='id identifier rubyid_observer'>observer</span><span class='period'>.</span><span class='id identifier rubyid_complete'>complete</span><span class='lparen'>(</span><span class='id identifier rubyid_build_result'>build_result</span><span class='rparen'>)</span>
-  <span class='kw'>elsif</span> <span class='op'>!</span><span class='id identifier rubyid_registry'>registry</span> <span class='op'>||</span> <span class='op'>!</span><span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="DispatchRecoveryOperation/Observe.html" title="Phronomy::Agent::DispatchRecoveryOperation::Observe (class)">Observe</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::Agent::DispatchRecoveryOperation#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>operation:</span> <span class='kw'>self</span><span class='comma'>,</span> <span class='label'>observer:</span> <span class='id identifier rubyid_observer'>observer</span><span class='comma'>,</span> <span class='label'>kind:</span> <span class='id identifier rubyid_kind'>kind</span><span class='rparen'>)</span><span class='comma'>,</span>
+  <span class='kw'>elsif</span> <span class='op'>!</span><span class='id identifier rubyid_receiver'>receiver</span> <span class='op'>||</span> <span class='op'>!</span><span class='id identifier rubyid_receiver'>receiver</span><span class='period'>.</span><span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="DispatchRecoveryOperation/Observe.html" title="Phronomy::Agent::DispatchRecoveryOperation::Observe (class)">Observe</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::Agent::DispatchRecoveryOperation#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>operation:</span> <span class='kw'>self</span><span class='comma'>,</span> <span class='label'>observer:</span> <span class='id identifier rubyid_observer'>observer</span><span class='comma'>,</span> <span class='label'>kind:</span> <span class='id identifier rubyid_kind'>kind</span><span class='rparen'>)</span><span class='comma'>,</span>
     <span class='label'>completion:</span> <span class='id identifier rubyid_delivery_observer'>delivery_observer</span><span class='lparen'>(</span><span class='id identifier rubyid_observer'>observer</span><span class='rparen'>)</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_observer'>observer</span><span class='period'>.</span><span class='id identifier rubyid_complete'>complete</span><span class='lparen'>(</span><span class='id identifier rubyid_unavailable_result'>unavailable_result</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../RuntimeShutdownError.html" title="Phronomy::RuntimeShutdownError (class)">RuntimeShutdownError</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="../Error.html#initialize-instance_method" title="Phronomy::Error#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Original Agent owner is unavailable</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
@@ -2566,10 +2568,10 @@ its still-live FSM or releases its operation lease.</p>
       <pre class="lines">
 
 
-52</pre>
+53</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 52</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 53</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_pending?'>pending?</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@uncertain</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_resolved_locked?'>resolved_locked?</span> <span class='rbrace'>}</span></pre>
     </td>
@@ -2605,12 +2607,12 @@ its still-live FSM or releases its operation lease.</p>
       <pre class="lines">
 
 
-92
 93
-94</pre>
+94
+95</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 92</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 93</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_prepare_continuation'>prepare_continuation</span>
   <span class='ivar'>@continuation_task</span> <span class='op'>||=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_deferred'><span class='object_link'><a href="../AsyncResult.html#deferred-class_method" title="Phronomy::AsyncResult.deferred (method)">deferred</a></span></span><span class='lparen'>(</span><span class='label'>name:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>dispatch-continuation:</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_recovery_id'>recovery_id</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -2649,12 +2651,12 @@ rejected notification may be redelivered without restarting its work.</p>
       <pre class="lines">
 
 
-98
 99
-100</pre>
+100
+101</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 98</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 99</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_prepare_continuation_delivery'>prepare_continuation_delivery</span>
   <span class='ivar'>@continuation_delivery</span> <span class='op'>||=</span> <span class='const'><span class='object_link'><a href="DispatchContinuationDelivery.html" title="Phronomy::Agent::DispatchContinuationDelivery (class)">DispatchContinuationDelivery</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="DispatchContinuationDelivery.html#initialize-instance_method" title="Phronomy::Agent::DispatchContinuationDelivery#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>event_sink:</span> <span class='id identifier rubyid_invocation'>invocation</span><span class='period'>.</span><span class='id identifier rubyid_event_sink'>event_sink</span><span class='rparen'>)</span>
@@ -2694,7 +2696,6 @@ entry is insufficient; it must remain an unresolved save instead.</p>
       <pre class="lines">
 
 
-132
 133
 134
 135
@@ -2702,10 +2703,11 @@ entry is insufficient; it must remain an unresolved save instead.</p>
 137
 138
 139
-140</pre>
+140
+141</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 132</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 133</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_prepare_failed_continuation!'>prepare_failed_continuation!</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2762,14 +2764,14 @@ entry is insufficient; it must remain an unresolved save instead.</p>
       <pre class="lines">
 
 
-102
 103
 104
 105
-106</pre>
+106
+107</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 102</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 103</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_resolution_permitted?'>resolution_permitted?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2810,15 +2812,15 @@ point between retained barrier custody and the original job continuation.</p>
       <pre class="lines">
 
 
-110
 111
 112
 113
 114
-115</pre>
+115
+116</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 110</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 111</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_resolution_released!'>resolution_released!</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2872,10 +2874,10 @@ point between retained barrier custody and the original job continuation.</p>
       <pre class="lines">
 
 
-54</pre>
+55</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 54</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 55</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_resolved?'>resolved?</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_resolved_locked?'>resolved_locked?</span> <span class='rbrace'>}</span></pre>
     </td>
@@ -2911,12 +2913,12 @@ point between retained barrier custody and the original job continuation.</p>
       <pre class="lines">
 
 
-189
 190
-191</pre>
+191
+192</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 189</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 190</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retain_original_waiters'>retain_original_waiters</span><span class='lparen'>(</span><span class='id identifier rubyid_waiters'>waiters</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@original_waiters</span> <span class='op'>|=</span> <span class='id identifier rubyid_waiters'>waiters</span> <span class='rbrace'>}</span>
@@ -2955,12 +2957,12 @@ operation's own message delivery. Its caller retires only after use ends.</p>
       <pre class="lines">
 
 
-88
 89
-90</pre>
+90
+91</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 88</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 89</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retire_after_delivery'>retire_after_delivery</span>
   <span class='id identifier rubyid_retire_resolved'>retire_resolved</span>
@@ -2998,14 +3000,14 @@ operation's own message delivery. Its caller retires only after use ends.</p>
       <pre class="lines">
 
 
-206
 207
 208
 209
-210</pre>
+210
+211</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 206</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 207</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_shutdown'>shutdown</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_failure'>failure</span> <span class='op'>=</span> <span class='id identifier rubyid_fail_original'>fail_original</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
@@ -3045,7 +3047,6 @@ operation's own message delivery. Its caller retires only after use ends.</p>
       <pre class="lines">
 
 
-142
 143
 144
 145
@@ -3061,10 +3062,11 @@ operation's own message delivery. Its caller retires only after use ends.</p>
 155
 156
 157
-158</pre>
+158
+159</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 142</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/dispatch_recovery_operation.rb', line 143</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_start'>start</span>
   <span class='ivar'>@registry</span><span class='period'>.</span><span class='id identifier rubyid_retain_dispatch_operation'>retain_dispatch_operation</span><span class='lparen'>(</span><span class='kw'>self</span><span class='rparen'>)</span>
@@ -3093,7 +3095,7 @@ operation's own message delivery. Its caller retires only after use ends.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:54 2026 by
+  Generated on Sat Dec 26 06:08:50 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

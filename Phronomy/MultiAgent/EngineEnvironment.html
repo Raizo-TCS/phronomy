@@ -172,7 +172,7 @@ Construction does not register participants or start worker resources.</p>
   <span class="private note title">private</span>
 
   
-    <span class="summary_desc"><div class='inline'></div></span>
+    <span class="summary_desc"><div class='inline'><p>Check identity only.</p></div></span>
   
 </li>
 
@@ -282,7 +282,7 @@ Construction does not register participants or start worker resources.</p>
   
   
   <h3 class="inherited">Methods inherited from <span class='object_link'><a href="ExecutionEnvironment.html" title="Phronomy::MultiAgent::ExecutionEnvironment (class)">ExecutionEnvironment</a></span></h3>
-  <p class="inherited"><span class='object_link'><a href="ExecutionEnvironment.html#current-class_method" title="Phronomy::MultiAgent::ExecutionEnvironment.current (method)">current</a></span>, <span class='object_link'><a href="ExecutionEnvironment.html#install_provider-class_method" title="Phronomy::MultiAgent::ExecutionEnvironment.install_provider (method)">install_provider</a></span></p>
+  <p class="inherited"><span class='object_link'><a href="ExecutionEnvironment.html#current-class_method" title="Phronomy::MultiAgent::ExecutionEnvironment.current (method)">current</a></span>, <span class='object_link'><a href="ExecutionEnvironment.html#existing-class_method" title="Phronomy::MultiAgent::ExecutionEnvironment.existing (method)">existing</a></span>, <span class='object_link'><a href="ExecutionEnvironment.html#install_provider-class_method" title="Phronomy::MultiAgent::ExecutionEnvironment.install_provider (method)">install_provider</a></span></p>
 <div id="constructor_details" class="method_details_list">
   <h2>Constructor Details</h2>
   
@@ -324,7 +324,7 @@ Construction does not register participants or start worker resources.</p>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>runtime:</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Runtime.html" title="Phronomy::Runtime (class)">Runtime</a></span></span><span class='period'>.</span><span class='id identifier rubyid_instance'><span class='object_link'><a href="../Runtime.html#instance-class_method" title="Phronomy::Runtime.instance (method)">instance</a></span></span><span class='rparen'>)</span>
   <span class='ivar'>@runtime</span> <span class='op'>=</span> <span class='id identifier rubyid_runtime'>runtime</span>
-  <span class='ivar'>@submitter</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../ExecutionBinding.html" title="Phronomy::ExecutionBinding (class)">ExecutionBinding</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="../ExecutionBinding.html#initialize-instance_method" title="Phronomy::ExecutionBinding#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>runtime:</span> <span class='id identifier rubyid_runtime'>runtime</span><span class='rparen'>)</span>
+  <span class='ivar'>@submitter</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../RuntimeExecutionBackend.html" title="Phronomy::RuntimeExecutionBackend (class)">RuntimeExecutionBackend</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="../RuntimeExecutionBackend.html#initialize-instance_method" title="Phronomy::RuntimeExecutionBackend#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>runtime:</span> <span class='id identifier rubyid_runtime'>runtime</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -400,7 +400,7 @@ Construction does not register participants or start worker resources.</p>
   <strong>This method is part of a private API.</strong>
   You should avoid using this method if possible, as it may be removed or be changed in the future.
 </p>
-
+<p>Check identity only. A stale owner must not create its successor.</p>
 
   </div>
 </div>
@@ -426,12 +426,12 @@ Construction does not register participants or start worker resources.</p>
       <pre class="lines">
 
 
-29</pre>
+30</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/runtime_binding/engine_environment.rb', line 29</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/runtime_binding/engine_environment.rb', line 30</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_current?'>current?</span> <span class='op'>=</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Runtime.html" title="Phronomy::Runtime (class)">Runtime</a></span></span><span class='period'>.</span><span class='id identifier rubyid_instance'><span class='object_link'><a href="../Runtime.html#instance-class_method" title="Phronomy::Runtime.instance (method)">instance</a></span></span><span class='rparen'>)</span></pre>
+<span class='kw'>def</span> <span class='id identifier rubyid_current?'>current?</span> <span class='op'>=</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Runtime.html" title="Phronomy::Runtime (class)">Runtime</a></span></span><span class='period'>.</span><span class='id identifier rubyid___default_if_initialized'><span class='object_link'><a href="../Runtime.html#__default_if_initialized-class_method" title="Phronomy::Runtime.__default_if_initialized (method)">__default_if_initialized</a></span></span><span class='rparen'>)</span></pre>
     </td>
   </tr>
 </table>
@@ -551,12 +551,12 @@ Construction does not register participants or start worker resources.</p>
       <pre class="lines">
 
 
-31
 32
-33</pre>
+33
+34</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/runtime_binding/engine_environment.rb', line 31</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/runtime_binding/engine_environment.rb', line 32</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='ivar'>@submitter</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
@@ -571,7 +571,7 @@ Construction does not register participants or start worker resources.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:54 2026 by
+  Generated on Sat Dec 26 06:08:51 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

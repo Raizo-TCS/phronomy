@@ -435,8 +435,6 @@ listeners or listener blocks;</li>
       <pre class="lines">
 
 
-179
-180
 181
 182
 183
@@ -445,10 +443,12 @@ listeners or listener blocks;</li>
 186
 187
 188
-189</pre>
+189
+190
+191</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 179</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 181</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_approve'>approve</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='label'>approval_request_id:</span><span class='comma'>,</span> <span class='label'>approved:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>config:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>wait_on_shutdown:</span> <span class='kw'>false</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -481,8 +481,6 @@ listeners or listener blocks;</li>
       <pre class="lines">
 
 
-191
-192
 193
 194
 195
@@ -497,10 +495,12 @@ listeners or listener blocks;</li>
 204
 205
 206
-207</pre>
+207
+208
+209</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 191</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 193</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_approve_async'>approve_async</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='label'>approval_request_id:</span><span class='comma'>,</span> <span class='label'>approved:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>config:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>async:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -549,13 +549,17 @@ listeners or listener blocks;</li>
 86
 87
 88
-89</pre>
+89
+90
+91</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 79</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_cancel_async'>cancel_async</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>async:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
+  <span class='comment'># Drain the cancellation write through notification, independently of
+</span>  <span class='comment'># the original caller that may still be waiting for human approval.
+</span>  <span class='id identifier rubyid___with_operation'>__with_operation</span><span class='lparen'>(</span><span class='label'>async:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>wait_on_shutdown:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span>
     <span class='id identifier rubyid___assert_live_agent!'>__assert_live_agent!</span>
     <span class='id identifier rubyid_environment'>environment</span> <span class='op'>=</span> <span class='id identifier rubyid___execution_environment'>__execution_environment</span>
     <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>admission:</span> <span class='symbol'>:immediate</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -585,8 +589,6 @@ listeners or listener blocks;</li>
       <pre class="lines">
 
 
-91
-92
 93
 94
 95
@@ -605,10 +607,12 @@ listeners or listener blocks;</li>
 108
 109
 110
-111</pre>
+111
+112
+113</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 91</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 93</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_invoke'>invoke</span><span class='lparen'>(</span>
   <span class='id identifier rubyid_input'>input</span><span class='comma'>,</span>
@@ -651,8 +655,6 @@ listeners or listener blocks;</li>
       <pre class="lines">
 
 
-113
-114
 115
 116
 117
@@ -670,10 +672,12 @@ listeners or listener blocks;</li>
 129
 130
 131
-132</pre>
+132
+133
+134</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 113</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 115</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_invoke_async'>invoke_async</span><span class='lparen'>(</span>
   <span class='id identifier rubyid_input'>input</span><span class='comma'>,</span>
@@ -715,8 +719,6 @@ listeners or listener blocks;</li>
       <pre class="lines">
 
 
-209
-210
 211
 212
 213
@@ -734,10 +736,12 @@ listeners or listener blocks;</li>
 225
 226
 227
-228</pre>
+228
+229
+230</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 209</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 211</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_resolve'>resolve</span><span class='lparen'>(</span>
   <span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span>
@@ -779,8 +783,6 @@ listeners or listener blocks;</li>
       <pre class="lines">
 
 
-230
-231
 232
 233
 234
@@ -797,10 +799,12 @@ listeners or listener blocks;</li>
 245
 246
 247
-248</pre>
+248
+249
+250</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 230</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 232</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_resolve_async'>resolve_async</span><span class='lparen'>(</span>
   <span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span>
@@ -1117,8 +1121,6 @@ must observe the reservation under their guard before ending their run.</p>
       <pre class="lines">
 
 
-134
-135
 136
 137
 138
@@ -1138,10 +1140,12 @@ must observe the reservation under their guard before ending their run.</p>
 152
 153
 154
-155</pre>
+155
+156
+157</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 134</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 136</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_stream'>stream</span><span class='lparen'>(</span>
   <span class='id identifier rubyid_input'>input</span><span class='comma'>,</span>
@@ -1185,8 +1189,6 @@ must observe the reservation under their guard before ending their run.</p>
       <pre class="lines">
 
 
-157
-158
 159
 160
 161
@@ -1205,10 +1207,12 @@ must observe the reservation under their guard before ending their run.</p>
 174
 175
 176
-177</pre>
+177
+178
+179</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 157</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/async_event_api.rb', line 159</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_stream_async'>stream_async</span><span class='lparen'>(</span>
   <span class='id identifier rubyid_input'>input</span><span class='comma'>,</span>
@@ -1241,7 +1245,7 @@ must observe the reservation under their guard before ending their run.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:47 2026 by
+  Generated on Sat Dec 26 06:08:39 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

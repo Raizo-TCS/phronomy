@@ -1701,7 +1701,8 @@ After positive physical and owner evidence, run deferred finalizers once.</p>
 325
 326
 327
-328</pre>
+328
+329</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime.rb', line 282</span>
@@ -1722,6 +1723,7 @@ After positive physical and owner evidence, run deferred finalizers once.</p>
     <span class='id identifier rubyid_barriers'>barriers</span> <span class='op'>=</span> <span class='ivar'>@shutdown_barriers</span><span class='period'>.</span><span class='id identifier rubyid_dup'>dup</span>
     <span class='id identifier rubyid_barriers'>barriers</span> <span class='op'>&lt;&lt;</span> <span class='symbol'>:workers_active</span> <span class='kw'>unless</span> <span class='ivar'>@pool_registry</span><span class='period'>.</span><span class='id identifier rubyid_terminated?'>terminated?</span>
     <span class='kw'>if</span> <span class='ivar'>@event_loop</span>
+      <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___finish_joined_receivers'>__finish_joined_receivers</span> <span class='kw'>if</span> <span class='ivar'>@shutdown_result</span><span class='period'>.</span><span class='id identifier rubyid_event_loop_status'>event_loop_status</span> <span class='op'>==</span> <span class='symbol'>:cancel_timeout</span>
       <span class='kw'>if</span> <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___stopped_cleanup_verified?'>__stopped_cleanup_verified?</span>
         <span class='id identifier rubyid_barriers'>barriers</span><span class='period'>.</span><span class='id identifier rubyid_delete'>delete</span><span class='lparen'>(</span><span class='symbol'>:event_loop_incomplete</span><span class='rparen'>)</span>
       <span class='kw'>else</span>
@@ -1999,7 +2001,7 @@ After positive physical and owner evidence, run deferred finalizers once.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:48 2026 by
+  Generated on Sat Dec 26 06:08:41 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

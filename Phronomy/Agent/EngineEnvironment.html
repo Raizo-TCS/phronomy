@@ -91,6 +91,11 @@
   
   
   
+  <dl>
+      <dt>Includes:</dt>
+      <dd><span class='object_link'><a href="../EventLoopSessions.html" title="Phronomy::EventLoopSessions (module)">EventLoopSessions</a></span></dd>
+  </dl>
+  
   
 
   
@@ -158,7 +163,7 @@ Construction alone starts no Runtime resources and creates no registry.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#build_agent_session-instance_method" title="#build_agent_session (instance method)">#<strong>build_agent_session</strong>(invocation:, resume_event: nil, resume_phase: nil)  &#x21d2; Object </a>
+      <a href="#build_agent_session-instance_method" title="#build_agent_session (instance method)">#<strong>build_agent_session</strong>(invocation:, persist_outcome: false, resume_event: nil, resume_phase: nil)  &#x21d2; Object </a>
     
 
     
@@ -268,7 +273,7 @@ Construction alone starts no Runtime resources and creates no registry.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#existing_registry-instance_method" title="#existing_registry (instance method)">#<strong>existing_registry</strong>  &#x21d2; Object </a>
+      <a href="#existing_receiver-instance_method" title="#existing_receiver (instance method)">#<strong>existing_receiver</strong>  &#x21d2; Object </a>
     
 
     
@@ -290,7 +295,7 @@ Construction alone starts no Runtime resources and creates no registry.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(runtime: Phronomy::Runtime.instance)  &#x21d2; EngineEnvironment </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(runtime: Phronomy::Runtime.instance, receivers: Phronomy::EventLoopReceiver::Registry.new(runtime: runtime))  &#x21d2; EngineEnvironment </a>
     
 
     
@@ -336,7 +341,7 @@ Construction alone starts no Runtime resources and creates no registry.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#register_session-instance_method" title="#register_session (instance method)">#<strong>register_session</strong>(session, completion:)  &#x21d2; Object </a>
+      <a href="#receiver-instance_method" title="#receiver (instance method)">#<strong>receiver</strong>  &#x21d2; Object </a>
     
 
     
@@ -358,7 +363,7 @@ Construction alone starts no Runtime resources and creates no registry.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#registry-instance_method" title="#registry (instance method)">#<strong>registry</strong>  &#x21d2; Object </a>
+      <a href="#register_session-instance_method" title="#register_session (instance method)">#<strong>register_session</strong>(session, completion:)  &#x21d2; Object </a>
     
 
     
@@ -501,15 +506,27 @@ Construction alone starts no Runtime resources and creates no registry.</p>
   
   
   
+  <h3 class="inherited">Methods included from <span class='object_link'><a href="../EventLoopSessions.html" title="Phronomy::EventLoopSessions (module)">EventLoopSessions</a></span></h3>
+  <p class="inherited"><span class='object_link'><a href="../EventLoopSessions.html#register_observed_session-instance_method" title="Phronomy::EventLoopSessions#register_observed_session (method)">#register_observed_session</a></span>, <span class='object_link'><a href="../EventLoopSessions.html#retire_session-instance_method" title="Phronomy::EventLoopSessions#retire_session (method)">#retire_session</a></span></p>
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
   <h3 class="inherited">Methods inherited from <span class='object_link'><a href="ExecutionEnvironment.html" title="Phronomy::Agent::ExecutionEnvironment (class)">ExecutionEnvironment</a></span></h3>
-  <p class="inherited"><span class='object_link'><a href="ExecutionEnvironment.html#current-class_method" title="Phronomy::Agent::ExecutionEnvironment.current (method)">current</a></span>, <span class='object_link'><a href="ExecutionEnvironment.html#install_provider-class_method" title="Phronomy::Agent::ExecutionEnvironment.install_provider (method)">install_provider</a></span>, <span class='object_link'><a href="ExecutionEnvironment.html#with_idle_history_owners-instance_method" title="Phronomy::Agent::ExecutionEnvironment#with_idle_history_owners (method)">#with_idle_history_owners</a></span></p>
+  <p class="inherited"><span class='object_link'><a href="ExecutionEnvironment.html#current-class_method" title="Phronomy::Agent::ExecutionEnvironment.current (method)">current</a></span>, <span class='object_link'><a href="ExecutionEnvironment.html#existing-class_method" title="Phronomy::Agent::ExecutionEnvironment.existing (method)">existing</a></span>, <span class='object_link'><a href="ExecutionEnvironment.html#existing_registry-instance_method" title="Phronomy::Agent::ExecutionEnvironment#existing_registry (method)">#existing_registry</a></span>, <span class='object_link'><a href="ExecutionEnvironment.html#install_provider-class_method" title="Phronomy::Agent::ExecutionEnvironment.install_provider (method)">install_provider</a></span>, <span class='object_link'><a href="ExecutionEnvironment.html#publish_save-instance_method" title="Phronomy::Agent::ExecutionEnvironment#publish_save (method)">#publish_save</a></span>, <span class='object_link'><a href="ExecutionEnvironment.html#registry-instance_method" title="Phronomy::Agent::ExecutionEnvironment#registry (method)">#registry</a></span>, <span class='object_link'><a href="ExecutionEnvironment.html#with_idle_history_owners-instance_method" title="Phronomy::Agent::ExecutionEnvironment#with_idle_history_owners (method)">#with_idle_history_owners</a></span></p>
 <div id="constructor_details" class="method_details_list">
   <h2>Constructor Details</h2>
   
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(runtime: Phronomy::Runtime.instance)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::Agent::EngineEnvironment (class)">EngineEnvironment</a></span></tt> 
+    #<strong>initialize</strong>(runtime: Phronomy::Runtime.instance, receivers: Phronomy::EventLoopReceiver::Registry.new(runtime: runtime))  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::Agent::EngineEnvironment (class)">EngineEnvironment</a></span></tt> 
   
 
   
@@ -534,17 +551,21 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-9
-10
 11
-12</pre>
+12
+13
+14
+15
+16</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 9</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 11</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>runtime:</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Runtime.html" title="Phronomy::Runtime (class)">Runtime</a></span></span><span class='period'>.</span><span class='id identifier rubyid_instance'><span class='object_link'><a href="../Runtime.html#instance-class_method" title="Phronomy::Runtime.instance (method)">instance</a></span></span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>runtime:</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Runtime.html" title="Phronomy::Runtime (class)">Runtime</a></span></span><span class='period'>.</span><span class='id identifier rubyid_instance'><span class='object_link'><a href="../Runtime.html#instance-class_method" title="Phronomy::Runtime.instance (method)">instance</a></span></span><span class='comma'>,</span> <span class='label'>receivers:</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../EventLoopReceiver.html" title="Phronomy::EventLoopReceiver (class)">EventLoopReceiver</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../EventLoopReceiver/Registry.html" title="Phronomy::EventLoopReceiver::Registry (class)">Registry</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="../EventLoopReceiver/Registry.html#initialize-instance_method" title="Phronomy::EventLoopReceiver::Registry#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>runtime:</span> <span class='id identifier rubyid_runtime'>runtime</span><span class='rparen'>)</span><span class='rparen'>)</span>
+  <span class='ivar'>@receivers</span> <span class='op'>=</span> <span class='id identifier rubyid_receivers'>receivers</span>
   <span class='ivar'>@runtime</span> <span class='op'>=</span> <span class='id identifier rubyid_runtime'>runtime</span>
-  <span class='ivar'>@submitter</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../ExecutionBinding.html" title="Phronomy::ExecutionBinding (class)">ExecutionBinding</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="../ExecutionBinding.html#initialize-instance_method" title="Phronomy::ExecutionBinding#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>runtime:</span> <span class='id identifier rubyid_runtime'>runtime</span><span class='rparen'>)</span>
+  <span class='ivar'>@phase_reader</span> <span class='op'>=</span> <span class='tlambda'>-&gt;</span><span class='lparen'>(</span><span class='id identifier rubyid_session'>session</span><span class='rparen'>)</span> <span class='tlambeg'>{</span> <span class='id identifier rubyid_session'>session</span><span class='period'>.</span><span class='id identifier rubyid_current_state'>current_state</span> <span class='rbrace'>}</span>
+  <span class='ivar'>@submitter</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../RuntimeExecutionBackend.html" title="Phronomy::RuntimeExecutionBackend (class)">RuntimeExecutionBackend</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="../RuntimeExecutionBackend.html#initialize-instance_method" title="Phronomy::RuntimeExecutionBackend#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>runtime:</span> <span class='id identifier rubyid_runtime'>runtime</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -586,15 +607,15 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-27
-28
-29
-30
 31
-32</pre>
+32
+33
+34
+35
+36</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 27</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 31</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_assert_custody_query_available!'>assert_custody_query_available!</span>
   <span class='kw'>unless</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Runtime.html" title="Phronomy::Runtime (class)">Runtime</a></span></span><span class='period'>.</span><span class='id identifier rubyid___default_if_initialized'><span class='object_link'><a href="../Runtime.html#__default_if_initialized-class_method" title="Phronomy::Runtime.__default_if_initialized (method)">__default_if_initialized</a></span></span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_state'>state</span> <span class='op'>==</span> <span class='symbol'>:running</span>
@@ -610,7 +631,7 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <div class="method_details ">
   <h3 class="signature " id="build_agent_session-instance_method">
   
-    #<strong>build_agent_session</strong>(invocation:, resume_event: nil, resume_phase: nil)  &#x21d2; <tt>Object</tt> 
+    #<strong>build_agent_session</strong>(invocation:, persist_outcome: false, resume_event: nil, resume_phase: nil)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -635,16 +656,16 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-59
-60
-61
-62</pre>
+63
+64
+65
+66</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 59</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 63</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_build_agent_session'>build_agent_session</span><span class='lparen'>(</span><span class='label'>invocation:</span><span class='comma'>,</span> <span class='label'>resume_event:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>resume_phase:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
-  <span class='const'><span class='object_link'><a href="EngineSessionBuilder.html" title="Phronomy::Agent::EngineSessionBuilder (class)">EngineSessionBuilder</a></span></span><span class='period'>.</span><span class='id identifier rubyid_build'><span class='object_link'><a href="EngineSessionBuilder.html#build-class_method" title="Phronomy::Agent::EngineSessionBuilder.build (method)">build</a></span></span><span class='lparen'>(</span><span class='label'>invocation:</span> <span class='id identifier rubyid_invocation'>invocation</span><span class='comma'>,</span> <span class='label'>environment:</span> <span class='kw'>self</span><span class='comma'>,</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_build_agent_session'>build_agent_session</span><span class='lparen'>(</span><span class='label'>invocation:</span><span class='comma'>,</span> <span class='label'>persist_outcome:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>resume_event:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>resume_phase:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
+  <span class='const'><span class='object_link'><a href="EngineSessionBuilder.html" title="Phronomy::Agent::EngineSessionBuilder (class)">EngineSessionBuilder</a></span></span><span class='period'>.</span><span class='id identifier rubyid_build'><span class='object_link'><a href="EngineSessionBuilder.html#build-class_method" title="Phronomy::Agent::EngineSessionBuilder.build (method)">build</a></span></span><span class='lparen'>(</span><span class='label'>invocation:</span> <span class='id identifier rubyid_invocation'>invocation</span><span class='comma'>,</span> <span class='label'>environment:</span> <span class='kw'>self</span><span class='comma'>,</span> <span class='label'>persist_outcome:</span> <span class='id identifier rubyid_persist_outcome'>persist_outcome</span><span class='comma'>,</span>
     <span class='label'>event_loop:</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_event_loop'>event_loop</span><span class='comma'>,</span> <span class='label'>resume_event:</span> <span class='id identifier rubyid_resume_event'>resume_event</span><span class='comma'>,</span> <span class='label'>resume_phase:</span> <span class='id identifier rubyid_resume_phase'>resume_phase</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -680,12 +701,12 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-55
-56
-57</pre>
+59
+60
+61</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 55</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 59</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_build_llm_client'>build_llm_client</span><span class='lparen'>(</span><span class='label'>adapter:</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../LLMAdapter.html" title="Phronomy::LLMAdapter (module)">LLMAdapter</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../LLMAdapter/AsyncClient.html" title="Phronomy::LLMAdapter::AsyncClient (class)">AsyncClient</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="../LLMAdapter/AsyncClient.html#initialize-instance_method" title="Phronomy::LLMAdapter::AsyncClient#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>adapter:</span> <span class='id identifier rubyid_adapter'>adapter</span><span class='comma'>,</span> <span class='label'>submitter:</span> <span class='kw'>self</span><span class='rparen'>)</span>
@@ -723,14 +744,14 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-64
-65
-66
-67
-68</pre>
+68
+69
+70
+71
+72</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 64</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 68</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_build_tool_session'>build_tool_session</span><span class='lparen'>(</span><span class='label'>invocation:</span><span class='comma'>,</span> <span class='label'>parent_sink:</span><span class='comma'>,</span> <span class='label'>resume_event:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>resume_phase:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="ToolSessionBuilder.html" title="Phronomy::Agent::ToolSessionBuilder (class)">ToolSessionBuilder</a></span></span><span class='period'>.</span><span class='id identifier rubyid_build'><span class='object_link'><a href="ToolSessionBuilder.html#build-class_method" title="Phronomy::Agent::ToolSessionBuilder.build (method)">build</a></span></span><span class='lparen'>(</span><span class='label'>invocation:</span> <span class='id identifier rubyid_invocation'>invocation</span><span class='comma'>,</span> <span class='label'>environment:</span> <span class='kw'>self</span><span class='comma'>,</span>
@@ -783,10 +804,10 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-34</pre>
+38</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 34</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 38</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_executing?'>executing?</span> <span class='op'>=</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_event_loop'>event_loop</span><span class='period'>.</span><span class='id identifier rubyid_current?'>current?</span></pre>
     </td>
@@ -822,10 +843,10 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-23</pre>
+27</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 23</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 27</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_existing_ownership'>existing_ownership</span> <span class='op'>=</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid___shutdown_participant'>__shutdown_participant</span><span class='lparen'>(</span><span class='label'>key:</span> <span class='const'><span class='object_link'><a href="OwnershipRegistry.html" title="Phronomy::Agent::OwnershipRegistry (class)">OwnershipRegistry</a></span></span><span class='rparen'>)</span></pre>
     </td>
@@ -834,9 +855,9 @@ Construction alone starts no Runtime resources and creates no registry.</p>
 </div>
     
       <div class="method_details ">
-  <h3 class="signature " id="existing_registry-instance_method">
+  <h3 class="signature " id="existing_receiver-instance_method">
   
-    #<strong>existing_registry</strong>  &#x21d2; <tt>Object</tt> 
+    #<strong>existing_receiver</strong>  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -861,12 +882,12 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-15</pre>
+19</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 15</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 19</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_existing_registry'>existing_registry</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="ExecutionRegistry.html" title="Phronomy::Agent::ExecutionRegistry (class)">ExecutionRegistry</a></span></span><span class='period'>.</span><span class='id identifier rubyid_existing_for'><span class='object_link'><a href="../ExecutionReceiver.html#existing_for-class_method" title="Phronomy::ExecutionReceiver.existing_for (method)">existing_for</a></span></span><span class='lparen'>(</span><span class='ivar'>@runtime</span><span class='rparen'>)</span></pre>
+<span class='kw'>def</span> <span class='id identifier rubyid_existing_receiver'>existing_receiver</span> <span class='op'>=</span> <span class='ivar'>@receivers</span><span class='period'>.</span><span class='id identifier rubyid_find'>find</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="EngineReceiver.html" title="Phronomy::Agent::EngineReceiver (class)">EngineReceiver</a></span></span><span class='rparen'>)</span></pre>
     </td>
   </tr>
 </table>
@@ -900,20 +921,59 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-17
-18
-19
-20
-21</pre>
+21
+22
+23
+24
+25</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 17</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 21</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_ownership'>ownership</span>
   <span class='id identifier rubyid_existing_ownership'>existing_ownership</span> <span class='op'>||</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid___register_shutdown_participant'>__register_shutdown_participant</span><span class='lparen'>(</span>
     <span class='label'>key:</span> <span class='const'><span class='object_link'><a href="OwnershipRegistry.html" title="Phronomy::Agent::OwnershipRegistry (class)">OwnershipRegistry</a></span></span><span class='comma'>,</span> <span class='label'>participant:</span> <span class='const'><span class='object_link'><a href="OwnershipRegistry.html" title="Phronomy::Agent::OwnershipRegistry (class)">OwnershipRegistry</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="OwnershipRegistry.html#initialize-instance_method" title="Phronomy::Agent::OwnershipRegistry#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>environment:</span> <span class='kw'>self</span><span class='rparen'>)</span>
   <span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="receiver-instance_method">
+  
+    #<strong>receiver</strong>  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+18</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 18</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_receiver'>receiver</span> <span class='op'>=</span> <span class='ivar'>@receivers</span><span class='period'>.</span><span class='id identifier rubyid_fetch_or_register'>fetch_or_register</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="EngineReceiver.html" title="Phronomy::Agent::EngineReceiver (class)">EngineReceiver</a></span></span><span class='rparen'>)</span></pre>
     </td>
   </tr>
 </table>
@@ -947,55 +1007,28 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-70
-71
-72</pre>
+74
+75
+76
+77
+78
+79
+80
+81
+82</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 70</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 74</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_register_session'>register_session</span><span class='lparen'>(</span><span class='id identifier rubyid_session'>session</span><span class='comma'>,</span> <span class='label'>completion:</span><span class='rparen'>)</span>
-  <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_event_loop'>event_loop</span><span class='period'>.</span><span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='id identifier rubyid_session'>session</span><span class='comma'>,</span> <span class='label'>completion:</span> <span class='id identifier rubyid_completion'>completion</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_reader'>reader</span> <span class='op'>=</span> <span class='ivar'>@phase_reader</span> <span class='kw'>if</span> <span class='id identifier rubyid_session'>session</span><span class='period'>.</span><span class='id identifier rubyid_context'>context</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="AgentInvocation.html" title="Phronomy::Agent::AgentInvocation (class)">AgentInvocation</a></span></span><span class='rparen'>)</span>
+  <span class='kw'>if</span> <span class='id identifier rubyid_reader'>reader</span> <span class='op'>&amp;&amp;</span> <span class='lparen'>(</span><span class='id identifier rubyid_boundary'>boundary</span> <span class='op'>=</span> <span class='id identifier rubyid_session'>session</span><span class='period'>.</span><span class='id identifier rubyid_context'>context</span><span class='period'>.</span><span class='id identifier rubyid_save_boundary'>save_boundary</span><span class='rparen'>)</span>
+    <span class='kw'>return</span> <span class='id identifier rubyid_session'>session</span><span class='period'>.</span><span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='label'>completion:</span> <span class='id identifier rubyid_completion'>completion</span><span class='comma'>,</span> <span class='label'>receiver:</span> <span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='label'>reader:</span> <span class='id identifier rubyid_reader'>reader</span><span class='comma'>,</span>
+      <span class='label'>retirement_handlers:</span> <span class='lbrace'>{</span><span class='label'>adopt:</span> <span class='id identifier rubyid_boundary'>boundary</span><span class='period'>.</span><span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:receive_retirement</span><span class='rparen'>)</span><span class='comma'>,</span>
+                            <span class='label'>acknowledge:</span> <span class='id identifier rubyid_boundary'>boundary</span><span class='period'>.</span><span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:acknowledge</span><span class='rparen'>)</span><span class='rbrace'>}</span><span class='rparen'>)</span>
+  <span class='kw'>end</span>
+  <span class='id identifier rubyid_session'>session</span><span class='period'>.</span><span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='label'>completion:</span> <span class='id identifier rubyid_completion'>completion</span><span class='comma'>,</span> <span class='label'>reader:</span> <span class='id identifier rubyid_reader'>reader</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
-    </td>
-  </tr>
-</table>
-</div>
-    
-      <div class="method_details ">
-  <h3 class="signature " id="registry-instance_method">
-  
-    #<strong>registry</strong>  &#x21d2; <tt>Object</tt> 
-  
-
-  
-
-  
-</h3><div class="docstring">
-  <div class="discussion">
-    <p class="note private">
-  <strong>This method is part of a private API.</strong>
-  You should avoid using this method if possible, as it may be removed or be changed in the future.
-</p>
-
-
-  </div>
-</div>
-<div class="tags">
-  
-
-</div><table class="source_code">
-  <tr>
-    <td>
-      <pre class="lines">
-
-
-14</pre>
-    </td>
-    <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 14</span>
-
-<span class='kw'>def</span> <span class='id identifier rubyid_registry'>registry</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="ExecutionRegistry.html" title="Phronomy::Agent::ExecutionRegistry (class)">ExecutionRegistry</a></span></span><span class='period'>.</span><span class='id identifier rubyid_for'><span class='object_link'><a href="../ExecutionReceiver.html#for-class_method" title="Phronomy::ExecutionReceiver.for (method)">for</a></span></span><span class='lparen'>(</span><span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_event_loop'>event_loop</span><span class='rparen'>)</span></pre>
     </td>
   </tr>
 </table>
@@ -1042,12 +1075,12 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-36</pre>
+40</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 36</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 40</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_session_admitted?'>session_admitted?</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_event_loop'>event_loop</span><span class='period'>.</span><span class='id identifier rubyid_admitted_fsm_session?'>admitted_fsm_session?</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span></pre>
+<span class='kw'>def</span> <span class='id identifier rubyid_session_admitted?'>session_admitted?</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_event_loop'>event_loop</span><span class='period'>.</span><span class='id identifier rubyid_admitted_session?'>admitted_session?</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span></pre>
     </td>
   </tr>
 </table>
@@ -1081,12 +1114,12 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-35</pre>
+39</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 35</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 39</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_session_phase'>session_phase</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_event_loop'>event_loop</span><span class='period'>.</span><span class='id identifier rubyid_fsm_session_state'>fsm_session_state</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span></pre>
+<span class='kw'>def</span> <span class='id identifier rubyid_session_phase'>session_phase</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_event_loop'>event_loop</span><span class='period'>.</span><span class='id identifier rubyid___read_session'>__read_session</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='comma'>,</span> <span class='label'>reader:</span> <span class='ivar'>@phase_reader</span><span class='rparen'>)</span></pre>
     </td>
   </tr>
 </table>
@@ -1120,16 +1153,16 @@ Construction alone starts no Runtime resources and creates no registry.</p>
       <pre class="lines">
 
 
-40
-41
-42
-43</pre>
+44
+45
+46
+47</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 40</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 44</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>on_full:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:admission</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../ExecutionBinding.html" title="Phronomy::ExecutionBinding (class)">ExecutionBinding</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../ExecutionBinding.html#ON_FULL-constant" title="Phronomy::ExecutionBinding::ON_FULL (constant)">ON_FULL</a></span></span><span class='period'>.</span><span class='id identifier rubyid_key'>key</span><span class='lparen'>(</span><span class='id identifier rubyid_on_full'>on_full</span><span class='rparen'>)</span> <span class='op'>||</span> <span class='symbol'>:wait</span> <span class='kw'>if</span> <span class='id identifier rubyid_on_full'>on_full</span>
+  <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:admission</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../RuntimeExecutionBackend.html" title="Phronomy::RuntimeExecutionBackend (class)">RuntimeExecutionBackend</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../RuntimeExecutionBackend.html#ON_FULL-constant" title="Phronomy::RuntimeExecutionBackend::ON_FULL (constant)">ON_FULL</a></span></span><span class='period'>.</span><span class='id identifier rubyid_key'>key</span><span class='lparen'>(</span><span class='id identifier rubyid_on_full'>on_full</span><span class='rparen'>)</span> <span class='op'>||</span> <span class='symbol'>:wait</span> <span class='kw'>if</span> <span class='id identifier rubyid_on_full'>on_full</span>
   <span class='ivar'>@submitter</span><span class='period'>.</span><span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -1166,16 +1199,16 @@ authorization decision and timeout selection. Read at submission time.</p>
       <pre class="lines">
 
 
-47
-48
-49
-50
 51
 52
-53</pre>
+53
+54
+55
+56
+57</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 47</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 51</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_submit_authorization'>submit_authorization</span><span class='lparen'>(</span><span class='label'>timeout:</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_pool'>pool</span> <span class='op'>=</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_pool'>pool</span><span class='lparen'>(</span><span class='symbol'>:authorization</span><span class='comma'>,</span>
@@ -1230,10 +1263,10 @@ authorization decision and timeout selection. Read at submission time.</p>
       <pre class="lines">
 
 
-37</pre>
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 37</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/engine_environment.rb', line 41</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_supports_submission_rejection?'>supports_submission_rejection?</span> <span class='op'>=</span> <span class='kw'>true</span></pre>
     </td>
@@ -1246,7 +1279,7 @@ authorization decision and timeout selection. Read at submission time.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:53 2026 by
+  Generated on Sat Dec 26 06:08:49 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

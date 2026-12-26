@@ -4,7 +4,7 @@
     <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>
-  Class: Phronomy::ExecutionBinding
+  Class: Phronomy::RuntimeExecutionBackend
   
     &mdash; Documentation by YARD 0.9.47
   
@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../css/common.css" type="text/css">
 
 <script type="text/javascript">
-  pathId = "Phronomy::ExecutionBinding";
+  pathId = "Phronomy::RuntimeExecutionBackend";
   relpath = '../';
 </script>
 
@@ -38,10 +38,10 @@
       <div id="header">
         <div id="menu">
   
-    <a href="../_index.html">Index (E)</a> &raquo;
+    <a href="../_index.html">Index (R)</a> &raquo;
     <span class='title'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span>
      &raquo; 
-    <span class="title">ExecutionBinding</span>
+    <span class="title">RuntimeExecutionBackend</span>
   
 </div>
 
@@ -61,7 +61,7 @@
         <div class="clear"></div>
       </div>
 
-      <div id="content"><h1>Class: Phronomy::ExecutionBinding
+      <div id="content"><h1>Class: Phronomy::RuntimeExecutionBackend
   
   
   <span class="private note title">Private</span>
@@ -76,7 +76,7 @@
         <ul class="fullTree">
           <li>Object</li>
           
-            <li class="next">Phronomy::ExecutionBinding</li>
+            <li class="next">Phronomy::RuntimeExecutionBackend</li>
           
         </ul>
         <a href="#" class="inheritanceTree">show all</a>
@@ -96,7 +96,7 @@
   
   <dl>
     <dt>Defined in:</dt>
-    <dd>lib/phronomy/engine/execution_binding.rb
+    <dd>lib/phronomy/engine/runtime_execution_backend.rb
 </dd>
   </dl>
   
@@ -185,7 +185,7 @@ Runtime. Pools remain lazy and are resolved when work is submitted.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(runtime:, pool_provider: nil)  &#x21d2; ExecutionBinding </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(runtime:, pool_provider: nil)  &#x21d2; RuntimeExecutionBackend </a>
     
 
     
@@ -201,7 +201,7 @@ Runtime. Pools remain lazy and are resolved when work is submitted.</p>
   <span class="private note title">private</span>
 
   
-    <span class="summary_desc"><div class='inline'><p>A new instance of ExecutionBinding.</p></div></span>
+    <span class="summary_desc"><div class='inline'><p>A new instance of RuntimeExecutionBackend.</p></div></span>
   
 </li>
 
@@ -260,7 +260,7 @@ Runtime. Pools remain lazy and are resolved when work is submitted.</p>
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(runtime:, pool_provider: nil)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::ExecutionBinding (class)">ExecutionBinding</a></span></tt> 
+    #<strong>initialize</strong>(runtime:, pool_provider: nil)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::RuntimeExecutionBackend (class)">RuntimeExecutionBackend</a></span></tt> 
   
 
   
@@ -272,7 +272,7 @@ Runtime. Pools remain lazy and are resolved when work is submitted.</p>
   <strong>This method is part of a private API.</strong>
   You should avoid using this method if possible, as it may be removed or be changed in the future.
 </p>
-<p>Returns a new instance of ExecutionBinding.</p>
+<p>Returns a new instance of RuntimeExecutionBackend.</p>
 
   </div>
 </div>
@@ -291,7 +291,7 @@ Runtime. Pools remain lazy and are resolved when work is submitted.</p>
 13</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_binding.rb', line 10</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime_execution_backend.rb', line 10</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>runtime:</span><span class='comma'>,</span> <span class='label'>pool_provider:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@runtime</span> <span class='op'>=</span> <span class='id identifier rubyid_runtime'>runtime</span>
@@ -339,17 +339,13 @@ Runtime. Pools remain lazy and are resolved when work is submitted.</p>
 
 27
 28
-29
-30
-31</pre>
+29</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_binding.rb', line 27</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime_execution_backend.rb', line 27</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_after'>after</span><span class='lparen'>(</span><span class='id identifier rubyid_seconds'>seconds</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_callback'>callback</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_timer'>timer</span> <span class='op'>=</span> <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_timer_queue'>timer_queue</span>
-  <span class='id identifier rubyid_timer'>timer</span><span class='period'>.</span><span class='id identifier rubyid_schedule'>schedule</span><span class='lparen'>(</span><span class='label'>seconds:</span> <span class='id identifier rubyid_seconds'>seconds</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_callback'>callback</span><span class='rparen'>)</span>
-  <span class='tlambda'>-&gt;</span> <span class='tlambeg'>{</span> <span class='id identifier rubyid_timer'>timer</span><span class='period'>.</span><span class='id identifier rubyid_cancel'>cancel</span><span class='lparen'>(</span><span class='id identifier rubyid_callback'>callback</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+  <span class='ivar'>@runtime</span><span class='period'>.</span><span class='id identifier rubyid_timer_queue'>timer_queue</span><span class='period'>.</span><span class='id identifier rubyid_after'>after</span><span class='lparen'>(</span><span class='id identifier rubyid_seconds'>seconds</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_callback'>callback</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -395,11 +391,11 @@ Runtime. Pools remain lazy and are resolved when work is submitted.</p>
 25</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_binding.rb', line 17</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime_execution_backend.rb', line 17</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_submit'>submit</span><span class='lparen'>(</span><span class='label'>admission:</span> <span class='symbol'>:wait</span><span class='comma'>,</span> <span class='label'>admission_timeout:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>timeout:</span> <span class='kw'>nil</span><span class='comma'>,</span>
   <span class='label'>cancellation_token:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>on_rejected:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_options'>options</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='label'>on_full:</span> <span class='const'><span class='object_link'><a href="#ON_FULL-constant" title="Phronomy::ExecutionBinding::ON_FULL (constant)">ON_FULL</a></span></span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_admission'>admission</span><span class='rparen'>)</span><span class='rbrace'>}</span>
+  <span class='id identifier rubyid_options'>options</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='label'>on_full:</span> <span class='const'><span class='object_link'><a href="#ON_FULL-constant" title="Phronomy::RuntimeExecutionBackend::ON_FULL (constant)">ON_FULL</a></span></span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_admission'>admission</span><span class='rparen'>)</span><span class='rbrace'>}</span>
   <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:full_timeout</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_admission_timeout'>admission_timeout</span> <span class='kw'>unless</span> <span class='id identifier rubyid_admission_timeout'>admission_timeout</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
   <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:timeout</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_timeout'>timeout</span> <span class='kw'>unless</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
   <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:cancellation_token</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span> <span class='kw'>unless</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
@@ -455,7 +451,7 @@ Runtime. Pools remain lazy and are resolved when work is submitted.</p>
 15</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_binding.rb', line 15</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/runtime_execution_backend.rb', line 15</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_supports_submission_rejection?'>supports_submission_rejection?</span> <span class='op'>=</span> <span class='kw'>true</span></pre>
     </td>
@@ -468,7 +464,7 @@ Runtime. Pools remain lazy and are resolved when work is submitted.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:49 2026 by
+  Generated on Sat Dec 26 06:08:46 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

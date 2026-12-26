@@ -463,6 +463,50 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#cancel_wait-instance_method" title="#cancel_wait (instance method)">#<strong>cancel_wait</strong>(persistence:, command:, committer:)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>Only the original Agent may close a standalone wait.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#first_standalone_wait%3F-instance_method" title="#first_standalone_wait? (instance method)">#<strong>first_standalone_wait?</strong>  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>A previous decision carries separate continuation authority.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(values, writes, persistence_identity, participation, outcome: nil)  &#x21d2; TerminalPersistenceEvidence </a>
     
 
@@ -563,21 +607,21 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
       <pre class="lines">
 
 
-137
-138
-139
-140
-141
-142
-143
-144
 145
 146
 147
-148</pre>
+148
+149
+150
+151
+152
+153
+154
+155
+156</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 137</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 145</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='id identifier rubyid_values'>values</span><span class='comma'>,</span> <span class='id identifier rubyid_writes'>writes</span><span class='comma'>,</span> <span class='id identifier rubyid_persistence_identity'>persistence_identity</span><span class='comma'>,</span> <span class='id identifier rubyid_participation'>participation</span><span class='comma'>,</span> <span class='label'>outcome:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@persistence_identity</span><span class='comma'>,</span> <span class='ivar'>@participation</span> <span class='op'>=</span> <span class='id identifier rubyid_persistence_identity'>persistence_identity</span><span class='comma'>,</span> <span class='id identifier rubyid_participation'>participation</span>
@@ -631,12 +675,12 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
       <pre class="lines">
 
 
-85
-86
-87</pre>
+91
+92
+93</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 85</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 91</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_after'>after</span>
   <span class='ivar'>@after</span>
@@ -676,12 +720,12 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
       <pre class="lines">
 
 
-85
-86
-87</pre>
+91
+92
+93</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 85</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 91</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_agent_id'>agent_id</span>
   <span class='ivar'>@agent_id</span>
@@ -721,12 +765,12 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
       <pre class="lines">
 
 
-85
-86
-87</pre>
+91
+92
+93</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 85</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 91</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_attempt_id'>attempt_id</span>
   <span class='ivar'>@attempt_id</span>
@@ -766,12 +810,12 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
       <pre class="lines">
 
 
-85
-86
-87</pre>
+91
+92
+93</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 85</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 91</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_before'>before</span>
   <span class='ivar'>@before</span>
@@ -811,12 +855,12 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
       <pre class="lines">
 
 
-85
-86
-87</pre>
+91
+92
+93</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 85</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 91</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_content_writes'>content_writes</span>
   <span class='ivar'>@content_writes</span>
@@ -856,12 +900,12 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
       <pre class="lines">
 
 
-85
-86
-87</pre>
+91
+92
+93</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 85</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 91</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_execution_id'>execution_id</span>
   <span class='ivar'>@execution_id</span>
@@ -901,12 +945,12 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
       <pre class="lines">
 
 
-85
-86
-87</pre>
+91
+92
+93</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 85</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 91</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_outcome'>outcome</span>
   <span class='ivar'>@outcome</span>
@@ -951,14 +995,14 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
       <pre class="lines">
 
 
-92
-93
-94
-95
-96</pre>
+98
+99
+100
+101
+102</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 92</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 98</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_capture'>capture</span><span class='lparen'>(</span><span class='id identifier rubyid_change'>change</span><span class='comma'>,</span> <span class='id identifier rubyid_writes'>writes</span><span class='comma'>,</span> <span class='label'>persistence:</span><span class='comma'>,</span> <span class='label'>participant:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_values'>values</span> <span class='op'>=</span> <span class='id identifier rubyid_change'>change</span><span class='period'>.</span><span class='id identifier rubyid_captured_evidence'>captured_evidence</span>
@@ -998,20 +1042,22 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
       <pre class="lines">
 
 
-98
-99
-100
-101
-102
-103
 104
 105
 106
 107
-108</pre>
+108
+109
+110
+111
+112
+113
+114
+115
+116</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 98</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 104</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_capture_values'>capture_values</span><span class='lparen'>(</span><span class='id identifier rubyid_values'>values</span><span class='comma'>,</span> <span class='id identifier rubyid_writes'>writes</span><span class='comma'>,</span> <span class='label'>persistence:</span><span class='comma'>,</span> <span class='label'>participant:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>outcome:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_participation'>participation</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_participant'>participant</span><span class='op'>&amp;.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:capture_outcome_recovery</span><span class='comma'>,</span> <span class='kw'>true</span><span class='rparen'>)</span>
@@ -1019,7 +1065,9 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_intended'>intended</span> <span class='op'>=</span> <span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:result</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_native_wait'>native_wait</span> <span class='op'>=</span> <span class='id identifier rubyid_participation'>participation</span> <span class='op'>&amp;&amp;</span> <span class='qsymbols_beg'>%i[</span><span class='tstring_content'>coordination_wait</span><span class='words_sep'> </span><span class='tstring_content'>suspended</span><span class='tstring_end'>]</span></span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_intended'>intended</span><span class='period'>.</span><span class='id identifier rubyid_type'>type</span><span class='rparen'>)</span>
-  <span class='kw'>return</span> <span class='kw'>unless</span> <span class='id identifier rubyid_intended'>intended</span><span class='period'>.</span><span class='id identifier rubyid_execution'>execution</span><span class='period'>.</span><span class='id identifier rubyid_terminal?'>terminal?</span> <span class='op'>||</span> <span class='id identifier rubyid_native_wait'>native_wait</span>
+  <span class='id identifier rubyid_standalone_wait'>standalone_wait</span> <span class='op'>=</span> <span class='op'>!</span><span class='id identifier rubyid_participant'>participant</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_intended'>intended</span><span class='period'>.</span><span class='id identifier rubyid_type'>type</span> <span class='op'>==</span> <span class='symbol'>:suspended</span> <span class='op'>&amp;&amp;</span>
+    <span class='op'>!</span><span class='id identifier rubyid_intended'>intended</span><span class='period'>.</span><span class='id identifier rubyid_execution'>execution</span><span class='period'>.</span><span class='id identifier rubyid_metadata'>metadata</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>reservation</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_intended'>intended</span><span class='period'>.</span><span class='id identifier rubyid_execution'>execution</span><span class='period'>.</span><span class='id identifier rubyid_metadata'>metadata</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution_extension</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span>
+  <span class='kw'>return</span> <span class='kw'>unless</span> <span class='id identifier rubyid_intended'>intended</span><span class='period'>.</span><span class='id identifier rubyid_execution'>execution</span><span class='period'>.</span><span class='id identifier rubyid_terminal?'>terminal?</span> <span class='op'>||</span> <span class='id identifier rubyid_native_wait'>native_wait</span> <span class='op'>||</span> <span class='id identifier rubyid_standalone_wait'>standalone_wait</span>
   <span class='id identifier rubyid_participant_free'>participant_free</span> <span class='op'>=</span> <span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:before</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='int'>1</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:after</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='int'>1</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
   <span class='kw'>return</span> <span class='kw'>unless</span> <span class='id identifier rubyid_participation'>participation</span> <span class='op'>||</span> <span class='id identifier rubyid_participant_free'>participant_free</span>
   <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='id identifier rubyid_values'>values</span><span class='comma'>,</span> <span class='id identifier rubyid_writes'>writes</span><span class='comma'>,</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='period'>.</span><span class='id identifier rubyid_execution_evidence_identity'>execution_evidence_identity</span><span class='comma'>,</span> <span class='id identifier rubyid_participation'>participation</span><span class='comma'>,</span> <span class='label'>outcome:</span> <span class='id identifier rubyid_outcome'>outcome</span><span class='rparen'>)</span>
@@ -1057,16 +1105,16 @@ changes. Later child progress does not invalidate a committed parent fact.</p>
       <pre class="lines">
 
 
-110
-111
-112
-113
-114
-115
-116</pre>
+118
+119
+120
+121
+122
+123
+124</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 110</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 118</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_detached_outcome'>detached_outcome</span><span class='lparen'>(</span><span class='id identifier rubyid_values'>values</span><span class='comma'>,</span> <span class='id identifier rubyid_writes'>writes</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_intended'>intended</span> <span class='op'>=</span> <span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:result</span><span class='rparen'>)</span>
@@ -1109,14 +1157,6 @@ committed. Retained owners publish it only after positive confirmation.</p>
       <pre class="lines">
 
 
-120
-121
-122
-123
-124
-125
-126
-127
 128
 129
 130
@@ -1124,10 +1164,18 @@ committed. Retained owners publish it only after positive confirmation.</p>
 132
 133
 134
-135</pre>
+135
+136
+137
+138
+139
+140
+141
+142
+143</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 120</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 128</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_execution_observation'>execution_observation</span><span class='lparen'>(</span><span class='id identifier rubyid_intended'>intended</span><span class='comma'>,</span> <span class='id identifier rubyid_writes'>writes</span><span class='comma'>,</span> <span class='label'>cancellation_requested:</span> <span class='kw'>false</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_execution'>execution</span> <span class='op'>=</span> <span class='id identifier rubyid_intended'>intended</span><span class='period'>.</span><span class='id identifier rubyid_execution'>execution</span>
@@ -1178,13 +1226,13 @@ committed. Retained owners publish it only after positive confirmation.</p>
       <pre class="lines">
 
 
-87
-88
-89
-90</pre>
+93
+94
+95
+96</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 87</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 93</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_recording_scope'>recording_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_records'>records</span><span class='comma'>,</span> <span class='id identifier rubyid_writes'>writes</span><span class='rparen'>)</span>
   <span class='const'>RecordingScope</span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::Agent::TerminalPersistenceEvidence#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>contents:</span> <span class='const'>RecordingContents</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='id identifier rubyid_records'>records</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span><span class='comma'>,</span> <span class='id identifier rubyid_writes'>writes</span><span class='rparen'>)</span><span class='comma'>,</span>
@@ -1202,7 +1250,162 @@ committed. Retained owners publish it only after positive confirmation.</p>
 
     
       <div class="method_details first">
-  <h3 class="signature first" id="reconcile-instance_method">
+  <h3 class="signature first" id="cancel_wait-instance_method">
+  
+    #<strong>cancel_wait</strong>(persistence:, command:, committer:)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>Only the original Agent may close a standalone wait. The ordinary
+reconcile and retry paths continue to require exact original snapshots.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+181
+182
+183
+184
+185
+186
+187
+188
+189
+190
+191
+192
+193
+194
+195
+196
+197
+198
+199
+200
+201
+202
+203
+204
+205
+206
+207
+208</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 181</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_cancel_wait'>cancel_wait</span><span class='lparen'>(</span><span class='label'>persistence:</span><span class='comma'>,</span> <span class='label'>command:</span><span class='comma'>,</span> <span class='label'>committer:</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_require_persistence!'>require_persistence!</span><span class='lparen'>(</span><span class='id identifier rubyid_persistence'>persistence</span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_result'>result</span><span class='lparen'>(</span><span class='symbol'>:unknown</span><span class='rparen'>)</span> <span class='kw'>unless</span> <span class='id identifier rubyid_first_standalone_wait?'>first_standalone_wait?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_command'>command</span><span class='period'>.</span><span class='id identifier rubyid_execution_id'>execution_id</span> <span class='op'>==</span> <span class='id identifier rubyid_execution_id'>execution_id</span> <span class='op'>&amp;&amp;</span>
+    <span class='id identifier rubyid_command'>command</span><span class='period'>.</span><span class='id identifier rubyid_execution'>execution</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span> <span class='op'>==</span> <span class='id identifier rubyid_agent_id'>agent_id</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_command'>command</span><span class='period'>.</span><span class='id identifier rubyid_wiring'>wiring</span><span class='lbracket'>[</span><span class='symbol'>:phronomy_execution_participant</span><span class='rbracket'>]</span>
+
+  <span class='id identifier rubyid_proof'>proof</span> <span class='op'>=</span> <span class='kw'>nil</span>
+  <span class='id identifier rubyid_persistence'>persistence</span><span class='period'>.</span><span class='id identifier rubyid_coordinator'>coordinator</span><span class='period'>.</span><span class='id identifier rubyid_atomic'>atomic</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_scope'>scope</span><span class='op'>|</span>
+    <span class='id identifier rubyid_require_outer_scope!'>require_outer_scope!</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_persistence'>persistence</span><span class='period'>.</span><span class='id identifier rubyid_guard_agents'>guard_agents</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='comma'>,</span> <span class='label'>agent_ids:</span> <span class='lbracket'>[</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rbracket'>]</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_before_cancel'>before_cancel</span> <span class='op'>=</span> <span class='id identifier rubyid_with_cancellation'>with_cancellation</span><span class='lparen'>(</span><span class='id identifier rubyid_before'>before</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_after_cancel'>after_cancel</span> <span class='op'>=</span> <span class='id identifier rubyid_with_cancellation'>with_cancellation</span><span class='lparen'>(</span><span class='id identifier rubyid_after'>after</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_observed'>observed</span> <span class='op'>=</span> <span class='id identifier rubyid_classify'>classify</span><span class='lparen'>(</span><span class='id identifier rubyid_persistence'>persistence</span><span class='comma'>,</span> <span class='id identifier rubyid_scope'>scope</span><span class='comma'>,</span> <span class='label'>expected_before:</span> <span class='id identifier rubyid_before_cancel'>before_cancel</span><span class='comma'>,</span> <span class='label'>expected_after:</span> <span class='id identifier rubyid_after_cancel'>after_cancel</span><span class='rparen'>)</span>
+    <span class='kw'>next</span> <span class='kw'>if</span> <span class='id identifier rubyid_observed'>observed</span> <span class='op'>==</span> <span class='symbol'>:unknown</span> <span class='op'>||</span> <span class='id identifier rubyid_before_cancel'>before_cancel</span> <span class='op'>==</span> <span class='id identifier rubyid_after_cancel'>after_cancel</span>
+
+    <span class='id identifier rubyid_saved'>saved</span> <span class='op'>=</span> <span class='id identifier rubyid_observed'>observed</span> <span class='op'>==</span> <span class='symbol'>:committed</span>
+    <span class='id identifier rubyid_plan'>plan</span> <span class='op'>=</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='period'>.</span><span class='id identifier rubyid_participate'>participate</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
+      <span class='id identifier rubyid_committer'>committer</span><span class='period'>.</span><span class='id identifier rubyid_cancelled_wait_plan'>cancelled_wait_plan</span><span class='lparen'>(</span><span class='id identifier rubyid_records'>records</span><span class='comma'>,</span> <span class='id identifier rubyid_command'>command</span><span class='comma'>,</span> <span class='kw'>self</span><span class='comma'>,</span> <span class='label'>saved:</span> <span class='id identifier rubyid_saved'>saved</span><span class='rparen'>)</span>
+    <span class='kw'>end</span>
+    <span class='id identifier rubyid_current'>current</span> <span class='op'>=</span> <span class='id identifier rubyid_saved'>saved</span> <span class='op'>?</span> <span class='id identifier rubyid_after_cancel'>after_cancel</span> <span class='op'>:</span> <span class='id identifier rubyid_before_cancel'>before_cancel</span>
+    <span class='id identifier rubyid_cancellation'>cancellation</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="TerminalPersistenceEvidence/CapturedInput.html" title="Phronomy::Agent::TerminalPersistenceEvidence::CapturedInput (class)">CapturedInput</a></span></span><span class='period'>.</span><span class='id identifier rubyid_standalone'><span class='object_link'><a href="TerminalPersistenceEvidence/CapturedInput.html#standalone-class_method" title="Phronomy::Agent::TerminalPersistenceEvidence::CapturedInput.standalone (method)">standalone</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_plan'>plan</span><span class='comma'>,</span> <span class='label'>before:</span> <span class='id identifier rubyid_current'>current</span><span class='comma'>,</span> <span class='label'>persistence:</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_proof'>proof</span> <span class='op'>=</span> <span class='id identifier rubyid_cancellation'>cancellation</span><span class='period'>.</span><span class='id identifier rubyid_materialize'>materialize</span><span class='lparen'>(</span><span class='label'>persistence:</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='rparen'>)</span>
+    <span class='kw'>yield</span> <span class='id identifier rubyid_proof'>proof</span><span class='comma'>,</span> <span class='id identifier rubyid_plan'>plan</span><span class='period'>.</span><span class='id identifier rubyid_outcome'>outcome</span>
+    <span class='id identifier rubyid_proof'>proof</span><span class='period'>.</span><span class='id identifier rubyid_apply_prepared_in'>apply_prepared_in</span><span class='lparen'>(</span><span class='label'>persistence:</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span>
+  <span class='kw'>end</span>
+  <span class='id identifier rubyid_proof'>proof</span> <span class='op'>?</span> <span class='id identifier rubyid_proof'>proof</span><span class='period'>.</span><span class='id identifier rubyid_result'>result</span><span class='lparen'>(</span><span class='symbol'>:committed</span><span class='rparen'>)</span> <span class='op'>:</span> <span class='id identifier rubyid_result'>result</span><span class='lparen'>(</span><span class='symbol'>:unknown</span><span class='rparen'>)</span>
+<span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
+  <span class='id identifier rubyid_proof'>proof</span> <span class='op'>?</span> <span class='id identifier rubyid_proof'>proof</span><span class='period'>.</span><span class='id identifier rubyid_reconcile'>reconcile</span><span class='lparen'>(</span><span class='label'>persistence:</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='comma'>,</span> <span class='label'>original_error:</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span> <span class='op'>:</span> <span class='id identifier rubyid_result'>result</span><span class='lparen'>(</span><span class='symbol'>:unknown</span><span class='comma'>,</span> <span class='label'>read_error:</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="first_standalone_wait?-instance_method">
+  
+    #<strong>first_standalone_wait?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>A previous decision carries separate continuation authority. Never
+replace a later wait proposal using the first-wait cancellation rule.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+212
+213
+214
+215
+216</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 212</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_first_standalone_wait?'>first_standalone_wait?</span>
+  <span class='op'>!</span><span class='ivar'>@participation</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_outcome'>outcome</span><span class='period'>.</span><span class='id identifier rubyid_type'>type</span> <span class='op'>==</span> <span class='symbol'>:suspended</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_outcome'>outcome</span><span class='period'>.</span><span class='id identifier rubyid_execution'>execution</span><span class='period'>.</span><span class='id identifier rubyid_metadata'>metadata</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>reservation</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span> <span class='op'>&amp;&amp;</span>
+    <span class='op'>!</span><span class='id identifier rubyid_outcome'>outcome</span><span class='period'>.</span><span class='id identifier rubyid_execution'>execution</span><span class='period'>.</span><span class='id identifier rubyid_metadata'>metadata</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution_extension</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_before'>before</span><span class='period'>.</span><span class='id identifier rubyid_last'>last</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_after'>after</span><span class='period'>.</span><span class='id identifier rubyid_last'>last</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>&amp;&amp;</span>
+    <span class='id identifier rubyid_before'>before</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='int'>0</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='int'>1</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approval_request</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="reconcile-instance_method">
   
     #<strong>reconcile</strong>(persistence:, original_error: nil, stopped_outcome: false)  &#x21d2; <tt>Object</tt> 
   
@@ -1229,14 +1432,6 @@ committed. Retained owners publish it only after positive confirmation.</p>
       <pre class="lines">
 
 
-151
-152
-153
-154
-155
-156
-157
-158
 159
 160
 161
@@ -1247,10 +1442,18 @@ committed. Retained owners publish it only after positive confirmation.</p>
 166
 167
 168
-169</pre>
+169
+170
+171
+172
+173
+174
+175
+176
+177</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 151</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 159</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_reconcile'>reconcile</span><span class='lparen'>(</span><span class='label'>persistence:</span><span class='comma'>,</span> <span class='label'>original_error:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>stopped_outcome:</span> <span class='kw'>false</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_require_persistence!'>require_persistence!</span><span class='lparen'>(</span><span class='id identifier rubyid_persistence'>persistence</span><span class='rparen'>)</span>
@@ -1305,36 +1508,36 @@ reconstructs a terminal transition or invokes domain/provider callbacks.</p>
       <pre class="lines">
 
 
-173
-174
-175
-176
-177
-178
-179
-180
-181
-182
-183
-184
-185
-186
-187
-188
-189
-190
-191
-192
-193
-194
-195
-196
-197
-198
-199</pre>
+220
+221
+222
+223
+224
+225
+226
+227
+228
+229
+230
+231
+232
+233
+234
+235
+236
+237
+238
+239
+240
+241
+242
+243
+244
+245
+246</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 173</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 220</span>
 
 <span class='kw'>def</span> <span class='kw'>retry</span><span class='lparen'>(</span><span class='label'>persistence:</span><span class='comma'>,</span> <span class='label'>original_error:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_require_persistence!'>require_persistence!</span><span class='lparen'>(</span><span class='id identifier rubyid_persistence'>persistence</span><span class='rparen'>)</span>
@@ -1373,7 +1576,7 @@ reconstructs a terminal transition or invokes domain/provider callbacks.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:54 2026 by
+  Generated on Sat Dec 26 06:08:51 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

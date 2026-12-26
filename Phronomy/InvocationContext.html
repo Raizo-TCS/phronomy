@@ -310,7 +310,7 @@ metadata instead.</p>
   <span class="private note title">private</span>
 
   
-    <span class="summary_desc"><div class='inline'></div></span>
+    <span class="summary_desc"><div class='inline'><p>Derive a new context without changing the original.</p></div></span>
   
 </li>
 
@@ -596,7 +596,9 @@ metadata instead.</p>
   <strong>This method is part of a private API.</strong>
   You should avoid using this method if possible, as it may be removed or be changed in the future.
 </p>
-
+<p>Derive a new context without changing the original. A scope can supply
+its own cancellation token while preserving the caller's identity and
+policies. Further copies inherit the scope unless explicitly rebound.</p>
 
   </div>
 </div>
@@ -609,9 +611,6 @@ metadata instead.</p>
       <pre class="lines">
 
 
-51
-52
-53
 54
 55
 56
@@ -621,10 +620,13 @@ metadata instead.</p>
 60
 61
 62
-63</pre>
+63
+64
+65
+66</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/invocation/invocation_context.rb', line 51</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/invocation/invocation_context.rb', line 54</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_overrides'>overrides</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_copy'>copy</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="" title="Phronomy::InvocationContext (class)">InvocationContext</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::InvocationContext#initialize (method)">new</a></span></span><span class='lparen'>(</span>
@@ -649,7 +651,7 @@ metadata instead.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:51 2026 by
+  Generated on Sat Dec 26 06:08:45 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

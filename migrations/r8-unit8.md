@@ -17,7 +17,7 @@ execution mechanism and configuration.
 | ToolInvocationSessionBuilder transition constants | Agent::ToolInvocationTransitions |
 | ToolInvocationSessionBuilder entry operations | Agent::ToolInvocationActions |
 | ToolInvocation.start_authorization/runtime: and start_execution/runtime: | Pass environment: explicitly; never reconstruct it from a new global Runtime |
-| Tool::ToolExecutor.call_async(runtime:) | Tool::Operation.call_async(submitter:) for contract consumers; default executor takes submitter: internally |
+| Tool::ToolExecutor.call_async(runtime:) | Use `Tool::Operation.call_async(submitter:)` for contract consumers. Agent uses the internal Tool dispatch entry with a submission block. |
 | Agent ToolBinding's custom-async detection and mapping mechanism | Tool::Operation.with_result_transform; Agent retains filter configuration |
 
 Removed internal names have no aliases. Deploy all internal call sites together.

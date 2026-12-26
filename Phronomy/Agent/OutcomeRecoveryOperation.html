@@ -549,6 +549,28 @@ them. A closed observer never relinquishes the accepted Agent execution.</p>
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#await_transfer-instance_method" title="#await_transfer (instance method)">#<strong>await_transfer</strong>(policy, error)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>An observation can fail before Engine has acknowledged the transfer.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#belongs_to%3F-instance_method" title="#belongs_to? (instance method)">#<strong>belongs_to?</strong>(candidate)  &#x21d2; Boolean </a>
     
 
@@ -572,6 +594,28 @@ them. A closed observer never relinquishes the accepted Agent execution.</p>
   <span class="summary_signature">
     
       <a href="#captured_cancellation_requested%3F-instance_method" title="#captured_cancellation_requested? (instance method)">#<strong>captured_cancellation_requested?</strong>  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#confirm_transfer-instance_method" title="#confirm_transfer (instance method)">#<strong>confirm_transfer</strong>(policy)  &#x21d2; Object </a>
     
 
     
@@ -859,6 +903,28 @@ them. A closed observer never relinquishes the accepted Agent execution.</p>
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#request_wait_cancellation-instance_method" title="#request_wait_cancellation (instance method)">#<strong>request_wait_cancellation</strong>  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'><p>Cancellation is a command in its own right.</p></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#retain_original_waiters-instance_method" title="#retain_original_waiters (instance method)">#<strong>retain_original_waiters</strong>(waiters)  &#x21d2; Object </a>
     
 
@@ -1023,7 +1089,10 @@ them. A closed observer never relinquishes the accepted Agent execution.</p>
 38
 39
 40
-41</pre>
+41
+42
+43
+44</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 19</span>
@@ -1031,7 +1100,8 @@ them. A closed observer never relinquishes the accepted Agent execution.</p>
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>agent:</span><span class='comma'>,</span> <span class='label'>coordinator:</span><span class='comma'>,</span> <span class='label'>environment:</span><span class='comma'>,</span> <span class='label'>command:</span><span class='comma'>,</span> <span class='label'>delivery:</span><span class='comma'>,</span> <span class='label'>committer:</span><span class='comma'>,</span> <span class='label'>admission_token:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@agent</span> <span class='op'>=</span> <span class='id identifier rubyid_agent'>agent</span>
   <span class='ivar'>@agent_reference</span> <span class='op'>=</span> <span class='const'>WeakRef</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='id identifier rubyid_agent'>agent</span><span class='rparen'>)</span>
-  <span class='ivar'>@coordinator</span><span class='comma'>,</span> <span class='ivar'>@environment</span><span class='comma'>,</span> <span class='ivar'>@registry</span> <span class='op'>=</span> <span class='id identifier rubyid_coordinator'>coordinator</span><span class='comma'>,</span> <span class='id identifier rubyid_environment'>environment</span><span class='comma'>,</span> <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_registry'>registry</span>
+  <span class='ivar'>@receiver</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_receiver'>receiver</span>
+  <span class='ivar'>@coordinator</span><span class='comma'>,</span> <span class='ivar'>@environment</span><span class='comma'>,</span> <span class='ivar'>@registry</span> <span class='op'>=</span> <span class='id identifier rubyid_coordinator'>coordinator</span><span class='comma'>,</span> <span class='id identifier rubyid_environment'>environment</span><span class='comma'>,</span> <span class='ivar'>@receiver</span><span class='period'>.</span><span class='id identifier rubyid_registry'>registry</span>
   <span class='ivar'>@persistence</span><span class='comma'>,</span> <span class='ivar'>@committer</span> <span class='op'>=</span> <span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_persistence'>persistence</span><span class='comma'>,</span> <span class='id identifier rubyid_committer'>committer</span>
   <span class='ivar'>@command</span><span class='comma'>,</span> <span class='ivar'>@delivery</span><span class='comma'>,</span> <span class='ivar'>@admission_token</span> <span class='op'>=</span> <span class='id identifier rubyid_command'>command</span><span class='comma'>,</span> <span class='id identifier rubyid_delivery'>delivery</span><span class='comma'>,</span> <span class='id identifier rubyid_admission_token'>admission_token</span>
   <span class='ivar'>@agent_id</span><span class='comma'>,</span> <span class='ivar'>@execution_id</span> <span class='op'>=</span> <span class='id identifier rubyid_agent'>agent</span><span class='period'>.</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span><span class='comma'>,</span> <span class='id identifier rubyid_command'>command</span><span class='period'>.</span><span class='id identifier rubyid_execution_id'>execution_id</span>
@@ -1047,7 +1117,9 @@ them. A closed observer never relinquishes the accepted Agent execution.</p>
   <span class='ivar'>@evidence</span> <span class='op'>=</span> <span class='ivar'>@planning</span> <span class='op'>=</span> <span class='ivar'>@preparation</span> <span class='op'>=</span> <span class='ivar'>@prepared_input</span> <span class='op'>=</span> <span class='ivar'>@intended</span> <span class='op'>=</span> <span class='ivar'>@confirmation</span> <span class='op'>=</span> <span class='ivar'>@execution_observation</span> <span class='op'>=</span> <span class='ivar'>@captured_observation</span> <span class='op'>=</span> <span class='kw'>nil</span>
   <span class='ivar'>@saved_outcome</span> <span class='op'>=</span> <span class='ivar'>@approval_request</span> <span class='op'>=</span> <span class='ivar'>@suspension_task</span> <span class='op'>=</span> <span class='kw'>nil</span>
   <span class='ivar'>@original_error</span> <span class='op'>=</span> <span class='ivar'>@last_error</span> <span class='op'>=</span> <span class='kw'>nil</span>
-  <span class='ivar'>@uncertain</span> <span class='op'>=</span> <span class='ivar'>@initial_delivered</span> <span class='op'>=</span> <span class='ivar'>@captured_cancellation_requested</span> <span class='op'>=</span> <span class='kw'>false</span>
+  <span class='ivar'>@uncertain</span> <span class='op'>=</span> <span class='ivar'>@captured_cancellation_requested</span> <span class='op'>=</span> <span class='kw'>false</span>
+  <span class='ivar'>@save_delivery</span> <span class='op'>=</span> <span class='symbol'>:pending</span>
+  <span class='ivar'>@waiting_observers</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
   <span class='ivar'>@submission_state</span> <span class='op'>=</span> <span class='symbol'>:unknown</span>
   <span class='ivar'>@application_state</span><span class='comma'>,</span> <span class='ivar'>@ownership_state</span> <span class='op'>=</span> <span class='symbol'>:pending</span><span class='comma'>,</span> <span class='symbol'>:retained</span>
 <span class='kw'>end</span></pre>
@@ -1681,12 +1753,12 @@ them. A closed observer never relinquishes the accepted Agent execution.</p>
       <pre class="lines">
 
 
-111
-112
-113</pre>
+114
+115
+116</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 111</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 114</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_application_applied!'>application_applied!</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@application_state</span> <span class='op'>=</span> <span class='symbol'>:applied</span> <span class='rbrace'>}</span>
@@ -1737,15 +1809,67 @@ them. A closed observer never relinquishes the accepted Agent execution.</p>
       <pre class="lines">
 
 
-99
-100
-101</pre>
+102
+103
+104</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 99</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 102</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_applied?'>applied?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@application_state</span> <span class='op'>==</span> <span class='symbol'>:applied</span> <span class='rbrace'>}</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="await_transfer-instance_method">
+  
+    #<strong>await_transfer</strong>(policy, error)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>An observation can fail before Engine has acknowledged the transfer.
+This field is accessed only on the original serial owner.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+210
+211
+212
+213
+214
+215
+216</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 210</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_await_transfer'>await_transfer</span><span class='lparen'>(</span><span class='id identifier rubyid_policy'>policy</span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
+  <span class='ivar'>@pending_transfer</span> <span class='op'>=</span> <span class='id identifier rubyid_policy'>policy</span>
+  <span class='id identifier rubyid_mark_uncertain_on_owner'>mark_uncertain_on_owner</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
+  <span class='ivar'>@waiting_observers</span><span class='period'>.</span><span class='id identifier rubyid_shift'>shift</span><span class='lparen'>(</span><span class='ivar'>@waiting_observers</span><span class='period'>.</span><span class='id identifier rubyid_size'>size</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_observer'>observer</span><span class='comma'>,</span> <span class='id identifier rubyid__kind'>_kind</span><span class='op'>|</span>
+    <span class='id identifier rubyid_observer'>observer</span><span class='period'>.</span><span class='id identifier rubyid_complete'>complete</span><span class='lparen'>(</span><span class='id identifier rubyid_unavailable_result'>unavailable_result</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span><span class='rparen'>)</span>
+  <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1793,14 +1917,14 @@ them. A closed observer never relinquishes the accepted Agent execution.</p>
       <pre class="lines">
 
 
-60
-61
-62
 63
-64</pre>
+64
+65
+66
+67</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 60</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 63</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_belongs_to?'>belongs_to?</span><span class='lparen'>(</span><span class='id identifier rubyid_candidate'>candidate</span><span class='rparen'>)</span>
   <span class='ivar'>@agent_reference</span><span class='period'>.</span><span class='id identifier rubyid___getobj__'>__getobj__</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_candidate'>candidate</span><span class='rparen'>)</span>
@@ -1853,21 +1977,72 @@ them. A closed observer never relinquishes the accepted Agent execution.</p>
       <pre class="lines">
 
 
-45
-46
-47
 48
 49
-50</pre>
+50
+51
+52
+53</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 45</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 48</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_captured_cancellation_requested?'>captured_cancellation_requested?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='ivar'>@evidence</span><span class='op'>&amp;.</span><span class='id identifier rubyid_after'>after</span><span class='op'>&amp;.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='int'>0</span><span class='rparen'>)</span><span class='op'>&amp;.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='int'>4</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='kw'>true</span> <span class='op'>||</span> <span class='ivar'>@captured_cancellation_requested</span> <span class='op'>||</span>
       <span class='ivar'>@intended</span><span class='op'>&amp;.</span><span class='id identifier rubyid_execution'>execution</span><span class='op'>&amp;.</span><span class='id identifier rubyid_metadata'>metadata</span><span class='op'>&amp;.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cancellation_requested</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='kw'>false</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='kw'>true</span>
   <span class='kw'>end</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="confirm_transfer-instance_method">
+  
+    #<strong>confirm_transfer</strong>(policy)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+218
+219
+220
+221
+222
+223
+224</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 218</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_confirm_transfer'>confirm_transfer</span><span class='lparen'>(</span><span class='id identifier rubyid_policy'>policy</span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='kw'>unless</span> <span class='ivar'>@pending_transfer</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_policy'>policy</span><span class='rparen'>)</span>
+  <span class='ivar'>@pending_transfer</span> <span class='op'>=</span> <span class='kw'>nil</span>
+  <span class='ivar'>@save_delivery</span> <span class='op'>=</span> <span class='symbol'>:finished</span>
+  <span class='id identifier rubyid_progress_wait_cancellation'>progress_wait_cancellation</span>
+  <span class='kw'>true</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1902,18 +2077,18 @@ them. A closed observer never relinquishes the accepted Agent execution.</p>
       <pre class="lines">
 
 
-173
-174
-175
 176
 177
 178
 179
 180
-181</pre>
+181
+182
+183
+184</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 173</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 176</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_deliver'>deliver</span><span class='lparen'>(</span><span class='id identifier rubyid_message'>message</span><span class='rparen'>)</span>
   <span class='kw'>case</span> <span class='id identifier rubyid_message'>message</span>
@@ -1958,9 +2133,6 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-185
-186
-187
 188
 189
 190
@@ -1968,10 +2140,13 @@ Registry ownership and live execution state remain untouched.</p>
 192
 193
 194
-195</pre>
+195
+196
+197
+198</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 185</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 188</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fail_original'>fail_original</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_task'>task</span><span class='comma'>,</span> <span class='id identifier rubyid_failure'>failure</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2017,22 +2192,22 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-70
-71
-72
 73
 74
 75
 76
-77</pre>
+77
+78
+79
+80</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 70</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 73</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_new_stopped_recipient'>new_stopped_recipient</span>
   <span class='id identifier rubyid_transfer'>transfer</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='ivar'>@stopped_transfer</span> <span class='op'>||=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../StoppedTerminalCustody.html" title="Phronomy::StoppedTerminalCustody (class)">StoppedTerminalCustody</a></span></span><span class='period'>.</span><span class='id identifier rubyid_send'>send</span><span class='lparen'>(</span><span class='symbol'>:build_transfer</span><span class='comma'>,</span> <span class='label'>owner:</span> <span class='kw'>self</span><span class='comma'>,</span> <span class='label'>mutex:</span> <span class='ivar'>@mutex</span><span class='comma'>,</span>
-      <span class='label'>prepare_locked:</span> <span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:stopped_transfer_registry_locked!</span><span class='rparen'>)</span><span class='comma'>,</span>
+      <span class='label'>prepare_locked:</span> <span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:stopped_transfer_receiver_locked!</span><span class='rparen'>)</span><span class='comma'>,</span>
       <span class='label'>verify_locked:</span> <span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:verify_stopped_transfer_locked!</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='label'>read:</span> <span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:read_stopped_terminal</span><span class='rparen'>)</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_transfer'>transfer</span><span class='period'>.</span><span class='id identifier rubyid_new_recipient'>new_recipient</span>
@@ -2070,9 +2245,6 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-149
-150
-151
 152
 153
 154
@@ -2085,19 +2257,22 @@ Registry ownership and live execution state remain untouched.</p>
 161
 162
 163
-164</pre>
+164
+165
+166
+167</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 149</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 152</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_observe'>observe</span><span class='lparen'>(</span><span class='id identifier rubyid_kind'>kind</span> <span class='op'>=</span> <span class='symbol'>:reconcile</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>unsupported Agent </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_recovery_kind'>recovery_kind</span><span class='embexpr_end'>}</span><span class='tstring_content'> recovery operation</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='qsymbols_beg'>%i[</span><span class='tstring_content'>reconcile</span><span class='words_sep'> </span><span class='tstring_content'>retry</span><span class='words_sep'> </span><span class='tstring_content'>submission</span><span class='tstring_end'>]</span></span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_kind'>kind</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_observer'>observer</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_deferred'><span class='object_link'><a href="../AsyncResult.html#deferred-class_method" title="Phronomy::AsyncResult.deferred (method)">deferred</a></span></span><span class='lparen'>(</span><span class='label'>name:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>agent-</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_recovery_kind'>recovery_kind</span><span class='embexpr_end'>}</span><span class='tstring_content'>-</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_kind'>kind</span><span class='embexpr_end'>}</span><span class='tstring_content'>:</span><span class='embexpr_beg'>#{</span><span class='ivar'>@recovery_id</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='ivar'>@attempts</span><span class='period'>.</span><span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='id identifier rubyid_observer'>observer</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_registry'>registry</span><span class='comma'>,</span> <span class='id identifier rubyid_settled'>settled</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='lbracket'>[</span><span class='ivar'>@registry</span><span class='comma'>,</span> <span class='ivar'>@stopped_transfer</span><span class='op'>&amp;.</span><span class='id identifier rubyid_receipt_locked'>receipt_locked</span> <span class='op'>||</span> <span class='ivar'>@ownership_state</span> <span class='op'>==</span> <span class='symbol'>:released</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
+  <span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_settled'>settled</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='lbracket'>[</span><span class='ivar'>@receiver</span><span class='comma'>,</span> <span class='ivar'>@stopped_transfer</span><span class='op'>&amp;.</span><span class='id identifier rubyid_receipt_locked'>receipt_locked</span> <span class='op'>||</span> <span class='ivar'>@ownership_state</span> <span class='op'>==</span> <span class='symbol'>:released</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_settled'>settled</span>
     <span class='id identifier rubyid_observer'>observer</span><span class='period'>.</span><span class='id identifier rubyid_complete'>complete</span><span class='lparen'>(</span><span class='id identifier rubyid_build_result'>build_result</span><span class='rparen'>)</span>
-  <span class='kw'>elsif</span> <span class='op'>!</span><span class='id identifier rubyid_registry'>registry</span> <span class='op'>||</span> <span class='op'>!</span><span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="OutcomeRecoveryOperation/Observe.html" title="Phronomy::Agent::OutcomeRecoveryOperation::Observe (class)">Observe</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::Agent::OutcomeRecoveryOperation#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>operation:</span> <span class='kw'>self</span><span class='comma'>,</span> <span class='label'>observer:</span> <span class='id identifier rubyid_observer'>observer</span><span class='comma'>,</span> <span class='label'>kind:</span> <span class='id identifier rubyid_kind'>kind</span><span class='rparen'>)</span><span class='comma'>,</span>
+  <span class='kw'>elsif</span> <span class='op'>!</span><span class='id identifier rubyid_receiver'>receiver</span> <span class='op'>||</span> <span class='op'>!</span><span class='id identifier rubyid_receiver'>receiver</span><span class='period'>.</span><span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="OutcomeRecoveryOperation/Observe.html" title="Phronomy::Agent::OutcomeRecoveryOperation::Observe (class)">Observe</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::Agent::OutcomeRecoveryOperation#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>operation:</span> <span class='kw'>self</span><span class='comma'>,</span> <span class='label'>observer:</span> <span class='id identifier rubyid_observer'>observer</span><span class='comma'>,</span> <span class='label'>kind:</span> <span class='id identifier rubyid_kind'>kind</span><span class='rparen'>)</span><span class='comma'>,</span>
     <span class='label'>completion:</span> <span class='id identifier rubyid_delivery_observer'>delivery_observer</span><span class='lparen'>(</span><span class='id identifier rubyid_observer'>observer</span><span class='rparen'>)</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_observer'>observer</span><span class='period'>.</span><span class='id identifier rubyid_complete'>complete</span><span class='lparen'>(</span><span class='id identifier rubyid_unavailable_result'>unavailable_result</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../RuntimeShutdownError.html" title="Phronomy::RuntimeShutdownError (class)">RuntimeShutdownError</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="../Error.html#initialize-instance_method" title="Phronomy::Error#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Original Agent owner is unavailable</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
@@ -2152,12 +2327,12 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-107
-108
-109</pre>
+110
+111
+112</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 107</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 110</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_ordinary_delivery?'>ordinary_delivery?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='op'>!</span><span class='ivar'>@uncertain</span> <span class='rbrace'>}</span>
@@ -2208,12 +2383,12 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-79
-80
-81</pre>
+82
+83
+84</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 79</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 82</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_output_text_required?'>output_text_required?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@ownership_state</span> <span class='op'>==</span> <span class='symbol'>:retained</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@preparation</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="OutcomeTextProjection.html" title="Phronomy::Agent::OutcomeTextProjection (class)">OutcomeTextProjection</a></span></span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@preparation</span><span class='period'>.</span><span class='id identifier rubyid_missing?'>missing?</span> <span class='rbrace'>}</span>
@@ -2264,12 +2439,12 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-66
-67
-68</pre>
+69
+70
+71</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 66</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 69</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_pending?'>pending?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@uncertain</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@ownership_state</span> <span class='op'>==</span> <span class='symbol'>:retained</span> <span class='rbrace'>}</span>
@@ -2307,10 +2482,10 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-43</pre>
+46</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 43</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 46</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_recovery_kind'>recovery_kind</span> <span class='op'>=</span> <span class='symbol'>:outcome</span></pre>
     </td>
@@ -2359,14 +2534,14 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-115
-116
-117
 118
-119</pre>
+119
+120
+121
+122</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 115</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 118</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_permitted?'>release_permitted?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2406,24 +2581,24 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-121
-122
-123
 124
 125
 126
 127
 128
 129
-130</pre>
+130
+131
+132
+133</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 121</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 124</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_released'>released</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='ivar'>@ownership_state</span> <span class='op'>=</span> <span class='symbol'>:released</span>
-    <span class='ivar'>@agent</span> <span class='op'>=</span> <span class='ivar'>@coordinator</span> <span class='op'>=</span> <span class='ivar'>@environment</span> <span class='op'>=</span> <span class='ivar'>@registry</span> <span class='op'>=</span> <span class='ivar'>@persistence</span> <span class='op'>=</span> <span class='ivar'>@committer</span> <span class='op'>=</span> <span class='kw'>nil</span>
+    <span class='ivar'>@agent</span> <span class='op'>=</span> <span class='ivar'>@coordinator</span> <span class='op'>=</span> <span class='ivar'>@environment</span> <span class='op'>=</span> <span class='ivar'>@receiver</span> <span class='op'>=</span> <span class='ivar'>@registry</span> <span class='op'>=</span> <span class='ivar'>@persistence</span> <span class='op'>=</span> <span class='ivar'>@committer</span> <span class='op'>=</span> <span class='kw'>nil</span>
     <span class='ivar'>@command</span> <span class='op'>=</span> <span class='ivar'>@delivery</span> <span class='op'>=</span> <span class='ivar'>@intended</span> <span class='op'>=</span> <span class='ivar'>@evidence</span> <span class='op'>=</span> <span class='ivar'>@planning</span> <span class='op'>=</span> <span class='ivar'>@preparation</span> <span class='op'>=</span> <span class='ivar'>@prepared_input</span> <span class='op'>=</span> <span class='ivar'>@suspension_task</span> <span class='op'>=</span> <span class='ivar'>@live_execution_before</span> <span class='op'>=</span> <span class='ivar'>@admission_token</span> <span class='op'>=</span> <span class='ivar'>@captured_observation</span> <span class='op'>=</span> <span class='kw'>nil</span>
     <span class='ivar'>@attempts</span><span class='period'>.</span><span class='id identifier rubyid_release_references_locked'>release_references_locked</span><span class='lparen'>(</span><span class='kw'>nil</span><span class='rparen'>)</span>
     <span class='ivar'>@original_waiters</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -2476,15 +2651,63 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-103
-104
-105</pre>
+106
+107
+108</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 103</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 106</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_released?'>released?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@ownership_state</span> <span class='op'>==</span> <span class='symbol'>:released</span> <span class='rbrace'>}</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="request_wait_cancellation-instance_method">
+  
+    #<strong>request_wait_cancellation</strong>  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+<p>Cancellation is a command in its own right. Never convert a read-only
+reconciliation or a persistence-only retry into a different write.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+202
+203
+204
+205
+206</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 202</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_request_wait_cancellation'>request_wait_cancellation</span>
+  <span class='kw'>return</span> <span class='kw'>unless</span> <span class='ivar'>@command</span><span class='op'>&amp;.</span><span class='id identifier rubyid_standalone_approval_wait?'>standalone_approval_wait?</span>
+  <span class='ivar'>@cancel_wait</span> <span class='op'>=</span> <span class='kw'>true</span>
+  <span class='id identifier rubyid_progress_wait_cancellation'>progress_wait_cancellation</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -2519,13 +2742,13 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-197
-198
-199
-200</pre>
+226
+227
+228
+229</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 197</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 226</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retain_original_waiters'>retain_original_waiters</span><span class='lparen'>(</span><span class='id identifier rubyid_waiters'>waiters</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@original_waiters</span> <span class='op'>|=</span> <span class='id identifier rubyid_waiters'>waiters</span> <span class='rbrace'>}</span>
@@ -2564,15 +2787,15 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-166
-167
-168
 169
 170
-171</pre>
+171
+172
+173
+174</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 166</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 169</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_shutdown'>shutdown</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_failure'>failure</span> <span class='op'>=</span> <span class='id identifier rubyid_fail_original'>fail_original</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
@@ -2613,9 +2836,6 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-132
-133
-134
 135
 136
 137
@@ -2628,10 +2848,13 @@ Registry ownership and live execution state remain untouched.</p>
 144
 145
 146
-147</pre>
+147
+148
+149
+150</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 132</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 135</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_start'>start</span>
   <span class='ivar'>@registry</span><span class='period'>.</span><span class='id identifier rubyid_retain_terminal_operation'>retain_terminal_operation</span><span class='lparen'>(</span><span class='kw'>self</span><span class='rparen'>)</span>
@@ -2695,9 +2918,6 @@ Registry ownership and live execution state remain untouched.</p>
       <pre class="lines">
 
 
-83
-84
-85
 86
 87
 88
@@ -2709,10 +2929,13 @@ Registry ownership and live execution state remain untouched.</p>
 94
 95
 96
-97</pre>
+97
+98
+99
+100</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 83</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 86</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_supply_output_text'>supply_output_text</span><span class='lparen'>(</span><span class='label'>expected_revision:</span><span class='comma'>,</span> <span class='label'>text:</span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='const'>Integer</span> <span class='op'>===</span> <span class='id identifier rubyid_expected_revision'>expected_revision</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_expected_execution_revision'>expected_execution_revision</span> <span class='op'>==</span> <span class='id identifier rubyid_expected_revision'>expected_revision</span>
@@ -2763,14 +2986,14 @@ This private task follows the still-owned logical execution instead.</p>
       <pre class="lines">
 
 
-54
-55
-56
 57
-58</pre>
+58
+59
+60
+61</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 54</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/outcome_recovery_operation.rb', line 57</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_suspension_task'>suspension_task</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -2787,7 +3010,7 @@ This private task follows the still-owned logical execution instead.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:54 2026 by
+  Generated on Sat Dec 26 06:08:50 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

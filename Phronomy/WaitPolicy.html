@@ -153,7 +153,7 @@
   <span class="private note title">private</span>
 
   
-    <span class="summary_desc"><div class='inline'><p>A conditional wait can proceed if its result is already available.</p></div></span>
+    <span class="summary_desc"><div class='inline'><p>Result waits use their built-in keys and may proceed when already settled.</p></div></span>
   
 </li>
 
@@ -261,7 +261,8 @@
   <strong>This method is part of a private API.</strong>
   You should avoid using this method if possible, as it may be removed or be changed in the future.
 </p>
-<p>A conditional wait can proceed if its result is already available.</p>
+<p>Result waits use their built-in keys and may proceed when already settled.
+Other synchronous operations supply their own diagnostic label.</p>
 
   </div>
 </div>
@@ -274,16 +275,16 @@
       <pre class="lines">
 
 
-15
 16
 17
 18
 19
 20
-21</pre>
+21
+22</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/wait_policy.rb', line 15</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/wait_policy.rb', line 16</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_check!'>check!</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_error_for'>error_for</span> <span class='op'>=</span> <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_current'>current</span><span class='period'>.</span><span class='id identifier rubyid_thread_variable_get'>thread_variable_get</span><span class='lparen'>(</span><span class='const'>KEY</span><span class='rparen'>)</span>
@@ -325,7 +326,6 @@
       <pre class="lines">
 
 
-23
 24
 25
 26
@@ -334,10 +334,11 @@
 29
 30
 31
-32</pre>
+32
+33</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/wait_policy.rb', line 23</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/execution/wait_policy.rb', line 24</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_without_blocking'>without_blocking</span><span class='lparen'>(</span><span class='label'>error_for:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_thread'>thread</span> <span class='op'>=</span> <span class='const'>Thread</span><span class='period'>.</span><span class='id identifier rubyid_current'>current</span>
@@ -359,7 +360,7 @@
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:47 2026 by
+  Generated on Sat Dec 26 06:08:39 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>
-  Class: Phronomy::ExecutionReceiverBinding
+  Class: Phronomy::EventLoopChannel
   
     &mdash; Documentation by YARD 0.9.47
   
@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../css/common.css" type="text/css">
 
 <script type="text/javascript">
-  pathId = "Phronomy::ExecutionReceiverBinding";
+  pathId = "Phronomy::EventLoopChannel";
   relpath = '../';
 </script>
 
@@ -41,7 +41,7 @@
     <a href="../_index.html">Index (E)</a> &raquo;
     <span class='title'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span>
      &raquo; 
-    <span class="title">ExecutionReceiverBinding</span>
+    <span class="title">EventLoopChannel</span>
   
 </div>
 
@@ -61,7 +61,7 @@
         <div class="clear"></div>
       </div>
 
-      <div id="content"><h1>Class: Phronomy::ExecutionReceiverBinding
+      <div id="content"><h1>Class: Phronomy::EventLoopChannel
   
   
   <span class="private note title">Private</span>
@@ -76,7 +76,7 @@
         <ul class="fullTree">
           <li>Object</li>
           
-            <li class="next">Phronomy::ExecutionReceiverBinding</li>
+            <li class="next">Phronomy::EventLoopChannel</li>
           
         </ul>
         <a href="#" class="inheritanceTree">show all</a>
@@ -96,7 +96,7 @@
   
   <dl>
     <dt>Defined in:</dt>
-    <dd>lib/phronomy/engine/execution_receiver_binding.rb
+    <dd>lib/phronomy/engine/event_loop_channel.rb
 </dd>
   </dl>
   
@@ -108,24 +108,14 @@
   <strong>This class is part of a private API.</strong>
   You should avoid using this class if possible, as it may be removed or be changed in the future.
 </p>
-<p>Concrete EventLoop transport and lifecycle registration for execution state.</p>
+<p>Transport and lifecycle operations bound to one EventLoop.</p>
 
   </div>
 </div>
 <div class="tags">
   
 
-</div><h2>Defined Under Namespace</h2>
-<p class="children">
-  
-    
-  
-    
-      <strong class="classes">Classes:</strong> <span class='object_link'><a href="ExecutionReceiverBinding/Registry.html" title="Phronomy::ExecutionReceiverBinding::Registry (class)">Registry</a></span>, <span class='object_link'><a href="ExecutionReceiverBinding/StoppedExecution.html" title="Phronomy::ExecutionReceiverBinding::StoppedExecution (class)">StoppedExecution</a></span>
-    
-  
-</p>
-
+</div>
 
 
 
@@ -209,7 +199,7 @@
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(event_loop)  &#x21d2; ExecutionReceiverBinding </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(event_loop)  &#x21d2; EventLoopChannel </a>
     
 
     
@@ -225,7 +215,7 @@
   <span class="private note title">private</span>
 
   
-    <span class="summary_desc"><div class='inline'><p>A new instance of ExecutionReceiverBinding.</p></div></span>
+    <span class="summary_desc"><div class='inline'><p>A new instance of EventLoopChannel.</p></div></span>
   
 </li>
 
@@ -277,7 +267,51 @@
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#stopped_workers_quiescent%3F-instance_method" title="#stopped_workers_quiescent? (instance method)">#<strong>stopped_workers_quiescent?</strong>  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#synchronize-instance_method" title="#synchronize (instance method)">#<strong>synchronize</strong>(&amp;block)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#transfer_stopped_session-instance_method" title="#transfer_stopped_session (instance method)">#<strong>transfer_stopped_session</strong>(receiver, session_id, operation, &amp;block)  &#x21d2; Object </a>
     
 
     
@@ -306,7 +340,7 @@
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(event_loop)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::ExecutionReceiverBinding (class)">ExecutionReceiverBinding</a></span></tt> 
+    #<strong>initialize</strong>(event_loop)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::EventLoopChannel (class)">EventLoopChannel</a></span></tt> 
   
 
   
@@ -318,7 +352,7 @@
   <strong>This method is part of a private API.</strong>
   You should avoid using this method if possible, as it may be removed or be changed in the future.
 </p>
-<p>Returns a new instance of ExecutionReceiverBinding.</p>
+<p>Returns a new instance of EventLoopChannel.</p>
 
   </div>
 </div>
@@ -331,12 +365,12 @@
       <pre class="lines">
 
 
-46
-47
-48</pre>
+7
+8
+9</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 46</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop_channel.rb', line 7</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='id identifier rubyid_event_loop'>event_loop</span><span class='rparen'>)</span>
   <span class='ivar'>@event_loop</span> <span class='op'>=</span> <span class='id identifier rubyid_event_loop'>event_loop</span>
@@ -381,12 +415,12 @@
       <pre class="lines">
 
 
-57
-58
-59</pre>
+24
+25
+26</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 57</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop_channel.rb', line 24</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_admit'>admit</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
   <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___admit_execution'>__admit_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
@@ -437,10 +471,10 @@
       <pre class="lines">
 
 
-50</pre>
+11</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 50</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop_channel.rb', line 11</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_bound_to?'>bound_to?</span><span class='lparen'>(</span><span class='id identifier rubyid_owner'>owner</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_owner'>owner</span><span class='rparen'>)</span></pre>
     </td>
@@ -489,10 +523,10 @@
       <pre class="lines">
 
 
-51</pre>
+12</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 51</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop_channel.rb', line 12</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_current?'>current?</span> <span class='op'>=</span> <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid_current?'>current?</span></pre>
     </td>
@@ -528,12 +562,12 @@
       <pre class="lines">
 
 
-61
-62
-63</pre>
+28
+29
+30</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 61</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop_channel.rb', line 28</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_message'>message</span><span class='comma'>,</span> <span class='label'>admission:</span><span class='comma'>,</span> <span class='label'>completion:</span><span class='rparen'>)</span>
   <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___post_execution'>__post_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_message'>message</span><span class='comma'>,</span> <span class='label'>admission:</span> <span class='id identifier rubyid_admission'>admission</span><span class='comma'>,</span> <span class='label'>completion:</span> <span class='id identifier rubyid_completion'>completion</span><span class='rparen'>)</span>
@@ -571,15 +605,15 @@
       <pre class="lines">
 
 
-65
-66
-67
-68
-69
-70</pre>
+32
+33
+34
+35
+36
+37</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 65</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop_channel.rb', line 32</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_route'>route</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='label'>type:</span><span class='comma'>,</span> <span class='label'>payload:</span><span class='rparen'>)</span>
   <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___route_execution_event'>__route_execution_event</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -587,6 +621,58 @@
     <span class='id identifier rubyid_target'>target</span> <span class='op'>&amp;&amp;</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Event.html" title="Phronomy::Event (class)">Event</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>type:</span> <span class='id identifier rubyid_type'>type</span><span class='comma'>,</span> <span class='label'>target_id:</span> <span class='id identifier rubyid_target'>target</span><span class='comma'>,</span> <span class='label'>payload:</span> <span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="stopped_workers_quiescent?-instance_method">
+  
+    #<strong>stopped_workers_quiescent?</strong>  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+14</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop_channel.rb', line 14</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_stopped_workers_quiescent?'>stopped_workers_quiescent?</span> <span class='op'>=</span> <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___stopped_workers_quiescent?'>__stopped_workers_quiescent?</span></pre>
     </td>
   </tr>
 </table>
@@ -620,15 +706,58 @@
       <pre class="lines">
 
 
-53
-54
-55</pre>
+20
+21
+22</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/execution_receiver_binding.rb', line 53</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop_channel.rb', line 20</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_synchronize'>synchronize</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
   <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___synchronize_execution_state'>__synchronize_execution_state</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="transfer_stopped_session-instance_method">
+  
+    #<strong>transfer_stopped_session</strong>(receiver, session_id, operation, &amp;block)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+16
+17
+18</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/event_loop_channel.rb', line 16</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_transfer_stopped_session'>transfer_stopped_session</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_session_id'>session_id</span><span class='comma'>,</span> <span class='id identifier rubyid_operation'>operation</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
+  <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___transfer_stopped_session'>__transfer_stopped_session</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_session_id'>session_id</span><span class='comma'>,</span> <span class='id identifier rubyid_operation'>operation</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -640,7 +769,7 @@
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:51 2026 by
+  Generated on Sat Dec 26 06:08:43 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

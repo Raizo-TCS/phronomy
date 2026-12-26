@@ -499,7 +499,7 @@ An array requests ordered outcomes, including when it contains just one item.</p
       <pre class="code"><span class="info file"># File 'lib/phronomy/invocation/invocation.rb', line 24</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_compose'>compose</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
-  <span class='const'><span class='object_link'><a href="WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_check!'><span class='object_link'><a href="WaitPolicy.html#check!-class_method" title="Phronomy::WaitPolicy.check! (method)">check!</a></span></span><span class='lparen'>(</span><span class='symbol'>:invocation_compose</span><span class='rparen'>)</span>
+  <span class='const'><span class='object_link'><a href="WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_check!'><span class='object_link'><a href="WaitPolicy.html#check!-class_method" title="Phronomy::WaitPolicy.check! (method)">check!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Synchronous composition</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='id identifier rubyid_compose_async'>compose_async</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_wait_result'>wait_result</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -605,7 +605,7 @@ An array requests ordered outcomes, including when it contains just one item.</p
       <pre class="code"><span class="info file"># File 'lib/phronomy/invocation/invocation.rb', line 17</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_run'>run</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
-  <span class='const'><span class='object_link'><a href="WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_check!'><span class='object_link'><a href="WaitPolicy.html#check!-class_method" title="Phronomy::WaitPolicy.check! (method)">check!</a></span></span><span class='lparen'>(</span><span class='symbol'>:invocation_run</span><span class='rparen'>)</span>
+  <span class='const'><span class='object_link'><a href="WaitPolicy.html" title="Phronomy::WaitPolicy (module)">WaitPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_check!'><span class='object_link'><a href="WaitPolicy.html#check!-class_method" title="Phronomy::WaitPolicy.check! (method)">check!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Synchronous execution</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='id identifier rubyid_run_async'>run_async</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_wait_result'>wait_result</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -675,8 +675,8 @@ An array requests ordered outcomes, including when it contains just one item.</p
     <span class='kw'>return</span> <span class='id identifier rubyid_submit_one'>submit_one</span><span class='lparen'>(</span><span class='id identifier rubyid_invocation_context'>invocation_context</span><span class='comma'>,</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='comma'>,</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
 
-  <span class='id identifier rubyid_start'>start</span><span class='lparen'>(</span><span class='id identifier rubyid_plan'>plan</span><span class='comma'>,</span> <span class='id identifier rubyid_invocation_context'>invocation_context</span><span class='comma'>,</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='comma'>,</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_index'>index</span><span class='comma'>,</span> <span class='id identifier rubyid_invocation'>invocation</span><span class='op'>|</span>
-    <span class='const'><span class='object_link'><a href="Execution.html" title="Phronomy::Execution (class)">Execution</a></span></span><span class='period'>.</span><span class='id identifier rubyid_submit_blocking'><span class='object_link'><a href="Execution.html#submit_blocking-class_method" title="Phronomy::Execution.submit_blocking (method)">submit_blocking</a></span></span><span class='lparen'>(</span><span class='label'>context:</span> <span class='id identifier rubyid_invocation'>invocation</span><span class='period'>.</span><span class='id identifier rubyid_context'>context</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_value!'>value!</span><span class='lparen'>(</span><span class='id identifier rubyid_plan'>plan</span><span class='period'>.</span><span class='id identifier rubyid_run'>run</span><span class='lparen'>(</span><span class='id identifier rubyid_index'>index</span><span class='rparen'>)</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+  <span class='id identifier rubyid_start'>start</span><span class='lparen'>(</span><span class='id identifier rubyid_plan'>plan</span><span class='comma'>,</span> <span class='id identifier rubyid_invocation_context'>invocation_context</span><span class='comma'>,</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='comma'>,</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_index'>index</span><span class='comma'>,</span> <span class='id identifier rubyid_invocation'>invocation</span><span class='comma'>,</span> <span class='id identifier rubyid_backend'>backend</span><span class='op'>|</span>
+    <span class='const'><span class='object_link'><a href="Execution.html" title="Phronomy::Execution (class)">Execution</a></span></span><span class='period'>.</span><span class='id identifier rubyid_submit_blocking'><span class='object_link'><a href="Execution.html#submit_blocking-class_method" title="Phronomy::Execution.submit_blocking (method)">submit_blocking</a></span></span><span class='lparen'>(</span><span class='label'>backend:</span> <span class='id identifier rubyid_backend'>backend</span><span class='comma'>,</span> <span class='label'>context:</span> <span class='id identifier rubyid_invocation'>invocation</span><span class='period'>.</span><span class='id identifier rubyid_context'>context</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_value!'>value!</span><span class='lparen'>(</span><span class='id identifier rubyid_plan'>plan</span><span class='period'>.</span><span class='id identifier rubyid_run'>run</span><span class='lparen'>(</span><span class='id identifier rubyid_index'>index</span><span class='rparen'>)</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -762,12 +762,12 @@ keep their original ownership. Bind before adding this run's map/flat_map.</p>
       <pre class="lines">
 
 
-183
-184
-185</pre>
+189
+190
+191</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/invocation/invocation.rb', line 183</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/invocation/invocation.rb', line 189</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_observe'>observe</span><span class='lparen'>(</span><span class='id identifier rubyid_source_result'>source_result</span><span class='rparen'>)</span>
   <span class='ivar'>@scope</span><span class='period'>.</span><span class='id identifier rubyid_observe'>observe</span><span class='lparen'>(</span><span class='id identifier rubyid_source_result'>source_result</span><span class='rparen'>)</span>
@@ -814,17 +814,29 @@ keep their original ownership. Bind before adding this run's map/flat_map.</p>
 172
 173
 174
-175</pre>
+175
+176
+177
+178
+179
+180
+181</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/invocation/invocation.rb', line 166</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_start'>start</span><span class='lparen'>(</span><span class='id identifier rubyid_limit'>limit</span><span class='comma'>,</span> <span class='id identifier rubyid_deadline'>deadline</span><span class='comma'>,</span> <span class='id identifier rubyid_token'>token</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_starter'>starter</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_controls'>controls</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="InvocationControls.html" title="Phronomy::InvocationControls (class)">InvocationControls</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="InvocationControls.html#initialize-instance_method" title="Phronomy::InvocationControls#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>context:</span> <span class='ivar'>@parent</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_result'>result</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Execution.html" title="Phronomy::Execution (class)">Execution</a></span></span><span class='period'>.</span><span class='id identifier rubyid_runner'><span class='object_link'><a href="Execution.html#runner-class_method" title="Phronomy::Execution.runner (method)">runner</a></span></span><span class='period'>.</span><span class='id identifier rubyid_start'>start</span><span class='lparen'>(</span><span class='label'>scope:</span> <span class='ivar'>@scope</span><span class='comma'>,</span> <span class='label'>max_concurrency:</span> <span class='id identifier rubyid_limit'>limit</span><span class='comma'>,</span>
-    <span class='label'>deadline:</span> <span class='id identifier rubyid_deadline'>deadline</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_controls'>controls</span><span class='period'>.</span><span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_index'>index</span><span class='op'>|</span> <span class='id identifier rubyid_starter'>starter</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='id identifier rubyid_index'>index</span><span class='comma'>,</span> <span class='kw'>self</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+  <span class='id identifier rubyid_runner'>runner</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="InvocationRunner.html" title="Phronomy::InvocationRunner (class)">InvocationRunner</a></span></span><span class='period'>.</span><span class='id identifier rubyid_current'><span class='object_link'><a href="InvocationRunner.html#current-class_method" title="Phronomy::InvocationRunner.current (method)">current</a></span></span>
+  <span class='id identifier rubyid_backend'>backend</span> <span class='op'>=</span> <span class='id identifier rubyid_runner'>runner</span><span class='period'>.</span><span class='id identifier rubyid_backend'>backend</span>
+  <span class='ivar'>@timers</span> <span class='op'>=</span> <span class='id identifier rubyid_backend'>backend</span>
+  <span class='id identifier rubyid_controls'>controls</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="InvocationControls.html" title="Phronomy::InvocationControls (class)">InvocationControls</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="InvocationControls.html#initialize-instance_method" title="Phronomy::InvocationControls#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>context:</span> <span class='ivar'>@parent</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_token'>token</span><span class='comma'>,</span> <span class='label'>timers:</span> <span class='id identifier rubyid_backend'>backend</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_result'>result</span> <span class='op'>=</span> <span class='id identifier rubyid_runner'>runner</span><span class='period'>.</span><span class='id identifier rubyid_start'>start</span><span class='lparen'>(</span><span class='label'>scope:</span> <span class='ivar'>@scope</span><span class='comma'>,</span> <span class='label'>max_concurrency:</span> <span class='id identifier rubyid_limit'>limit</span><span class='comma'>,</span>
+    <span class='label'>deadline:</span> <span class='id identifier rubyid_deadline'>deadline</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_controls'>controls</span><span class='period'>.</span><span class='id identifier rubyid_token'>token</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_index'>index</span><span class='op'>|</span> <span class='id identifier rubyid_starter'>starter</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='id identifier rubyid_index'>index</span><span class='comma'>,</span> <span class='kw'>self</span><span class='comma'>,</span> <span class='id identifier rubyid_backend'>backend</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+  <span class='comment'># An application can keep this object after composition has ended.
+</span>  <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_on_complete'>on_complete</span> <span class='lbrace'>{</span> <span class='ivar'>@timers</span> <span class='op'>=</span> <span class='kw'>nil</span> <span class='rbrace'>}</span>
   <span class='id identifier rubyid_controls'>controls</span><span class='period'>.</span><span class='id identifier rubyid_track'>track</span><span class='lparen'>(</span><span class='id identifier rubyid_result'>result</span><span class='rparen'>)</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
+  <span class='ivar'>@timers</span> <span class='op'>=</span> <span class='kw'>nil</span>
   <span class='id identifier rubyid_controls'>controls</span><span class='op'>&amp;.</span><span class='id identifier rubyid_close'>close</span>
   <span class='ivar'>@scope</span><span class='period'>.</span><span class='id identifier rubyid_close'>close</span>
   <span class='const'><span class='object_link'><a href="AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_failed'><span class='object_link'><a href="AsyncResult.html#failed-class_method" title="Phronomy::AsyncResult.failed (method)">failed</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='comma'>,</span> <span class='label'>name:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>start-failed</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -865,24 +877,24 @@ this execution's cancellation without mutating either original token.</p>
       <pre class="lines">
 
 
-192
-193
-194
-195
-196
-197
 198
 199
 200
 201
-202</pre>
+202
+203
+204
+205
+206
+207
+208</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/invocation/invocation.rb', line 192</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/invocation/invocation.rb', line 198</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_start_child'>start_child</span><span class='lparen'>(</span><span class='label'>invocation_context:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>parent_task_id:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_controls'>controls</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="InvocationControls.html" title="Phronomy::InvocationControls (class)">InvocationControls</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="InvocationControls.html#initialize-instance_method" title="Phronomy::InvocationControls#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>context:</span> <span class='ivar'>@context</span><span class='comma'>,</span>
-    <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='rparen'>)</span>
+    <span class='label'>cancellation_token:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='comma'>,</span> <span class='label'>timers:</span> <span class='ivar'>@timers</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_controls'>controls</span><span class='period'>.</span><span class='id identifier rubyid_check_start!'>check_start!</span>
   <span class='id identifier rubyid_child_context'>child_context</span> <span class='op'>=</span> <span class='id identifier rubyid_invocation_context'>invocation_context</span> <span class='op'>||</span> <span class='ivar'>@context</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='label'>parent_task_id:</span> <span class='id identifier rubyid_parent_task_id'>parent_task_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_result'>result</span> <span class='op'>=</span> <span class='kw'>yield</span> <span class='id identifier rubyid_child_context'>child_context</span><span class='comma'>,</span> <span class='id identifier rubyid_controls'>controls</span><span class='period'>.</span><span class='id identifier rubyid_token'>token</span>
@@ -901,7 +913,7 @@ this execution's cancellation without mutating either original token.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:49 2026 by
+  Generated on Sat Dec 26 06:08:42 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

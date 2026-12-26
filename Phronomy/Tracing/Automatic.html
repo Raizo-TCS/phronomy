@@ -372,10 +372,6 @@ durable span state, or backend-native parent/child semantics.</p>
       <pre class="lines">
 
 
-45
-46
-47
-48
 49
 50
 51
@@ -397,10 +393,14 @@ durable span state, or backend-native parent/child semantics.</p>
 67
 68
 69
-70</pre>
+70
+71
+72
+73
+74</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/tracing/automatic.rb', line 45</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/tracing/automatic.rb', line 49</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_finish'>finish</span><span class='lparen'>(</span><span class='id identifier rubyid_handle'>handle</span><span class='comma'>,</span> <span class='label'>output:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>usage:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>error:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>nil</span> <span class='kw'>unless</span> <span class='id identifier rubyid_handle'>handle</span>
@@ -461,10 +461,6 @@ durable span state, or backend-native parent/child semantics.</p>
       <pre class="lines">
 
 
-72
-73
-74
-75
 76
 77
 78
@@ -472,13 +468,21 @@ durable span state, or backend-native parent/child semantics.</p>
 80
 81
 82
-83</pre>
+83
+84
+85
+86
+87
+88
+89</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/tracing/automatic.rb', line 72</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/tracing/automatic.rb', line 76</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_observe_task'>observe_task</span><span class='lparen'>(</span><span class='id identifier rubyid_task'>task</span><span class='comma'>,</span> <span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='label'>input:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>usage:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_metadata'>metadata</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_handle'>handle</span> <span class='op'>=</span> <span class='id identifier rubyid_start'>start</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='label'>input:</span> <span class='id identifier rubyid_input'>input</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_metadata'>metadata</span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_task'>task</span> <span class='kw'>unless</span> <span class='id identifier rubyid_handle'>handle</span>
+
   <span class='id identifier rubyid_task'>task</span><span class='period'>.</span><span class='id identifier rubyid_on_complete'>on_complete</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='op'>|</span>
     <span class='id identifier rubyid_finish'>finish</span><span class='lparen'>(</span>
       <span class='id identifier rubyid_handle'>handle</span><span class='comma'>,</span>
@@ -541,7 +545,11 @@ durable span state, or backend-native parent/child semantics.</p>
 40
 41
 42
-43</pre>
+43
+44
+45
+46
+47</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/tracing/automatic.rb', line 24</span>
@@ -551,6 +559,10 @@ durable span state, or backend-native parent/child semantics.</p>
   <span class='id identifier rubyid_settings'>settings</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Settings.html" title="Phronomy::Tracing::Settings (class)">Settings</a></span></span><span class='period'>.</span><span class='id identifier rubyid_current'><span class='object_link'><a href="Settings.html#current-class_method" title="Phronomy::Tracing::Settings.current (method)">current</a></span></span>
   <span class='id identifier rubyid_trace_pii'>trace_pii</span> <span class='op'>=</span> <span class='op'>!</span><span class='op'>!</span><span class='id identifier rubyid_settings'>settings</span><span class='period'>.</span><span class='id identifier rubyid_trace_pii'>trace_pii</span>
   <span class='id identifier rubyid_tracer'>tracer</span> <span class='op'>=</span> <span class='id identifier rubyid_settings'>settings</span><span class='period'>.</span><span class='id identifier rubyid_tracer'>tracer</span>
+  <span class='comment'># Only the built-in no-op tracer has no work to finish. Subclasses
+</span>  <span class='comment'># may record spans and still need the normal completion path.
+</span>  <span class='kw'>return</span> <span class='kw'>if</span> <span class='id identifier rubyid_tracer'>tracer</span><span class='period'>.</span><span class='id identifier rubyid_instance_of?'>instance_of?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="NullTracer.html" title="Phronomy::Tracing::NullTracer (class)">NullTracer</a></span></span><span class='rparen'>)</span>
+
   <span class='id identifier rubyid_span'>span</span> <span class='op'>=</span> <span class='id identifier rubyid_tracer'>tracer</span><span class='period'>.</span><span class='id identifier rubyid_start_span'>start_span</span><span class='lparen'>(</span>
     <span class='id identifier rubyid_name'>name</span><span class='comma'>,</span>
     <span class='label'>input:</span> <span class='id identifier rubyid_traced_payload'>traced_payload</span><span class='lparen'>(</span><span class='id identifier rubyid_input'>input</span><span class='comma'>,</span> <span class='label'>trace_pii:</span> <span class='id identifier rubyid_trace_pii'>trace_pii</span><span class='rparen'>)</span><span class='comma'>,</span>
@@ -599,18 +611,18 @@ durable span state, or backend-native parent/child semantics.</p>
       <pre class="lines">
 
 
-85
-86
-87
-88
-89
-90
 91
 92
-93</pre>
+93
+94
+95
+96
+97
+98
+99</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/tracing/automatic.rb', line 85</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/tracing/automatic.rb', line 91</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_trace'>trace</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='label'>input:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>usage:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_metadata'>metadata</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_handle'>handle</span> <span class='op'>=</span> <span class='id identifier rubyid_start'>start</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='label'>input:</span> <span class='id identifier rubyid_input'>input</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_metadata'>metadata</span><span class='rparen'>)</span>
@@ -631,7 +643,7 @@ durable span state, or backend-native parent/child semantics.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:47 2026 by
+  Generated on Sat Dec 26 06:08:39 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

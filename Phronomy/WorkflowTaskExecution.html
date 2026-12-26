@@ -374,7 +374,7 @@ connection applies context/terminal decisions to the concrete state machine.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(definitions:, registry:, environment:, owner_token:, result_task:, cancellation_token: nil)  &#x21d2; WorkflowTaskExecution </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(definitions:, receiver:, environment:, owner_token:, result_task:, cancellation_token: nil)  &#x21d2; WorkflowTaskExecution </a>
     
 
     
@@ -537,7 +537,7 @@ connection applies context/terminal decisions to the concrete state machine.</p>
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(definitions:, registry:, environment:, owner_token:, result_task:, cancellation_token: nil)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::WorkflowTaskExecution (class)">WorkflowTaskExecution</a></span></tt> 
+    #<strong>initialize</strong>(definitions:, receiver:, environment:, owner_token:, result_task:, cancellation_token: nil)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::WorkflowTaskExecution (class)">WorkflowTaskExecution</a></span></tt> 
   
 
   
@@ -582,12 +582,12 @@ connection applies context/terminal decisions to the concrete state machine.</p>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_task_execution.rb', line 10</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>definitions:</span><span class='comma'>,</span> <span class='label'>registry:</span><span class='comma'>,</span> <span class='label'>environment:</span><span class='comma'>,</span> <span class='label'>owner_token:</span><span class='comma'>,</span> <span class='label'>result_task:</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>definitions:</span><span class='comma'>,</span> <span class='label'>receiver:</span><span class='comma'>,</span> <span class='label'>environment:</span><span class='comma'>,</span> <span class='label'>owner_token:</span><span class='comma'>,</span> <span class='label'>result_task:</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>||</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Concurrency.html" title="Phronomy::Concurrency (module)">Concurrency</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Concurrency/CancellationToken.html" title="Phronomy::Concurrency::CancellationToken (class)">CancellationToken</a></span></span><span class='rparen'>)</span>
     <span class='id identifier rubyid_raise'>raise</span> <span class='const'>TypeError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cancellation_token must be a Phronomy::Concurrency::CancellationToken or nil</span><span class='tstring_end'>&quot;</span></span>
   <span class='kw'>end</span>
   <span class='ivar'>@definitions</span> <span class='op'>=</span> <span class='id identifier rubyid_definitions'>definitions</span>
-  <span class='ivar'>@registry</span> <span class='op'>=</span> <span class='id identifier rubyid_registry'>registry</span>
+  <span class='ivar'>@receiver</span> <span class='op'>=</span> <span class='id identifier rubyid_receiver'>receiver</span>
   <span class='ivar'>@environment</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span>
   <span class='ivar'>@owner_token</span> <span class='op'>=</span> <span class='id identifier rubyid_owner_token'>owner_token</span>
   <span class='ivar'>@result_task</span> <span class='op'>=</span> <span class='id identifier rubyid_result_task'>result_task</span>
@@ -795,12 +795,12 @@ connection applies context/terminal decisions to the concrete state machine.</p>
       <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_task_execution.rb', line 31</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_activate'>activate</span>
-  <span class='kw'>if</span> <span class='ivar'>@registry</span><span class='period'>.</span><span class='id identifier rubyid_draining?'>draining?</span>
+  <span class='kw'>if</span> <span class='ivar'>@receiver</span><span class='period'>.</span><span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_draining?'>draining?</span>
     <span class='id identifier rubyid_stop'>stop</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="RuntimeShutdownError.html" title="Phronomy::RuntimeShutdownError (class)">RuntimeShutdownError</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Error.html#initialize-instance_method" title="Phronomy::Error#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Runtime is stopping Workflow task execution</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
   <span class='kw'>elsif</span> <span class='ivar'>@cancellation_token</span><span class='op'>&amp;.</span><span class='id identifier rubyid_cancelled?'>cancelled?</span>
     <span class='id identifier rubyid_cancel'>cancel</span>
   <span class='kw'>elsif</span> <span class='ivar'>@cancellation_token</span>
-    <span class='ivar'>@cancel_reception</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="WorkflowTaskReception.html" title="Phronomy::WorkflowTaskReception (class)">WorkflowTaskReception</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="WorkflowTaskReception.html#initialize-instance_method" title="Phronomy::WorkflowTaskReception#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>registry:</span> <span class='ivar'>@registry</span><span class='comma'>,</span> <span class='label'>owner_token:</span> <span class='ivar'>@owner_token</span><span class='rparen'>)</span>
+    <span class='ivar'>@cancel_reception</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="WorkflowTaskReception.html" title="Phronomy::WorkflowTaskReception (class)">WorkflowTaskReception</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="WorkflowTaskReception.html#initialize-instance_method" title="Phronomy::WorkflowTaskReception#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>receiver:</span> <span class='ivar'>@receiver</span><span class='comma'>,</span> <span class='label'>owner_token:</span> <span class='ivar'>@owner_token</span><span class='rparen'>)</span>
     <span class='ivar'>@cancel_subscription</span> <span class='op'>=</span> <span class='ivar'>@environment</span><span class='period'>.</span><span class='id identifier rubyid_subscribe_cancellation'>subscribe_cancellation</span><span class='lparen'>(</span>
       <span class='ivar'>@cancellation_token</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='ivar'>@cancel_reception</span><span class='period'>.</span><span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:cancelled</span><span class='rparen'>)</span>
     <span class='rparen'>)</span>
@@ -1111,7 +1111,7 @@ applied result, even if an external transition wins before dispatch.</p>
   <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='ivar'>@definitions</span><span class='period'>.</span><span class='id identifier rubyid_key?'>key?</span><span class='lparen'>(</span><span class='id identifier rubyid_state_name'>state_name</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='op'>!</span><span class='ivar'>@applied</span> <span class='kw'>if</span> <span class='ivar'>@reception</span> <span class='op'>||</span> <span class='ivar'>@applied</span>
 
-  <span class='ivar'>@reception</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="WorkflowTaskReception.html" title="Phronomy::WorkflowTaskReception (class)">WorkflowTaskReception</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="WorkflowTaskReception.html#initialize-instance_method" title="Phronomy::WorkflowTaskReception#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>registry:</span> <span class='ivar'>@registry</span><span class='comma'>,</span> <span class='label'>owner_token:</span> <span class='ivar'>@owner_token</span><span class='rparen'>)</span>
+  <span class='ivar'>@reception</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="WorkflowTaskReception.html" title="Phronomy::WorkflowTaskReception (class)">WorkflowTaskReception</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="WorkflowTaskReception.html#initialize-instance_method" title="Phronomy::WorkflowTaskReception#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>receiver:</span> <span class='ivar'>@receiver</span><span class='comma'>,</span> <span class='label'>owner_token:</span> <span class='ivar'>@owner_token</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_snapshot'>snapshot</span> <span class='op'>=</span> <span class='id identifier rubyid_context'>context</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_snapshot'>snapshot</span><span class='period'>.</span><span class='id identifier rubyid_set_graph_metadata'>set_graph_metadata</span><span class='lparen'>(</span><span class='label'>phase:</span> <span class='id identifier rubyid_state_name'>state_name</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_source'>source</span> <span class='op'>=</span> <span class='ivar'>@definitions</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_state_name'>state_name</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:start</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='id identifier rubyid_snapshot'>snapshot</span><span class='rparen'>)</span>
@@ -1456,7 +1456,7 @@ applied result, even if an external transition wins before dispatch.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:54 2026 by
+  Generated on Sat Dec 26 06:08:50 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

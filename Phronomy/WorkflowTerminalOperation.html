@@ -461,7 +461,7 @@ Domain application and admission release stay on the captured serial owner.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(runner_identity:, environment:, registry:, execution:, command:, terminal_type:, event_sink:, context_class:)  &#x21d2; WorkflowTerminalOperation </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(runner_identity:, environment:, execution:, command:, terminal_type:, event_sink:, context_class:)  &#x21d2; WorkflowTerminalOperation </a>
     
 
     
@@ -712,7 +712,7 @@ Domain application and admission release stay on the captured serial owner.</p>
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(runner_identity:, environment:, registry:, execution:, command:, terminal_type:, event_sink:, context_class:)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::WorkflowTerminalOperation (class)">WorkflowTerminalOperation</a></span></tt> 
+    #<strong>initialize</strong>(runner_identity:, environment:, execution:, command:, terminal_type:, event_sink:, context_class:)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::WorkflowTerminalOperation (class)">WorkflowTerminalOperation</a></span></tt> 
   
 
   
@@ -764,20 +764,22 @@ Domain application and admission release stay on the captured serial owner.</p>
 41
 42
 43
-44</pre>
+44
+45</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 17</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>runner_identity:</span><span class='comma'>,</span> <span class='label'>environment:</span><span class='comma'>,</span> <span class='label'>registry:</span><span class='comma'>,</span> <span class='label'>execution:</span><span class='comma'>,</span> <span class='label'>command:</span><span class='comma'>,</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>runner_identity:</span><span class='comma'>,</span> <span class='label'>environment:</span><span class='comma'>,</span> <span class='label'>execution:</span><span class='comma'>,</span> <span class='label'>command:</span><span class='comma'>,</span>
   <span class='label'>terminal_type:</span><span class='comma'>,</span> <span class='label'>event_sink:</span><span class='comma'>,</span> <span class='label'>context_class:</span><span class='rparen'>)</span>
   <span class='ivar'>@runner_identity</span> <span class='op'>=</span> <span class='id identifier rubyid_runner_identity'>runner_identity</span>
   <span class='ivar'>@environment</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span>
-  <span class='ivar'>@registry</span> <span class='op'>=</span> <span class='id identifier rubyid_registry'>registry</span>
+  <span class='ivar'>@receiver</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span><span class='period'>.</span><span class='id identifier rubyid_receiver'>receiver</span>
+  <span class='ivar'>@registry</span> <span class='op'>=</span> <span class='ivar'>@receiver</span><span class='period'>.</span><span class='id identifier rubyid_registry'>registry</span>
   <span class='ivar'>@command</span> <span class='op'>=</span> <span class='id identifier rubyid_command'>command</span>
   <span class='ivar'>@workflow_instance_id</span> <span class='op'>=</span> <span class='id identifier rubyid_execution'>execution</span><span class='period'>.</span><span class='id identifier rubyid_workflow_instance_id'>workflow_instance_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
   <span class='ivar'>@owner_token</span> <span class='op'>=</span> <span class='id identifier rubyid_execution'>execution</span><span class='period'>.</span><span class='id identifier rubyid_owner_token'>owner_token</span>
-  <span class='ivar'>@fsm_session_id</span> <span class='op'>=</span> <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_workflow_admission_fsm_session_id'>workflow_admission_fsm_session_id</span><span class='lparen'>(</span><span class='ivar'>@workflow_instance_id</span><span class='rparen'>)</span>
+  <span class='ivar'>@fsm_session_id</span> <span class='op'>=</span> <span class='ivar'>@registry</span><span class='period'>.</span><span class='id identifier rubyid_workflow_admission_fsm_session_id'>workflow_admission_fsm_session_id</span><span class='lparen'>(</span><span class='ivar'>@workflow_instance_id</span><span class='rparen'>)</span>
   <span class='ivar'>@terminal_type</span> <span class='op'>=</span> <span class='id identifier rubyid_terminal_type'>terminal_type</span>
   <span class='ivar'>@event_sink</span> <span class='op'>=</span> <span class='id identifier rubyid_event_sink'>event_sink</span>
   <span class='ivar'>@context_class</span> <span class='op'>=</span> <span class='id identifier rubyid_context_class'>context_class</span>
@@ -1068,17 +1070,17 @@ the result into a generic FSM terminal decision.</p>
       <pre class="lines">
 
 
-97
 98
 99
 100
 101
 102
 103
-104</pre>
+104
+105</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 97</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 98</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_accept_terminal_result'>accept_terminal_result</span><span class='lparen'>(</span><span class='id identifier rubyid_result'>result</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1121,14 +1123,14 @@ the result into a generic FSM terminal decision.</p>
       <pre class="lines">
 
 
-116
 117
 118
 119
-120</pre>
+120
+121</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 116</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 117</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_acknowledge_retained_retirement'>acknowledge_retained_retirement</span><span class='lparen'>(</span><span class='id identifier rubyid_retirement'>retirement</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1168,7 +1170,6 @@ the result into a generic FSM terminal decision.</p>
       <pre class="lines">
 
 
-106
 107
 108
 109
@@ -1176,10 +1177,11 @@ the result into a generic FSM terminal decision.</p>
 111
 112
 113
-114</pre>
+114
+115</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 106</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 107</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_adopt_retirement'>adopt_retirement</span><span class='lparen'>(</span><span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span><span class='comma'>,</span> <span class='id identifier rubyid_retirement'>retirement</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span> <span class='op'>==</span> <span class='ivar'>@fsm_session_id</span>
@@ -1223,12 +1225,12 @@ the result into a generic FSM terminal decision.</p>
       <pre class="lines">
 
 
-141
 142
-143</pre>
+143
+144</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 141</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 142</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_apply_normal_finalization'>apply_normal_finalization</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@application_state</span> <span class='op'>=</span> <span class='symbol'>:applied</span> <span class='rbrace'>}</span>
@@ -1279,12 +1281,12 @@ the result into a generic FSM terminal decision.</p>
       <pre class="lines">
 
 
-46
 47
-48</pre>
+48
+49</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 46</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 47</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_belongs_to?'>belongs_to?</span><span class='lparen'>(</span><span class='id identifier rubyid_identity'>identity</span><span class='rparen'>)</span>
   <span class='ivar'>@runner_identity</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_identity'>identity</span><span class='rparen'>)</span>
@@ -1322,17 +1324,17 @@ the result into a generic FSM terminal decision.</p>
       <pre class="lines">
 
 
-122
 123
 124
 125
 126
 127
 128
-129</pre>
+129
+130</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 122</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 123</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_confirm_retirement'>confirm_retirement</span><span class='lparen'>(</span><span class='id identifier rubyid_retirement'>retirement</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1375,7 +1377,6 @@ the result into a generic FSM terminal decision.</p>
       <pre class="lines">
 
 
-201
 202
 203
 204
@@ -1383,10 +1384,11 @@ the result into a generic FSM terminal decision.</p>
 206
 207
 208
-209</pre>
+209
+210</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 201</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 202</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_deliver'>deliver</span><span class='lparen'>(</span><span class='id identifier rubyid_message'>message</span><span class='rparen'>)</span>
   <span class='kw'>case</span> <span class='id identifier rubyid_message'>message</span>
@@ -1431,7 +1433,6 @@ ordinary failure here: its finalizer may release domain ownership.</p>
       <pre class="lines">
 
 
-162
 163
 164
 165
@@ -1440,10 +1441,11 @@ ordinary failure here: its finalizer may release domain ownership.</p>
 168
 169
 170
-171</pre>
+171
+172</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 162</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 163</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fail_original'>fail_original</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_observer'>observer</span><span class='comma'>,</span> <span class='id identifier rubyid_failure'>failure</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1488,22 +1490,22 @@ ordinary failure here: its finalizer may release domain ownership.</p>
       <pre class="lines">
 
 
-54
 55
 56
 57
 58
 59
 60
-61</pre>
+61
+62</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 54</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 55</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_new_stopped_recipient'>new_stopped_recipient</span>
   <span class='id identifier rubyid_transfer'>transfer</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='ivar'>@stopped_transfer</span> <span class='op'>||=</span> <span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="StoppedTerminalCustody.html" title="Phronomy::StoppedTerminalCustody (class)">StoppedTerminalCustody</a></span></span><span class='period'>.</span><span class='id identifier rubyid_send'>send</span><span class='lparen'>(</span><span class='symbol'>:build_transfer</span><span class='comma'>,</span> <span class='label'>owner:</span> <span class='kw'>self</span><span class='comma'>,</span> <span class='label'>mutex:</span> <span class='ivar'>@mutex</span><span class='comma'>,</span>
-      <span class='label'>prepare_locked:</span> <span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:stopped_transfer_registry_locked!</span><span class='rparen'>)</span><span class='comma'>,</span>
+      <span class='label'>prepare_locked:</span> <span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:stopped_transfer_receiver_locked!</span><span class='rparen'>)</span><span class='comma'>,</span>
       <span class='label'>verify_locked:</span> <span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:verify_stopped_transfer_locked!</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='label'>read:</span> <span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:read_stopped_terminal</span><span class='rparen'>)</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_transfer'>transfer</span><span class='period'>.</span><span class='id identifier rubyid_new_recipient'>new_recipient</span>
@@ -1554,14 +1556,14 @@ ordinary failure here: its finalizer may release domain ownership.</p>
       <pre class="lines">
 
 
-135
 136
 137
 138
-139</pre>
+139
+140</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 135</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 136</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_normal_finalization?'>normal_finalization?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1601,7 +1603,6 @@ ordinary failure here: its finalizer may release domain ownership.</p>
       <pre class="lines">
 
 
-173
 174
 175
 176
@@ -1621,10 +1622,11 @@ ordinary failure here: its finalizer may release domain ownership.</p>
 190
 191
 192
-193</pre>
+193
+194</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 173</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 174</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_observe'>observe</span>
   <span class='id identifier rubyid_receipt'>receipt</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@stopped_transfer</span><span class='op'>&amp;.</span><span class='id identifier rubyid_receipt_locked'>receipt_locked</span> <span class='rbrace'>}</span>
@@ -1635,10 +1637,10 @@ ordinary failure here: its finalizer may release domain ownership.</p>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_observer'>observer</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="AsyncResult.html" title="Phronomy::AsyncResult (class)">AsyncResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_deferred'><span class='object_link'><a href="AsyncResult.html#deferred-class_method" title="Phronomy::AsyncResult.deferred (method)">deferred</a></span></span><span class='lparen'>(</span><span class='label'>name:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>workflow-reconcile:</span><span class='embexpr_beg'>#{</span><span class='ivar'>@recovery_id</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='ivar'>@attempts</span><span class='period'>.</span><span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='id identifier rubyid_observer'>observer</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_registry'>registry</span><span class='comma'>,</span> <span class='id identifier rubyid_released'>released</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='lbracket'>[</span><span class='ivar'>@registry</span><span class='comma'>,</span> <span class='ivar'>@ownership_state</span> <span class='op'>==</span> <span class='symbol'>:released</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
+  <span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_released'>released</span> <span class='op'>=</span> <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='lbracket'>[</span><span class='ivar'>@receiver</span><span class='comma'>,</span> <span class='ivar'>@ownership_state</span> <span class='op'>==</span> <span class='symbol'>:released</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_released'>released</span>
     <span class='id identifier rubyid_observer'>observer</span><span class='period'>.</span><span class='id identifier rubyid_complete'>complete</span><span class='lparen'>(</span><span class='id identifier rubyid_build_result'>build_result</span><span class='rparen'>)</span>
-  <span class='kw'>elsif</span> <span class='op'>!</span><span class='id identifier rubyid_registry'>registry</span> <span class='op'>||</span> <span class='op'>!</span><span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="WorkflowTerminalOperation/Observe.html" title="Phronomy::WorkflowTerminalOperation::Observe (class)">Observe</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::WorkflowTerminalOperation#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>operation:</span> <span class='kw'>self</span><span class='comma'>,</span> <span class='label'>observer:</span> <span class='id identifier rubyid_observer'>observer</span><span class='rparen'>)</span><span class='comma'>,</span>
+  <span class='kw'>elsif</span> <span class='op'>!</span><span class='id identifier rubyid_receiver'>receiver</span> <span class='op'>||</span> <span class='op'>!</span><span class='id identifier rubyid_receiver'>receiver</span><span class='period'>.</span><span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="WorkflowTerminalOperation/Observe.html" title="Phronomy::WorkflowTerminalOperation::Observe (class)">Observe</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::WorkflowTerminalOperation#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>operation:</span> <span class='kw'>self</span><span class='comma'>,</span> <span class='label'>observer:</span> <span class='id identifier rubyid_observer'>observer</span><span class='rparen'>)</span><span class='comma'>,</span>
     <span class='label'>completion:</span> <span class='id identifier rubyid_delivery_observer'>delivery_observer</span><span class='lparen'>(</span><span class='id identifier rubyid_observer'>observer</span><span class='rparen'>)</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_observer'>observer</span><span class='period'>.</span><span class='id identifier rubyid_complete'>complete</span><span class='lparen'>(</span><span class='id identifier rubyid_unavailable_result'>unavailable_result</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="RuntimeShutdownError.html" title="Phronomy::RuntimeShutdownError (class)">RuntimeShutdownError</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Error.html#initialize-instance_method" title="Phronomy::Error#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Original Workflow owner is unavailable</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
@@ -1693,12 +1695,12 @@ ordinary failure here: its finalizer may release domain ownership.</p>
       <pre class="lines">
 
 
-50
 51
-52</pre>
+52
+53</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 50</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 51</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_pending?'>pending?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@uncertain</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@ownership_state</span> <span class='op'>==</span> <span class='symbol'>:retained</span> <span class='rbrace'>}</span>
@@ -1749,14 +1751,14 @@ ordinary failure here: its finalizer may release domain ownership.</p>
       <pre class="lines">
 
 
-145
 146
 147
 148
-149</pre>
+149
+150</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 145</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 146</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_permitted?'>release_permitted?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -1796,23 +1798,23 @@ ordinary failure here: its finalizer may release domain ownership.</p>
       <pre class="lines">
 
 
-151
 152
 153
 154
 155
 156
 157
-158</pre>
+158
+159</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 151</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 152</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_released'>released</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
     <span class='ivar'>@ownership_state</span> <span class='op'>=</span> <span class='symbol'>:released</span>
     <span class='ivar'>@original_observer</span> <span class='op'>=</span> <span class='kw'>nil</span>
-    <span class='ivar'>@environment</span> <span class='op'>=</span> <span class='ivar'>@registry</span> <span class='op'>=</span> <span class='ivar'>@command</span> <span class='op'>=</span> <span class='ivar'>@event_sink</span> <span class='op'>=</span> <span class='kw'>nil</span>
+    <span class='ivar'>@environment</span> <span class='op'>=</span> <span class='ivar'>@receiver</span> <span class='op'>=</span> <span class='ivar'>@registry</span> <span class='op'>=</span> <span class='ivar'>@command</span> <span class='op'>=</span> <span class='ivar'>@event_sink</span> <span class='op'>=</span> <span class='kw'>nil</span>
     <span class='ivar'>@attempts</span><span class='period'>.</span><span class='id identifier rubyid_release_task_locked'>release_task_locked</span><span class='lparen'>(</span><span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
@@ -1849,12 +1851,12 @@ ordinary failure here: its finalizer may release domain ownership.</p>
       <pre class="lines">
 
 
-91
 92
-93</pre>
+93
+94</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 91</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 92</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_remember_save_error'>remember_save_error</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@original_error</span> <span class='op'>||=</span> <span class='id identifier rubyid_error'>error</span> <span class='rbrace'>}</span>
@@ -1905,12 +1907,12 @@ ordinary failure here: its finalizer may release domain ownership.</p>
       <pre class="lines">
 
 
-131
 132
-133</pre>
+133
+134</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 131</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 132</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retirement_confirmed?'>retirement_confirmed?</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@adopted</span> <span class='rbrace'>}</span>
@@ -1948,14 +1950,14 @@ ordinary failure here: its finalizer may release domain ownership.</p>
       <pre class="lines">
 
 
-195
 196
 197
 198
-199</pre>
+199
+200</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 195</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 196</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_shutdown'>shutdown</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_fail_original'>fail_original</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
@@ -1995,7 +1997,6 @@ ordinary failure here: its finalizer may release domain ownership.</p>
       <pre class="lines">
 
 
-63
 64
 65
 66
@@ -2021,10 +2022,11 @@ ordinary failure here: its finalizer may release domain ownership.</p>
 86
 87
 88
-89</pre>
+89
+90</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 63</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_terminal_operation.rb', line 64</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_start'>start</span>
   <span class='ivar'>@registry</span><span class='period'>.</span><span class='id identifier rubyid_retain_terminal_operation'>retain_terminal_operation</span><span class='lparen'>(</span><span class='kw'>self</span><span class='rparen'>)</span>
@@ -2063,7 +2065,7 @@ ordinary failure here: its finalizer may release domain ownership.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:54 2026 by
+  Generated on Sat Dec 26 06:08:51 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>

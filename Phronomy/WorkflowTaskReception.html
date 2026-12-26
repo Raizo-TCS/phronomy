@@ -264,7 +264,7 @@ this address; closing it drops its source and receiver, not the source work.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(registry:, owner_token:)  &#x21d2; WorkflowTaskReception </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(receiver:, owner_token:)  &#x21d2; WorkflowTaskReception </a>
     
 
     
@@ -317,7 +317,7 @@ this address; closing it drops its source and receiver, not the source work.</p>
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(registry:, owner_token:)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::WorkflowTaskReception (class)">WorkflowTaskReception</a></span></tt> 
+    #<strong>initialize</strong>(receiver:, owner_token:)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::WorkflowTaskReception (class)">WorkflowTaskReception</a></span></tt> 
   
 
   
@@ -353,8 +353,8 @@ this address; closing it drops its source and receiver, not the source work.</p>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_task_reception.rb', line 14</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>registry:</span><span class='comma'>,</span> <span class='label'>owner_token:</span><span class='rparen'>)</span>
-  <span class='ivar'>@registry</span> <span class='op'>=</span> <span class='id identifier rubyid_registry'>registry</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>receiver:</span><span class='comma'>,</span> <span class='label'>owner_token:</span><span class='rparen'>)</span>
+  <span class='ivar'>@receiver</span> <span class='op'>=</span> <span class='id identifier rubyid_receiver'>receiver</span>
   <span class='ivar'>@owner_token</span> <span class='op'>=</span> <span class='id identifier rubyid_owner_token'>owner_token</span>
   <span class='ivar'>@mutex</span> <span class='op'>=</span> <span class='const'>Mutex</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span>
   <span class='ivar'>@source</span> <span class='op'>=</span> <span class='kw'>nil</span>
@@ -471,7 +471,7 @@ this address; closing it drops its source and receiver, not the source work.</p>
       <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_task_reception.rb', line 48</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_active?'>active?</span>
-  <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='op'>!</span><span class='ivar'>@registry</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='rbrace'>}</span>
+  <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='op'>!</span><span class='ivar'>@receiver</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='rbrace'>}</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -515,8 +515,8 @@ this address; closing it drops its source and receiver, not the source work.</p>
       <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_task_reception.rb', line 35</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_cancelled'>cancelled</span>
-  <span class='id identifier rubyid_registry'>registry</span><span class='comma'>,</span> <span class='op'>=</span> <span class='id identifier rubyid_claim'>claim</span>
-  <span class='id identifier rubyid_deliver'>deliver</span><span class='lparen'>(</span><span class='id identifier rubyid_registry'>registry</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="WorkflowTaskReception/Cancellation.html" title="Phronomy::WorkflowTaskReception::Cancellation (class)">Cancellation</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::WorkflowTaskReception#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>reception:</span> <span class='kw'>self</span><span class='rparen'>)</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_registry'>registry</span>
+  <span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='op'>=</span> <span class='id identifier rubyid_claim'>claim</span>
+  <span class='id identifier rubyid_deliver'>deliver</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="WorkflowTaskReception/Cancellation.html" title="Phronomy::WorkflowTaskReception::Cancellation (class)">Cancellation</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::WorkflowTaskReception#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>reception:</span> <span class='kw'>self</span><span class='rparen'>)</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_receiver'>receiver</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -564,7 +564,7 @@ this address; closing it drops its source and receiver, not the source work.</p>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_close'>close</span>
   <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
-    <span class='ivar'>@registry</span> <span class='op'>=</span> <span class='kw'>nil</span>
+    <span class='ivar'>@receiver</span> <span class='op'>=</span> <span class='kw'>nil</span>
     <span class='ivar'>@source</span> <span class='op'>=</span> <span class='kw'>nil</span>
   <span class='kw'>end</span>
   <span class='kw'>nil</span>
@@ -614,10 +614,10 @@ this address; closing it drops its source and receiver, not the source work.</p>
       <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_task_reception.rb', line 27</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_completed'>completed</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_registry'>registry</span><span class='comma'>,</span> <span class='id identifier rubyid_source'>source</span> <span class='op'>=</span> <span class='id identifier rubyid_claim'>claim</span>
-  <span class='kw'>return</span> <span class='kw'>unless</span> <span class='id identifier rubyid_registry'>registry</span>
+  <span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='id identifier rubyid_source'>source</span> <span class='op'>=</span> <span class='id identifier rubyid_claim'>claim</span>
+  <span class='kw'>return</span> <span class='kw'>unless</span> <span class='id identifier rubyid_receiver'>receiver</span>
 
-  <span class='id identifier rubyid_deliver'>deliver</span><span class='lparen'>(</span><span class='id identifier rubyid_registry'>registry</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="WorkflowTaskReception/Notification.html" title="Phronomy::WorkflowTaskReception::Notification (class)">Notification</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::WorkflowTaskReception#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>reception:</span> <span class='kw'>self</span><span class='comma'>,</span>
+  <span class='id identifier rubyid_deliver'>deliver</span><span class='lparen'>(</span><span class='id identifier rubyid_receiver'>receiver</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="WorkflowTaskReception/Notification.html" title="Phronomy::WorkflowTaskReception::Notification (class)">Notification</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Phronomy::WorkflowTaskReception#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>reception:</span> <span class='kw'>self</span><span class='comma'>,</span>
     <span class='label'>status:</span> <span class='id identifier rubyid_source'>source</span><span class='period'>.</span><span class='id identifier rubyid_status'>status</span><span class='comma'>,</span> <span class='label'>value:</span> <span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='label'>error:</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -662,7 +662,7 @@ this address; closing it drops its source and receiver, not the source work.</p>
       <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_task_reception.rb', line 22</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_watch'>watch</span><span class='lparen'>(</span><span class='id identifier rubyid_source'>source</span><span class='rparen'>)</span>
-  <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@source</span> <span class='op'>=</span> <span class='id identifier rubyid_source'>source</span> <span class='kw'>if</span> <span class='ivar'>@registry</span> <span class='rbrace'>}</span>
+  <span class='ivar'>@mutex</span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='lbrace'>{</span> <span class='ivar'>@source</span> <span class='op'>=</span> <span class='id identifier rubyid_source'>source</span> <span class='kw'>if</span> <span class='ivar'>@receiver</span> <span class='rbrace'>}</span>
   <span class='id identifier rubyid_source'>source</span><span class='period'>.</span><span class='id identifier rubyid_on_complete'>on_complete</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:completed</span><span class='rparen'>)</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -675,7 +675,7 @@ this address; closing it drops its source and receiver, not the source work.</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 16 10:02:54 2026 by
+  Generated on Sat Dec 26 06:08:50 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.3.14).
 </div>
