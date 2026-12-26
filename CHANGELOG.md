@@ -12,6 +12,39 @@ Release history for 0.14.0 and earlier is archived in
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-27
+
+### Changed
+
+- Invocation now owns the decision to complete or cancel a batch. Engine
+  delivers the events and drives the state machine. Work and deadline timers
+  stay on the selected Runtime even if the application replaces the default.
+- Agent and Workflow coordinate session completion with persistence. A managed
+  Agent waits for the save or an acknowledged transfer of responsibility before
+  completing its session.
+- Standard offloaded Tools use the Agent's original execution environment.
+  A full queue raises `BackpressureError` without waiting for a free slot.
+  Custom `call_async` implementations retain their existing protocol.
+
+### Fixed
+
+- Restore cancellation handling for recovered approval waits. Deliver a
+  cancellation once, including when the request races with a pending save.
+- Preserve shutdown notifications when the final callback overlaps the
+  dispatcher's join timeout. If management owns a pending notification,
+  call `runtime.reconcile_shutdown` after the dispatcher exits.
+- Avoid creating a default Runtime when checking ownership or looking up live
+  work. Skip automatic spans for the built-in null tracer during shutdown.
+- Validate handoff arguments before transferring control. Omitted and null
+  context flags use the policy default. An explicit `false` excludes the
+  selected category.
+
+### Upgrade notes
+
+- Provide a nonblank string for the handoff responsibility and use booleans
+  for explicit context selections. Invalid arguments are rejected before the
+  target Agent runs. See the [handoff guide](docs/architecture/multi-agent-handoff.md).
+
 ## [0.40.0] - 2026-12-16
 
 ### Added

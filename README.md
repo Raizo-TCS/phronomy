@@ -37,7 +37,7 @@ tracking `main` directly.
 
 See [Features and Application Programming Interface (API) stability](docs/features.md) for the full feature matrix.
 
-The following table covers v0.40.0. The [invocation migration guide](docs/migrations/invocation.md)
+The following table covers v0.41.0. The [invocation migration guide](docs/migrations/invocation.md)
 explains how to replace the removed execution entry points and migrate to
 `AsyncResult`. Load the public APIs with `require "phronomy"`.
 The public persistence resource catalogs are available starting with v0.35.0.
