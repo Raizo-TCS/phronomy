@@ -72,6 +72,38 @@ RSpec.describe Phronomy::EventLoop do
   # Runtime ownership
   # ---------------------------------------------------------------------------
 
+  it "only runs the registered reader between start and terminal dispatch" do
+    dispatcher = runtime.event_loop
+    reader = ->(target) { target.value }
+    other = ->(_target) { raise "unregistered reader ran" }
+    phases = Queue.new
+    target = Struct.new(:id, :value).new("target", 42)
+    read = -> { dispatcher.__read_session(target.id, reader: reader) }
+    record = -> { phases << [dispatcher.admitted_session?(target.id), read.call] }
+    done = Phronomy::AsyncResult.deferred
+    done.on_complete { record.call }
+    target.define_singleton_method(:start) do
+      record.call
+      phases << dispatcher.__read_session(id, reader: other)
+      dispatcher.post(Phronomy::Event.new(type: :finished, target_id: Phronomy::EventLoop::SYSTEM_CHANNEL_ID,
+        payload: {fsm_session_id: id, result: :done}))
+      record.call
+    end
+    controller = Struct.new(:id).new("controller")
+    controller.define_singleton_method(:start) do
+      dispatcher.register(target, completion: done, reader: reader)
+      record.call
+      phases << dispatcher.__read_session(id, reader: reader)
+      dispatcher.post(Phronomy::Event.new(type: :finished, target_id: Phronomy::EventLoop::SYSTEM_CHANNEL_ID,
+        payload: {fsm_session_id: id, result: :done}))
+    end
+    dispatcher.register(controller, completion: Phronomy::AsyncResult.deferred)
+    expect(done.wait_result(timeout: 3)).to eq(:done)
+    observations = Timeout.timeout(3) { Array.new(6) { phases.pop } }
+    expect(observations).to eq([[true, nil], nil, [true, 42], nil, [false, 42], [false, nil]])
+    expect { read.call }.to raise_error(Phronomy::Error, /EventLoop/)
+  end
+
   describe "Runtime-owned EventLoop" do
     it "returns the same EventLoop on repeated calls to the same Runtime" do
       expect(runtime.event_loop).to be(runtime.event_loop)

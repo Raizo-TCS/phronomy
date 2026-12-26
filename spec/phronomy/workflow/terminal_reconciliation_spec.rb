@@ -144,8 +144,10 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     end
     @sessions = Queue.new
     runner = @workflow.instance_variable_get(:@runner)
-    allow(runner).to receive(:build_session_for).and_wrap_original do |build, **options|
-      build.call(**options).tap { |session| @sessions << session }
+    environment = runner.instance_variable_get(:@environment)
+    # The registry can expose the session ID before the dispatcher accepts signals.
+    allow(environment).to receive(:register_observed_session).and_wrap_original do |register, session, **options, &callback|
+      register.call(session, **options, &callback).tap { @sessions << session }
     end
   end
 
@@ -168,7 +170,7 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     expect(error.recovery_id).to eq(error.recovery.recovery_id)
     expect(@registry.workflow_admission_state(@id)).to eq(:recovery_required)
     expect(@registry.workflow_admission_fsm_session_id(@id)).to be_nil
-    expect(@runtime.event_loop.admitted_fsm_session?(@session.id)).to be(false)
+    expect(@runtime.event_loop.admitted_session?(@session.id)).to be(false)
     @recovery_error = error
     @recovery = error.recovery
   end

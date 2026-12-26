@@ -125,14 +125,15 @@ the runner. Its `InvocationRunner` defines the parent state machine for a
 batch or a single composition. It allocates slots, decides when to close the
 scope and publishes the result. Only the approval path interprets approval policy.
 
-Execution defines the runner protocol, cancellation and deadline controls,
-scope admission and ordered results. Closing the scope freezes all positions
-and closes admission in the same critical section.
+Execution defines submission and timer contracts, cancellation and deadline
+controls, scope admission and ordered results. Closing the scope freezes all
+positions and closes admission in the same critical section.
 
-Engine binds that state machine to one runtime through `EventLoopSessionBinding`.
-It registers the session, delivers events and schedules timer callbacks.
-The composition root supplies this binding to the runner and registers the
-runner and submission destination with Execution. A single synchronous job
+The composition root supplies a session factory, a timer operation and a
+submission destination from one Runtime. FSMSession registers itself with its
+dispatcher and posts events through its sink. EventLoop serializes delivery
+and arbitrates turns without interpreting machine state. Invocation decides
+when to request a timeout and how to handle it. A single synchronous job
 needs only the submission destination.
 
 Engine owns Event. Engine, Agent and Workflow each check synchronous action

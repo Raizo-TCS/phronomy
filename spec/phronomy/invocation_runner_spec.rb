@@ -7,9 +7,10 @@ RSpec.describe Phronomy::InvocationRunner do
   let(:scope) { Phronomy::ExecutionScopeState.new(count: 1) }
   let(:result) { Phronomy::AsyncResult }
   let(:backend) { double("unused backend") }
+  let(:unexpected_timer) { ->(*) { raise "unexpected timer" } }
 
   it "settles initial cancellation before expiry without opening a session" do
-    runner = described_class.new(backend: backend) { raise "unexpected session" }
+    runner = described_class.new(backend: backend, after: unexpected_timer) { raise "unexpected session" }
     token.cancel!
     batch = runner.start(scope: scope, max_concurrency: nil,
       deadline: Phronomy::Concurrency::Deadline.in(0), cancellation_token: token) { raise "unexpected job" }
@@ -22,7 +23,7 @@ RSpec.describe Phronomy::InvocationRunner do
   it "keeps a completion decision when delivery fails before publication" do
     session = double("session")
     parent = delivery = watch = nil
-    runner = described_class.new(backend: backend) do |context:, entry_actions:, entry_point:, **|
+    runner = described_class.new(backend: backend, after: unexpected_timer) do |context:, entry_actions:, entry_point:, **|
       parent = context
       allow(session).to receive(:register) do |completion:, **|
         delivery = completion
@@ -50,7 +51,7 @@ RSpec.describe Phronomy::InvocationRunner do
     expect(session).to receive(:post).with(:cancel, :incomplete) do
       expect(scope.__open?).to be(false)
     end
-    runner = described_class.new(backend: backend) { session }
+    runner = described_class.new(backend: backend, after: unexpected_timer) { session }
     batch = runner.start(scope: scope, max_concurrency: nil, deadline: nil, cancellation_token: token) do
       raise "unexpected job"
     end

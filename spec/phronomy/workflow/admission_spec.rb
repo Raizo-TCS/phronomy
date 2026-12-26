@@ -166,7 +166,7 @@ RSpec.describe "Workflow durable admission" do
     event_loop = Phronomy::Runtime.instance.event_loop
     fsm_session_id = registry.workflow_admission_fsm_session_id("barrier")
     expect(registry.workflow_admission_state("barrier")).to eq(:persisting_terminal)
-    expect(event_loop.admitted_fsm_session?(fsm_session_id)).to be(true)
+    expect(event_loop.admitted_session?(fsm_session_id)).to be(true)
     expect(task.status).to eq(:pending)
 
     # Post an event to the FSMSession while it is in persisting_terminal state.

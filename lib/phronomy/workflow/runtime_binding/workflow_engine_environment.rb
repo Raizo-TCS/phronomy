@@ -47,7 +47,7 @@ module Phronomy
 
     def register_session(session, completion:)
       target = receiver
-      @runtime.event_loop.register(session, completion: completion, receiver: target, retirement_handlers: {
+      session.register(completion: completion, receiver: target, retirement_handlers: {
         adopt: target.registry.method(:adopt_retirement),
         acknowledge: target.registry.method(:acknowledge_retained_retirement),
         stopped_owner: target.registry.method(:stopped_terminal_owner_locked)

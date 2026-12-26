@@ -131,7 +131,7 @@ RSpec.describe "Workflow stream EventLoop integration" do
         expect(state).to eq(:last)
         expect(on_event_loop).to be(true)
         expect(registry.workflow_admission_owner(id)).to be_nil
-        expect(event_loop.admitted_fsm_session?(fsm_id)).to be(false)
+        expect(event_loop.admitted_session?(fsm_id)).to be(false)
         if durable
           record = persistence.load(id)
           expect(record[:revision]).to eq(1)

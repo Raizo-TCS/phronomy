@@ -5,6 +5,8 @@ module Phronomy
   end
 
   class EventLoop
+    def __read_session: [T] (String id, reader: ^(untyped) -> T) -> T?
+
     class ReceiverRegistration < Data
       attr_reader receiver: _EventLoopReceiver
       attr_reader cleanup_ready: (^() -> bool)?

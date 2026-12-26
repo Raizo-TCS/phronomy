@@ -15,13 +15,14 @@ module Phronomy
 
     attr_reader :backend
 
-    def initialize(backend:, &open_session)
+    def initialize(backend:, after:, &open_session)
+      @after = after
       @backend = backend
       @open_session = open_session
     end
 
     def start(scope:, max_concurrency:, deadline:, cancellation_token:, &starter)
-      Parent.new(scope, max_concurrency, deadline, cancellation_token, starter).start(&@open_session)
+      Parent.new(scope, max_concurrency, deadline, cancellation_token, starter, @after).start(&@open_session)
     end
 
     # The transition methods run only on event delivery. No callback
@@ -56,12 +57,15 @@ module Phronomy
         entry_point: :running,
         entry_actions: {running: ->(parent) { parent.begin_work }}.freeze,
         declared_states: %i[running completed cancelled].freeze,
+        auto_state_set: {}.freeze, wait_state_names: [].freeze,
+        recursion_limit: 32, recursion_limit_scope: :automatic_chain,
         external_events: %i[child_completed resume cancel].to_h { |name| [name, [{from: :running}]] }.freeze,
         phase_machine_class: Phase
       }.freeze
       Watch = Data.define(:source, :positions)
 
-      def initialize(scope, limit, deadline, token, starter)
+      def initialize(scope, limit, deadline, token, starter, after)
+        @after = after
         @scope = scope
         @limit = limit || @scope.count
         @deadline = deadline
@@ -99,7 +103,7 @@ module Phronomy
             @session.post(:cancel, :timeout)
             return
           end
-          unsubscribe = @session.after(remaining) { @session.post(:cancel, :timeout) }
+          unsubscribe = @after.call(remaining) { @session.post(:cancel, :timeout) }
           @subscriptions.add(&unsubscribe)
         end
         advance(first: true) unless @token.cancelled?
@@ -153,7 +157,7 @@ module Phronomy
 
       def register(delivery)
         refused = false
-        @session.register(completion: delivery, on_rejected: -> { refused = true })
+        @session.register(completion: delivery, admission: true, on_rejected: -> { refused = true })
       rescue => error
         return reject(error) if refused
 

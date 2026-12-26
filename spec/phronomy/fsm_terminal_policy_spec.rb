@@ -39,6 +39,33 @@ RSpec.describe "FSMSession terminal policy contract" do
     ))
   end
 
+  it "lets a manual dispatcher control both start and decision delivery" do
+    session = session_with
+    completion = Phronomy::AsyncResult.deferred
+    queue = []
+    allow(event_loop).to receive(:register).with(session, completion: completion) do |target, **|
+      queue << -> { target.start }
+      completion
+    end
+    allow(event_loop).to receive(:post_to_session) do |event|
+      raise "wrong target" unless event.target_id == session.id
+      queue << -> { session.handle(event) }
+      true
+    end
+
+    expect(session.register(completion: completion)).to equal(completion)
+    expect(requests).to be_empty
+    queue.shift.call
+    expect(requests.size).to eq(1)
+    decision = Phronomy::TerminalDecision.new(action: :complete, error: nil)
+    expect(session.post(:domain_decision, decision)).to be(true)
+    expect(events).to be_empty
+    queue.shift.call
+    expect(events.map(&:type)).to eq([:finished])
+    expect(events.first.payload).to eq(fsm_session_id: session.id, result: context)
+    expect(queue).to be_empty
+  end
+
   it "accepts one requested domain decision and ignores early, ordinary and duplicate events" do
     session = session_with
     expect(policy).to receive(:decision_for).once { |event| event.payload }

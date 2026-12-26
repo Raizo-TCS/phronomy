@@ -11,8 +11,12 @@ Phronomy::Execution.backend_provider = lambda {
 # pool acquisition remain lazy, even if a request is already cancelled.
 Phronomy::InvocationRunner.provider = lambda {
   runtime = Phronomy::Runtime.instance
-  Phronomy::InvocationRunner.new(backend: Phronomy::ExecutionBinding.new(runtime: runtime)) do |**definition|
-    Phronomy::EventLoopSessionBinding.new(runtime: runtime, **definition)
+  # An admitted parent can start during shutdown grace, after the ordinary
+  # submission backend has stopped accepting new timer requests.
+  after = ->(seconds, &callback) { runtime.__timer_queue.after(seconds, &callback) }
+  backend = Phronomy::ExecutionBinding.new(runtime: runtime)
+  Phronomy::InvocationRunner.new(backend: backend, after: after) do |**definition|
+    Phronomy::FSMSession.new(**definition, event_loop: runtime.event_loop)
   end
 }
 

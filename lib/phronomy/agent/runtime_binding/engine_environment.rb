@@ -11,6 +11,7 @@ module Phronomy
       def initialize(runtime: Phronomy::Runtime.instance, receivers: Phronomy::EventLoopReceiver::Registry.new(runtime: runtime))
         @receivers = receivers
         @runtime = runtime
+        @phase_reader = ->(session) { session.current_state }
         @submitter = Phronomy::ExecutionBinding.new(runtime: runtime)
       end
 
@@ -35,8 +36,8 @@ module Phronomy
       end
 
       def executing? = @runtime.event_loop.current?
-      def session_phase(id) = @runtime.event_loop.fsm_session_state(id)
-      def session_admitted?(id) = @runtime.event_loop.admitted_fsm_session?(id)
+      def session_phase(id) = @runtime.event_loop.__read_session(id, reader: @phase_reader)
+      def session_admitted?(id) = @runtime.event_loop.admitted_session?(id)
       def supports_submission_rejection? = true
 
       # Tool::Operation's public submitter protocol still uses on_full.
@@ -71,12 +72,13 @@ module Phronomy
       end
 
       def register_session(session, completion:)
-        if session.context.is_a?(AgentInvocation) && (boundary = session.context.save_boundary)
-          return @runtime.event_loop.register(session, completion: completion, receiver: receiver,
+        reader = @phase_reader if session.context.is_a?(AgentInvocation)
+        if reader && (boundary = session.context.save_boundary)
+          return session.register(completion: completion, receiver: receiver, reader: reader,
             retirement_handlers: {adopt: boundary.method(:receive_retirement),
                                   acknowledge: boundary.method(:acknowledge)})
         end
-        @runtime.event_loop.register(session, completion: completion)
+        session.register(completion: completion, reader: reader)
       end
     end
   end

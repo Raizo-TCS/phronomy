@@ -26,7 +26,7 @@ RSpec.describe "RBS gem packaging" do
       "sig/phronomy/action_errors/errors.rbs",
       "sig/phronomy/execution/async_operation.rbs",
       "sig/phronomy/invocation/invocation_runner.rbs",
-      "sig/phronomy/engine/event_loop_session_binding.rbs",
+      "sig/phronomy/engine/fsm_session.rbs",
       "sig/phronomy/engine/event_loop_receiver.rbs",
       "sig/phronomy/engine/event_loop_channel.rbs",
       "sig/phronomy/workflow/runtime_binding/workflow_engine_receiver.rbs",

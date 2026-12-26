@@ -127,7 +127,7 @@ RSpec.describe "Execution retirement completion custody" do
     expect(error).to be_nil
     expect(still_waiting).to be(false)
     expect(still_retained).to be(false)
-    expect(event_loop.admitted_fsm_session?(id)).to be(false)
+    expect(event_loop.admitted_session?(id)).to be(false)
     expect(event_loop).not_to be_idle
     expect(receiver.legacy_notifications).to be_empty
 
@@ -144,7 +144,7 @@ RSpec.describe "Execution retirement completion custody" do
       first = receiver.attempts.fetch(0)
 
       expect(source.status).to eq(:pending)
-      expect(event_loop.admitted_fsm_session?(id)).to be(false)
+      expect(event_loop.admitted_session?(id)).to be(false)
       expect(event_loop).not_to be_idle
       expect(event_loop.__receiver_cleanup_complete?).to be(false)
       pending = on_owner { event_loop.instance_variable_get(:@unaccepted_retirements).fetch(id) }
@@ -190,7 +190,7 @@ RSpec.describe "Execution retirement completion custody" do
       target_id: Phronomy::EventLoop::SYSTEM_CHANNEL_ID,
       payload: {fsm_session_id: id, error: IOError.new("unknown")}))
     duplicate = Struct.new(:id).new(id)
-    expect(event_loop.admitted_fsm_session?(id)).to be(false)
+    expect(event_loop.admitted_session?(id)).to be(false)
     expect { event_loop.register(duplicate, completion: Phronomy::AsyncResult.deferred, receiver: receiver) }
       .to raise_error(Phronomy::Error, /already registered/)
     release << true

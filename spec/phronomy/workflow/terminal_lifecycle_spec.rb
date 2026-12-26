@@ -51,7 +51,7 @@ RSpec.describe "Workflow terminal lifecycle through Runtime" do
     workflow.signal(workflow_instance_id: "pre-state", event: :finish)
     expect { result_of(task) }.to raise_error { |error| expect(error).to equal(original) }
     expect(registry.workflow_admission_owner("pre-state")).to be_nil
-    expect(runtime.event_loop.admitted_fsm_session?(fsm_id)).to be(false)
+    expect(runtime.event_loop.admitted_session?(fsm_id)).to be(false)
     expect(repository.load("pre-state")).to be_nil
   end
 
@@ -74,7 +74,7 @@ RSpec.describe "Workflow terminal lifecycle through Runtime" do
       eventually { registry.workflow_admission_state(id) == :recovery_required }
       expect(registry.workflow_admission_owner(id)).to equal(owner)
       expect(registry.workflow_admission_fsm_session_id(id)).to be_nil
-      expect(runtime.event_loop.admitted_fsm_session?(fsm_id)).to be(false)
+      expect(runtime.event_loop.admitted_session?(fsm_id)).to be(false)
       failure = nil
       expect { result_of(task) }.to raise_error(Phronomy::WorkflowTerminalRecoveryError) { |error| failure = error }
       expect(failure.workflow_instance_id).to eq(id)
@@ -125,7 +125,7 @@ RSpec.describe "Workflow terminal lifecycle through Runtime" do
     workflow.signal(workflow_instance_id: "submission", event: :finish)
     expect { result_of(task) }.to raise_error { |error| expect(error).to equal(original) }
     expect(registry.workflow_admission_owner("submission")).to be_nil
-    expect(runtime.event_loop.admitted_fsm_session?(fsm_id)).to be(false)
+    expect(runtime.event_loop.admitted_session?(fsm_id)).to be(false)
     expect(stored.load("submission")).to be_nil
   end
 end

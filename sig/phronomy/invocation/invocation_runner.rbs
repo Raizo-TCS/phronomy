@@ -1,20 +1,20 @@
 module Phronomy
   interface _InvocationSession
-    def register: (completion: AsyncResult[untyped], on_rejected: ^() -> void) -> void
+    def register: (completion: AsyncResult[untyped], admission: bool, on_rejected: ^() -> void) -> void
     def admitted?: () -> bool
     def dispatch_turn: () -> (:continue | :yield | :stop)
     def post: (Symbol type, untyped payload, ?failure_message: String?) -> bool
-    def after: (Numeric seconds) { () -> void } -> ^() -> void
   end
 
   class InvocationRunner
     def self.provider=: (^() -> InvocationRunner) -> ^() -> InvocationRunner
     def self.current: () -> InvocationRunner
     attr_reader backend: _ExecutionBackend
-    def initialize: (backend: _ExecutionBackend) {
+    def initialize: (backend: _ExecutionBackend, after: ^(Numeric) { () -> void } -> ^() -> untyped) {
       (context: Object, entry_point: Symbol, entry_actions: Hash[Symbol, ^(untyped) -> void],
        declared_states: Array[Symbol], external_events: Hash[Symbol, Array[{ from: Symbol }]],
-       phase_machine_class: Class) -> _InvocationSession
+       auto_state_set: Hash[Symbol, untyped], wait_state_names: Array[Symbol],
+       recursion_limit: Integer, recursion_limit_scope: Symbol, phase_machine_class: Class) -> _InvocationSession
     } -> void
     def start: [V] (
       scope: ExecutionScopeState,

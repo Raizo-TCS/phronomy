@@ -7,7 +7,8 @@ require "securerandom"
 module Phronomy
   # Event-driven execution wrapper for a single FSM session.
   #
-  # All public methods are called from the Runtime-owned EventLoop thread.
+  # The dispatcher serializes start and handle. Registration and posting
+  # may come from outside the dispatcher and never advance the machine inline.
   # FSMSession owns FSM execution only; it does not own external AsyncResult handles,
   # activity tokens, callback correlation, or domain-specific stale-event policy.
   class FSMSession
@@ -58,11 +59,7 @@ module Phronomy
           target_id: @fsm_session_id,
           payload: payload
         )
-        if @event_loop.respond_to?(:post_to_session)
-          @event_loop.post_to_session(event)
-        else
-          @event_loop.post(event)
-        end
+        @event_loop.post_to_session(event)
       end
     end
 
@@ -144,6 +141,25 @@ module Phronomy
       @current_state = nil
       @tracker = nil
     end
+
+    # @api private
+    def register(completion:, **options)
+      @event_loop.register(self, completion: completion, **options)
+    end
+
+    # @api private
+    def admitted? = @event_loop.admitted_session?(@id)
+
+    # @api private
+    def post(type, payload = nil, failure_message: nil)
+      accepted = @event_sink.post(type, payload)
+      raise RuntimeShutdownError, failure_message if !accepted && failure_message
+      accepted
+    end
+
+    # The dispatcher decides when this session must yield to others.
+    # @api private
+    def dispatch_turn = @event_loop.__dispatch_turn
 
     def start
       if @resume_event
@@ -335,21 +351,9 @@ module Phronomy
     end
 
     def post_session_event(type, payload = nil)
-      event = Phronomy::Event.new(
-        type: type,
-        target_id: @id,
-        payload: payload
-      )
-      accepted =
-        if @event_loop.respond_to?(:post_to_session)
-          @event_loop.post_to_session(event)
-        else
-          @event_loop.post(event)
-        end
-      return if accepted
+      return if post(type, payload)
 
-      raise Phronomy::RuntimeShutdownError,
-        "EventLoop rejected #{type.inspect} for FSMSession #{@id}"
+      raise Phronomy::RuntimeShutdownError, "EventLoop rejected #{type.inspect} for FSMSession #{@id}"
     end
 
     def finish!(notify_stable: false)
@@ -441,7 +445,7 @@ module Phronomy
       accepted = @event_loop.post(
         Phronomy::Event.new(
           type: :recovery_required,
-          target_id: Phronomy::EventLoop::SYSTEM_CHANNEL_ID,
+          target_id: Phronomy::Event::SYSTEM_CHANNEL_ID,
           payload: {fsm_session_id: @id, error: error}
         )
       )
@@ -457,7 +461,7 @@ module Phronomy
       accepted = @event_loop.post(
         Phronomy::Event.new(
           type: type,
-          target_id: Phronomy::EventLoop::SYSTEM_CHANNEL_ID,
+          target_id: Phronomy::Event::SYSTEM_CHANNEL_ID,
           payload: {fsm_session_id: @id, result: result}
         )
       )

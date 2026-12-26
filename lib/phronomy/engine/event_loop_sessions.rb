@@ -13,7 +13,7 @@ module Phronomy
 
     def retire_session(fsm_session_id:, error:)
       @runtime.__event_loop_if_initialized&.post(Phronomy::Event.new(
-        type: :recovery_required, target_id: Phronomy::EventLoop::SYSTEM_CHANNEL_ID,
+        type: :recovery_required, target_id: Phronomy::Event::SYSTEM_CHANNEL_ID,
         payload: {fsm_session_id: fsm_session_id, error: error}
       )) || false
     end

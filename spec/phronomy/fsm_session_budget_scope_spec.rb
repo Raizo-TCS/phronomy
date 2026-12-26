@@ -10,6 +10,7 @@ RSpec.describe "FSMSession generic recursion limit scopes" do
       events << e
       true
     }
+    loop_object.define_singleton_method(:post_to_session) { |event| post(event) }
     machine = Class.new do
       attr_accessor :context, :current_event
       def phase = @phase.to_sym

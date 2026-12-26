@@ -121,6 +121,17 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
       Phronomy.reset_configuration!
     end
 
+    it "reads the live Tool and Provider phases during entry on the owning loop" do
+      agent = agent_class.new
+      environment = agent.__execution_environment
+      observations = []
+      allow(environment).to receive(:session_phase).and_wrap_original do |read, id|
+        read.call(id).tap { |phase| observations << [phase, environment.executing?] }
+      end
+      expect(agent.invoke("run tools")[:output]).to eq("Done")
+      expect(observations).to include([:dispatching_tools, true], [:calling_llm, true])
+    end
+
     it "routes the :offloaded tool call through pool.submit" do
       PoolSpy.instrument(pool) do |counts|
         result = agent_class.new.invoke("run tools")
@@ -610,6 +621,38 @@ RSpec.describe "Group 37: Invocation dispatch and completion", :integration do
           expect(error.outcomes.map(&:status)).to eq([:unfinished])
         }
       end
+    end
+  end
+
+  %i[draining stopping].each do |phase|
+    it "keeps a registered parent's timer usable when start runs during #{phase}" do
+      reached = Queue.new
+      release = Queue.new
+      starts = Queue.new
+      timers = runtime.timer_queue
+      allow(dispatcher).to receive(:dispatch).and_wrap_original do |deliver, event|
+        if event.type == :start
+          reached << true
+          raise "start gate timed out" unless release.pop(timeout: 5)
+        end
+        deliver.call(event)
+      end
+      allow(dispatcher).to receive(:wait_until_idle).and_wrap_original do |wait, deadline|
+        release << true if runtime.state == phase
+        wait.call(deadline)
+      end
+      handle = api.compose_async(timeout: 60) do
+        starts << [runtime.state, timers.pending_count]
+        result.completed(:done)
+      end
+      expect(reached.pop(timeout: 5)).to be(true)
+      shutdown = runtime.shutdown(timeout: (phase == :draining) ? 5 : 0, cancel_grace: 5)
+      expect(handle.wait_result(timeout: 5)).to eq(:done)
+      expect(starts.pop(timeout: 1)).to eq([phase, 1])
+      expect(timers.pending_count).to eq(0)
+      expect(shutdown).to be_clean
+    ensure
+      release << true
     end
   end
 

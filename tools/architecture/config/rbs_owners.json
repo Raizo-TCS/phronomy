@@ -23,6 +23,8 @@
   "Phronomy::_WorkflowDelivery": "lib/phronomy/workflow/execution",
   "Phronomy::_EventLoopReceiver": "lib/phronomy/engine",
   "Phronomy::_FSMEventSink": "lib/phronomy/engine",
+  "Phronomy::_SessionTarget": "lib/phronomy/engine",
+  "Phronomy::_SessionDispatcher": "lib/phronomy/engine",
   "Phronomy::_TerminalPolicy": "lib/phronomy/engine",
   "Phronomy::_CompletionHandle": "lib/phronomy/execution",
   "Phronomy::_ExecutionBackend": "lib/phronomy/execution",

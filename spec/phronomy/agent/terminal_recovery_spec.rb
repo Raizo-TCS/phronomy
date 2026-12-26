@@ -374,12 +374,12 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
       take(waiting.entered)
       session = @fault.fetch(:session_id)
       active = nil
-      on_owner { active = @runtime.event_loop.fsm_session_state(session) }
+      on_owner { active = @agent.__execution_environment.session_phase(session) }
       expect(active).not_to be_nil
       expect(@events.map(&:type)).not_to include(:approval_required)
       waiting.release << true
       request = eventually { @events.find { |e| e.type == :approval_required } }.payload.fetch(:request)
-      on_owner { active = @runtime.event_loop.fsm_session_state(session) }
+      on_owner { active = @agent.__execution_environment.session_phase(session) }
       expect(active).to be_nil
       expect(original).not_to be_done
       cancel_wait(request.execution_id)
@@ -663,7 +663,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
 
     expect_released(reconcile)
 
-    expect(@runtime.event_loop.admitted_fsm_session?(@fault.fetch(:session_id))).to be(false)
+    expect(@runtime.event_loop.admitted_session?(@fault.fetch(:session_id))).to be(false)
     expect(@counts[:provider]).to eq(1)
     expect(@events.count { |event| event.type == :done }).to eq(0)
   end
@@ -678,7 +678,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
     end
     start_unknown
     expect_retained(reconcile, outcome: :unavailable)
-    expect(@runtime.event_loop.admitted_fsm_session?(@fault.fetch(:session_id))).to be(true)
+    expect(@runtime.event_loop.admitted_session?(@fault.fetch(:session_id))).to be(true)
     allow(@runtime.event_loop).to receive(:post).and_call_original
     expect_retained(reconcile, outcome: :unavailable)
     on_owner {}
