@@ -162,6 +162,11 @@ This guarantee is specific to Framework automatic instrumentation. It does not
 redefine the behavior of Application code that directly calls the public
 `Tracing::Base#trace` template method.
 
+With the built-in `NullTracer`, automatic instrumentation skips span creation
+and completion. A result that settles during shutdown therefore needs no
+tracing worker. Custom tracers, including subclasses of `NullTracer`, retain
+the usual completion and warning behavior.
+
 Automatic span completion that must leave the EventLoop uses the existing
 Execution contract's bounded `automatic_tracing` named pool: one worker and
 100 waiting slots, owned by the default Runtime. Its admission capacity is

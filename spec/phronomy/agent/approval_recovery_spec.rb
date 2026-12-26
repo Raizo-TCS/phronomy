@@ -849,6 +849,29 @@ RSpec.describe "Standalone approval recovery through the original Runtime" do
     expect(@calls.size).to eq(2)
   end
 
+  it "posts one parent cancellation when the original and resumed requests both cancel" do
+    setup_wait
+    resumed = Phronomy::Concurrency::CancellationToken.new
+    install_write_fault(:post)
+    @decision = @agent.approve_async(@request.execution_id,
+      approval_request_id: @request.id, config: {cancellation_token: resumed})
+    await_unknown
+    @token.cancel!
+    resumed.cancel!
+    cancellations = Queue.new
+    allow(@runtime.event_loop).to receive(:post_to_session).and_wrap_original do |post, event|
+      cancellations << event.target_id if event.type == :approval_resume_cancelled
+      post.call(event)
+    end
+
+    reconcile
+
+    expect { result_of(@original) }.to raise_error(Phronomy::CancellationError)
+    expect(cancellations.size).to eq(1)
+    expect(@store.executions.load(@request.execution_id).status).to eq(:cancelled)
+    expect(@effects).to be_empty
+  end
+
   it "abandons a positively unadmitted child after the accepted parent finishes cancellation" do
     setup_wait(children: 2)
     start_unknown

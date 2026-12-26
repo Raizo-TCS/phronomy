@@ -30,14 +30,15 @@ module Phronomy
     WAKE = Object.new.freeze
     private_constant :STOP, :WAKE
 
-    WAIT_ERRORS = {
+    RESULT_WAIT_ERRORS = {
       async_result_wait: "AsyncResult#wait_result cannot block the EventLoop thread; continue via an event",
-      async_result_join: "AsyncResult#join cannot block the EventLoop thread; continue via an event",
-      invocation_run: "Synchronous execution cannot block the EventLoop thread",
-      invocation_compose: "Synchronous composition cannot block the EventLoop thread"
+      async_result_join: "AsyncResult#join cannot block the EventLoop thread; continue via an event"
     }.freeze
-    WAIT_ERROR_FOR = ->(operation) { EventLoopReentrancyError.new(WAIT_ERRORS.fetch(operation)) }
-    private_constant :WAIT_ERRORS, :WAIT_ERROR_FOR
+    WAIT_ERROR_FOR = lambda do |operation|
+      message = RESULT_WAIT_ERRORS.fetch(operation) { "#{operation} cannot block the EventLoop thread" }
+      EventLoopReentrancyError.new(message)
+    end
+    private_constant :RESULT_WAIT_ERRORS, :WAIT_ERROR_FOR
 
     def initialize(runtime:)
       @runtime = runtime

@@ -3,6 +3,8 @@
 require_relative "spec_helper"
 require_relative "support/factors"
 require_relative "support/llm_stub"
+require "logger"
+require "stringio"
 require "timeout"
 
 RSpec.describe "Standalone hosted approval", :integration do
@@ -98,6 +100,11 @@ RSpec.describe "Standalone hosted approval", :integration do
   end
 
   it "settles the original hosted handle when shutdown expires during the final timer pass" do
+    warnings = StringIO.new
+    Phronomy.configure do |config|
+      config.tracer = Phronomy::Tracing::NullTracer.new
+      config.logger = Logger.new(warnings)
+    end
     pause_dispatcher_at(:final_timers)
     handle, request = start
     store = agent.persistence
@@ -115,6 +122,7 @@ RSpec.describe "Standalone hosted approval", :integration do
     expect(@provider.calls.size).to eq(1)
     expect(runtime.reconcile_shutdown.original_shutdown).to equal(original)
     expect(completions).to be_empty
+    expect(warnings.string).not_to include("automatic tracing finish failed")
   end
 
   it "keeps the owner and its wait available when the EventLoop rejects detach" do

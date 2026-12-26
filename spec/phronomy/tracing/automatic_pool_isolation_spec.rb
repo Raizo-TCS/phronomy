@@ -58,6 +58,24 @@ RSpec.describe "Automatic tracing finish resource isolation" do
     @trace_pool&.shutdown(drain_timeout: 3)
   end
 
+  it "does not request a tracing pool for the built-in no-op tracer" do
+    @runtime = Phronomy::Runtime.instance
+    expect(Phronomy.configuration.tracer).to be_instance_of(Phronomy::Tracing::NullTracer)
+    expect(@runtime).not_to receive(:pool)
+    expect(finish_without_blocking("disabled")).to be_nil
+  end
+
+  it "preserves automatic completion for a custom subclass of the no-op tracer" do
+    finished = Queue.new
+    tracer = Class.new(Phronomy::Tracing::NullTracer) do
+      define_method(:finish_span) { |span, **| finished << span.name }
+    end.new
+    Phronomy.configure { |config| config.tracer = tracer }
+    @runtime = Phronomy::Runtime.instance
+    finish_without_blocking("custom")
+    expect(take(finished)).to eq("custom")
+  end
+
   it "keeps the business queue available while a custom tracing finish is blocked" do
     configure_tracer
     business_started = Queue.new

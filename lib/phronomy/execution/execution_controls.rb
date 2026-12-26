@@ -52,6 +52,7 @@ module Phronomy
     def bind(result, track_completion: true)
       result.__bind_execution(@scope)
       track(result) if track_completion
+      result
     end
 
     def track(result)

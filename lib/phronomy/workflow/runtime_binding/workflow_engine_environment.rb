@@ -55,14 +55,8 @@ module Phronomy
     end
 
     def subscribe_cancellation(token, &callback)
-      subscriptions = Phronomy::Concurrency::ResultSubscriptions.new
+      subscriptions = Phronomy::Concurrency::Subscriptions.new(timers: @submitter)
       subscriptions.cancellation(token, &callback)
-      remaining = token.remaining_monotonic_seconds
-      if remaining && !token.cancelled?
-        timer = @runtime.timer_queue
-        timer.schedule(seconds: remaining, &callback)
-        subscriptions.add { timer.cancel(callback) }
-      end
       subscriptions
     rescue
       subscriptions&.close

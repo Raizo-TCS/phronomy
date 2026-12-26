@@ -429,6 +429,22 @@ RSpec.describe "Group 37: waiting on the Runtime EventLoop", :integration do
     release.close
   end
 
+  it "delivers a Workflow deadline once on its selected Runtime even if explicitly cancelled later" do
+    environment = Phronomy::WorkflowEngineEnvironment.new(runtime: runtime)
+    token = Phronomy::Concurrency::CancellationToken.timeout_after(60)
+    calls = Queue.new
+    timers = runtime.timer_queue
+    allow(timers).to receive(:schedule).and_wrap_original do |schedule, seconds:, &callback|
+      schedule.call(seconds: 0, &callback)
+    end
+    subscription = environment.subscribe_cancellation(token) { calls << runtime.event_loop_current? }
+    expect(calls.pop(timeout: 3)).to be(true)
+    token.cancel!
+    expect(calls).to be_empty
+  ensure
+    subscription&.close
+  end
+
   it "rejects pending waits and synchronous execution with the existing diagnostics" do
     pending = Phronomy::AsyncResult.deferred
     expect { on_event_loop { pending.wait_result(timeout: 0) } }
@@ -437,11 +453,18 @@ RSpec.describe "Group 37: waiting on the Runtime EventLoop", :integration do
     expect { on_event_loop { pending.join(0) } }
       .to raise_error(Phronomy::EventLoopReentrancyError,
         "AsyncResult#join cannot block the EventLoop thread; continue via an event")
+    expect { on_event_loop { Phronomy::Invocation.run { raise "must not start" } } }
+      .to raise_error(Phronomy::EventLoopReentrancyError, "Synchronous execution cannot block the EventLoop thread")
     expect { on_event_loop { Phronomy::Invocation.compose([]) {} } }
       .to raise_error(Phronomy::EventLoopReentrancyError, "Synchronous composition cannot block the EventLoop thread")
     expect { pending.wait_result(timeout: 0) }.to raise_error(Phronomy::TimeoutError)
     expect(pending.join(0)).to be_nil
     expect(pending).not_to be_done
+  end
+
+  it "rejects a caller-defined operation without registering its name on the loop" do
+    expect { on_event_loop { Phronomy::WaitPolicy.check!("Report export") } }
+      .to raise_error(Phronomy::EventLoopReentrancyError, "Report export cannot block the EventLoop thread")
   end
 
   it "allows settled reads and preserves the original failure" do

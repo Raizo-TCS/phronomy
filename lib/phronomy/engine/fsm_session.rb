@@ -65,10 +65,9 @@ module Phronomy
 
     attr_reader :id, :context, :event_sink
 
-    # Returns the live current Workflow phase. During an active FSM transition
-    # the tracker phase is authoritative; @current_state lags until
-    # fire_and_advance! returns. Terminal persistence lifecycle is deliberately
-    # separate from this logical Workflow phase.
+    # During a transition the tracker holds the live phase. @current_state
+    # catches up after fire_and_advance! returns. Terminal processing has
+    # its own lifecycle independent of this logical phase.
     def current_state
       return @tracker.phase.to_sym if @tracker
       @current_state
@@ -234,7 +233,7 @@ module Phronomy
         raise Phronomy::InvalidAsyncEntryActionError,
           "Entry action for state #{state_name.inspect} returned Phronomy::AsyncResult. " \
           "Start the asynchronous operation, register its callback/listener, " \
-          "and return the WorkflowContext or nil."
+          "and return the session context or nil."
       end
 
       if _fsm_context?(result)
@@ -310,9 +309,8 @@ module Phronomy
     def advance_or_halt
       return finish! if @current_state == FSMProtocol::FINISH
 
-      # A wait state is the logical end of this Workflow execution segment. Its
-      # public stable-state notification is therefore part of terminalization
-      # and, for durable Workflows, must not escape before the durable barrier.
+      # A wait state ends this segment. Publish its stable state only after
+      # the terminal policy allows completion.
       if @wait_state_names.include?(@current_state)
         halt!
         return
@@ -334,8 +332,7 @@ module Phronomy
       end
 
       # A declared state with no outgoing transition is also a logical terminal
-      # boundary. Preserve its stable-state notification, but for durable
-      # Workflows publish it only after the terminal save succeeds.
+      # boundary. Its stable-state notification follows the same policy.
       finish!(notify_stable: true)
     end
 

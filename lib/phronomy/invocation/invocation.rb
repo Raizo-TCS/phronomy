@@ -15,14 +15,14 @@ module Phronomy
     # Run synchronous work and wait for its value or ordered outcomes.
     # @api public
     def self.run(*args, **options, &block)
-      WaitPolicy.check!(:invocation_run)
+      WaitPolicy.check!("Synchronous execution")
       run_async(*args, **options, &block).wait_result
     end
 
     # Start asynchronous operations and wait for their final results.
     # @api public
     def self.compose(*args, **options, &block)
-      WaitPolicy.check!(:invocation_compose)
+      WaitPolicy.check!("Synchronous composition")
       compose_async(*args, **options, &block).wait_result
     end
 

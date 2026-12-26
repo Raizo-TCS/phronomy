@@ -80,7 +80,8 @@ module Phronomy
         return if @cancellation
         @cancellation = Phronomy::Concurrency::Subscriptions.new
         sink = @sessions.first.fetch(:session).event_sink
-        cancel = lambda do
+        # The saved decision and both request tokens wake the same parent.
+        cancel = @cancellation.once do
           sink.post(:approval_resume_cancelled,
             {error: Phronomy::CancellationError.new("Agent execution cancelled during approval continuation")})
         end

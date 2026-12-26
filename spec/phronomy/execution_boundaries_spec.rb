@@ -155,10 +155,28 @@ RSpec.describe Phronomy::WaitPolicy do
       }.to raise_error(ArgumentError, "async_result_join")
       expect { described_class.without_blocking(error_for: nil) {} }.to raise_error(ArgumentError)
       expect { pending.wait_result(timeout: 0) }.to raise_error(IOError, "async_result_wait")
-      expect { Phronomy::Invocation.compose([1]) { raise "must not start" } }.to raise_error(IOError, "invocation_compose")
+      expect { Phronomy::Invocation.run { raise "must not start" } }.to raise_error(IOError, "Synchronous execution")
+      expect { Phronomy::Invocation.compose([1]) { raise "must not start" } }.to raise_error(IOError, "Synchronous composition")
     end
     expect(described_class.blocking_forbidden?).to be(false)
     expect(pending.join(0)).to be_nil
+  end
+end
+
+RSpec.describe Phronomy::ExecutionControls do
+  [true, false].each do |track|
+    it "returns the bound result and honors track_completion: #{track}" do
+      token = Phronomy::Concurrency::CancellationToken.new
+      context = Phronomy::InvocationContext.new(cancellation_token: token)
+      controls = described_class.new(context: context, cancellation_token: nil)
+      result = Phronomy::AsyncResult.deferred
+      expect(controls.bind(result, track_completion: track)).to equal(result)
+      result.complete(:done)
+      token.cancel!
+      expect(controls.token.cancelled?).to be(!track)
+    ensure
+      controls&.close
+    end
   end
 end
 
