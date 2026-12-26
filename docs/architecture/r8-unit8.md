@@ -11,8 +11,8 @@ separation left by unit 7; it does not certify all of C04 or the overall target.
 | Agent ToolInvocationActions / ToolInvocation | Validation/authorization orchestration, approval waiting, dispatch eligibility, outcome application and parent notification |
 | Agent ExecutionEnvironment | The original Agent connection for authorization and default Tool submissions, operation supervision and session creation |
 | Agent ToolSessionBuilder / PhaseMachineBuilder in runtime_binding | Concrete FSMSession/EventSink construction and state_machines adaptation of Agent-owned rules |
-| Tool Operation | Tool execution-mode validity, standard/custom async operation dispatch, completion protocol and result adaptation |
-| Tool ToolExecutor | Default cooperative/offloaded Tool operation, using the injected C13 submission protocol |
+| Tool Operation | Public submitter compatibility, execution-mode validation, standard/custom dispatch, completion protocol and result adaptation |
+| Tool ToolExecutor | Inline cooperative work or a single callable for the caller to submit |
 | Execution / _ExecutionSubmitter | Execution submission and completion semantics; concrete resource selection stays in the supplied connection |
 
 ## What changed
@@ -32,15 +32,31 @@ supplies Tool child entry operations. Authorization captures immutable command
 data before submission. Worker completion delivers an outcome, and serial event
 delivery applies live state.
 
-Tool::Operation.call_async is the C06 operation entry for composition-aware
-callers. It selects the standard or custom Tool protocol and validates the
-execution mode and completion handle. Its submitter must implement C13 submit;
-it receives no Agent-specific type. The default offloaded path uses the supplied
-connection, while cooperative work executes inline without a worker. Custom
-call_async implementations keep their existing keyword signature and config,
-return their original handle and continue to own their execution mechanism.
-In particular, an override that calls super still uses the existing Base
-protocol; this change does not inject hidden Runtime state into overrides.
+The public `Tool::Operation.call_async` and Agent both use the internal
+`Tool::Operation::Dispatch.call`. It selects the standard or custom protocol
+and validates the execution mode and completion handle. Cooperative work runs
+inline. A custom `call_async` receives the original arguments, cancellation
+token and configuration. It retains control of execution and returns its own
+handle. Neither path invokes the supplied submission block.
+
+For standard offloaded work, `ToolExecutor` yields a zero-argument callable
+once. The caller's block returns the original completion handle.
+
+| Caller | Submission policy |
+| --- | --- |
+| Agent ToolInvocation | Submit to the retained environment with `admission: :immediate` and the same cancellation token. Engine maps this to `on_full: :raise` at the pool. |
+| Public Tool operation | Forward `on_full:` unchanged to an external submitter. For the default Execution destination, translate it to the corresponding admission policy. |
+| Direct Tool::Base call, including a custom override that calls `super` | Use immediate admission on the default Execution destination and preserve the synchronous delegate. |
+
+Immediate admission never waits for a free queue slot. Accepted work may
+still queue behind another operation. Rejection propagates once, without
+resubmission. See [ADR-068](../decisions/068-agent-tool-child-progress-and-tool-operation.md).
+
+The executor builds the worker callable in a separate method that receives
+only the synchronous delegate, arguments and cancellation token. Creating
+the callable in the method that receives the submission block can keep that
+block and its owner reachable while the callable is queued. The worker still
+retains the Tool and inputs needed to perform the call.
 
 Tool::Operation.with_result_transform owns the synchronous/custom-async Tool
 decoration mechanism formerly embedded in Agent::ToolBinding. Agent still chooses

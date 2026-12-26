@@ -42,10 +42,16 @@ module Phronomy
       end
 
       def cancellation(token, &callback)
-        return unless token
+        watch_cancellation(token, callback)
+      end
 
-        explicit_cancellation(token, &callback)
-        callback.call if token.cancelled?
+      # Claim delivery under the lock, then allow the callback to close the
+      # collection or post to another thread without holding the lock.
+      def once(&callback)
+        lambda do
+          action = @mutex.synchronize { callback.tap { callback = nil } }
+          action&.call
+        end
       end
 
       def close
@@ -58,6 +64,20 @@ module Phronomy
           current
         end
         cleanup.each(&:call)
+      end
+
+      private
+
+      def watch_cancellation(token, callback)
+        return unless token
+
+        notify = once(&callback)
+        explicit_cancellation(token, &notify)
+        if token.cancelled?
+          notify.call
+        elsif block_given?
+          yield notify
+        end
       end
     end
   end

@@ -2,6 +2,7 @@
 
 # Coverage must be started before any application code is loaded.
 if ENV["COVERAGE"]
+  abort "Coverage requires Ruby 3.3 or newer. Unset COVERAGE to run the suite on Ruby 3.2." if Gem.ruby_version < Gem::Version.new("3.3")
   require "simplecov"
   require "simplecov-lcov"
   SimpleCov.formatter = SimpleCov::Formatter::MultiFormatter.new([

@@ -22,7 +22,8 @@ RSpec.describe "Agent terminal recovery custody" do
       end
     end.new
   end
-  let(:registry) { Phronomy::Agent::ExecutionRegistry.new(channel: channel) }
+  let(:control_receiver) { Phronomy::Agent::EngineReceiver.new(channel: channel) }
+  let(:registry) { control_receiver.registry }
   let(:agent) { Struct.new(:agent_id).new("custody-agent") }
   let(:coordinator) { Object.new }
   let(:execution) { Struct.new(:execution_revision, :status).new(3, :active) }
@@ -82,7 +83,7 @@ RSpec.describe "Agent terminal recovery custody" do
 
   it "retains exact custody and rejects duplicate or different owner references" do
     retained
-    expect(registry).not_to be_idle
+    expect(control_receiver).not_to be_idle
     expect(registry.owns_terminal_operation?(operation)).to be(true)
     expect(registry.pending_agent_terminal_recovery(operation.execution_id, agent: agent)).to equal(operation.recovery)
     expect(registry.pending_agent_terminal_recovery(operation.execution_id, agent: agent.dup)).to be_nil
@@ -129,7 +130,7 @@ RSpec.describe "Agent terminal recovery custody" do
     expect(registry.agent_execution_state(operation.execution_id).execution.status).to eq(:suspended)
     expect(registry.agent_execution_admitted?(agent.agent_id)).to be(true)
     expect(registry.agent_execution_owner(operation.execution_id).agent).to equal(agent)
-    expect(registry).to be_idle
+    expect(control_receiver).to be_idle
   end
 
   it "forbids ordinary release while terminal custody is retained" do
@@ -156,17 +157,17 @@ RSpec.describe "Agent terminal recovery custody" do
   it "releases the exact operation and admission only after physical work ends" do
     retained
     work = Phronomy::Concurrency::PhysicalCompletionTask.deferred
-    registry.supervise_agent_operation(operation.execution_id, work)
+    control_receiver.supervise_agent_operation(operation.execution_id, work)
     operation.permitted = true
     expect(registry.release_terminal_operation(operation)).to be(false)
     work.complete(:logical_only)
     expect(registry.release_terminal_operation(operation)).to be(false)
     work.mark_physical_complete!
-    registry.deliver(channel.messages.shift)
+    control_receiver.deliver(channel.messages.shift)
     expect(registry.release_terminal_operation(operation)).to be(true)
     expect(registry.release_terminal_operation(operation)).to be(false)
     expect(operation.release_count).to eq(1)
-    expect(registry).to be_idle
+    expect(control_receiver).to be_idle
     expect(registry.agent_execution_owner(operation.execution_id)).to be_nil
     expect(registry.agent_execution_admitted?(agent.agent_id)).to be(false)
   end
@@ -175,13 +176,13 @@ RSpec.describe "Agent terminal recovery custody" do
     retained
     original, additional = observer, observer
     failure = Phronomy::RuntimeShutdownError.new("original receiver stopped")
-    registry.shutdown(error: failure)
+    control_receiver.shutdown(error: failure)
     expect(operation.shutdown_calls).to eq([failure])
     [original, additional].each do |task|
       expect { task.wait_result }.to raise_error { |error| expect(error).to equal(operation.shutdown_diagnostic) }
       expect(task).to be_physical_complete
     end
-    expect(registry).not_to be_idle
+    expect(control_receiver).not_to be_idle
     expect(registry.agent_execution_admitted?(agent.agent_id)).to be(true)
     expect(registry.agent_execution_owner(operation.execution_id).agent).to equal(agent)
     expect(registry.pending_agent_terminal_recovery(operation.execution_id, agent: agent)).to equal(operation.recovery)
@@ -195,10 +196,10 @@ RSpec.describe "Agent terminal recovery custody" do
     registry.mark_agent_execution_admission(agent.agent_id,
       execution_id: operation.execution_id, state: :suspended)
     task = observer
-    registry.shutdown(error: nil)
+    control_receiver.shutdown(error: nil)
     expect { task.wait_result }.to raise_error(Phronomy::ExecutionRehydrationRequiredError)
     expect(task).not_to be_physical_complete
-    expect(registry).to be_idle
+    expect(control_receiver).to be_idle
     expect(registry.agent_execution_owner(operation.execution_id)).to be_nil
     expect(registry.agent_execution_admitted?(agent.agent_id)).to be(false)
   end
@@ -207,10 +208,10 @@ RSpec.describe "Agent terminal recovery custody" do
     retained
     task = observer
     operation.physical = false
-    registry.shutdown(error: Phronomy::RuntimeShutdownError.new("worker is still running"))
+    control_receiver.shutdown(error: Phronomy::RuntimeShutdownError.new("worker is still running"))
     expect(task).to be_done
     expect(task).not_to be_physical_complete
-    expect(registry).not_to be_idle
+    expect(control_receiver).not_to be_idle
     expect(registry.terminal_operation(operation.execution_id)).to equal(operation)
   end
   context "accepted terminal custody before session installation" do

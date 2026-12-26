@@ -1200,7 +1200,6 @@ RSpec.describe Phronomy::Tool::Base do
         tool: hello_tool,
         args: {},
         cancellation_token: ct,
-        config: {},
         synchronous_call: hello_tool.method(:call)
       )
       hello_tool.call_async({}, cancellation_token: ct)
@@ -1211,7 +1210,6 @@ RSpec.describe Phronomy::Tool::Base do
         tool: hello_tool,
         args: {},
         cancellation_token: nil,
-        config: {},
         synchronous_call: hello_tool.method(:call)
       )
       hello_tool.call_async({})

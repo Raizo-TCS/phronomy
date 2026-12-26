@@ -48,6 +48,87 @@ RSpec.describe "Agent ownership shutdown at durable approval" do
     Phronomy.configure { |config| config.llm_adapter = adapter }
   end
 
+  def start_wait
+    queue = approvals
+    agent = agent_class.create(agent_id: "saved-wait", persistence: store,
+      on_event: ->(event) { queue << event.payload.fetch(:request) if event.type == :approval_required })
+    task = agent.invoke_async("read")
+    [agent, task, approvals.pop(timeout: 3).execution_id]
+  end
+
+  def hold_cancellation(agent, id, release)
+    recorded = Queue.new
+    receiver = agent.__execution_environment.receiver
+    allow(receiver).to receive(:post).and_wrap_original do |post, message, **options|
+      if message.is_a?(Phronomy::Agent::ExecutionCancellation::Command)
+        recorded << message.execution_id
+        release.pop(timeout: 5) || raise("missing cancellation release")
+      end
+      post.call(message, **options)
+    end
+    cancellation = agent.cancel_async(id)
+    expect(recorded.pop(timeout: 3)).to eq(id)
+    expect(store.cancellation_requested?(agent_id: agent.agent_id, execution_id: id)).to be(true)
+    cancellation
+  end
+
+  it "requires an approval listener only while a standalone wait still needs an answer" do
+    agent, original, id = start_wait
+    expect(Phronomy.reset_runtime!(timeout: 3).cleanup_complete?).to be(true)
+    expect { original.wait_result(timeout: 2) }.to raise_error(Phronomy::ExecutionRehydrationRequiredError)
+    expect { agent_class.load(agent.agent_id, persistence: store) }
+      .to raise_error(Phronomy::ConfigurationError, /pending approval/)
+    store.request_cancellation(agent_id: agent.agent_id, execution_id: id)
+    agent_class.load(agent.agent_id, persistence: store)
+    expect(Phronomy.reset_runtime!(timeout: 3).cleanup_complete?).to be(true)
+    expect(store.executions.load(id).status).to eq(:cancelled)
+    expect(effects).to be_empty
+    expect(calls.size).to eq(1)
+  end
+
+  it "drains an accepted cancellation write and its notification before closing the owner" do
+    agent, original, id = start_wait
+    release = Queue.new
+    ownership = agent.__execution_environment.ownership
+    cancellation = hold_cancellation(agent, id, release)
+    expect(ownership.wait_until_idle(Process.clock_gettime(Process::CLOCK_MONOTONIC))).to be(false)
+    allow(ownership).to receive(:wait_until_idle).and_wrap_original do |wait, deadline|
+      release << true
+      wait.call(deadline)
+    end
+    result = Phronomy.reset_runtime!(timeout: 3)
+    expect(result.cleanup_complete?).to be(true)
+    expect(result.event_loop_status).to eq(:terminated)
+    expect(cancellation.wait_result(timeout: 2).cancellation_requested).to be(true)
+    expect { original.wait_result(timeout: 2) }.to raise_error(Phronomy::CancellationError)
+    expect(store.executions.load(id).status).to eq(:cancelled)
+    expect(effects).to be_empty
+  ensure
+    release&.push(true)
+  end
+
+  it "leaves the durable marker for recovery if the cancellation reaches a stopping Runtime" do
+    agent, original, id = start_wait
+    release = Queue.new
+    runtime = Phronomy::Runtime.instance
+    cancellation = hold_cancellation(agent, id, release)
+    allow(runtime).to receive(:shutdown_resources).and_wrap_original do |stop, loop_owner, **options|
+      release << true
+      cancellation.wait_result(timeout: 3)
+      stop.call(loop_owner, **options)
+    end
+    result = runtime.shutdown(timeout: 0, cancel_grace: 3)
+    expect(result.event_loop_status).to eq(:terminated)
+    expect(result.error).to be_nil
+    expect { original.wait_result(timeout: 2) }.to raise_error(Phronomy::ExecutionRehydrationRequiredError)
+    expect(store.executions.load(id).status).to eq(:suspended)
+    expect(store.cancellation_requested?(agent_id: agent.agent_id, execution_id: id)).to be(true)
+    expect(effects).to be_empty
+  ensure
+    release&.push(true)
+    runtime&.reconcile_shutdown if result && !result.cleanup_complete?
+  end
+
   it "completes ordinary reset while a caller still holds its closed durable-wait observation" do
     queue = approvals
     agent = agent_class.create(agent_id: "saved-wait", persistence: store,

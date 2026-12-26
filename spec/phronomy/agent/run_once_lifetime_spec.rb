@@ -191,7 +191,7 @@ RSpec.describe "Agent.run_once lifetime" do
       completed.fail(error)
     end
     expect(Phronomy::PersistenceComposition).not_to receive(:agent)
-    Phronomy::Agent::ExecutionEnvironment.current.registry.post(Struct.new(:coordinator).new(handler), completion: completed)
+    Phronomy::Agent::ExecutionEnvironment.current.receiver.post(Struct.new(:coordinator).new(handler), completion: completed)
     expect { completed.wait_result(timeout: 3) }.to raise_error(Phronomy::EventLoopReentrancyError)
     expect(created).to be_empty
     expect(requests).to be_empty

@@ -4,11 +4,20 @@
 Phronomy::Concurrency::WorkerInputRestricted = Phronomy::ManagedObject
 
 Phronomy::Execution.backend_provider = lambda {
-  Phronomy::ExecutionBinding.new(runtime: Phronomy::Runtime.instance)
+  Phronomy::RuntimeExecutionBackend.new(runtime: Phronomy::Runtime.instance)
 }
 
-Phronomy::Execution.runner_provider = lambda {
-  Phronomy::ExecutionRunner.new(runtime: Phronomy::Runtime.instance)
+# Select once per parent, before installing controls. Session creation and
+# pool acquisition remain lazy, even if a request is already cancelled.
+Phronomy::InvocationRunner.provider = lambda {
+  runtime = Phronomy::Runtime.instance
+  # An admitted parent can start during shutdown grace, after the ordinary
+  # submission backend has stopped accepting new timer requests.
+  after = ->(seconds, &callback) { runtime.__timer_queue.after(seconds, &callback) }
+  backend = Phronomy::RuntimeExecutionBackend.new(runtime: runtime)
+  Phronomy::InvocationRunner.new(backend: backend, after: after) do |**definition|
+    Phronomy::FSMSession.new(**definition, event_loop: runtime.event_loop)
+  end
 }
 
 # Resolve the logger at delivery time so scoped configuration changes apply.
@@ -26,17 +35,10 @@ end
 
 Phronomy::Tracing::Automatic.finish_submission = lambda { |&operation|
   runtime = Phronomy::Runtime.instance
-  submitter = Phronomy::ExecutionBinding.new(runtime: runtime,
+  submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime,
     pool_provider: -> { runtime.pool(:automatic_tracing, size: 1, queue_size: 100) })
   Phronomy::Execution.submit(submitter: submitter, admission: :immediate, &operation)
 }
-
-receiver_binding = nil
-Phronomy::ExecutionReceiver.install_binding(lambda {
-  receiver_binding ||= Phronomy::ExecutionReceiverBinding::Registry.new(
-    stopped_receivers: [Phronomy::Agent::ExecutionRegistry, Phronomy::WorkflowExecutionRegistry]
-  )
-})
 
 # Bind cleanup before discovery. Keep SDK code lazy and pin submission and
 # shutdown custody to the same Runtime even after the default changes.
@@ -44,7 +46,7 @@ Phronomy::Tools::McpTransportRegistry.provider = lambda {
   runtime = Phronomy::Runtime.instance
   key = Phronomy::Tools::McpTransportRegistry
   runtime.__shutdown_participant(key: key) || begin
-    submitter = Phronomy::ExecutionBinding.new(runtime: runtime,
+    submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime,
       pool_provider: -> { runtime.pool(:mcp_cleanup, size: 2, queue_size: 100) })
     participant = key.new { |&operation|
       Phronomy::Execution.submit(submitter: submitter, admission: :immediate, &operation)

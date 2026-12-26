@@ -11,7 +11,8 @@ module Phronomy
       !Thread.current.thread_variable_get(KEY).nil?
     end
 
-    # A conditional wait can proceed if its result is already available.
+    # Result waits use their built-in keys and may proceed when already settled.
+    # Other synchronous operations supply their own diagnostic label.
     def self.check!(operation)
       error_for = Thread.current.thread_variable_get(KEY)
       return unless error_for

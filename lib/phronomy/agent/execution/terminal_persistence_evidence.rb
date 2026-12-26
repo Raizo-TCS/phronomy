@@ -25,6 +25,12 @@ module Phronomy
       class CapturedInput
         attr_reader :values
 
+        def self.standalone(plan, before:, persistence:)
+          after = plan.after(before: before, state_data: nil, participation: nil)
+          values = {before: before, after: after, result: plan.outcome}
+          new(values, plan.writes, persistence: persistence, participant: nil)
+        end
+
         def initialize(values, writes, persistence:, participant:)
           @values = {before: Phronomy::Values::Immutable.copy(values.fetch(:before)),
                      after: Phronomy::Values::Immutable.copy(values.fetch(:after)),
@@ -101,7 +107,9 @@ module Phronomy
         end
         intended = values.fetch(:result)
         native_wait = participation && %i[coordination_wait suspended].include?(intended.type)
-        return unless intended.execution.terminal? || native_wait
+        standalone_wait = !participant && intended.type == :suspended &&
+          !intended.execution.metadata["reservation"] && !intended.execution.metadata["execution_extension"]
+        return unless intended.execution.terminal? || native_wait || standalone_wait
         participant_free = values.fetch(:before).fetch(1).nil? && values.fetch(:after).fetch(1).nil?
         return unless participation || participant_free
         new(values, writes, persistence.execution_evidence_identity, participation, outcome: outcome)
@@ -168,6 +176,45 @@ module Phronomy
         result(:unknown, original_error: original_error, read_error: error)
       end
 
+      # Only the original Agent may close a standalone wait. The ordinary
+      # reconcile and retry paths continue to require exact original snapshots.
+      def cancel_wait(persistence:, command:, committer:)
+        require_persistence!(persistence)
+        return result(:unknown) unless first_standalone_wait? && command.execution_id == execution_id &&
+          command.execution.agent_id == agent_id && !command.wiring[:phronomy_execution_participant]
+
+        proof = nil
+        persistence.coordinator.atomic do |scope|
+          require_outer_scope!(scope)
+          persistence.guard_agents(scope, agent_ids: [agent_id])
+          before_cancel = with_cancellation(before)
+          after_cancel = with_cancellation(after)
+          observed = classify(persistence, scope, expected_before: before_cancel, expected_after: after_cancel)
+          next if observed == :unknown || before_cancel == after_cancel
+
+          saved = observed == :committed
+          plan = persistence.participate(scope) do |records|
+            committer.cancelled_wait_plan(records, command, self, saved: saved)
+          end
+          current = saved ? after_cancel : before_cancel
+          cancellation = CapturedInput.standalone(plan, before: current, persistence: persistence)
+          proof = cancellation.materialize(persistence: persistence)
+          yield proof, plan.outcome
+          proof.apply_prepared_in(persistence: persistence, scope: scope)
+        end
+        proof ? proof.result(:committed) : result(:unknown)
+      rescue => error
+        proof ? proof.reconcile(persistence: persistence, original_error: error) : result(:unknown, read_error: error)
+      end
+
+      # A previous decision carries separate continuation authority. Never
+      # replace a later wait proposal using the first-wait cancellation rule.
+      def first_standalone_wait?
+        !@participation && outcome.type == :suspended && !outcome.execution.metadata["reservation"] &&
+          !outcome.execution.metadata["execution_extension"] && before.last.nil? && after.last.nil? &&
+          before.fetch(0).fetch(1).fetch("approval_request").nil?
+      end
+
       # This repeats only the already encoded persistence writes. It never
       # reconstructs a terminal transition or invokes domain/provider callbacks.
       def retry(persistence:, original_error: nil)
@@ -198,9 +245,14 @@ module Phronomy
         reconcile(persistence: persistence, original_error: error)
       end
 
-      private
+      protected
 
-      # The native caller owns the real outer transaction and ordered guards.
+      def result(disposition, original_error: nil, read_error: nil)
+        Result.new(disposition: disposition, evidence: self,
+          original_error: original_error, read_error: read_error)
+      end
+
+      # The caller owns the real outer transaction and ordered guards.
       # Compare the staged pre-state before applying the exact captured writes.
       # Initial native planning already made the domain decision under those
       # guards; later retry separately rechecks current continuation authority.
@@ -218,6 +270,8 @@ module Phronomy
         nil
       end
 
+      private
+
       def guarded_agent_ids(persistence, scope)
         @participation ? @participation.guarded_agent_ids(persistence: persistence, scope: scope) : [agent_id]
       end
@@ -232,14 +286,19 @@ module Phronomy
         raise Phronomy::Persistence::TransactionError, "Agent terminal evidence requires its own outer transaction"
       end
 
-      def classify(persistence, scope)
+      def with_cancellation(snapshot)
+        root, execution, journal, extension = snapshot.first
+        [[root, execution, journal, extension, true], nil]
+      end
+
+      def classify(persistence, scope, expected_before: before, expected_after: after)
         snapshot = [ExecutionChange.read_agent_evidence(store: persistence,
           agent_id: agent_id, execution_id: execution_id,
           journal_position: @journal_position, scope: scope),
           @participation&.read(persistence: persistence, scope: scope)]
         head = persistence.participate(scope) { |records| records.journals.head(agent_id) }
         return :unknown unless head == snapshot.fetch(0).fetch(0).fetch("journal_position")
-        disposition = Phronomy::Persistence::SaveOutcome.compare(before: before, after: after) { snapshot }.disposition
+        disposition = Phronomy::Persistence::SaveOutcome.compare(before: expected_before, after: expected_after) { snapshot }.disposition
         if disposition == :committed
           @participation&.assert_content!(persistence: persistence, scope: scope)
           persistence.participate(scope) do |records|
@@ -269,11 +328,6 @@ module Phronomy
           records.agents.save(agent_id,
             expected_revision: before.fetch(0).fetch(0).fetch("agent_revision"), root: outcome.root)
         end
-      end
-
-      def result(disposition, original_error: nil, read_error: nil)
-        Result.new(disposition: disposition, evidence: self,
-          original_error: original_error, read_error: read_error)
       end
     end
   end

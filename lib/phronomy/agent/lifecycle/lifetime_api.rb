@@ -48,8 +48,8 @@ module Phronomy
         environment.assert_custody_query_available!
         __with_operation do
           environment.assert_custody_query_available!
-          registry = environment.existing_registry
-          pending = registry ? registry.observe_execution_custody(
+          receiver = environment.existing_receiver
+          pending = receiver ? receiver.observe_execution_custody(
             agent_id: agent_id, execution_id: execution_id, environment: environment
           ).wait_result : false
           environment.assert_custody_query_available!

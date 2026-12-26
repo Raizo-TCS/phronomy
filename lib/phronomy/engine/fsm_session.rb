@@ -7,7 +7,8 @@ require "securerandom"
 module Phronomy
   # Event-driven execution wrapper for a single FSM session.
   #
-  # All public methods are called from the Runtime-owned EventLoop thread.
+  # The dispatcher serializes start and handle. Registration and posting
+  # may come from outside the dispatcher and never advance the machine inline.
   # FSMSession owns FSM execution only; it does not own external AsyncResult handles,
   # activity tokens, callback correlation, or domain-specific stale-event policy.
   class FSMSession
@@ -58,20 +59,15 @@ module Phronomy
           target_id: @fsm_session_id,
           payload: payload
         )
-        if @event_loop.respond_to?(:post_to_session)
-          @event_loop.post_to_session(event)
-        else
-          @event_loop.post(event)
-        end
+        @event_loop.post_to_session(event)
       end
     end
 
     attr_reader :id, :context, :event_sink
 
-    # Returns the live current Workflow phase. During an active FSM transition
-    # the tracker phase is authoritative; @current_state lags until
-    # fire_and_advance! returns. Terminal persistence lifecycle is deliberately
-    # separate from this logical Workflow phase.
+    # During a transition the tracker holds the live phase. @current_state
+    # catches up after fire_and_advance! returns. Terminal processing has
+    # its own lifecycle independent of this logical phase.
     def current_state
       return @tracker.phase.to_sym if @tracker
       @current_state
@@ -145,6 +141,25 @@ module Phronomy
       @tracker = nil
     end
 
+    # @api private
+    def register(completion:, **options)
+      @event_loop.register(self, completion: completion, **options)
+    end
+
+    # @api private
+    def admitted? = @event_loop.admitted_session?(@id)
+
+    # @api private
+    def post(type, payload = nil, failure_message: nil)
+      accepted = @event_sink.post(type, payload)
+      raise RuntimeShutdownError, failure_message if !accepted && failure_message
+      accepted
+    end
+
+    # The dispatcher decides when this session must yield to others.
+    # @api private
+    def dispatch_turn = @event_loop.__dispatch_turn
+
     def start
       if @resume_event
         @current_state = @resume_phase
@@ -167,7 +182,7 @@ module Phronomy
         advance_or_halt
       end
     rescue => error
-      finish_with_error(error)
+      handle_operation_error(error)
     ensure
       # The session owns its context between events. A tracker retained by the
       # state-machine library or VM must not retain that live context as well.
@@ -196,7 +211,7 @@ module Phronomy
 
       fire_and_advance!(event)
     rescue => error
-      finish_with_error(error)
+      handle_operation_error(error)
     ensure
       # fire_and_advance! rebinds the context for the next accepted transition.
       @tracker.context = nil if @tracker
@@ -218,7 +233,7 @@ module Phronomy
         raise Phronomy::InvalidAsyncEntryActionError,
           "Entry action for state #{state_name.inspect} returned Phronomy::AsyncResult. " \
           "Start the asynchronous operation, register its callback/listener, " \
-          "and return the WorkflowContext or nil."
+          "and return the session context or nil."
       end
 
       if _fsm_context?(result)
@@ -294,9 +309,8 @@ module Phronomy
     def advance_or_halt
       return finish! if @current_state == FSMProtocol::FINISH
 
-      # A wait state is the logical end of this Workflow execution segment. Its
-      # public stable-state notification is therefore part of terminalization
-      # and, for durable Workflows, must not escape before the durable barrier.
+      # A wait state ends this segment. Publish its stable state only after
+      # the terminal policy allows completion.
       if @wait_state_names.include?(@current_state)
         halt!
         return
@@ -318,8 +332,7 @@ module Phronomy
       end
 
       # A declared state with no outgoing transition is also a logical terminal
-      # boundary. Preserve its stable-state notification, but for durable
-      # Workflows publish it only after the terminal save succeeds.
+      # boundary. Its stable-state notification follows the same policy.
       finish!(notify_stable: true)
     end
 
@@ -335,21 +348,9 @@ module Phronomy
     end
 
     def post_session_event(type, payload = nil)
-      event = Phronomy::Event.new(
-        type: type,
-        target_id: @id,
-        payload: payload
-      )
-      accepted =
-        if @event_loop.respond_to?(:post_to_session)
-          @event_loop.post_to_session(event)
-        else
-          @event_loop.post(event)
-        end
-      return if accepted
+      return if post(type, payload)
 
-      raise Phronomy::RuntimeShutdownError,
-        "EventLoop rejected #{type.inspect} for FSMSession #{@id}"
+      raise Phronomy::RuntimeShutdownError, "EventLoop rejected #{type.inspect} for FSMSession #{@id}"
     end
 
     def finish!(notify_stable: false)
@@ -391,6 +392,7 @@ module Phronomy
       decision = @terminal_policy.decision_for(event)
       case decision.action
       when :complete
+        return finish_with_error(@pending_operation_error) if @pending_terminal_type == :error
         complete_terminal!(@pending_terminal_type)
       when :fail
         finish_with_error(decision.error)
@@ -417,6 +419,17 @@ module Phronomy
       post_terminal_event(terminal_type, @ctx)
     end
 
+    def handle_operation_error(error)
+      return finish_with_error(error) unless @terminal_lifecycle_state == :running &&
+        @terminal_policy.respond_to?(:start_failure)
+      @terminal_lifecycle_state = :awaiting_terminal
+      @pending_terminal_type = :error
+      @pending_operation_error = error
+      @terminal_policy.start_failure(error: error, context: @ctx, event_sink: @event_sink)
+    rescue => failure
+      finish_with_error(failure)
+    end
+
     def finish_with_error(error)
       return if @done
 
@@ -429,12 +442,13 @@ module Phronomy
       accepted = @event_loop.post(
         Phronomy::Event.new(
           type: :recovery_required,
-          target_id: Phronomy::EventLoop::SYSTEM_CHANNEL_ID,
+          target_id: Phronomy::Event::SYSTEM_CHANNEL_ID,
           payload: {fsm_session_id: @id, error: error}
         )
       )
       return if accepted
 
+      @terminal_policy.retirement_refused(error) if @terminal_policy.respond_to?(:retirement_refused)
       Phronomy::RuntimeSettings.current.logger&.warn(
         "[Phronomy::FSMSession] EventLoop rejected recovery-required event for #{@id}"
       )
@@ -444,12 +458,17 @@ module Phronomy
       accepted = @event_loop.post(
         Phronomy::Event.new(
           type: type,
-          target_id: Phronomy::EventLoop::SYSTEM_CHANNEL_ID,
+          target_id: Phronomy::Event::SYSTEM_CHANNEL_ID,
           payload: {fsm_session_id: @id, result: result}
         )
       )
       return if accepted
 
+      if @terminal_policy.respond_to?(:delivery_refused)
+        @terminal_policy.delivery_refused(Phronomy::RuntimeShutdownError.new(
+          "EventLoop rejected terminal notification for #{@id}"
+        ))
+      end
       Phronomy::RuntimeSettings.current.logger&.warn(
         "[Phronomy::FSMSession] EventLoop rejected terminal event " \
           "#{type.inspect} for #{@id}"

@@ -7,12 +7,12 @@ module Phronomy
   class WorkflowTaskExecution
     attr_reader :result_task, :owner_token, :cancelled_error
 
-    def initialize(definitions:, registry:, environment:, owner_token:, result_task:, cancellation_token: nil)
+    def initialize(definitions:, receiver:, environment:, owner_token:, result_task:, cancellation_token: nil)
       unless cancellation_token.nil? || cancellation_token.is_a?(Phronomy::Concurrency::CancellationToken)
         raise TypeError, "cancellation_token must be a Phronomy::Concurrency::CancellationToken or nil"
       end
       @definitions = definitions
-      @registry = registry
+      @receiver = receiver
       @environment = environment
       @owner_token = owner_token
       @result_task = result_task
@@ -29,12 +29,12 @@ module Phronomy
     end
 
     def activate
-      if @registry.draining?
+      if @receiver.registry.draining?
         stop(Phronomy::RuntimeShutdownError.new("Runtime is stopping Workflow task execution"))
       elsif @cancellation_token&.cancelled?
         cancel
       elsif @cancellation_token
-        @cancel_reception = WorkflowTaskReception.new(registry: @registry, owner_token: @owner_token)
+        @cancel_reception = WorkflowTaskReception.new(receiver: @receiver, owner_token: @owner_token)
         @cancel_subscription = @environment.subscribe_cancellation(
           @cancellation_token, &@cancel_reception.method(:cancelled)
         )
@@ -51,7 +51,7 @@ module Phronomy
       return false unless @definitions.key?(state_name)
       return !@applied if @reception || @applied
 
-      @reception = WorkflowTaskReception.new(registry: @registry, owner_token: @owner_token)
+      @reception = WorkflowTaskReception.new(receiver: @receiver, owner_token: @owner_token)
       snapshot = context.merge({})
       snapshot.set_graph_metadata(phase: state_name)
       source = @definitions.fetch(state_name).fetch(:start).call(snapshot)

@@ -3,13 +3,9 @@
 module Phronomy
   module Agent
     # Agent-owned admission, live execution state and physical quiescence.
-    # The EventLoop remains the sole writer during execution.
+    # Only the serial owner may mutate live execution records.
     # @api private
-    class ExecutionRegistry < Phronomy::ExecutionReceiver
-      def self.existing_current
-        ExecutionEnvironment.current.existing_registry
-      end
-
+    class ExecutionRegistry
       # Immutable Agent-owned value. The map containing these records is the
       # mutable authority; records are replaced rather than mutated in place.
       AgentExecutionState = Data.define(
@@ -49,13 +45,10 @@ module Phronomy
       private_constant :TerminalOperationEntry
 
       UNSET = Object.new.freeze
-      PhysicalCompletion = Data.define(:execution_id, :token)
-      CustodyQuery = Data.define(:agent_id, :execution_id, :environment, :completion)
-      private_constant :UNSET, :PhysicalCompletion, :CustodyQuery
+      private_constant :UNSET
 
-      def initialize(channel:, stopped_execution: nil)
-        super(channel: channel)
-        @stopped_execution = stopped_execution
+      def initialize(synchronize:, admit:, assert_owner:)
+        @synchronize, @admit, @assert_owner = synchronize, admit, assert_owner
         @agent_admissions = {}
         @agent_executions = {}
         @agent_completion_waiters = Hash.new { |hash, key| hash[key] = [] }
@@ -67,48 +60,10 @@ module Phronomy
         @initial_preparations = {}
       end
 
-      def post(command, admission: false, completion: nil)
-        post_message(command, admission: admission, completion: completion)
-      end
-
-      def deliver(command)
-        assert_serial_owner!
-        case command
-        when PhysicalCompletion
-          complete_agent_physical_work(command)
-        when CustodyQuery
-          deliver_custody_query(command)
-        when OutcomeRecoveryOperation::Observe, OutcomeRecoveryOperation::Ready,
-            ApprovalRecoveryOperation::Observe, ApprovalRecoveryOperation::Ready,
-            DispatchRecoveryOperation::Observe, DispatchRecoveryOperation::Ready,
-            InitialPreparationRecoveryOperation::Observe, InitialPreparationRecoveryOperation::Ready
-          command.operation.deliver(command)
-        else
-          command.coordinator.deliver_on_event_loop(command)
-        end
-      end
-
-      # Queue behind ordinary delivery so settling a waiter before owner release
-      # does not expose the intermediate state to a coordinating host caller.
-      # @api private
-      def observe_execution_custody(agent_id:, execution_id:, environment:)
-        completion = Phronomy::AsyncResult.deferred(name: "agent-custody:#{execution_id}")
-        query = CustodyQuery.new(agent_id: agent_id.to_s.dup.freeze,
-          execution_id: execution_id.to_s.dup.freeze, environment: environment, completion: completion)
-        unless post(query, completion: completion)
-          completion.fail(Phronomy::RuntimeShutdownError.new("Agent custody observation was rejected"))
-        end
-        completion
-      rescue => error
-        completion&.fail(error)
-        completion || raise
-      end
-
-      private def deliver_custody_query(query)
-        query.environment.assert_custody_query_available!
-        pending = synchronize do
-          key = query.execution_id
-          admission = @agent_admissions[query.agent_id]
+      def custody_pending?(agent_id, execution_id)
+        synchronize do
+          key = execution_id
+          admission = @agent_admissions[agent_id]
           # Nil admission identity is conservative. Same-ID foreign entries are
           # also ambiguous custody, never proof that this Agent owns their work.
           !!((admission && (admission.execution_id.nil? || admission.execution_id == key)) ||
@@ -118,23 +73,18 @@ module Phronomy
             @agent_inflight_work.fetch(key, nil)&.any? || @agent_deferred_terminals.key?(key) ||
             @agent_completion_waiters.fetch(key, nil)&.any?)
         end
-        query.completion.complete(pending)
-      rescue => error
-        query.completion.fail(error)
       end
 
-      # Called under the EventLoop lifecycle lock, including during shutdown.
-      def idle?
+      # The caller already owns the lock used to test idleness.
+      def idle_locked?
         @agent_inflight_work.values.all?(&:empty?) &&
           @agent_deferred_terminals.empty? &&
           @terminal_operations.empty? && @approval_operations.empty? && @dispatch_operations.empty? &&
           @initial_preparations.empty? && !agent_admission_transition_in_progress_locked?
       end
 
-      # A dispatcher failure runs this on EventLoop; normal teardown runs it only
-      # after that thread has joined. Task callbacks run outside the lifecycle lock.
-      def shutdown(error:)
-        pending, retained = synchronize do
+      def take_shutdown_records
+        synchronize do
           retained_ids = @terminal_operations.keys | @approval_operations.keys | @dispatch_operations.keys |
             @initial_preparations.values.map(&:execution_id)
           # A cleared directory alone cannot certify a dropped live obligation.
@@ -149,27 +99,12 @@ module Phronomy
           @agent_executions.delete_if { |id, _state| !retained_ids.include?(id) }
           [waiters, (@terminal_operations.values + @approval_operations.values + @dispatch_operations.values).map(&:operation) + @initial_preparations.values]
         end
-
-        failure = error || Phronomy::ExecutionRehydrationRequiredError.new(
-          "Runtime terminated while Agent execution remained nonterminal; " \
-          "process-local AsyncResult handles are not rehydrated"
-        )
-        retained.each do |operation|
-          waiters = pending.delete(operation.execution_id)
-          operation.retain_original_waiters(Array(waiters))
-          diagnostic = operation.shutdown(failure)
-          fail_shutdown_waiters(waiters,
-            diagnostic.is_a?(Exception) ? diagnostic : failure)
-        end
-        pending.each_value { |waiters| fail_shutdown_waiters(waiters, failure) }
       end
 
       def stopped_cleanup_ready_locked?
         !@discarded_stopped_custody && @agent_admissions.empty? && @agent_executions.empty? &&
-          @agent_completion_waiters.empty? && idle?
+          @agent_completion_waiters.empty? && idle_locked?
       end
-
-      def stopped_workers_quiescent? = @stopped_execution&.workers_quiescent? || false
 
       # Check exact local custody before a stopped terminal retry can write.
       # The caller already owns the stopped-operation reservation and all
@@ -668,7 +603,7 @@ module Phronomy
         end
       end
 
-      # EventLoop-only accessors below form the live Agent execution authority.
+      # Serial-owner accessors below form the live Agent execution authority.
       # Offload workers receive operation-specific immutable snapshots instead.
       # @api private
       def agent_execution_state(execution_id)
@@ -677,7 +612,7 @@ module Phronomy
       end
 
       # Preserve the existing admission across a recovered preparing session's
-      # replacement. The token stays on EventLoop and never enters worker input.
+      # replacement. The token stays with the serial owner and never enters worker input.
       def agent_execution_admission_token(execution_id, agent:, coordinator:)
         assert_serial_owner!
         key = execution_id.to_s
@@ -792,27 +727,8 @@ module Phronomy
         end
       end
 
-      # Registers one execution-owned asynchronous operation for physical
-      # quiescence supervision. OffloadPool tasks expose a private physical
-      # completion signal; custom asynchronous handles are required to make their
-      # ordinary completion mean that no residual execution-affecting work remains.
-      # @api private
-      def supervise_agent_operation(execution_id, operation)
+      def track_agent_physical_work(key)
         assert_serial_owner!
-        key = execution_id.to_s
-        unless operation.respond_to?(:on_complete)
-          raise ArgumentError, "supervised operation must expose on_complete"
-        end
-
-        physically_done = if operation.respond_to?(:physical_complete?)
-          operation.physical_complete?
-        elsif operation.respond_to?(:done?)
-          operation.done?
-        else
-          false
-        end
-        return operation if physically_done
-
         token = Object.new.freeze
         synchronize do
           unless @agent_executions.key?(key)
@@ -820,22 +736,21 @@ module Phronomy
           end
           @agent_inflight_work[key][token] = true
         end
+        token
+      end
 
-        callback = lambda do
-          accepted = post_message(PhysicalCompletion.new(execution_id: key, token: token))
-          unless accepted
-            Phronomy::RuntimeSettings.current.logger&.warn(
-              "[Phronomy] EventLoop rejected physical-completion delivery for #{key}"
-            )
+      # Return the deferred continuation to the owner after its last work item.
+      def complete_agent_physical_work(key, token)
+        assert_serial_owner!
+        synchronize do
+          work = @agent_inflight_work.fetch(key, nil)
+          next nil unless work&.delete(token)
+
+          if work.empty?
+            @agent_inflight_work.delete(key)
+            @agent_deferred_terminals.delete(key)
           end
         end
-
-        if operation.respond_to?(:on_physical_complete)
-          operation.on_physical_complete(&callback)
-        else
-          operation.on_complete { |_value, _error| callback.call }
-        end
-        operation
       end
 
       # @api private
@@ -934,26 +849,9 @@ module Phronomy
       # Stopped observation delivery is not domain-operation completion. Only a
       # retained terminal owner with known quiescence may acknowledge its work;
       # ordinary suspended executions keep their existing physical boundary.
-      def fail_shutdown_waiters(waiters, error)
-        Array(waiters).each { |waiter| waiter.fail(error) }
-      end
-
-      def complete_agent_physical_work(payload)
-        key = payload.execution_id.to_s
-        token = payload.token
-        deferred = synchronize do
-          work = @agent_inflight_work.fetch(key, nil)
-          next nil unless work&.delete(token)
-
-          if work.empty?
-            @agent_inflight_work.delete(key)
-            command = @agent_deferred_terminals.delete(key)
-            command
-          end
-        end
-        deferred&.coordinator&.deliver_on_event_loop(deferred)
-        true
-      end
+      def synchronize(&block) = @synchronize.call(&block)
+      def admit(&block) = @admit.call(&block)
+      def assert_serial_owner! = @assert_owner.call
 
       def agent_admission_transition_in_progress_locked?
         @agent_admissions.values.any? do |admission|

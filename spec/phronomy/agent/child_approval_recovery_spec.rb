@@ -66,7 +66,8 @@ RSpec.describe "Correlated child approval recovery through the original Runtime"
       @child = child_class.get(child_id)
     end
     @before = stores.agent.executions.load(@request.execution_id)
-    @registry = @child.__execution_environment.registry
+    @control_receiver = @child.__execution_environment.receiver
+    @registry = @control_receiver.registry
     @environment = @child.__execution_environment
     @runtime = Phronomy::Runtime.instance
     expect(@before.metadata.fetch("reservation")).not_to be_nil
@@ -228,7 +229,7 @@ RSpec.describe "Correlated child approval recovery through the original Runtime"
       it "recovers a positively rejected initial evidence notification without repeating the decision" do
         setup_child(hosted: hosted)
         armed = true
-        allow(@registry).to receive(:post).and_wrap_original do |original, message, **options|
+        allow(@control_receiver).to receive(:post).and_wrap_original do |original, message, **options|
           if armed && message.is_a?(Phronomy::Agent::ApprovalRecoveryOperation::Ready)
             armed = false
             false

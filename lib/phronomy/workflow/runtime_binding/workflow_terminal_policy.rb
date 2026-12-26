@@ -15,6 +15,10 @@ module Phronomy
       @operation = @persist.call(terminal_type: terminal_type, context: context, event_sink: event_sink)
     end
 
+    def retirement_refused(error)
+      @operation.fail_original(error) if @operation.is_a?(Phronomy::WorkflowTerminalOperation)
+    end
+
     def handles?(event)
       event.type == :workflow_terminal_persistence_result
     end

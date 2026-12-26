@@ -5,6 +5,15 @@ require "open3"
 require "rbconfig"
 
 RSpec.describe "Execution responsibility boundaries" do
+  it "declares the common and execution errors without runtime composition", :aggregate_failures do
+    signatures = File.expand_path("../../sig/phronomy", __dir__)
+    common = File.read(File.join(signatures, "common.rbs"))
+    execution = File.read(File.join(signatures, "execution/errors.rbs"))
+
+    expect(common).to include("class ConfigurationError < Error")
+    expect(execution).to include("class CancellationError < Error", "class BackpressureError < Error")
+  end
+
   it "keeps the public invocation context outside execution" do
     Phronomy.const_get(:InvocationContext)
     expect(Phronomy.const_source_location(:InvocationContext).first).to end_with("/invocation/invocation_context.rb")
@@ -146,10 +155,28 @@ RSpec.describe Phronomy::WaitPolicy do
       }.to raise_error(ArgumentError, "async_result_join")
       expect { described_class.without_blocking(error_for: nil) {} }.to raise_error(ArgumentError)
       expect { pending.wait_result(timeout: 0) }.to raise_error(IOError, "async_result_wait")
-      expect { Phronomy::Invocation.compose([1]) { raise "must not start" } }.to raise_error(IOError, "invocation_compose")
+      expect { Phronomy::Invocation.run { raise "must not start" } }.to raise_error(IOError, "Synchronous execution")
+      expect { Phronomy::Invocation.compose([1]) { raise "must not start" } }.to raise_error(IOError, "Synchronous composition")
     end
     expect(described_class.blocking_forbidden?).to be(false)
     expect(pending.join(0)).to be_nil
+  end
+end
+
+RSpec.describe Phronomy::ExecutionControls do
+  [true, false].each do |track|
+    it "returns the bound result and honors track_completion: #{track}" do
+      token = Phronomy::Concurrency::CancellationToken.new
+      context = Phronomy::InvocationContext.new(cancellation_token: token)
+      controls = described_class.new(context: context, cancellation_token: nil)
+      result = Phronomy::AsyncResult.deferred
+      expect(controls.bind(result, track_completion: track)).to equal(result)
+      result.complete(:done)
+      token.cancel!
+      expect(controls.token.cancelled?).to be(!track)
+    ensure
+      controls&.close
+    end
   end
 end
 

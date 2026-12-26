@@ -101,7 +101,8 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
 
   def setup_workflow(commit: true, seed: false, task_based: false)
     @runtime = Phronomy::Runtime.instance
-    @registry = Phronomy::WorkflowExecutionRegistry.for(@runtime.event_loop)
+    @control_receiver = Phronomy::WorkflowEngineEnvironment.new(runtime: @runtime).receiver
+    @registry = @control_receiver.registry
     @stored = Phronomy::PersistenceComposition.in_memory.workflow
     @id = "terminal-reconciliation-#{RSpec.current_example.metadata.fetch(:line_number)}"
     if seed
@@ -143,8 +144,10 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     end
     @sessions = Queue.new
     runner = @workflow.instance_variable_get(:@runner)
-    allow(runner).to receive(:build_session_for).and_wrap_original do |build, **options|
-      build.call(**options).tap { |session| @sessions << session }
+    environment = runner.instance_variable_get(:@environment)
+    # The registry can expose the session ID before the dispatcher accepts signals.
+    allow(environment).to receive(:register_observed_session).and_wrap_original do |register, session, **options, &callback|
+      register.call(session, **options, &callback).tap { @sessions << session }
     end
   end
 
@@ -167,7 +170,7 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     expect(error.recovery_id).to eq(error.recovery.recovery_id)
     expect(@registry.workflow_admission_state(@id)).to eq(:recovery_required)
     expect(@registry.workflow_admission_fsm_session_id(@id)).to be_nil
-    expect(@runtime.event_loop.admitted_fsm_session?(@session.id)).to be(false)
+    expect(@runtime.event_loop.admitted_session?(@session.id)).to be(false)
     @recovery_error = error
     @recovery = error.recovery
   end
@@ -200,7 +203,7 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
       raise IOError, "injected owner failure after accepted delivery"
     end
     command = Struct.new(:runner).new(receiver)
-    expect(@registry.post(command)).to be(true)
+    expect(@control_receiver.post(command)).to be(true)
     take(gate.entered)
     gate
   end
@@ -212,6 +215,29 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     @stream_thread&.join(1)
     @shutdown_thread&.join(3)
     @runtime&.shutdown(timeout: 0.03, cancel_grace: 0.2)
+  end
+
+  it "reports recovery if the session cannot post its retirement request" do
+    setup_workflow
+    allow(@runtime.event_loop).to receive(:post).and_wrap_original do |post, event|
+      (event.type == :recovery_required) ? false : post.call(event)
+    end
+    @original = @workflow.invoke_async({}, config: {workflow_instance_id: @id})
+    session = take(@sessions)
+    eventually { @registry.workflow_admission_fsm_session_id(@id) == session.id }
+    expect(@workflow.signal(workflow_instance_id: @id, event: :finish)).to be(true)
+    expect { result_of(@original) }.to raise_error(Phronomy::WorkflowTerminalRecoveryError) do |error|
+      @recovery = error.recovery
+    end
+    @owner = @registry.workflow_admission_owner(@id)
+    expect(@owner).not_to be_nil
+    expect_retained(reconcile, outcome: :unavailable)
+    allow(@runtime.event_loop).to receive(:post).and_call_original
+    expect_retained(reconcile, outcome: :unavailable)
+    eventually { @registry.workflow_admission_state(@id) == :recovery_required }
+    expect(reconcile.ownership_state).to eq(:released)
+    expect(@repository.counts[:saves]).to eq(1)
+    expect(@actions.size).to eq(1)
   end
 
   it "reconciles a real commit through the retained owner without saving or running the graph again" do
@@ -550,8 +576,17 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
       eventually { !@runtime.__event_loop_if_initialized.thread_alive? && @runtime.__stopped_workers_quiescent? }
       recovery = @workflow.pending_terminal_recovery(workflow_instance_id: @id)
       expect(recovery).not_to be_nil
-      expect(recovery.send(:operation).retirement_confirmed?).to be(false)
+      operation = recovery.send(:operation)
+      expect(operation.retirement_confirmed?).to be(false)
       expect(@runtime.reconcile_shutdown.cleanup_complete?).to be(false)
+
+      dispatcher = @runtime.__event_loop_if_initialized
+      other = Phronomy::WorkflowEngineReceiver.new(channel: Phronomy::EventLoopChannel.new(dispatcher))
+      [[other, operation], [@control_receiver, Object.new]].each do |target, candidate|
+        expect {
+          dispatcher.__transfer_stopped_session(target, session.id, candidate) { raise "invalid transfer" }
+        }.to raise_error(Phronomy::Error, /belongs to another terminal operation/)
+      end
 
       recipient = recovery.new_stopped_recipient
       receipt = recipient.reconcile
@@ -804,7 +839,7 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
     take(read_gate.entered)
     owner_gate = block_owner_then_fail
     accepted = Queue.new
-    allow(@registry).to receive(:post).and_wrap_original do |post, message, **options|
+    allow(@control_receiver).to receive(:post).and_wrap_original do |post, message, **options|
       post.call(message, **options).tap do |result|
         if result && message.is_a?(Phronomy::WorkflowTerminalOperation::Ready) && message.attempt_id
           accepted << message
@@ -939,7 +974,7 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
   it "retains completed evidence when Ready delivery is refused and applies it on the next observation" do
     setup_workflow
     start_unknown
-    allow(@registry).to receive(:post).and_wrap_original do |post, message, **options|
+    allow(@control_receiver).to receive(:post).and_wrap_original do |post, message, **options|
       if message.is_a?(Phronomy::WorkflowTerminalOperation::Ready) && message.attempt_id
         false
       else
@@ -951,7 +986,7 @@ RSpec.describe "Workflow terminal reconciliation through Runtime" do
 
     expect_retained(refused, outcome: :unavailable)
     expect(@repository.counts).to eq(saves: 1, loads: 3)
-    allow(@registry).to receive(:post).and_call_original
+    allow(@control_receiver).to receive(:post).and_call_original
     result = reconcile
     expect(result.outcome).to eq(:confirmed_post)
     expect(result.ownership_state).to eq(:released)

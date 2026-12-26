@@ -11,19 +11,26 @@ module Phronomy
       class << self
         def install_provider(provider)
           raise ArgumentError, "MultiAgent execution provider must be callable" unless provider.respond_to?(:call)
+          previous = @provider
           @provider = provider
+          previous
         end
 
         def current
-          @provider&.call || raise(Phronomy::ConfigurationError, "MultiAgent execution environment has not been configured")
+          @provider&.call(create: true) || unconfigured!
+        end
+
+        # A configured provider may have no live environment to inspect.
+        def existing
+          (@provider || unconfigured!).call(create: false)
+        end
+
+        private
+
+        def unconfigured!
+          raise Phronomy::ConfigurationError, "MultiAgent execution environment has not been configured"
         end
       end
-
-      def admissions = raise(NotImplementedError)
-      def ownership = raise(NotImplementedError)
-      def existing_ownership = raise(NotImplementedError)
-      def current? = raise(NotImplementedError)
-      def submit(**options, &operation) = raise(NotImplementedError)
     end
   end
 end

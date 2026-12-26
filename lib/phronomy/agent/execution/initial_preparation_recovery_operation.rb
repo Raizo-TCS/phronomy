@@ -22,7 +22,8 @@ module Phronomy
       def initialize(agent:, coordinator:, environment:, command:, request:)
         @agent, @coordinator, @environment, @command, @request = agent, coordinator, environment, command, request
         @agent_reference = WeakRef.new(agent)
-        @registry, @persistence = environment.registry, agent.persistence
+        @receiver = environment.receiver
+        @registry, @persistence = @receiver.registry, agent.persistence
         @agent_id, @execution_id = agent.agent_id, request.config.fetch(:phronomy_reserved_execution_id)
         @controls = request.controls
         @recovery_id = SecureRandom.uuid.freeze
@@ -106,7 +107,7 @@ module Phronomy
         @attempts.register(observer)
         if resolved?
           observer.complete(build_result)
-        elsif !@registry.post(Observe.new(operation: self, observer: observer, kind: kind),
+        elsif !@receiver.post(Observe.new(operation: self, observer: observer, kind: kind),
           completion: delivery_observer(observer))
           observer.complete(unavailable(Phronomy::RuntimeShutdownError.new("Original initial preparation owner is unavailable")))
         end
@@ -198,9 +199,9 @@ module Phronomy
       end
 
       def signal(id)
-        registry = @mutex.synchronize { @registry }
-        return unless registry
-        return if registry.post(Ready.new(operation: self, attempt_id: id))
+        receiver = @mutex.synchronize { @receiver }
+        return unless receiver
+        return if receiver.post(Ready.new(operation: self, attempt_id: id))
         delivery_failed(id, Phronomy::RuntimeShutdownError.new("Initial preparation evidence notification rejected"))
       rescue => error
         delivery_failed(id, error)
@@ -471,7 +472,7 @@ module Phronomy
         @mutex.synchronize do
           return if @attempts.active_snapshot_locked || (!resolved_locked? && !@terminal_transferred)
           @final_revision ||= @checkpoint&.fetch(:evidence)&.execution&.execution_revision
-          @agent = @coordinator = @environment = @registry = @persistence = @preparer = nil
+          @agent = @coordinator = @environment = @receiver = @registry = @persistence = @preparer = nil
           @command = @request = @continuation_request = @checkpoint = @controls = @authority = @admission_participant = nil
           @admitted_execution = @filtered_input = @initial_session = nil
           @attempts.release_references_locked(nil)

@@ -1,0 +1,6 @@
+module Phronomy
+  class EventLoopChannel
+    include _EventLoopChannel
+    def initialize: (EventLoop event_loop) -> void
+  end
+end

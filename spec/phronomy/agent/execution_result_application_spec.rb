@@ -16,7 +16,8 @@ RSpec.describe "Execution owner result application (F0/F1/F3; no X0)" do
   end
   let(:coordinator) { agent.send(:execution_coordinator) }
   let(:runtime) { Phronomy::Runtime.instance }
-  let(:registry) { Phronomy::Agent::ExecutionRegistry.for(runtime.event_loop) }
+  let(:control_receiver) { Phronomy::Agent::EngineEnvironment.new(runtime: runtime).receiver }
+  let(:registry) { control_receiver.registry }
   let(:root) { agent.agent_root }
   let(:record) do
     Phronomy::Agent::JournalRecord.new(agent_id: agent.agent_id, execution_id: "execution-1",
@@ -47,7 +48,7 @@ RSpec.describe "Execution owner result application (F0/F1/F3; no X0)" do
     rescue => error
       completion.fail(error)
     end
-    registry.post(Struct.new(:coordinator).new(handler), completion: completion)
+    control_receiver.post(Struct.new(:coordinator).new(handler), completion: completion)
     completion.wait_result(timeout: 3)
   end
 

@@ -24,6 +24,7 @@ RSpec.describe "Agent invocation transition contract" do
   let(:events) { [] }
   let(:event_loop) do
     double("event_loop").tap do |loop|
+      allow(loop).to receive(:post_to_session) { |event| loop.post(event) }
       allow(loop).to receive(:post) do |event|
         events << event
         true

@@ -41,7 +41,7 @@ module Phronomy
         cleanup: cleanup, on_cleanup_error: on_cleanup_error).start
     end
 
-    # Short synchronous fallback/validation only; never offloads or awaits work.
+    # Short synchronous fallback or validation only. Never schedules or waits for work.
     def self.capture(name:, on_error: nil)
       value = yield
       AsyncResult.completed(value, name: name)

@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 module Phronomy
-  # Workflow-owned segment admission and routing, mutated only on EventLoop.
+  # Workflow-owned segment admission, live targets and terminal ownership.
   # @api private
-  class WorkflowExecutionRegistry < Phronomy::ExecutionReceiver
+  class WorkflowExecutionRegistry
     # Workflow-owned process-local Workflow execution-segment admission. The
     # owner token is a Runtime coordination capability, not a domain identity or
     # routing identity. fsm_session_id is bound only after durable load/hydration
@@ -12,41 +12,16 @@ module Phronomy
       :workflow_instance_id, :owner_token, :fsm_session_id, :state
     )
     private_constant :WorkflowAdmission
-    StopTaskExecutions = Data.define(:error)
-    private_constant :StopTaskExecutions
 
-    def initialize(channel:, stopped_execution: nil)
-      super(channel: channel)
-      @stopped_execution = stopped_execution
+    def initialize(synchronize:, admit:, assert_owner:)
+      @synchronize, @admit, @assert_owner = synchronize, admit, assert_owner
       @workflow_admissions = {}
       @task_executions = {}
       @terminal_operations = {}
       @draining = false
     end
 
-    def post(command, admission: false, completion: nil)
-      post_message(command, admission: admission, completion: completion)
-    end
-
-    def deliver(command)
-      assert_serial_owner!
-      case command
-      when WorkflowTerminalOperation::Observe, WorkflowTerminalOperation::Ready
-        command.operation.deliver(command)
-      when WorkflowTaskReception::Notification
-        task_execution_for(command.reception)&.receive(command)
-      when WorkflowTaskReception::DeliveryFailure
-        task_execution_for(command.reception)&.delivery_failed(command.reception, command.error)
-      when WorkflowTaskReception::Cancellation
-        task_execution_for(command.reception)&.receive_cancellation(command.reception)
-      when StopTaskExecutions
-        synchronize { @task_executions.values.dup }.each { |execution| execution.stop(command.error) }
-      else
-        command.runner.deliver_on_event_loop(command)
-      end
-    end
-
-    def idle?
+    def idle_locked?
       !workflow_admission_transition_in_progress_locked?
     end
 
@@ -110,8 +85,6 @@ module Phronomy
       synchronize { @draining && stopped_cleanup_ready_locked? }
     end
 
-    def stopped_workers_quiescent? = @stopped_execution&.workers_quiescent? || false
-
     def stopped_terminal_owner_locked(session_id)
       admission = @workflow_admissions.values.find { |item| item.fsm_session_id == session_id }
       if admission&.state == :persisting_terminal
@@ -121,23 +94,22 @@ module Phronomy
       end
     end
 
-    def transfer_stopped_terminal(operation)
-      @stopped_execution.transfer_session(self, operation.fsm_session_id, operation) do |stopped_session|
-        admission = @workflow_admissions[operation.workflow_instance_id]
-        retained = stopped_session ? admission&.state == :persisting_terminal && admission.fsm_session_id == operation.fsm_session_id :
-          admission&.state == :recovery_required && operation.retirement_confirmed?
-        unless retained && admission.owner_token.equal?(operation.owner_token) &&
-            @terminal_operations[operation.owner_token].equal?(operation) && !@task_executions.key?(operation.owner_token)
-          raise Phronomy::Error, "original Workflow terminal authority is missing or busy"
-        end
-        yield
-        @terminal_operations.delete(operation.owner_token)
-        @workflow_admissions.delete(operation.workflow_instance_id)
+    # Called with the original session and record lock held throughout transfer.
+    def transfer_stopped_terminal_locked(operation, stopped_session)
+      admission = @workflow_admissions[operation.workflow_instance_id]
+      retained = stopped_session ? admission&.state == :persisting_terminal && admission.fsm_session_id == operation.fsm_session_id :
+        admission&.state == :recovery_required && operation.retirement_confirmed?
+      unless retained && admission.owner_token.equal?(operation.owner_token) &&
+          @terminal_operations[operation.owner_token].equal?(operation) && !@task_executions.key?(operation.owner_token)
+        raise Phronomy::Error, "original Workflow terminal authority is missing or busy"
       end
+      yield
+      @terminal_operations.delete(operation.owner_token)
+      @workflow_admissions.delete(operation.workflow_instance_id)
     end
 
-    def shutdown(error:)
-      executions, operations = synchronize do
+    def take_shutdown_records
+      synchronize do
         @discarded_stopped_custody ||= (@workflow_admissions.values.map(&:owner_token) | @task_executions.keys)
           .any? { |token| !@terminal_operations.key?(token) }
         @workflow_admissions.delete_if { |_key, admission| !@terminal_operations.key?(admission.owner_token) }
@@ -145,30 +117,13 @@ module Phronomy
         @task_executions.clear
         [values, @terminal_operations.values.dup]
       end
-      failure = error || Phronomy::RuntimeShutdownError.new("Runtime stopped Workflow task execution")
-      operations.each { |operation| operation.shutdown(failure) }
-      executions.each do |execution|
-        if operations.any? { |operation| operation.owner_token.equal?(execution.owner_token) }
-          execution.close
-        else
-          execution.retire(failure)
-        end
-      end
     end
 
-    # Called under Runtime's lifecycle lock. Only queue owner-side decisions;
-    # do not call application code or acquire Runtime again from here.
     def begin_draining
-      first = synchronize do
+      synchronize do
         next false if @draining
         @draining = true
       end
-      post(StopTaskExecutions.new(error: Phronomy::RuntimeShutdownError.new("Runtime stopped Workflow task execution"))) if first
-    end
-
-    def wait_until_idle(_deadline)
-      # EventLoop's existing admission/delivery accounting owns the drain wait.
-      true
     end
 
     def draining?
@@ -180,15 +135,12 @@ module Phronomy
       synchronize { @task_executions[execution.owner_token] = execution }
     end
 
-    def task_delivery_failed(reception, error)
-      return unless reception.active? && task_execution_for(reception)
+    def task_executions
+      synchronize { @task_executions.values.dup }
+    end
 
-      failure = WorkflowTaskReception::DeliveryFailure.new(reception: reception, error: error)
-      return if post(failure)
-
-      fail_task_observer(reception, error)
-    rescue => delivery_error
-      fail_task_observer(reception, error || delivery_error)
+    def task_execution_for(reception)
+      synchronize { @task_executions[reception.owner_token] }
     end
 
     # Reserves one logical Workflow execution segment before durable load or
@@ -309,26 +261,17 @@ module Phronomy
       end
     end
 
-    def post_to_workflow(workflow_instance_id:, event:, payload: nil)
-      route_event(type: event.to_sym, payload: payload) do
-        admission = @workflow_admissions[workflow_instance_id.to_s]
-        next unless admission&.state == :executing && admission.fsm_session_id
-
-        admission.fsm_session_id
-      end
+    # Lookup and enqueue share a single lock. Never reacquire it here.
+    def signal_target_locked(workflow_instance_id)
+      admission = @workflow_admissions[workflow_instance_id.to_s]
+      admission.fsm_session_id if admission&.state == :executing
     end
 
     private
 
-    def task_execution_for(reception)
-      synchronize { @task_executions[reception.owner_token] }
-    end
-
-    def fail_task_observer(reception, error)
-      # A fully unavailable owner cannot safely release admission or claim a
-      # durable terminal result. Settle observation only; shutdown owns cleanup.
-      task_execution_for(reception)&.result_task&.fail(error) if reception.active?
-    end
+    def synchronize(&block) = @synchronize.call(&block)
+    def admit(&block) = @admit.call(&block)
+    def assert_serial_owner! = @assert_owner.call
 
     def mark_workflow_recovery_required_for_session(fsm_session_id)
       synchronize do

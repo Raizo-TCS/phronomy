@@ -96,7 +96,7 @@ RSpec.describe "Workflow execution ownership" do
     expect(owner_thread).not_to be(load_thread)
     expect(compiled.signal(workflow_instance_id: "owned", event: :finish, payload: {value: 7})).to be(true)
     expect(take(save_entered)).not_to be(owner_thread)
-    registry = Phronomy::WorkflowExecutionRegistry.existing_for(runtime)
+    registry = Phronomy::WorkflowEngineEnvironment.new(runtime: runtime).existing_registry
     expect(registry.workflow_admission_state("owned")).to eq(:persisting_terminal)
     expect(task).not_to be_done
     release_save << true

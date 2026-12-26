@@ -21,7 +21,8 @@ module Phronomy
         suspended_cancellation:, committer:)
         @agent, @coordinator, @environment = agent, coordinator, environment
         @agent_reference = WeakRef.new(agent)
-        @registry, @persistence, @committer = environment.registry, agent.persistence, committer
+        @receiver = environment.receiver
+        @registry, @persistence, @committer = @receiver.registry, agent.persistence, committer
         @command, @request, @invocation = command, request, invocation
         task = request.result_task
         @hosted_context = task.respond_to?(:hosted_context) ? task.hosted_context : nil
@@ -162,10 +163,10 @@ module Phronomy
       def observe
         observer = Phronomy::AsyncResult.deferred(name: "agent-approval-reconcile:#{recovery_id}")
         @attempts.register(observer)
-        registry, resolved = @mutex.synchronize { [@registry, resolved_locked?] }
+        receiver, resolved = @mutex.synchronize { [@receiver, resolved_locked?] }
         if resolved
           observer.complete(build_result)
-        elsif !registry || !registry.post(Observe.new(operation: self, observer: observer), completion: delivery_observer(observer))
+        elsif !receiver || !receiver.post(Observe.new(operation: self, observer: observer), completion: delivery_observer(observer))
           observer.complete(unavailable_result(Phronomy::RuntimeShutdownError.new("Original Agent owner is unavailable")))
         end
         observer
@@ -242,7 +243,7 @@ module Phronomy
       def retire_resolved
         @mutex.synchronize do
           return unless resolved_locked? && !@attempts.active_snapshot_locked
-          @agent = @coordinator = @environment = @registry = @persistence = @committer = nil
+          @agent = @coordinator = @environment = @receiver = @registry = @persistence = @committer = nil
           @command = @request = @invocation = @suspended_cancellation = @parent_wait = nil
           if @continuation_state == :restored
             @hosted_context&.release!
@@ -272,9 +273,9 @@ module Phronomy
       end
 
       def signal(id)
-        registry = @mutex.synchronize { @registry }
-        return unless registry
-        return if registry.post(Ready.new(operation: self, attempt_id: id))
+        receiver = @mutex.synchronize { @receiver }
+        return unless receiver
+        return if receiver.post(Ready.new(operation: self, attempt_id: id))
         delivery_failed(id, Phronomy::RuntimeShutdownError.new("Agent owner rejected approval evidence"))
       rescue => error
         delivery_failed(id, error)

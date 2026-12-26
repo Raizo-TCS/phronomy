@@ -21,6 +21,12 @@ module Phronomy
         self
       end
 
+      # @api private
+      def after(seconds, &callback)
+        schedule(seconds: seconds, &callback)
+        -> { cancel(callback) }
+      end
+
       def schedule(seconds:, &callback)
         raise ArgumentError, "schedule requires a block" unless callback
 

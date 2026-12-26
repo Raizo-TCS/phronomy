@@ -28,7 +28,10 @@ RSpec.describe Phronomy::FSMSession do
 
     def post(event)
       @events << event
+      true
     end
+
+    alias_method :post_to_session, :post
   end
 
   # Yields a FakeLoop and a fake_runtime duck-type object.

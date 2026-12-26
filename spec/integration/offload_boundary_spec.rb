@@ -121,6 +121,17 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
       Phronomy.reset_configuration!
     end
 
+    it "reads the live Tool and Provider phases during entry on the owning loop" do
+      agent = agent_class.new
+      environment = agent.__execution_environment
+      observations = []
+      allow(environment).to receive(:session_phase).and_wrap_original do |read, id|
+        read.call(id).tap { |phase| observations << [phase, environment.executing?] }
+      end
+      expect(agent.invoke("run tools")[:output]).to eq("Done")
+      expect(observations).to include([:dispatching_tools, true], [:calling_llm, true])
+    end
+
     it "routes the :offloaded tool call through pool.submit" do
       PoolSpy.instrument(pool) do |counts|
         result = agent_class.new.invoke("run tools")
@@ -153,21 +164,10 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
     after { LLMStub.deactivate }
 
     it "does NOT submit the cooperative tool call to pool.submit" do
-      calls_before_tool = []
-      original = pool.method(:submit)
-      pool.define_singleton_method(:submit) do |**kwargs, &blk|
-        calls_before_tool << caller(1, 1).first
-        original.call(**kwargs, &blk)
-      end
-
-      result = agent_class.new.invoke("run cooperative tool")
-      expect(result[:output]).to be_a(String)
-
-      tool_dispatches = calls_before_tool.grep(%r{tool/tool_executor\.rb})
-      expect(tool_dispatches).to be_empty
-    ensure
-      class << pool
-        remove_method :submit
+      PoolSpy.instrument(pool) do |counts|
+        result = agent_class.new.invoke("run cooperative tool")
+        expect(result[:output]).to be_a(String)
+        expect(counts.grep(%r{tool/tool_executor\.rb})).to be_empty
       end
     end
   end
@@ -246,7 +246,7 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
 
   it "separates dedicated admission from Blocking's default destination" do
     runtime = Phronomy::Runtime.instance
-    submitter = Phronomy::ExecutionBinding.new(runtime: runtime,
+    submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime,
       pool_provider: -> { runtime.pool(:isolated_test, size: 1, queue_size: 1) })
     started = Queue.new
     release = Queue.new
@@ -388,6 +388,63 @@ RSpec.describe "Group 37: waiting on the Runtime EventLoop", :integration do
     observed.wait_result(timeout: 3)
   end
 
+  it "reports a full Tool queue once on the owning loop without waiting for a slot" do
+    started = Queue.new
+    release = Queue.new
+    pool = runtime.offload(pool_size: 1, queue_size: 1)
+    running = pool.submit(on_full: :raise) do
+      started << true
+      release.pop
+    end
+    expect(started.pop(timeout: 3)).to be(true)
+    queued = pool.submit(on_full: :raise) { :queued }
+
+    environment = Phronomy::Agent::EngineEnvironment.new(runtime: runtime)
+    allow(environment).to receive(:submit).and_call_original
+    agent = Class.new(Phronomy::Agent::Base) do
+      agent_definition id: "tool-admission", version: 1
+    end.new
+    tool = IntegrationFactors::BbBlockingTool.new
+    token = Phronomy::Concurrency::CancellationToken.new
+    request = Phronomy::Tool::CallRequest.new(id: "call-1", name: tool.name, arguments: {input: "test"})
+    child = Phronomy::Agent::ToolInvocation.new(execution_id: "full-queue", agent: agent,
+      tool: tool, tool_call: request, config: {cancellation_token: token})
+    child.validate!
+    child.restore_state!(status: :authorized)
+    child.mark_queued!
+    expect(tool).not_to receive(:call)
+    outcomes = on_event_loop do
+      delivered = []
+      child.start_execution(environment: environment) { |outcome| delivered << outcome }
+      delivered
+    end
+
+    expect(outcomes.size).to eq(1)
+    expect(outcomes.first.error).to be_a(Phronomy::BackpressureError)
+    expect(environment).to have_received(:submit).with(admission: :immediate, cancellation_token: token).once
+    release << :released
+    expect(running.wait_result(timeout: 3)).to eq(:released)
+    expect(queued.wait_result(timeout: 3)).to eq(:queued)
+  ensure
+    release.close
+  end
+
+  it "delivers a Workflow deadline once on its selected Runtime even if explicitly cancelled later" do
+    environment = Phronomy::WorkflowEngineEnvironment.new(runtime: runtime)
+    token = Phronomy::Concurrency::CancellationToken.timeout_after(60)
+    calls = Queue.new
+    timers = runtime.timer_queue
+    allow(timers).to receive(:schedule).and_wrap_original do |schedule, seconds:, &callback|
+      schedule.call(seconds: 0, &callback)
+    end
+    subscription = environment.subscribe_cancellation(token) { calls << runtime.event_loop_current? }
+    expect(calls.pop(timeout: 3)).to be(true)
+    token.cancel!
+    expect(calls).to be_empty
+  ensure
+    subscription&.close
+  end
+
   it "rejects pending waits and synchronous execution with the existing diagnostics" do
     pending = Phronomy::AsyncResult.deferred
     expect { on_event_loop { pending.wait_result(timeout: 0) } }
@@ -396,11 +453,18 @@ RSpec.describe "Group 37: waiting on the Runtime EventLoop", :integration do
     expect { on_event_loop { pending.join(0) } }
       .to raise_error(Phronomy::EventLoopReentrancyError,
         "AsyncResult#join cannot block the EventLoop thread; continue via an event")
+    expect { on_event_loop { Phronomy::Invocation.run { raise "must not start" } } }
+      .to raise_error(Phronomy::EventLoopReentrancyError, "Synchronous execution cannot block the EventLoop thread")
     expect { on_event_loop { Phronomy::Invocation.compose([]) {} } }
       .to raise_error(Phronomy::EventLoopReentrancyError, "Synchronous composition cannot block the EventLoop thread")
     expect { pending.wait_result(timeout: 0) }.to raise_error(Phronomy::TimeoutError)
     expect(pending.join(0)).to be_nil
     expect(pending).not_to be_done
+  end
+
+  it "rejects a caller-defined operation without registering its name on the loop" do
+    expect { on_event_loop { Phronomy::WaitPolicy.check!("Report export") } }
+      .to raise_error(Phronomy::EventLoopReentrancyError, "Report export cannot block the EventLoop thread")
   end
 
   it "allows settled reads and preserves the original failure" do
@@ -437,6 +501,76 @@ RSpec.describe "Group 37: Invocation dispatch and completion", :integration do
     end
     expect(handle.wait_result(timeout: 5)).to eq([false, false])
     expect(api.run([1, 2]) { dispatcher.current? }.map(&:value)).to eq([false, false])
+  end
+
+  it "keeps later positions on the parent's Runtime when the new default stops" do
+    replacement = Phronomy::Runtime.new
+    started = Queue.new
+    release = Queue.new
+    batch = api.run_async([1, 2], max_concurrency: 1) do |item|
+      if item == 1
+        started << true
+        release.pop
+      end
+      item + 1
+    end
+    expect(started.pop(timeout: 5)).to be(true)
+    Phronomy::Runtime.replace_default_for_test(replacement)
+    expect(replacement.shutdown(timeout: 2)).to be_clean
+    release << true
+    outcomes = batch.wait_result(timeout: 5)
+    expect(outcomes.map(&:status)).to eq(%i[completed completed])
+    expect(outcomes.map(&:value)).to eq([2, 3])
+    expect { api.run { :new_request } }.to raise_error(Phronomy::RuntimeShutdownError)
+  ensure
+    release << true
+    Phronomy::Runtime.restore_default_for_test(runtime)
+    replacement.shutdown(timeout: 2)
+  end
+
+  it "uses the parent's timer queue for a child deadline installed after a default change" do
+    replacement = Phronomy::Runtime.new
+    source = result.deferred
+    ready = Queue.new
+    batch = api.compose_async(timeout: 120) do |invocation|
+      Phronomy::Runtime.replace_default_for_test(replacement)
+      deadline = Phronomy::Concurrency::CancellationToken.timeout_after(60)
+      invocation.start_child(cancellation_token: deadline) do
+        ready << true
+        source
+      end
+    end
+    expect(ready.pop(timeout: 5)).to be(true)
+    expect(runtime.__timer_queue.pending_count).to eq(2)
+    expect(replacement.__event_loop_if_initialized).to be_nil
+    source.complete(:done)
+    expect(batch.wait_result(timeout: 5)).to eq(:done)
+    expect(runtime.__timer_queue.pending_count).to eq(0)
+  ensure
+    source.complete(:cleanup) unless source.done?
+    Phronomy::Runtime.restore_default_for_test(runtime)
+    replacement.shutdown(timeout: 2)
+  end
+
+  it "reuses a failed child's slot and completes the batch only after every position settles" do
+    first = result.deferred
+    failure = IOError.new("second failed")
+    started = Queue.new
+    children = [first, result.failed(failure), result.completed(:third)]
+    batch = api.compose_async(children, max_concurrency: 2) do |child, _|
+      started << child
+      child
+    end
+
+    expect(Array.new(3) { started.pop(timeout: 5) }).to eq(children)
+    expect(batch).not_to be_done
+    first.complete(:first)
+    outcomes = batch.wait_result(timeout: 5)
+    expect(outcomes.map(&:status)).to eq(%i[completed failed completed])
+    expect(outcomes.map(&:value)).to eq([:first, nil, :third])
+    expect(outcomes[1].error).to equal(failure)
+  ensure
+    first&.complete(:cleanup) unless first&.done?
   end
 
   it "gives another parent a turn before starting the fourth position" do
@@ -510,6 +644,38 @@ RSpec.describe "Group 37: Invocation dispatch and completion", :integration do
           expect(error.outcomes.map(&:status)).to eq([:unfinished])
         }
       end
+    end
+  end
+
+  %i[draining stopping].each do |phase|
+    it "keeps a registered parent's timer usable when start runs during #{phase}" do
+      reached = Queue.new
+      release = Queue.new
+      starts = Queue.new
+      timers = runtime.timer_queue
+      allow(dispatcher).to receive(:dispatch).and_wrap_original do |deliver, event|
+        if event.type == :start
+          reached << true
+          raise "start gate timed out" unless release.pop(timeout: 5)
+        end
+        deliver.call(event)
+      end
+      allow(dispatcher).to receive(:wait_until_idle).and_wrap_original do |wait, deadline|
+        release << true if runtime.state == phase
+        wait.call(deadline)
+      end
+      handle = api.compose_async(timeout: 60) do
+        starts << [runtime.state, timers.pending_count]
+        result.completed(:done)
+      end
+      expect(reached.pop(timeout: 5)).to be(true)
+      shutdown = runtime.shutdown(timeout: (phase == :draining) ? 5 : 0, cancel_grace: 5)
+      expect(handle.wait_result(timeout: 5)).to eq(:done)
+      expect(starts.pop(timeout: 1)).to eq([phase, 1])
+      expect(timers.pending_count).to eq(0)
+      expect(shutdown).to be_clean
+    ensure
+      release << true
     end
   end
 

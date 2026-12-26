@@ -2,7 +2,10 @@
 
 > Handoff specialization and commit proof are amended by [ADR-064](064-agent-execution-and-multi-agent-responsibility.md).
 
-**Status**: Accepted on the architecture refactoring branch
+**Status**: Amended by [069-session-completion-and-approval-cancellation](069-session-completion-and-approval-cancellation.md).
+Managed Agent sessions now wait for the outcome save or transfer of responsibility.
+The worker retains persistence ownership.
+
 **Date**: 2026-09-22
 **Refines**: [024-event-loop-single-writer-agent-runtime](024-event-loop-single-writer-agent-runtime.md),
 [030-agent-handoff-domain-and-durable-responsibility](030-agent-handoff-domain-and-durable-responsibility.md),

@@ -3,7 +3,7 @@
 require_relative "../common/managed_object"
 
 module Phronomy
-  # Runtime-owned FIFO event loop for FSMSession instances.
+  # Runtime-owned FIFO event loop for registered sessions.
   #
   # EventLoop owns the framework's sole control-plane OS thread. All session
   # lifecycle progression and Phronomy-managed live execution-state mutation
@@ -11,13 +11,16 @@ module Phronomy
   class EventLoop
     include Phronomy::ManagedObject
 
-    SYSTEM_CHANNEL_ID = "__event_loop__"
+    SYSTEM_CHANNEL_ID = Event::SYSTEM_CHANNEL_ID
 
     QUEUE_BACKLOG_WARNING_THRESHOLD = 1_000
     QUEUE_BACKLOG_WARNING_INTERVAL_SECONDS = 60.0
 
     TERMINAL_MANAGEMENT_EVENTS = %i[finished halted error recovery_required].freeze
     private_constant :TERMINAL_MANAGEMENT_EVENTS
+
+    ActiveSession = Data.define(:target, :reader)
+    private_constant :ActiveSession
 
     ReceiverRegistration = Data.define(:receiver, :cleanup_ready)
     SessionRegistration = Data.define(:receiver, :retirement_handlers)
@@ -27,14 +30,15 @@ module Phronomy
     WAKE = Object.new.freeze
     private_constant :STOP, :WAKE
 
-    WAIT_ERRORS = {
+    RESULT_WAIT_ERRORS = {
       async_result_wait: "AsyncResult#wait_result cannot block the EventLoop thread; continue via an event",
-      async_result_join: "AsyncResult#join cannot block the EventLoop thread; continue via an event",
-      invocation_run: "Synchronous execution cannot block the EventLoop thread",
-      invocation_compose: "Synchronous composition cannot block the EventLoop thread"
+      async_result_join: "AsyncResult#join cannot block the EventLoop thread; continue via an event"
     }.freeze
-    WAIT_ERROR_FOR = ->(operation) { EventLoopReentrancyError.new(WAIT_ERRORS.fetch(operation)) }
-    private_constant :WAIT_ERRORS, :WAIT_ERROR_FOR
+    WAIT_ERROR_FOR = lambda do |operation|
+      message = RESULT_WAIT_ERRORS.fetch(operation) { "#{operation} cannot block the EventLoop thread" }
+      EventLoopReentrancyError.new(message)
+    end
+    private_constant :RESULT_WAIT_ERRORS, :WAIT_ERROR_FOR
 
     def initialize(runtime:)
       @runtime = runtime
@@ -48,11 +52,12 @@ module Phronomy
       @execution_deliveries = {}
       @session_receivers = {}
       @dispatching_delivery = nil
+      @receiver_shutdown_pending = false
       @receiver_shutdown_error = nil
       @unaccepted_retirements = {}
-      @fsms = {}
+      @active_sessions = {}
       @waiting = {}
-      @admitted_fsm_session_ids = Set.new
+      @admitted_session_ids = Set.new
 
       @lifecycle_mutex = Mutex.new
       @idle_cond = ConditionVariable.new
@@ -101,7 +106,7 @@ module Phronomy
     # Feature constructors are side-effect free and run outside this lock.
     # @api private
     def __register_execution_receiver(key:, receiver:, cleanup_ready: nil)
-      unless receiver.is_a?(Phronomy::ExecutionReceiver) && receiver.__bound_to?(self)
+      unless receiver.is_a?(Phronomy::EventLoopReceiver) && receiver.__bound_to?(self)
         raise ArgumentError, "execution receiver must implement the Engine contract for this EventLoop"
       end
       @lifecycle_mutex.synchronize do
@@ -150,7 +155,7 @@ module Phronomy
     end
 
     # Count accepted deliveries until dispatch finishes, including the interval
-    # before a feature admission or FSM exists. Continuations use registered
+    # before a feature admission or session exists. Continuations use registered
     # receivers; new admissions require the running state.
     # @api private
     def __post_execution(receiver, message, admission: false, completion: nil)
@@ -186,6 +191,18 @@ module Phronomy
       end
     end
 
+    # Management can claim a normal exit only after the dispatcher has
+    # stopped. A join timeout may defer that claim until reconciliation.
+    # @api private
+    def __finish_joined_receivers
+      error = @lifecycle_mutex.synchronize do
+        return if thread_alive? || !@receiver_shutdown_pending
+        @receiver_shutdown_pending = false
+        @abort_error
+      end
+      shutdown_receivers(error)
+    end
+
     # A joined original dispatcher cannot deliver more commands. Pool shutdown
     # and domain-specific attempt completion are independent requirements.
     # @api private
@@ -219,7 +236,7 @@ module Phronomy
       end
     end
 
-    def register(fsm_session, completion: nil, receiver: nil, retirement_handlers: {},
+    def register(session, completion: nil, receiver: nil, retirement_handlers: {}, reader: nil,
       admission: false, on_rejected: nil)
       if current? && !completion.is_a?(Phronomy::AsyncResult)
         raise Phronomy::Error,
@@ -231,7 +248,7 @@ module Phronomy
       event = Phronomy::Event.new(
         type: :start,
         target_id: SYSTEM_CHANNEL_ID,
-        payload: {session: fsm_session, completion: completion_handle}
+        payload: {session: session, completion: completion_handle, reader: reader}
       )
       queued_depth = nil
 
@@ -240,29 +257,29 @@ module Phronomy
         if admission && @state != :running
           raise RuntimeShutdownError, "EventLoop is #{@state}; new sessions are not accepted"
         end
-        if @admitted_fsm_session_ids.include?(fsm_session.id) ||
-            @session_receivers.key?(fsm_session.id) || @unaccepted_retirements.key?(fsm_session.id)
+        if @admitted_session_ids.include?(session.id) ||
+            @session_receivers.key?(session.id) || @unaccepted_retirements.key?(session.id)
           raise Phronomy::Error,
-            "FSMSession #{fsm_session.id.inspect} is already registered"
+            "Session #{session.id.inspect} is already registered"
         end
 
         if receiver
           unless receiver_registered_locked?(receiver)
             raise ArgumentError, "execution receiver is not registered on this EventLoop"
           end
-          @session_receivers[fsm_session.id] = SessionRegistration.new(
+          @session_receivers[session.id] = SessionRegistration.new(
             receiver: receiver, retirement_handlers: retirement_handlers.dup.freeze
           )
         elsif !retirement_handlers.empty?
           raise ArgumentError, "retirement handlers require a registered execution receiver"
         end
-        @admitted_fsm_session_ids.add(fsm_session.id)
+        @admitted_session_ids.add(session.id)
         @outstanding_sessions += 1
         begin
           queued_depth = enqueue([event, monotonic_nanoseconds])
         rescue
-          @session_receivers.delete(fsm_session.id)
-          @admitted_fsm_session_ids.delete(fsm_session.id)
+          @session_receivers.delete(session.id)
+          @admitted_session_ids.delete(session.id)
           @outstanding_sessions -= 1
           @idle_cond.broadcast if runtime_idle_locked?
           raise
@@ -283,16 +300,16 @@ module Phronomy
       accepted = @lifecycle_mutex.synchronize do
         next false unless accepting_events?
 
-        terminal_fsm_session_id = nil
+        terminal_session_id = nil
         if terminal_management_event?(event)
-          terminal_fsm_session_id = event.payload.fetch(:fsm_session_id)
-          @admitted_fsm_session_ids.delete(terminal_fsm_session_id)
+          terminal_session_id = event.payload.fetch(Event::SESSION_ID_KEY)
+          @admitted_session_ids.delete(terminal_session_id)
         end
 
         begin
           queued_depth = enqueue([event, monotonic_nanoseconds])
         rescue
-          @admitted_fsm_session_ids.add(terminal_fsm_session_id) if terminal_fsm_session_id
+          @admitted_session_ids.add(terminal_session_id) if terminal_session_id
           raise
         end
         true
@@ -322,7 +339,7 @@ module Phronomy
       queued_depth = nil
       accepted = @lifecycle_mutex.synchronize do
         next false unless accepting_events?
-        next false unless @admitted_fsm_session_ids.include?(event.target_id)
+        next false unless @admitted_session_ids.include?(event.target_id)
 
         queued_depth = enqueue([event, monotonic_nanoseconds])
         true
@@ -333,7 +350,7 @@ module Phronomy
       true
     end
 
-    # Resolve feature identity and enqueue to a live FSM under one lock. The
+    # Resolve feature identity and enqueue to a live session under one lock. The
     # receiver supplies only a short lookup; dispatch still uses the FIFO.
     # @api private
     def __route_execution_event(receiver)
@@ -342,7 +359,7 @@ module Phronomy
       accepted = @lifecycle_mutex.synchronize do
         next false unless accepting_events? && receiver_registered_locked?(receiver)
         event = yield
-        next false unless event && @admitted_fsm_session_ids.include?(event.target_id)
+        next false unless event && @admitted_session_ids.include?(event.target_id)
 
         queued_depth = enqueue([event, monotonic_nanoseconds])
         true
@@ -353,10 +370,15 @@ module Phronomy
       true
     end
 
+    # Only the reader installed at registration can inspect a started target.
+    # Admission may already be closed while its terminal message is queued.
     # @api private
-    def fsm_session_state(fsm_session_id)
+    def __read_session(id, reader:)
       assert_event_loop_thread!
-      @fsms[fsm_session_id.to_s]&.current_state
+      entry = @active_sessions[id.to_s]
+      return unless entry&.reader&.equal?(reader)
+
+      entry.reader.call(entry.target)
     end
 
     def wake
@@ -366,8 +388,8 @@ module Phronomy
       false
     end
 
-    def admitted_fsm_session?(fsm_session_id)
-      @lifecycle_mutex.synchronize { @admitted_fsm_session_ids.include?(fsm_session_id) }
+    def admitted_session?(session_id)
+      @lifecycle_mutex.synchronize { @admitted_session_ids.include?(session_id) }
     end
 
     def current?
@@ -422,9 +444,9 @@ module Phronomy
             @abort_error = Phronomy::RuntimeShutdownError.new(
               "EventLoop drain deadline expired; retained work requires recovery"
             )
-            # Cooperative stop: an executing callback is never interrupted.
-            # Once it returns, the owner retires queued/live transport work.
-            @queue.push(STOP)
+            # An executing callback finishes cooperatively. A dispatcher
+            # that has already handed off cleanup no longer reads the queue.
+            @queue.push(STOP) unless @receiver_shutdown_pending
           end
           :cancel_timeout
         elsif state == :failed
@@ -484,11 +506,14 @@ module Phronomy
         dispatch(event)
         check_dispatch_time(dispatch_start_ns, event)
       end
-      if @abort_error
-        cleanup_abandoned_work(@abort_error)
-      else
-        fire_due_timers
+      fire_due_timers unless @abort_error
+      # A deadline can expire during the last callback. Decide who owns
+      # receiver shutdown under the same lock that records the timeout.
+      error = @lifecycle_mutex.synchronize do
+        @receiver_shutdown_pending = @abort_error.nil?
+        @abort_error
       end
+      cleanup_abandoned_work(error) if error
     rescue => error
       notify_unexpected_dispatcher_failure(error)
       raise
@@ -506,9 +531,9 @@ module Phronomy
         return
       end
 
-      fsm = @fsms[event.target_id]
-      if fsm
-        fsm.handle(event)
+      entry = @active_sessions[event.target_id]
+      if entry
+        entry.target.handle(event)
       else
         warn(
           "[Phronomy::EventLoop] Dropped event #{event.type.inspect} — " \
@@ -520,19 +545,19 @@ module Phronomy
     def dispatch_management(event)
       case event.type
       when :finished, :halted, :error
-        fsm_session_id = event.payload.fetch(:fsm_session_id)
+        session_id = event.payload.fetch(Event::SESSION_ID_KEY)
         # A late terminal message cannot bypass a refused custody transfer.
-        return if @unaccepted_retirements.key?(fsm_session_id)
+        return if @unaccepted_retirements.key?(session_id)
 
-        session = @fsms.delete(fsm_session_id)
-        waiter = @waiting.delete(fsm_session_id)
+        session = @active_sessions.delete(session_id)
+        waiter = @waiting.delete(session_id)
         decrement_outstanding if session
-        @lifecycle_mutex.synchronize { @session_receivers.delete(fsm_session_id) }
+        @lifecycle_mutex.synchronize { @session_receivers.delete(session_id) }
         complete_waiter(waiter, event.payload.fetch(:result))
       when :start
         session = event.payload.fetch(:session)
         waiter = event.payload[:completion]
-        @fsms[session.id] = session
+        @active_sessions[session.id] = ActiveSession.new(session, event.payload[:reader])
         @waiting[session.id] = waiter if waiter
         session.start
       when :execution_control
@@ -543,13 +568,13 @@ module Phronomy
     end
 
     def retire_execution(payload)
-      fsm_session_id = payload.fetch(:fsm_session_id)
-      pending = @unaccepted_retirements[fsm_session_id]
-      session = @fsms.delete(fsm_session_id)
+      session_id = payload.fetch(Event::SESSION_ID_KEY)
+      pending = @unaccepted_retirements[session_id]
+      session = @active_sessions.delete(session_id)
       return unless session || pending
 
       registration = pending ? pending.fetch(:registration) :
-        @lifecycle_mutex.synchronize { @session_receivers[fsm_session_id] }
+        @lifecycle_mutex.synchronize { @session_receivers[session_id] }
       unless registration
         decrement_outstanding if session
         return
@@ -562,8 +587,8 @@ module Phronomy
       # Moving the session count to retained custody is one idle-accounting step.
       @lifecycle_mutex.synchronize do
         @outstanding_sessions -= 1 if session && @outstanding_sessions.positive?
-        @session_receivers.delete(fsm_session_id)
-        @unaccepted_retirements[fsm_session_id] = {
+        @session_receivers.delete(session_id)
+        @unaccepted_retirements[session_id] = {
           retirement: retirement, registration: registration, error: nil
         }.freeze
       end
@@ -571,41 +596,41 @@ module Phronomy
       adopter = handlers[:adopt]
       acceptance = begin
         if adopter
-          adopter.call(fsm_session_id, retirement)
+          adopter.call(session_id, retirement)
         else
-          handlers[:retired]&.call(fsm_session_id, reason: retirement.reason)
+          handlers[:retired]&.call(session_id, reason: retirement.reason)
         end
       rescue => error
-        record_retirement_error(fsm_session_id, error)
+        record_retirement_error(session_id, error)
         return
       end
       if !adopter
-        release_retirement_custody(fsm_session_id)
+        release_retirement_custody(session_id)
       elsif retirement.accepted_by?(acceptance)
-        finish_retirement(fsm_session_id, retirement)
+        finish_retirement(session_id, retirement)
       else
-        record_retirement_error(fsm_session_id, Phronomy::Error.new(
-          "Execution receiver did not accept retirement custody for #{fsm_session_id.inspect}"
+        record_retirement_error(session_id, Phronomy::Error.new(
+          "Execution receiver did not accept retirement custody for #{session_id.inspect}"
         ))
       end
     end
 
-    def record_retirement_error(fsm_session_id, error)
+    def record_retirement_error(session_id, error)
       @lifecycle_mutex.synchronize do
-        pending = @unaccepted_retirements.fetch(fsm_session_id)
-        @unaccepted_retirements[fsm_session_id] = pending.merge(error: error).freeze
+        pending = @unaccepted_retirements.fetch(session_id)
+        @unaccepted_retirements[session_id] = pending.merge(error: error).freeze
       end
     end
 
-    def finish_retirement(fsm_session_id, retirement)
-      waiter = @waiting.delete(fsm_session_id)
-      release_retirement_custody(fsm_session_id)
+    def finish_retirement(session_id, retirement)
+      waiter = @waiting.delete(session_id)
+      release_retirement_custody(session_id)
       complete_waiter(waiter, retirement)
     end
 
-    def release_retirement_custody(fsm_session_id)
+    def release_retirement_custody(session_id)
       @lifecycle_mutex.synchronize do
-        @unaccepted_retirements.delete(fsm_session_id)
+        @unaccepted_retirements.delete(session_id)
         @idle_cond.broadcast if runtime_idle_locked?
       end
     end
@@ -614,7 +639,7 @@ module Phronomy
       event.target_id == SYSTEM_CHANNEL_ID &&
         TERMINAL_MANAGEMENT_EVENTS.include?(event.type) &&
         event.payload.is_a?(Hash) &&
-        event.payload.key?(:fsm_session_id)
+        event.payload.key?(Event::SESSION_ID_KEY)
     end
 
     def begin_stopping_if_idle
@@ -649,7 +674,7 @@ module Phronomy
       queued = drain_queued_items
       @lifecycle_mutex.synchronize do
         @stopped_session_owners = {}
-        @fsms.each_key do |id|
+        @active_sessions.each_key do |id|
           next unless @waiting.key?(id)
           registration = @session_receivers[id]
           operation = registration&.retirement_handlers&.fetch(:stopped_owner, nil)&.call(id)
@@ -667,18 +692,18 @@ module Phronomy
         complete_waiter(event.payload[:completion], error)
       end
 
-      @waiting.delete_if do |fsm_session_id, waiter|
-        next false if @unaccepted_retirements.key?(fsm_session_id)
+      @waiting.delete_if do |session_id, waiter|
+        next false if @unaccepted_retirements.key?(session_id)
 
         complete_waiter(waiter, error)
         true
       end
-      @fsms.clear
+      @active_sessions.clear
       deliveries = @lifecycle_mutex.synchronize do
         pending = @execution_deliveries.values
         @execution_deliveries.clear
         @session_receivers.clear
-        @admitted_fsm_session_ids.clear
+        @admitted_session_ids.clear
         @outstanding_sessions = 0
         @idle_cond.broadcast
         pending
@@ -700,7 +725,7 @@ module Phronomy
     def notify_unexpected_dispatcher_failure(error)
       @lifecycle_mutex.synchronize do
         @state = :failed
-        @admitted_fsm_session_ids.clear
+        @admitted_session_ids.clear
         @idle_cond.broadcast
       end
       cleanup_abandoned_work(error)
@@ -752,12 +777,12 @@ module Phronomy
     def finalize_terminated(status)
       @lifecycle_mutex.synchronize do
         @state = :terminated
-        @admitted_fsm_session_ids.clear
+        @admitted_session_ids.clear
         @session_receivers.clear
         @thread = nil
         @idle_cond.broadcast
       end
-      shutdown_receivers(nil)
+      __finish_joined_receivers
       @receiver_shutdown_error ? :failed : status
     end
 

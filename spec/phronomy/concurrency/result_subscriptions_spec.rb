@@ -6,6 +6,25 @@ RSpec.describe Phronomy::Concurrency::ResultSubscriptions do
   let(:token) { Phronomy::Concurrency::CancellationToken.new }
   let(:subscriptions) { described_class.new }
 
+  it "delivers an existing cancellation once per subscription even when one closes inline" do
+    calls = []
+    token.cancel!
+    subscriptions.cancellation(token) { calls << :first }
+    subscriptions.cancellation(token) do
+      calls << :second
+      subscriptions.close
+    end
+    expect(calls).to eq([:first, :second])
+  end
+
+  it "does not redeliver an expired deadline on later explicit cancellation" do
+    expired = Phronomy::Concurrency::CancellationToken.timeout_after(-1)
+    calls = []
+    subscriptions.cancellation(expired) { calls << :cancelled }
+    expired.cancel!
+    expect(calls).to eq([:cancelled])
+  end
+
   it "delivers explicit cancellation and removes a registration closed before cancellation" do
     calls = []
     subscriptions.explicit_cancellation(token) { calls << :closed }
@@ -104,5 +123,37 @@ RSpec.describe Phronomy::Concurrency::ResultSubscriptions do
   ensure
     release << true if release
     thread&.join(2)
+  end
+end
+
+RSpec.describe Phronomy::Concurrency::Subscriptions do
+  let(:token) { Phronomy::Concurrency::CancellationToken.timeout_after(60) }
+  let(:timers) { Phronomy::Runtime::TimerQueue.new(clock: -> { @now }) }
+  let(:subscriptions) { described_class.new(timers: timers) }
+
+  before { @now = 0.0 }
+  after { subscriptions.close }
+
+  it "delivers expiry between the initial state check and timer registration" do
+    allow(token).to receive(:cancelled?).and_return(false, true)
+    allow(token).to receive(:remaining_monotonic_seconds).and_return(0.0)
+    calls = []
+    subscriptions.cancellation(token) { calls << :expired }
+    expect(calls).to eq([:expired])
+    expect(timers.pending_count).to eq(0)
+  end
+
+  [:explicit, :deadline].each do |first|
+    it "notifies once when #{first} cancellation arrives first" do
+      calls = []
+      subscriptions.cancellation(token) { calls << :cancelled }
+      expect(timers.pending_count).to eq(1)
+      token.cancel! if first == :explicit
+      @now = 61.0
+      timers.fire_due
+      expect(calls).to eq([:cancelled])
+      token.cancel! if first == :deadline
+      expect(calls).to eq([:cancelled])
+    end
   end
 end

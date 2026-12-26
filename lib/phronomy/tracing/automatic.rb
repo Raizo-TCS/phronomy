@@ -26,6 +26,10 @@ module Phronomy
         settings = Settings.current
         trace_pii = !!settings.trace_pii
         tracer = settings.tracer
+        # Only the built-in no-op tracer has no work to finish. Subclasses
+        # may record spans and still need the normal completion path.
+        return if tracer.instance_of?(NullTracer)
+
         span = tracer.start_span(
           name,
           input: traced_payload(input, trace_pii: trace_pii),
@@ -71,6 +75,8 @@ module Phronomy
 
       def observe_task(task, name, input: nil, usage: nil, **metadata)
         handle = start(name, input: input, **metadata)
+        return task unless handle
+
         task.on_complete do |value, error|
           finish(
             handle,

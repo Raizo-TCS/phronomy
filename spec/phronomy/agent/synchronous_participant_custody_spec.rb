@@ -49,7 +49,8 @@ RSpec.describe "Synchronous participant custody before a live session" do
     end
     @agent = type.create(persistence: @stores.agent, on_event: ->(event) { @events << event })
     @environment = @agent.__execution_environment
-    @registry = @environment.registry
+    @control_receiver = @environment.receiver
+    @registry = @control_receiver.registry
     @setup_error = ArgumentError.new("session installation refused")
     allow(@environment).to receive(:build_agent_session).and_raise(@setup_error)
   end
@@ -66,7 +67,7 @@ RSpec.describe "Synchronous participant custody before a live session" do
     rescue => error
       result.fail(error)
     end
-    @registry.post(Struct.new(:coordinator).new(receiver), completion: result)
+    @control_receiver.post(Struct.new(:coordinator).new(receiver), completion: result)
     result_of(result)
   end
 
@@ -159,7 +160,7 @@ RSpec.describe "Synchronous participant custody before a live session" do
 
   it "applies a late confirmed sessionless result through a fresh observer without replaying the old listener" do
     reject_ready = true
-    allow(@registry).to receive(:post).and_wrap_original do |original, message, **options|
+    allow(@control_receiver).to receive(:post).and_wrap_original do |original, message, **options|
       if reject_ready && message.is_a?(Phronomy::Agent::OutcomeRecoveryOperation::Ready)
         false
       else
@@ -209,7 +210,7 @@ RSpec.describe "Synchronous participant custody before a live session" do
   %i[root journal].each do |changed|
     it "retains sessionless custody when the live #{changed} no longer matches either captured state" do
       reject_ready = true
-      allow(@registry).to receive(:post).and_wrap_original do |original, message, **options|
+      allow(@control_receiver).to receive(:post).and_wrap_original do |original, message, **options|
         (reject_ready && message.is_a?(Phronomy::Agent::OutcomeRecoveryOperation::Ready)) ? false : original.call(message, **options)
       end
       start(:none)

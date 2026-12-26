@@ -5,19 +5,22 @@ module Phronomy
   # transition compilation do not start workers or register execution state.
   # @api private
   class WorkflowEngineEnvironment < WorkflowExecutionEnvironment
-    def initialize(runtime: Phronomy::Runtime.instance)
+    include Phronomy::EventLoopSessions
+
+    def initialize(runtime: Phronomy::Runtime.instance, receivers: Phronomy::EventLoopReceiver::Registry.new(runtime: runtime))
+      @receivers = receivers
       @runtime = runtime
-      @submitter = Phronomy::ExecutionBinding.new(runtime: runtime)
+      @submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime)
     end
 
-    def registry
-      receiver = WorkflowExecutionRegistry.for(@runtime.event_loop)
+    def receiver
+      target = @receivers.fetch_or_register(WorkflowEngineReceiver)
+      # Shutdown reports expose this key independently of the delivery target.
       @runtime.__shutdown_participant(key: WorkflowExecutionRegistry) ||
-        @runtime.__register_shutdown_participant(key: WorkflowExecutionRegistry, participant: receiver)
-      receiver
+        @runtime.__register_shutdown_participant(key: WorkflowExecutionRegistry, participant: target)
     end
 
-    def existing_registry = WorkflowExecutionRegistry.existing_for(@runtime)
+    def existing_receiver = @receivers.find(WorkflowEngineReceiver)
     def executing? = @runtime.event_loop_current?
 
     def supports_submission_rejection? = true
@@ -43,30 +46,17 @@ module Phronomy
     end
 
     def register_session(session, completion:)
-      receiver = registry
-      @runtime.event_loop.register(session, completion: completion, receiver: receiver, retirement_handlers: {
-        adopt: receiver.method(:adopt_retirement),
-        acknowledge: receiver.method(:acknowledge_retained_retirement),
-        stopped_owner: receiver.method(:stopped_terminal_owner_locked)
+      target = receiver
+      session.register(completion: completion, receiver: target, retirement_handlers: {
+        adopt: target.registry.method(:adopt_retirement),
+        acknowledge: target.registry.method(:acknowledge_retained_retirement),
+        stopped_owner: target.registry.method(:stopped_terminal_owner_locked)
       })
     end
 
-    def retire_session(fsm_session_id:, error:)
-      @runtime.__event_loop_if_initialized&.post(Phronomy::Event.new(
-        type: :recovery_required, target_id: Phronomy::EventLoop::SYSTEM_CHANNEL_ID,
-        payload: {fsm_session_id: fsm_session_id, error: error}
-      )) || false
-    end
-
     def subscribe_cancellation(token, &callback)
-      subscriptions = Phronomy::Concurrency::ResultSubscriptions.new
+      subscriptions = Phronomy::Concurrency::Subscriptions.new(timers: @submitter)
       subscriptions.cancellation(token, &callback)
-      remaining = token.remaining_monotonic_seconds
-      if remaining && !token.cancelled?
-        timer = @runtime.timer_queue
-        timer.schedule(seconds: remaining, &callback)
-        subscriptions.add { timer.cancel(callback) }
-      end
       subscriptions
     rescue
       subscriptions&.close

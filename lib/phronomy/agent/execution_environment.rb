@@ -11,11 +11,24 @@ module Phronomy
       class << self
         def install_provider(provider)
           raise ArgumentError, "Agent execution provider must be callable" unless provider.respond_to?(:call)
+          previous = @provider
           @provider = provider
+          previous
         end
 
         def current
-          @provider&.call || raise(Phronomy::ConfigurationError, "Agent execution environment has not been configured")
+          @provider&.call(create: true) || unconfigured!
+        end
+
+        # A configured provider may have no live environment to inspect.
+        def existing
+          (@provider || unconfigured!).call(create: false)
+        end
+
+        private
+
+        def unconfigured!
+          raise Phronomy::ConfigurationError, "Agent execution environment has not been configured"
         end
       end
 
@@ -30,14 +43,14 @@ module Phronomy
         end
         assert_custody_query_available!
         ownership.with_idle_owners(anchor, executions.keys) do |owners|
-          registry = existing_registry
+          target = existing_receiver
           owners.each do |id, owner|
             if owner && !owner.persistence.equal?(persistence)
               raise Phronomy::Persistence::StateConflictError, "History Agent belongs to another Store"
             end
-            next unless registry
-            if registry.agent_execution_admitted?(id) || executions.fetch(id).any? { |execution_id|
-              registry.observe_execution_custody(agent_id: id, execution_id: execution_id, environment: self).wait_result
+            next unless target
+            if target.registry.agent_execution_admitted?(id) || executions.fetch(id).any? { |execution_id|
+              target.observe_execution_custody(agent_id: id, execution_id: execution_id, environment: self).wait_result
             }
               raise Phronomy::AgentBusyError, "Agent #{id.inspect} retains local execution custody"
             end
@@ -47,19 +60,19 @@ module Phronomy
         end
       end
 
-      def registry = raise(NotImplementedError)
-      def existing_registry = raise(NotImplementedError)
-      def ownership = raise(NotImplementedError)
-      def existing_ownership = raise(NotImplementedError)
-      def assert_custody_query_available! = raise(NotImplementedError)
-      def executing? = raise(NotImplementedError)
-      def session_phase(id) = raise(NotImplementedError)
-      def submit(**options, &operation) = raise(NotImplementedError)
-      def submit_authorization(timeout:, cancellation_token:, &operation) = raise(NotImplementedError)
-      def build_llm_client(adapter:) = raise(NotImplementedError)
-      def build_agent_session(invocation:, resume_event: nil, resume_phase: nil) = raise(NotImplementedError)
-      def build_tool_session(invocation:, parent_sink:, resume_event: nil, resume_phase: nil) = raise(NotImplementedError)
-      def register_session(session, completion:) = raise(NotImplementedError)
+      # Route through the original invocation. Sessionless work has its own owner.
+      def publish_save(command, error, &publish)
+        state = registry.agent_execution_state(command.execution_id) if command.state_required
+        boundary = state&.invocation&.save_boundary
+        return publish.call unless boundary&.waiting_for?(command.fsm_session_id)
+        return if boundary.deliver(error, &publish)
+        boundary.delivery_refused(Phronomy::ExecutionRehydrationRequiredError.new(
+          "Terminal result delivery rejected for #{command.execution_id}"
+        ))
+      end
+
+      def registry = receiver.registry
+      def existing_registry = existing_receiver&.registry
     end
   end
 end

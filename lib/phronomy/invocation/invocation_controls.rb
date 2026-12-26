@@ -10,7 +10,7 @@ module Phronomy
       end
     end
 
-    def initialize(context:, cancellation_token:)
+    def initialize(context:, cancellation_token:, timers: nil)
       self.class.validate_context!(context)
       super
     end

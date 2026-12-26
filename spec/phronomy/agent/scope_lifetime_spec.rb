@@ -13,7 +13,8 @@ RSpec.describe "DX05-E Agent scope and incarnation lifetime" do
   end
   let(:agent) { agent_class.create(agent_id: "lifetime", persistence: store) }
   let(:runtime) { Phronomy::Runtime.instance }
-  let(:registry) { agent.__execution_environment.registry }
+  let(:control_receiver) { agent.__execution_environment.receiver }
+  let(:registry) { control_receiver.registry }
 
   def on_loop(&action)
     completion = Phronomy::AsyncResult.deferred
@@ -23,7 +24,7 @@ RSpec.describe "DX05-E Agent scope and incarnation lifetime" do
     rescue => error
       completion.fail(error)
     end
-    registry.post(Struct.new(:coordinator).new(handler), completion: completion)
+    control_receiver.post(Struct.new(:coordinator).new(handler), completion: completion)
     completion.wait_result(timeout: 3)
   end
 
@@ -174,17 +175,17 @@ RSpec.describe "DX05-E Agent scope and incarnation lifetime" do
 
   it "rolls back initial post rejection without leaking the transition" do
     agent
-    allow(registry).to receive(:post).and_return(false)
+    allow(control_receiver).to receive(:post).and_return(false)
     expect { agent.unload! }.to raise_error(Phronomy::RuntimeShutdownError)
     expect(agent_class.get(agent.agent_id)).to equal(agent)
-    allow(registry).to receive(:post).and_call_original
+    allow(control_receiver).to receive(:post).and_call_original
     expect(agent.unload!).to be(true)
   end
 
   it "rolls back physical-completion delivery rejection" do
     agent
     calls = 0
-    allow(registry).to receive(:post).and_wrap_original do |original, *args, **kwargs|
+    allow(control_receiver).to receive(:post).and_wrap_original do |original, *args, **kwargs|
       calls += 1
       (calls == 2) ? false : original.call(*args, **kwargs)
     end
@@ -268,7 +269,7 @@ RSpec.describe "DX05-E Agent scope and incarnation lifetime" do
       entered << true
       release.pop(timeout: 3)
     }
-    registry.post(Struct.new(:coordinator).new(handler))
+    control_receiver.post(Struct.new(:coordinator).new(handler))
     entered.pop(timeout: 2)
     invocation = agent.invoke_async("queued")
     invocation.cancel!

@@ -362,7 +362,7 @@ scope and remaining work. See [the implementation report](../../docs/architectur
 G58 now owns `execution/` (M76) and `execution/concurrency/` (M77).
 The former `execution_contract/` and `execution_services/` directories are removed.
 AsyncResult composition, controls and waiting use shared rules in this framework.
-Pool/runtime/timer access belongs to `engine/execution_binding.rb`, installed
+Pool/runtime/timer access belongs to `engine/runtime_execution_backend.rb`, installed
 lazily by composition through the Execution backend protocol. Creating or
 observing a settled result does not instantiate Runtime. Input tracing is
 owned by `Tracing::Observation`. FSM-only values and receiver protocols belong
@@ -371,8 +371,13 @@ reference to Engine, Tracing or domain orchestration.
 
 G68/M95 owns the public invocation context and the entry points typed with it.
 The four entry points are defined on `Invocation` in `invocation/invocation.rb`.
-The runner contract, execution scope, observer and submission API remain in
-G58. Engine supplies the registered implementation of the runner. G69/M96 owns the synchronous
+G58 defines the execution scope, observer, submission and timer contracts.
+G68/M95 owns the runner, its session interface and its termination rules. Runtime
+composition supplies a session factory and deadline scheduling for admitted
+parents from the same Runtime. FSMSession uses the dispatcher contract to
+register and post events. EventLoop only needs the target's id, start and
+handle operations to deliver them.
+G69/M96 owns the synchronous
 action errors shared by Engine, Agent and Workflow and depends only on common
 definitions. Execution cannot reach either group through Ruby or RBS.
 

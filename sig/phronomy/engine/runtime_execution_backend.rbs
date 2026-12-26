@@ -1,5 +1,5 @@
 module Phronomy
-  class ExecutionBinding
+  class RuntimeExecutionBackend
     ON_FULL: Hash[execution_admission, Symbol]
     def initialize: (runtime: Runtime, ?pool_provider: (^() -> Concurrency::OffloadPool)?) -> void
     def supports_submission_rejection?: () -> bool

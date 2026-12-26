@@ -23,7 +23,14 @@ module Phronomy
         :execution_id, :fsm_session_id, :expected_execution_revision,
         :root, :journal_records, :execution, :runtime_snapshot,
         :terminal_view, :state_required, :wiring
-      )
+      ) do
+        def standalone_approval_wait?
+          state_required && execution.status == :active && terminal_view.phase == :suspended &&
+            !wiring[:phronomy_execution_participant] && !terminal_view.handoff &&
+            !terminal_view.source_error && !terminal_view.block_error && !terminal_view.invocation_error &&
+            !terminal_view.callback_failure && !execution.metadata["reservation"] && !execution.metadata["execution_extension"]
+        end
+      end
       Outcome = Data.define(
         :type, :execution, :root, :appended_records,
         :result, :error, :approval_request
@@ -60,13 +67,14 @@ module Phronomy
         end
         participant = operation.wiring[:phronomy_execution_participant]
         capture = on_evidence && outcome_evidence_eligible?(operation, error, participant)
-        prepared = capture && participant&.respond_to?(:commit_prepared_outcome, true)
+        prepared = capture && (participant ? participant.respond_to?(:commit_prepared_outcome, true) :
+          on_prepared && !error && operation.standalone_approval_wait?)
         writes = [] if capture || on_observation
         change = nil
         prepare = terminal_plan_builder(operation, error) if prepared
-        approval_selection = native_approval_selection(operation) if prepared && !error && view.phase == :suspended
+        approval_selection = native_approval_selection(operation) if participant && prepared && !error && view.phase == :suspended
         prepare_approval = -> { prepare_participant_approval(view.approval_request) } if participant && !prepared && !error && view.phase == :suspended
-        capture_preparation = preparation_collector(participant, on_preparation) if prepared
+        capture_preparation = preparation_collector(participant, on_preparation) if participant && prepared
         publish = if prepared
           lambda do |input|
             on_prepared&.call(input)
@@ -104,6 +112,34 @@ module Phronomy
           outcome
         end
         (capture && !prepared) ? perform_with_evidence(change, writes, on_evidence, on_outcome, participant) : change.perform
+      end
+
+      # Build a separate terminal transition from the actual guarded state.
+      # Reuse encoded call records without consulting provider objects again.
+      def cancelled_wait_plan(records, command, evidence, saved:)
+        wait = evidence.outcome
+        if saved
+          execution = wait.execution
+          root = wait.root
+        else
+          # The final approval record and its content were never published.
+          staged = wait.execution.working_records
+          raise Phronomy::Error, "Missing staged approval record" unless staged.last&.kind == :approval_required
+          execution = command.execution.with(execution_revision: command.expected_execution_revision,
+            working_records: staged[0...-1], llm_calls: wait.execution.llm_calls)
+          root = command.root
+        end
+        operation = command.with(root: root, execution: execution,
+          runtime_snapshot: {llm_results: [], runtime_events: [], active_call: nil})
+        error = Phronomy::CancellationError.new("Agent execution cancelled during approval")
+        plan = prepare_terminal_outcome(records, operation, nil, false, error, true)
+        return plan if saved
+
+        writes = evidence.content_writes[0...-1]
+        unless evidence.content_writes.last&.reference == staged.last.content_ref
+          raise Phronomy::Error, "Approval content does not match the staged request"
+        end
+        OutcomeWritePlan.new(outcome: plan.outcome, writes: writes + plan.writes)
       end
 
       private
@@ -203,8 +239,10 @@ module Phronomy
         if participant
           %i[active suspended].include?(operation.execution.status) && participant.respond_to?(:outcome_recovery_supported?, true) &&
             participant.send(:outcome_recovery_supported?, execution: operation.execution, persistence: @persistence)
+        elsif operation.terminal_view.phase == :suspended
+          !error && operation.standalone_approval_wait?
         else
-          operation.execution.status == :active && operation.terminal_view.phase != :suspended && !error.is_a?(Phronomy::ExecutionRehydrationRequiredError) &&
+          operation.execution.status == :active && !error.is_a?(Phronomy::ExecutionRehydrationRequiredError) &&
             !operation.execution.metadata["execution_extension"]
         end
       end

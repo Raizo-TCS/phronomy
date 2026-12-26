@@ -5,6 +5,11 @@ module Phronomy
     end
 
     module Operation
+      # Internal dispatch shared by framework callers and the public entry point.
+      module Dispatch
+        def self.call: (tool: Base, args: Hash[untyped, untyped], cancellation_token: Concurrency::CancellationToken?, config: Hash[untyped, untyped]) { (^() -> untyped) -> _CompletionHandle[untyped] } -> _CompletionHandle[untyped]
+      end
+
       def self.call_async: (tool: Base, args: Hash[untyped, untyped], ?cancellation_token: Concurrency::CancellationToken?, ?config: Hash[untyped, untyped], ?submitter: _ToolSubmitter, ?on_full: Symbol) -> _CompletionHandle[untyped]
       def self.with_result_transform: (singleton(Base) tool_class) { (untyped, String, Hash[untyped, untyped]) -> untyped } -> singleton(Base)
     end

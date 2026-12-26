@@ -16,11 +16,18 @@ module Phronomy
       raise
     end
 
-    def initialize(context:, cancellation_token:)
+    def initialize(context:, cancellation_token:, timers: nil)
       @scope = context&.__execution_scope
-      @subscriptions = Concurrency::Subscriptions.new
+      @subscriptions = Concurrency::Subscriptions.new(timers: timers || Execution)
       @token = context ? Concurrency::CancellationToken.new : cancellation_token
       return unless context
+
+      # A completed owner can release its timers. Reject a late start before
+      # subscribing to any deadline, and recheck after concurrent registration.
+      if @scope && !@scope.__open?
+        @token.cancel!
+        return
+      end
 
       [context.cancellation_token, cancellation_token].compact.uniq.each do |source|
         @subscriptions.cancellation(source) { @token.cancel! }
@@ -45,6 +52,7 @@ module Phronomy
     def bind(result, track_completion: true)
       result.__bind_execution(@scope)
       track(result) if track_completion
+      result
     end
 
     def track(result)

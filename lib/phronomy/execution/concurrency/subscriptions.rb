@@ -2,15 +2,20 @@
 
 module Phronomy
   module Concurrency
-    # Services promotes deadlines into control notifications.
+    # Deadline and explicit cancellation compete for the same notification.
     # @api private
     class Subscriptions < ResultSubscriptions
-      def cancellation(token, &callback)
-        return unless token
+      def initialize(timers: Execution)
+        super()
+        @timers = timers
+      end
 
-        super
-        remaining = token.remaining_monotonic_seconds
-        after(remaining, &callback) if !token.cancelled? && remaining
+      def cancellation(token, &callback)
+        watch_cancellation(token, callback) do |notify|
+          # Expiry during registration must deliver immediately, not skip the timer.
+          remaining = token.remaining_monotonic_seconds
+          after(remaining, &notify) if remaining
+        end
       end
 
       def after(seconds, &callback)
@@ -18,7 +23,7 @@ module Phronomy
           callback.call
           return
         end
-        add(&Phronomy::Execution.after(seconds, &callback))
+        add(&@timers.after(seconds, &callback))
       end
     end
   end

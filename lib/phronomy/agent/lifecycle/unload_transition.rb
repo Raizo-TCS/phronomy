@@ -52,7 +52,7 @@ module Phronomy
       private
 
       def post(phase)
-        accepted = @environment.registry.post(Command.new(coordinator: self, phase: phase), completion: @result)
+        accepted = @environment.receiver.post(Command.new(coordinator: self, phase: phase), completion: @result)
         finish(Phronomy::RuntimeShutdownError.new("EventLoop rejected Agent unload #{phase}")) unless accepted
       rescue => error
         finish(error)

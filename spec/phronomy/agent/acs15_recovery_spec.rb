@@ -238,7 +238,7 @@ RSpec.describe "ACS-15 durable Agent recovery and CG-09 event API" do
         end
         expect(&load_once).to raise_error(Phronomy::StreamCallbackError) { |error| expect(error.original_error).to equal(failure) }
         expect(ACS15RecoveryAgent.get(id)).to be_nil
-        registry = Phronomy::Agent::ExecutionRegistry.for(Phronomy::Runtime.instance.event_loop)
+        registry = Phronomy::Agent::ExecutionEnvironment.current.registry
         expect(registry.agent_execution_admitted?(id)).to be(false)
         expect(registry.agent_execution_owner(execution.execution_id)).to be_nil
         events = []
@@ -254,7 +254,7 @@ RSpec.describe "ACS-15 durable Agent recovery and CG-09 event API" do
       prior = ACS15RecoveryAgent.create(agent_id: id, persistence: store)
       install_ambiguous_llm_execution(prior, store, execution_id: "foreign-run")
       Phronomy.reset_runtime!
-      registry = Phronomy::Agent::ExecutionRegistry.for(Phronomy::Runtime.instance.event_loop)
+      registry = Phronomy::Agent::ExecutionEnvironment.current.registry
       other = Object.new
       allow(registry).to receive(:admit_agent_execution).and_wrap_original do |admit, key, owner_token:|
         admit.call(key, owner_token: other)
@@ -273,7 +273,7 @@ RSpec.describe "ACS-15 durable Agent recovery and CG-09 event API" do
       install_ambiguous_llm_execution(prior, store, execution_id: "interrupted-run")
       Phronomy.reset_runtime!
       entered, release = Queue.new, Queue.new
-      registry = Phronomy::Agent::ExecutionRegistry.for(Phronomy::Runtime.instance.event_loop)
+      registry = Phronomy::Agent::ExecutionEnvironment.current.registry
       loader = Thread.new do
         ACS15RecoveryAgent.load(id, persistence: store, on_event: ->(_event) {
           entered << true
@@ -301,7 +301,7 @@ RSpec.describe "ACS-15 durable Agent recovery and CG-09 event API" do
       prior = ACS15RecoveryAgent.create(agent_id: id, persistence: store)
       install_ambiguous_llm_execution(prior, store, execution_id: "uncertain-run")
       Phronomy.reset_runtime!
-      registry = Phronomy::Agent::ExecutionRegistry.for(Phronomy::Runtime.instance.event_loop)
+      registry = Phronomy::Agent::ExecutionEnvironment.current.registry
       allow(registry).to receive(:rollback_recovery_installation).and_raise(IOError, "rollback unavailable")
       failure = IOError.new("listener failed")
       expect { ACS15RecoveryAgent.load(id, persistence: store, on_event: ->(_event) { raise failure }) }

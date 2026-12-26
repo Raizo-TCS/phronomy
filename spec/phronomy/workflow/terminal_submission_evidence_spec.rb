@@ -25,7 +25,7 @@ RSpec.describe "Workflow terminal submission evidence through Runtime" do
       configuration.offload_queue_size = queue
     end
     @runtime = Phronomy::Runtime.instance
-    @registry = Phronomy::WorkflowExecutionRegistry.for(@runtime.event_loop)
+    @registry = Phronomy::WorkflowEngineEnvironment.new(runtime: @runtime).registry
     @stored = Phronomy::PersistenceComposition.in_memory.workflow
     @context = Class.new do
       include Phronomy::WorkflowContext

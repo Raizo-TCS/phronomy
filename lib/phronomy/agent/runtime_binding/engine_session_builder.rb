@@ -6,15 +6,18 @@ module Phronomy
     # operations are supplied by the Agent framework, not defined here.
     # @api private
     class EngineSessionBuilder
-      def self.build(invocation:, environment:, event_loop:, resume_event: nil, resume_phase: nil)
+      def self.build(invocation:, environment:, event_loop:, persist_outcome: false, resume_event: nil, resume_phase: nil)
         event_sink = Phronomy::FSMSession::EventSink.new(event_loop: event_loop)
         invocation.bind_event_sink!(event_sink)
+        policy = AgentTerminalPolicy.new(environment: environment) if persist_outcome
+        invocation.save_boundary = policy
         actions = InvocationActions.build_entry_actions(environment,
           mode: invocation.mode, event_sink: event_sink)
         phase_machine = PhaseMachineBuilder.new(entry_actions: actions).build
 
         Phronomy::FSMSession.new(
           context: invocation,
+          terminal_policy: policy,
           event_sink: event_sink,
           entry_point: InvocationTransitions::ENTRY_POINT,
           phase_machine_class: phase_machine,

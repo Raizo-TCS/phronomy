@@ -185,25 +185,11 @@ module Phronomy
               execution_id: execution.execution_id,
               state: :suspended
             )
-            request = invocation.approval_request
-            callback_error = agent.send(
-              :_deliver_stream_event,
-              agent.send(:_phronomy_event_listener),
-              StreamEvent.new(
-                type: :approval_required,
-                payload: {request: request}.freeze
-              )
-            )
-            if callback_error
-              raise agent.send(
-                :_build_stream_callback_error,
-                event_type: :approval_required,
-                callback_error: callback_error,
-                result: {
-                  execution_id: execution.execution_id,
-                  suspended: true
-                }
-              )
+            notify_restored_approval(execution, invocation) unless cancelling_approval?(plan)
+            if standalone_approval?(execution)
+              main.deliver_on_event_loop(ExecutionCoordinator::RestoreApprovalWait.new(
+                coordinator: main, execution_id: execution.execution_id, invocation: invocation
+              ))
             end
             agent.send(:_complete_result_task, command.completion, agent)
             return
@@ -268,6 +254,27 @@ module Phronomy
           else
             agent.send(:_fail_result_task, command.completion, caught)
           end
+        end
+
+        def standalone_approval?(execution)
+          execution.status == :suspended && execution.phase.to_sym == :approval &&
+            !agent.__execution_wiring[:phronomy_execution_participant] &&
+            !execution.metadata["reservation"] && !execution.metadata["execution_extension"]
+        end
+
+        def cancelling_approval?(plan)
+          standalone_approval?(plan.execution) &&
+            (plan.material.cancellation_requested || plan.execution.metadata["cancellation_requested"])
+        end
+
+        def notify_restored_approval(execution, invocation)
+          error = agent.send(:_deliver_stream_event, agent.send(:_phronomy_event_listener),
+            StreamEvent.new(type: :approval_required, payload: {request: invocation.approval_request}.freeze))
+          return unless error
+
+          raise agent.send(:_build_stream_callback_error,
+            event_type: :approval_required, callback_error: error,
+            result: {execution_id: execution.execution_id, suspended: true})
         end
 
         def observe_recovery_execution(task, execution)

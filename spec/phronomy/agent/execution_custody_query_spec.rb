@@ -11,7 +11,8 @@ RSpec.describe "Agent local execution custody observation" do
   end
   let(:agent) { agent_class.create(agent_id: "custody-query-agent") }
   let(:environment) { agent.__execution_environment }
-  let(:registry) { environment.registry }
+  let(:control_receiver) { environment.receiver }
+  let(:registry) { control_receiver.registry }
   let(:execution_id) { "custody-query-execution" }
 
   def query(id = execution_id, target: agent)
@@ -26,7 +27,7 @@ RSpec.describe "Agent local execution custody observation" do
     rescue => error
       completion.fail(error)
     end
-    registry.post(Struct.new(:coordinator).new(handler), completion: completion)
+    control_receiver.post(Struct.new(:coordinator).new(handler), completion: completion)
     completion
   end
 
@@ -46,7 +47,7 @@ RSpec.describe "Agent local execution custody observation" do
   it "returns false for a live current incarnation without creating an execution registry or reading Store" do
     agent
     expect(environment.existing_registry).to be_nil
-    expect(environment).not_to receive(:registry)
+    expect(environment).not_to receive(:receiver)
     expect(Phronomy::Runtime).not_to receive(:instance)
     expect(agent.persistence).not_to receive(:transaction)
     expect(agent.persistence).not_to receive(:observe_execution)
@@ -59,7 +60,7 @@ RSpec.describe "Agent local execution custody observation" do
     expect(environment.existing_registry).to be_nil
     expect(environment).to receive(:assert_custody_query_available!)
       .and_raise(Phronomy::RuntimeShutdownError, "observation unavailable")
-    expect(environment).not_to receive(:existing_registry)
+    expect(environment).not_to receive(:existing_receiver)
     expect { query }.to raise_error(Phronomy::RuntimeShutdownError, /unavailable/)
   end
 
@@ -67,7 +68,7 @@ RSpec.describe "Agent local execution custody observation" do
     agent
     allow(Phronomy::Runtime).to receive(:__default_if_initialized).and_return(nil)
     expect(Phronomy::Runtime).not_to receive(:instance)
-    expect(environment).not_to receive(:existing_registry)
+    expect(environment).not_to receive(:existing_receiver)
     expect { query }.to raise_error(Phronomy::RuntimeShutdownError, /current running Runtime/)
   end
 
@@ -141,7 +142,7 @@ RSpec.describe "Agent local execution custody observation" do
       release.pop(timeout: 5)
       original.call(*arguments, **options)
     end
-    allow(registry).to receive(:observe_execution_custody).and_wrap_original do |original, **options|
+    allow(control_receiver).to receive(:observe_execution_custody).and_wrap_original do |original, **options|
       original.call(**options).tap { queried << true }
     end
     task = agent.invoke_async("input", config: {phronomy_reserved_execution_id: execution_id})
@@ -210,7 +211,7 @@ RSpec.describe "Agent local execution custody observation" do
   end
 
   it "raises on query rejection and releases its operation lease" do
-    allow(registry).to receive(:post).and_return(false)
+    allow(control_receiver).to receive(:post).and_return(false)
     expect { query }.to raise_error(Phronomy::RuntimeShutdownError, /rejected/)
     transition, = environment.ownership.reserve_unload(agent)
     expect(transition).to be_a(Phronomy::Agent::UnloadTransition)
@@ -220,7 +221,7 @@ RSpec.describe "Agent local execution custody observation" do
 
   it "raises when an accepted query loses delivery rather than inventing false" do
     failure = Phronomy::RuntimeShutdownError.new("accepted query delivery stopped")
-    allow(registry).to receive(:post) do |_query, completion:|
+    allow(control_receiver).to receive(:post) do |_query, completion:|
       completion.fail(failure)
       true
     end
@@ -245,7 +246,7 @@ RSpec.describe "Agent local execution custody observation" do
       release.pop(timeout: 5)
     end
     expect(entered.pop(timeout: 3)).to be(true)
-    allow(registry).to receive(:observe_execution_custody).and_wrap_original do |original, **options|
+    allow(control_receiver).to receive(:observe_execution_custody).and_wrap_original do |original, **options|
       original.call(**options).tap { queued << true }
     end
     runtime = Phronomy::Runtime.instance

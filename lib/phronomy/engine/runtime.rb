@@ -295,6 +295,7 @@ module Phronomy
         barriers = @shutdown_barriers.dup
         barriers << :workers_active unless @pool_registry.terminated?
         if @event_loop
+          @event_loop.__finish_joined_receivers if @shutdown_result.event_loop_status == :cancel_timeout
           if @event_loop.__stopped_cleanup_verified?
             barriers.delete(:event_loop_incomplete)
           else

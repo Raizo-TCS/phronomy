@@ -12,6 +12,15 @@ Move concrete session/phase-machine construction to agent/runtime_binding.
 Keep state_machines out of InvocationTransitions. Extract the serial receiver
 lifecycle framework to Execution with an Engine-owned channel implementation.
 
+### Receiver ownership amendment
+
+[ADR-042](042-feature-owned-execution-state.md) now places the serial
+receiver contract in Engine. The original placement in Execution allowed
+registries to inherit delivery behavior. Agent now implements that behavior
+in `Agent::EngineReceiver`. Its registry holds the execution records and
+receives only the operations needed to update them safely. The ownership of
+progress decisions and durable state is unchanged.
+
 ## Why
 
 The old session builder mixed domain operations with concrete FSM construction.

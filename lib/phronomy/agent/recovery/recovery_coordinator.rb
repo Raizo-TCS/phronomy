@@ -94,7 +94,7 @@ module Phronomy
             "Agent #{agent.agent_id.inspect} requires Recovery resolution; " \
             "load must register on_event"
         end
-        if execution.status == :suspended &&
+        if execution.status == :suspended && !cancelling_approval?(plan) &&
             !agent.send(:_phronomy_event_listener)
           raise Phronomy::ConfigurationError,
             "Agent #{agent.agent_id.inspect} has a pending approval; " \
@@ -204,11 +204,11 @@ module Phronomy
         admission = command.is_a?(InstallCommand) || command.is_a?(ResolveCommand)
         completion = admission ? command.completion : command.request.completion
         begin
-          registry = @environment.registry
+          receiver = @environment.receiver
         rescue Phronomy::RuntimeShutdownError
           return false
         end
-        registry.post(command, admission: admission, completion: completion)
+        receiver.post(command, admission: admission, completion: completion)
       end
     end
   end

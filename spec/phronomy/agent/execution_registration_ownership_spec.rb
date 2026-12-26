@@ -14,7 +14,8 @@ RSpec.describe "Agent execution registration ownership" do
   let(:owner) { agent_class.create(agent_id: "registered-owner") }
   let(:candidate) { agent_class.create(agent_id: "rejected-candidate") }
   let(:runtime) { Phronomy::Runtime.instance }
-  let(:registry) { Phronomy::Agent::ExecutionRegistry.for(runtime.event_loop) }
+  let(:control_receiver) { Phronomy::Agent::EngineEnvironment.new(runtime: runtime).receiver }
+  let(:registry) { control_receiver.registry }
   let(:execution_id) { "shared-execution-id" }
 
   before do
@@ -37,7 +38,7 @@ RSpec.describe "Agent execution registration ownership" do
     rescue => error
       completion.fail(error)
     end
-    registry.post(Struct.new(:coordinator).new(handler), completion: completion)
+    control_receiver.post(Struct.new(:coordinator).new(handler), completion: completion)
     completion.wait_result(timeout: 3)
   end
 
@@ -86,6 +87,35 @@ RSpec.describe "Agent execution registration ownership" do
       # A baseline failure must not leave the provider fixture blocked in teardown.
       nil
     end
+  end
+
+  it "does not give a separate environment access through a shared dispatcher" do
+    before = hold_owner
+    other = Phronomy::Agent::EngineEnvironment.new(runtime: runtime)
+    phase = on_loop { other.session_phase(before[:state].fsm_session_id) }
+    expect(phase).to be_nil
+    finish_owner(before)
+  end
+
+  it "uses the live phase alongside the original session, revision and Agent for dispatch" do
+    before = hold_owner
+    state = before.fetch(:state)
+    expect(before[:phase]).to eq(:calling_llm)
+    environment = owner.__execution_environment
+    expect { environment.session_phase(state.fsm_session_id) }.to raise_error(Phronomy::Error, /EventLoop/)
+    args = {execution_id: execution_id, fsm_session_id: state.fsm_session_id,
+            expected_execution_revision: state.execution.execution_revision, expected_fsm_state: :calling_llm}
+    check = ->(agent, options) {
+      on_loop { agent.send(:execution_coordinator).send(:authoritative_state_for_operation, **options) }
+    }
+    expect(check.call(owner, args)).to equal(state)
+    expect(check.call(owner, args.merge(expected_fsm_state: :dispatching_tools))).to be_nil
+    expect(check.call(owner, args.merge(fsm_session_id: "old-id"))).to be_nil
+    expect(check.call(owner, args.merge(expected_execution_revision: -1))).to be_nil
+    expect(check.call(candidate, args)).to be_nil
+    finish_owner(before)
+    expect(on_loop { environment.session_phase(state.fsm_session_id) }).to be_nil
+    expect(check.call(owner, args)).to be_nil
   end
 
   it "rejects a duplicate ID without releasing or notifying the live owner" do

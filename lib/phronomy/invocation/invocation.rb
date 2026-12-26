@@ -15,14 +15,14 @@ module Phronomy
     # Run synchronous work and wait for its value or ordered outcomes.
     # @api public
     def self.run(*args, **options, &block)
-      WaitPolicy.check!(:invocation_run)
+      WaitPolicy.check!("Synchronous execution")
       run_async(*args, **options, &block).wait_result
     end
 
     # Start asynchronous operations and wait for their final results.
     # @api public
     def self.compose(*args, **options, &block)
-      WaitPolicy.check!(:invocation_compose)
+      WaitPolicy.check!("Synchronous composition")
       compose_async(*args, **options, &block).wait_result
     end
 
@@ -36,8 +36,8 @@ module Phronomy
         return submit_one(invocation_context, cancellation_token, timeout, &block)
       end
 
-      start(plan, invocation_context, cancellation_token, timeout) do |index, invocation|
-        Execution.submit_blocking(context: invocation.context) { value!(plan.run(index)) }
+      start(plan, invocation_context, cancellation_token, timeout) do |index, invocation, backend|
+        Execution.submit_blocking(backend: backend, context: invocation.context) { value!(plan.run(index)) }
       end
     end
 
@@ -164,11 +164,17 @@ module Phronomy
 
     # @api private
     def start(limit, deadline, token, &starter)
-      controls = InvocationControls.new(context: @parent, cancellation_token: token)
-      result = Execution.runner.start(scope: @scope, max_concurrency: limit,
-        deadline: deadline, cancellation_token: controls.token) { |index| starter.call(index, self) }
+      runner = InvocationRunner.current
+      backend = runner.backend
+      @timers = backend
+      controls = InvocationControls.new(context: @parent, cancellation_token: token, timers: backend)
+      result = runner.start(scope: @scope, max_concurrency: limit,
+        deadline: deadline, cancellation_token: controls.token) { |index| starter.call(index, self, backend) }
+      # An application can keep this object after composition has ended.
+      result.on_complete { @timers = nil }
       controls.track(result)
     rescue => error
+      @timers = nil
       controls&.close
       @scope.close
       AsyncResult.failed(error, name: "start-failed")
@@ -191,7 +197,7 @@ module Phronomy
     # @api private
     def start_child(invocation_context: nil, cancellation_token: nil, parent_task_id: nil)
       controls = InvocationControls.new(context: @context,
-        cancellation_token: cancellation_token)
+        cancellation_token: cancellation_token, timers: @timers)
       controls.check_start!
       child_context = invocation_context || @context.merge(parent_task_id: parent_task_id)
       result = yield child_context, controls.token

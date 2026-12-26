@@ -77,6 +77,7 @@ module Phronomy
         :coordinator, :execution_id, :expected_execution_revision,
         :result_task, :load_completion
       )
+      RestoreApprovalWait = Data.define(:coordinator, :execution_id, :invocation)
       ContinueRecoveredCommand = Data.define(
         :coordinator, :execution_id, :expected_execution_revision,
         :continuation, :invocation, :runtime_projection, :result_task, :error
@@ -207,7 +208,7 @@ module Phronomy
       def request_hosted_detach(wait, task:, parent:)
         completion = Phronomy::AsyncResult.deferred(name: "detach-hosted-approval")
         command = DetachHostedWait.new(coordinator: self, wait: wait, task: task, parent: parent, completion: completion)
-        accepted = @agent.__execution_environment.registry.post(command, completion: completion)
+        accepted = @agent.__execution_environment.receiver.post(command, completion: completion)
         raise Phronomy::RuntimeShutdownError, "EventLoop rejected hosted detach" unless accepted
         completion
       end
@@ -305,6 +306,8 @@ module Phronomy
           begin_start_on_event_loop(command)
         when RecoverPreparationCommand
           recover_preparation_on_event_loop(command)
+        when RestoreApprovalWait
+          restore_approval_wait(command)
         when ContinueRecoveredCommand
           continue_recovered_on_event_loop(command)
         when SessionFinishedCommand
@@ -323,10 +326,21 @@ module Phronomy
         when ResumeCommitReady
           apply_resume_commit_on_event_loop(command)
         when TerminalCommitReady
-          apply_terminal_commit_on_event_loop(command)
+          environment.publish_save(command.operation, command.error) do |delivery_error|
+            if delivery_error
+              environment.registry.agent_completion_waiters(command.operation.execution_id).each do |observer|
+                observer.fail(delivery_error)
+              end
+            else
+              apply_terminal_commit_on_event_loop(command)
+            end
+          end
         when DeferredTerminalCommand
           resume_deferred_terminal_on_event_loop(command)
-        when ExecutionCancellation::Command, SuspensionCancelledCommand
+        when ExecutionCancellation::Command
+          environment.registry.terminal_operation(command.execution_id)&.request_wait_cancellation
+          cancel_suspended_on_event_loop(command.execution_id)
+        when SuspensionCancelledCommand
           cancel_suspended_on_event_loop(command.execution_id)
         else
           raise Phronomy::Error, "unknown Agent control command: #{command.class}"
@@ -535,7 +549,7 @@ module Phronomy
           mode: request.mode,
           event_listener: request.on_event
         )
-        environment.build_agent_session(invocation: invocation)
+        environment.build_agent_session(persist_outcome: true, invocation: invocation)
       end
 
       def register_initial_session_on_event_loop(request, prepared, owner: nil)
@@ -1266,8 +1280,7 @@ module Phronomy
         if task.is_a?(ApprovalOperation) && task.parent_wait
           !binding && task.hosted_context && task.parent_wait.current?
         else
-          # Rehydration installs the exact suspended invocation and admission
-          # without an original observation to bind. Preserve that distinction.
+          # Coordinated waits may have no local cancellation observer.
           !binding || (binding[0].to_s == state.execution_id.to_s && binding[1].equal?(state.invocation))
         end
       end
@@ -1845,7 +1858,7 @@ module Phronomy
       # Accepted custody is independent of a participant's private replay
       # capability. The committer alone decides whether proof can be captured.
       def outcome_recovery_eligible?(operation)
-        !!operation.wiring[:phronomy_execution_participant]
+        operation.wiring[:phronomy_execution_participant] || operation.standalone_approval_wait?
       end
 
       # Observation completion is distinct from releasing the retained job.
@@ -1887,18 +1900,22 @@ module Phronomy
           raise Phronomy::Error, "Agent terminal recovery ownership could not be released"
         end
         clear_suspended_cancellation if @suspended_cancellation&.first == command.execution_id
-        event_type, result = retained_terminal_delivery(outcome, delivery)
-        callback_error = if ordinary_delivery
+        publish_terminal_outcome(environment, command, delivery, outcome, notify: ordinary_delivery)
+      end
+
+      # Both paths release ownership before delivery. A recovered result must
+      # settle current waiters without calling a closed observer again.
+      def publish_terminal_outcome(environment, command, delivery, outcome, notify: true)
+        event_type, result = terminal_delivery(outcome, delivery)
+        callback_error = if notify
           payload = (outcome.type == :failed) ? {error: outcome.error} : result
           deliver_terminal(delivery.application_listener, event_type, payload)
         end
-        # A closed observer is never reopened; only ordinary delivery invokes
-        # its application listener, including the original Handoff payload.
         settle_execution_waiters(environment, command.execution_id, delivery.result_task,
           callback_error, event_type, result, outcome.error, registered: command.state_required)
       end
 
-      def retained_terminal_delivery(outcome, delivery)
+      def terminal_delivery(outcome, delivery)
         case outcome.type
         when :failed then [terminal_event_type(outcome.error), nil]
         when :handed_off
@@ -1927,14 +1944,8 @@ module Phronomy
             # wait authority when only the local release reply was lost.
             raise error unless owner.released?
           end
-          if ordinary_delivery && delivery.result_task.is_a?(OperationResult)
-            delivery.result_task.coordination_wait_execution_id = command.execution_id
-          end
-          if !ordinary_delivery || delivery.result_task.is_a?(FrameworkRecoveryTask)
-            @recovered_coordination_wait = RecoveredCoordinationWait.new(self, command.execution_id, outcome.execution.execution_revision)
-          end
-          terminal_waiters(environment, command.execution_id, delivery.result_task,
-            registered: true).each { |task| fail_task(task, outcome.error) }
+          publish_coordination_wait(environment, command.execution_id, delivery.result_task, outcome,
+            notify: ordinary_delivery, registered: true)
         else
           apply_retained_approval_wait(owner, outcome, state, environment, command, delivery, ordinary_delivery)
         end
@@ -1955,15 +1966,8 @@ module Phronomy
           # to the installed suspended execution in that case.
           raise error unless owner.released?
         end
-        if ordinary_delivery
-          dispatch_approval_listener(delivery.approval_listener, outcome.approval_request)
-          callback_error = deliver_terminal(delivery.application_listener, :approval_required, request: outcome.approval_request)
-          report_nonterminal_callback_error(callback_error, :approval_required, outcome.result)
-          Array(state.invocation.config[:phronomy_exact_observers]).each do |task|
-            fail_task(task, Phronomy::ExecutionRehydrationRequiredError.new("Execution #{command.execution_id} requires approval"))
-          end
-        end
-        cancel_suspended_on_event_loop(command.execution_id) if cancelled
+        publish_approval_wait(command.execution_id, state.invocation, delivery, outcome,
+          notify: ordinary_delivery, cancelled: cancelled)
       end
 
       def apply_retained_outcome_state(owner, outcome, environment)
@@ -2049,14 +2053,12 @@ module Phronomy
           output_blocked: invocation ? invocation.output_blocked? : false,
           block_error: invocation&.block_error,
           invocation_error: invocation&.error,
-          handoff: handoff_terminal_view(invocation&.handoff_request),
+          handoff: invocation&.handoff_request,
           callback_failure: invocation&.callback_failure,
           source_error: source_error,
           cancel_requested: invocation&.config&.fetch(:cancellation_token, nil)&.cancelled? || false
         )
       end
-
-      def handoff_terminal_view(request) = request
 
       def empty_runtime_snapshot
         {llm_results: [].freeze, runtime_events: [].freeze, active_call: nil}.freeze
@@ -2088,15 +2090,14 @@ module Phronomy
         outcome = ready.outcome
         case outcome.type
         when :coordination_wait
-          release_coordination_wait_on_event_loop(ready, state, environment)
+          release_terminal_ownership(environment, operation.execution_id, state)
+          publish_coordination_wait(environment, operation.execution_id, delivery.result_task, outcome,
+            notify: true, registered: operation.state_required)
         when :suspended
           suspend_execution_on_event_loop(ready, state, environment)
-        when :completed
-          deliver_completed_execution_on_event_loop(ready, state, environment)
-        when :handed_off
-          deliver_handoff_on_event_loop(ready, state, environment)
-        when :failed
-          deliver_failed_execution_on_event_loop(ready, state, environment)
+        when :completed, :handed_off, :failed
+          release_terminal_ownership(environment, operation.execution_id, state)
+          publish_terminal_outcome(environment, operation, delivery, outcome)
         else
           fail_task(
             delivery.result_task,
@@ -2145,18 +2146,15 @@ module Phronomy
         end
       end
 
-      def release_coordination_wait_on_event_loop(ready, state, environment)
-        operation = ready.operation
-        delivery = ready.delivery
-        outcome = ready.outcome
-        release_terminal_ownership(environment, operation.execution_id, state)
-        if delivery.result_task.is_a?(OperationResult)
-          delivery.result_task.coordination_wait_execution_id = operation.execution_id
-        elsif delivery.result_task.is_a?(FrameworkRecoveryTask)
-          @recovered_coordination_wait = RecoveredCoordinationWait.new(self, operation.execution_id, outcome.execution.execution_revision)
+      def publish_coordination_wait(environment, execution_id, result_task, outcome, notify:, registered:)
+        if notify && result_task.is_a?(OperationResult)
+          result_task.coordination_wait_execution_id = execution_id
+        elsif !notify || result_task.is_a?(FrameworkRecoveryTask)
+          @recovered_coordination_wait = RecoveredCoordinationWait.new(self, execution_id, outcome.execution.execution_revision)
         end
-        terminal_waiters(environment, operation.execution_id, delivery.result_task,
-          registered: operation.state_required).each { |task| fail_task(task, outcome.error) }
+        terminal_waiters(environment, execution_id, result_task, registered: registered).each do |task|
+          fail_task(task, outcome.error)
+        end
       end
 
       def suspend_execution_on_event_loop(ready, state, environment)
@@ -2169,6 +2167,16 @@ module Phronomy
           state: :suspended
         )
         bind_suspended_cancellation(operation.execution_id, state.invocation, delivery.result_task)
+        publish_approval_wait(operation.execution_id, state.invocation, delivery, outcome)
+      end
+
+      def publish_approval_wait(execution_id, invocation, delivery, outcome, notify: true, cancelled: false)
+        if cancelled || invocation.cancellation_requested?
+          cancel_suspended_on_event_loop(execution_id)
+          return
+        end
+        return unless notify
+
         dispatch_approval_listener(delivery.approval_listener, outcome.approval_request)
         callback_error = deliver_terminal(
           delivery.application_listener,
@@ -2180,9 +2188,17 @@ module Phronomy
           :approval_required,
           outcome.result
         )
-        Array(state&.invocation&.config&.fetch(:phronomy_exact_observers, [])).each do |task|
-          fail_task(task, Phronomy::ExecutionRehydrationRequiredError.new("Execution #{operation.execution_id} requires approval"))
+        Array(invocation.config[:phronomy_exact_observers]).each do |task|
+          fail_task(task, Phronomy::ExecutionRehydrationRequiredError.new("Execution #{execution_id} requires approval"))
         end
+      end
+
+      # The load result belongs to the caller loading this Agent. A restored
+      # standalone wait needs its own completion for the terminal write.
+      def restore_approval_wait(command)
+        task = Phronomy::AsyncResult.deferred(name: "restored-approval:#{command.execution_id}")
+        bind_suspended_cancellation(command.execution_id, command.invocation, task)
+        cancel_suspended_on_event_loop(command.execution_id) if command.invocation.cancellation_requested?
       end
 
       # Suspension closes the FSM session, but not the logical execution.
@@ -2223,51 +2239,6 @@ module Phronomy
       rescue Phronomy::AgentBusyError
         # A resume/terminal transition already owns this suspended boundary.
         nil
-      end
-
-      def deliver_completed_execution_on_event_loop(ready, state, environment)
-        operation = ready.operation
-        delivery = ready.delivery
-        outcome = ready.outcome
-        release_terminal_ownership(environment, operation.execution_id, state)
-        callback_error = deliver_terminal(delivery.application_listener, :done, outcome.result)
-        settle_execution_waiters(
-          environment, operation.execution_id, delivery.result_task,
-          callback_error, :done, outcome.result, registered: operation.state_required
-        )
-      end
-
-      def deliver_handoff_on_event_loop(ready, state, environment)
-        operation = ready.operation
-        delivery = ready.delivery
-        outcome = ready.outcome
-        release_terminal_ownership(environment, operation.execution_id, state)
-        result = outcome.result.merge(
-          handoff_request: delivery.handoff_request,
-          _phronomy_handoff_manifest: delivery.handoff_manifest
-        ).freeze
-        callback_error = deliver_terminal(delivery.application_listener, :handoff, result)
-        settle_execution_waiters(
-          environment, operation.execution_id, delivery.result_task,
-          callback_error, :handoff, result, registered: operation.state_required
-        )
-      end
-
-      def deliver_failed_execution_on_event_loop(ready, state, environment)
-        operation = ready.operation
-        delivery = ready.delivery
-        outcome = ready.outcome
-        release_terminal_ownership(environment, operation.execution_id, state)
-        type = terminal_event_type(outcome.error)
-        callback_error = deliver_terminal(
-          delivery.application_listener,
-          type,
-          error: outcome.error
-        )
-        settle_execution_waiters(
-          environment, operation.execution_id, delivery.result_task,
-          callback_error, type, nil, outcome.error, registered: operation.state_required
-        )
       end
 
       def release_terminal_ownership(environment, execution_id, state)
@@ -2451,7 +2422,7 @@ module Phronomy
         when TerminalCommitReady then command.delivery.result_task
         when DeferredTerminalCommand then command.result_task
         end
-        environment.registry.post(command,
+        environment.receiver.post(command,
           admission: admission, completion: completion)
       rescue Phronomy::RuntimeShutdownError
         false

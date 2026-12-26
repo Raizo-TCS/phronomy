@@ -16,10 +16,36 @@ module Phronomy
         @environment = environment
       end
 
+      # A retained continuation prepares the same sessions as an immediate
+      # resume, but owns their registration receipts and retry order.
+      def self.each_approval_session(environment, invocation, parent_sink, approved:)
+        invocation.tool_invocations.each do |child|
+          event, phase = if child.awaiting_approval?
+            [approved ? :approve : :reject, :awaiting_approval]
+          elsif !approved && child.authorized?
+            [:cancel, :authorized]
+          end
+          next unless event
+
+          session = environment.build_tool_session(invocation: child,
+            parent_sink: parent_sink, resume_event: event, resume_phase: phase)
+          yield session, tool_completion(child, parent_sink)
+        end
+      end
+
+      def self.tool_completion(child, parent_sink)
+        Phronomy::AsyncResult.deferred(name: "tool-session:#{child.id}").on_complete do |_result, error|
+          next unless error
+
+          # EventLoop settles the Tool session inside the single-writer domain.
+          child.mark_framework_failed!(error)
+          parent_sink.post(:tool_failed, {tool_invocation_id: child.id})
+        end
+      end
+
       def register(session, result_task, source_name: "#{result_task.name}-source")
         assert_event_loop!
-        source = Phronomy::AsyncResult.deferred(name: source_name)
-        source.on_complete do |invocation, error|
+        finish = lambda do |invocation, error|
           @on_complete.call(
             execution_id: session.context.execution_id,
             result_task: result_task,
@@ -28,18 +54,18 @@ module Phronomy
             fsm_session_id: session.id
           )
         end
-        @environment.register_session(session, completion: source)
+        observer = session.context.save_boundary.observe(finish)
+        @environment.register_observed_session(session, name: source_name, &observer)
         session
       end
 
       def resume(invocation, result_task, resume_event:, resume_phase:,
         source_name: "#{result_task.name}-source")
         assert_event_loop!
-        session = @environment.build_agent_session(
+        session = @environment.build_agent_session(persist_outcome: true,
           invocation: invocation,
           resume_event: resume_event,
-          resume_phase: resume_phase
-        )
+          resume_phase: resume_phase)
         @environment.registry.replace_agent_execution(
           invocation.execution_id,
           invocation: invocation,
@@ -54,23 +80,9 @@ module Phronomy
         invocation.begin_approval_resume!(approved: approved)
         parent = resume(invocation, result_task,
           resume_event: :resume, resume_phase: :suspended)
-        invocation.tool_invocations.each do |child|
-          session = if child.awaiting_approval?
-            @environment.build_tool_session(
-              invocation: child,
-              parent_sink: parent.event_sink,
-              resume_event: approved ? :approve : :reject,
-              resume_phase: :awaiting_approval
-            )
-          elsif !approved && child.authorized?
-            @environment.build_tool_session(
-              invocation: child,
-              parent_sink: parent.event_sink,
-              resume_event: :cancel,
-              resume_phase: :authorized
-            )
-          end
-          register_child(child, session, parent.event_sink) if session
+        self.class.each_approval_session(@environment, invocation, parent.event_sink,
+          approved: approved) do |session, completion|
+          @environment.register_session(session, completion: completion)
         end
       end
 
@@ -86,22 +98,11 @@ module Phronomy
             resume_event: :dispatch,
             resume_phase: :authorized
           )
-          register_child(child, session, parent.event_sink)
+          @environment.register_session(session, completion: self.class.tool_completion(child, parent.event_sink))
         end
       end
 
       private
-
-      def register_child(child, session, parent_event_sink)
-        completion = Phronomy::AsyncResult.deferred(name: "tool-session:#{child.id}")
-        completion.on_complete do |_result, error|
-          next unless error
-
-          child.mark_framework_failed!(error)
-          parent_event_sink.post(:tool_failed, {tool_invocation_id: child.id})
-        end
-        @environment.register_session(session, completion: completion)
-      end
 
       def assert_event_loop!
         return if @environment.executing?

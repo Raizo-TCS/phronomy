@@ -9,37 +9,25 @@ module Phronomy
       attr_reader :parent_id
 
       def initialize(environment:, invocation:, result_task:, approved:, config:, on_complete:, cancel_requested: false)
-        @environment, @invocation, @result_task = environment, invocation, result_task
-        @approved, @config, @on_complete = approved, config, on_complete
+        @environment, @invocation = environment, invocation
+        @approved, @config = approved, config
         @configured = false
         @captured_cancellation = cancel_requested
         @original_token = invocation.config[:cancellation_token]
-        parent = environment.build_agent_session(invocation: invocation,
+        parent = environment.build_agent_session(persist_outcome: true, invocation: invocation,
           resume_event: :resume, resume_phase: :suspended)
         @parent_id = parent.id
         source = Phronomy::AsyncResult.deferred(name: "#{result_task.name}-source")
-        source.on_complete do |value, error|
+        finish = lambda do |value, error|
           @cancellation&.close
-          @on_complete.call(execution_id: invocation.execution_id,
+          on_complete.call(execution_id: invocation.execution_id,
             result_task: result_task, invocation: value || invocation,
             error: error, fsm_session_id: parent.id)
         end
+        source.on_complete(&invocation.save_boundary.observe(finish))
         @sessions = [{session: parent, completion: source, accepted: false, unknown: false}]
-        invocation.tool_invocations.each do |child|
-          event, phase = if child.awaiting_approval?
-            [approved ? :approve : :reject, :awaiting_approval]
-          elsif !approved && child.authorized?
-            [:cancel, :authorized]
-          end
-          next unless event
-          session = environment.build_tool_session(invocation: child,
-            parent_sink: parent.event_sink, resume_event: event, resume_phase: phase)
-          completion = Phronomy::AsyncResult.deferred(name: "tool-session:#{child.id}")
-          completion.on_complete do |_value, error|
-            next unless error
-            child.mark_framework_failed!(error)
-            parent.event_sink.post(:tool_failed, {tool_invocation_id: child.id})
-          end
+        ExecutionSessionRunner.each_approval_session(environment, invocation, parent.event_sink,
+          approved: approved) do |session, completion|
           @sessions << {session: session, completion: completion, accepted: false, unknown: false}
         end
       end
@@ -92,7 +80,8 @@ module Phronomy
         return if @cancellation
         @cancellation = Phronomy::Concurrency::Subscriptions.new
         sink = @sessions.first.fetch(:session).event_sink
-        cancel = lambda do
+        # The saved decision and both request tokens wake the same parent.
+        cancel = @cancellation.once do
           sink.post(:approval_resume_cancelled,
             {error: Phronomy::CancellationError.new("Agent execution cancelled during approval continuation")})
         end

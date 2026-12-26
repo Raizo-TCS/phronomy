@@ -217,7 +217,7 @@ RSpec.describe "Stopped Runtime cleanup management" do
   end
 
   it "keeps an abandoned dispatcher delivery after a reported receiver subsequently becomes empty" do
-    registry = Phronomy::Agent::ExecutionRegistry.for(runtime.event_loop)
+    control_receiver = Phronomy::Agent::EngineEnvironment.new(runtime: runtime).receiver
     entered = Queue.new
     release = Queue.new
     coordinator = Object.new
@@ -226,9 +226,9 @@ RSpec.describe "Stopped Runtime cleanup management" do
       release.pop(timeout: 3)
     end
     command = Struct.new(:coordinator).new(coordinator)
-    expect(registry.post(command)).to be(true)
+    expect(control_receiver.post(command)).to be(true)
     expect(entered.pop(timeout: 2)).to be(true)
-    expect(registry.post(command)).to be(true)
+    expect(control_receiver.post(command)).to be(true)
     original = runtime.shutdown(timeout: 0, cancel_grace: 0)
     expect(original.cleanup_complete?).to be(false)
     release << true
@@ -239,7 +239,7 @@ RSpec.describe "Stopped Runtime cleanup management" do
   end
 
   it "keeps lost timer delivery after a stopped empty Agent receiver confirms its custody" do
-    Phronomy::Agent::ExecutionRegistry.for(runtime.event_loop)
+    Phronomy::Agent::EngineEnvironment.new(runtime: runtime).registry
     runtime.timer_queue.schedule(seconds: 60) { raise "unexpected deadline delivery" }
     runtime.__register_shutdown_participant(key: :resource, participant: participant)
     expect(participant).not_to receive(:after_runtime_shutdown)

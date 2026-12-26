@@ -1,0 +1,27 @@
+module Phronomy
+  module MultiAgent
+    class AdmissionRegistry
+      def admit!: (Object coordinator) -> bool
+      def release!: (Object coordinator) -> bool
+    end
+
+    class TeamOwnershipRegistry
+      def fetch: (String id, klass: singleton(TeamCoordinator), create: bool, persistence: Store) { () -> TeamCoordinator } -> TeamCoordinator
+      def get: (String id, klass: singleton(TeamCoordinator)) -> TeamCoordinator?
+    end
+
+    class ExecutionEnvironment
+      def self.install_provider: (^(create: bool) -> ExecutionEnvironment? provider) -> (^(create: bool) -> ExecutionEnvironment?)?
+      def self.current: () -> ExecutionEnvironment
+      def self.existing: () -> ExecutionEnvironment?
+      def admissions: () -> AdmissionRegistry
+      def ownership: () -> TeamOwnershipRegistry
+      def existing_ownership: () -> TeamOwnershipRegistry?
+      def current?: () -> bool
+      def submit: [V] (**untyped options) { () -> V } -> AsyncResult[V]
+    end
+
+    class EngineEnvironment < ExecutionEnvironment
+    end
+  end
+end

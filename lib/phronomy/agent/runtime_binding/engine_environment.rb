@@ -6,13 +6,17 @@ module Phronomy
     # Construction alone starts no Runtime resources and creates no registry.
     # @api private
     class EngineEnvironment < ExecutionEnvironment
-      def initialize(runtime: Phronomy::Runtime.instance)
+      include Phronomy::EventLoopSessions
+
+      def initialize(runtime: Phronomy::Runtime.instance, receivers: Phronomy::EventLoopReceiver::Registry.new(runtime: runtime))
+        @receivers = receivers
         @runtime = runtime
-        @submitter = Phronomy::ExecutionBinding.new(runtime: runtime)
+        @phase_reader = ->(session) { session.current_state }
+        @submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime)
       end
 
-      def registry = ExecutionRegistry.for(@runtime.event_loop)
-      def existing_registry = ExecutionRegistry.existing_for(@runtime)
+      def receiver = @receivers.fetch_or_register(EngineReceiver)
+      def existing_receiver = @receivers.find(EngineReceiver)
 
       def ownership
         existing_ownership || @runtime.__register_shutdown_participant(
@@ -32,13 +36,13 @@ module Phronomy
       end
 
       def executing? = @runtime.event_loop.current?
-      def session_phase(id) = @runtime.event_loop.fsm_session_state(id)
-      def session_admitted?(id) = @runtime.event_loop.admitted_fsm_session?(id)
+      def session_phase(id) = @runtime.event_loop.__read_session(id, reader: @phase_reader)
+      def session_admitted?(id) = @runtime.event_loop.admitted_session?(id)
       def supports_submission_rejection? = true
 
       # Tool::Operation's public submitter protocol still uses on_full.
       def submit(on_full: nil, **options, &operation)
-        options[:admission] = Phronomy::ExecutionBinding::ON_FULL.key(on_full) || :wait if on_full
+        options[:admission] = Phronomy::RuntimeExecutionBackend::ON_FULL.key(on_full) || :wait if on_full
         @submitter.submit(**options, &operation)
       end
 
@@ -56,8 +60,8 @@ module Phronomy
         Phronomy::LLMAdapter::AsyncClient.new(adapter: adapter, submitter: self)
       end
 
-      def build_agent_session(invocation:, resume_event: nil, resume_phase: nil)
-        EngineSessionBuilder.build(invocation: invocation, environment: self,
+      def build_agent_session(invocation:, persist_outcome: false, resume_event: nil, resume_phase: nil)
+        EngineSessionBuilder.build(invocation: invocation, environment: self, persist_outcome: persist_outcome,
           event_loop: @runtime.event_loop, resume_event: resume_event, resume_phase: resume_phase)
       end
 
@@ -68,7 +72,13 @@ module Phronomy
       end
 
       def register_session(session, completion:)
-        @runtime.event_loop.register(session, completion: completion)
+        reader = @phase_reader if session.context.is_a?(AgentInvocation)
+        if reader && (boundary = session.context.save_boundary)
+          return session.register(completion: completion, receiver: receiver, reader: reader,
+            retirement_handlers: {adopt: boundary.method(:receive_retirement),
+                                  acknowledge: boundary.method(:acknowledge)})
+        end
+        session.register(completion: completion, reader: reader)
       end
     end
   end

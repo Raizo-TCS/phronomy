@@ -54,7 +54,7 @@ RSpec.describe "Standalone approval recovery through the original Runtime" do
     rescue => error
       result.fail(error)
     end
-    @registry.post(Struct.new(:coordinator).new(handler), completion: result)
+    @control_receiver.post(Struct.new(:coordinator).new(handler), completion: result)
     result_of(result)
   end
 
@@ -116,7 +116,8 @@ RSpec.describe "Standalone approval recovery through the original Runtime" do
     @original = @agent.invoke_async("read", config: {cancellation_token: @token})
     @request = take(@approvals)
     @runtime = Phronomy::Runtime.instance
-    @registry = Phronomy::Agent::ExecutionRegistry.for(@runtime.event_loop)
+    @control_receiver = Phronomy::Agent::EngineEnvironment.new(runtime: @runtime).receiver
+    @registry = @control_receiver.registry
     @environment = @agent.__execution_environment
     @coordinator = on_owner { @registry.agent_execution_state(@request.execution_id).coordinator }
     @before = durable_snapshot
@@ -846,6 +847,29 @@ RSpec.describe "Standalone approval recovery through the original Runtime" do
     expect(removals).to eq(1)
     expect(@effects).to eq(["1:0"])
     expect(@calls.size).to eq(2)
+  end
+
+  it "posts one parent cancellation when the original and resumed requests both cancel" do
+    setup_wait
+    resumed = Phronomy::Concurrency::CancellationToken.new
+    install_write_fault(:post)
+    @decision = @agent.approve_async(@request.execution_id,
+      approval_request_id: @request.id, config: {cancellation_token: resumed})
+    await_unknown
+    @token.cancel!
+    resumed.cancel!
+    cancellations = Queue.new
+    allow(@runtime.event_loop).to receive(:post_to_session).and_wrap_original do |post, event|
+      cancellations << event.target_id if event.type == :approval_resume_cancelled
+      post.call(event)
+    end
+
+    reconcile
+
+    expect { result_of(@original) }.to raise_error(Phronomy::CancellationError)
+    expect(cancellations.size).to eq(1)
+    expect(@store.executions.load(@request.execution_id).status).to eq(:cancelled)
+    expect(@effects).to be_empty
   end
 
   it "abandons a positively unadmitted child after the accepted parent finishes cancellation" do

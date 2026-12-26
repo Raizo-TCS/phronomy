@@ -32,7 +32,8 @@ module Phronomy
         end
       end
 
-      attr_accessor :input,
+      attr_accessor :save_boundary,
+        :input,
         :messages,
         :tools,
         :output,
@@ -127,6 +128,17 @@ module Phronomy
       def bind_event_sink!(sink)
         @event_sink = sink
         self
+      end
+
+      # A durable cancellation may arrive before the approval wait is installed.
+      # Keep it on this invocation even when the caller supplied no token.
+      def request_cancellation!
+        @cancellation_requested = true
+        @config[:cancellation_token]&.cancel!
+      end
+
+      def cancellation_requested?
+        @cancellation_requested || @config[:cancellation_token]&.cancelled?
       end
 
       def current_llm_call_id

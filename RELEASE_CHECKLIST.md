@@ -28,7 +28,7 @@ Copy it into the GitHub Release draft and check off each item.
   comments, documentation and release notes are in English. Record the checker
   command, file scope and result; no language-check script is bundled here.
 - [ ] `bundle exec standardrb` — 0 offenses
-- [ ] `COVERAGE=1 bundle exec rspec` — coverage above configured threshold (Issue #207)
+- [ ] Run `COVERAGE=1 bundle exec rspec` on Ruby 3.4 (CI) or another Ruby >= 3.3 and verify the coverage thresholds (Issue #207).
 - [ ] CI green on all Ruby matrix versions (3.2 / 3.3 / 3.4 / head)
 
 ---

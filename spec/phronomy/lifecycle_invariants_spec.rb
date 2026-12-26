@@ -27,7 +27,10 @@ RSpec.describe "Lifecycle invariants" do
 
     def post(event)
       @events << event
+      true
     end
+
+    def post_to_session(event) = post(event)
   end
 
   # Minimal duck-type session. event_loop_ref must be set before registering.
@@ -119,7 +122,6 @@ RSpec.describe "Lifecycle invariants" do
       Phronomy::Workflow.define(simple_ctx_class) do
         initial :step
         state :step
-        entry :step, ->(s) { s.value = s.value + 1 }
         transition from: :step, to: :__finish__
       end
     end
@@ -135,12 +137,12 @@ RSpec.describe "Lifecycle invariants" do
         drain_session(session, fake, workflow_instance_id: "lc-double-1")
 
         expect(session.instance_variable_get(:@done)).to be(true)
-        finished_count_before = fake.events.count { |e| e.type == :finished }
+        expect(fake.events.count { |e| e.type == :finished }).to eq(1)
 
         session.handle(Phronomy::Event.new(type: :state_completed, target_id: "lc-double-1", payload: nil))
         session.handle(Phronomy::Event.new(type: :some_custom_event, target_id: "lc-double-1", payload: nil))
 
-        expect(fake.events.count { |e| e.type == :finished }).to eq(finished_count_before)
+        expect(fake.events.count { |e| e.type == :finished }).to eq(1)
       end
     end
 
@@ -164,12 +166,12 @@ RSpec.describe "Lifecycle invariants" do
 
         expect(session.instance_variable_get(:@done)).to be(true)
         expect(fake.events.any? { |e| e.type == :halted }).to be(true)
-        error_count_before = fake.events.count { |e| e.type == :error }
+        expect(fake.events.count { |e| e.type == :error }).to eq(0)
 
         session.handle(Phronomy::Event.new(type: :approve, target_id: "lc-double-2", payload: nil))
         session.handle(Phronomy::Event.new(type: :state_completed, target_id: "lc-double-2", payload: nil))
 
-        expect(fake.events.count { |e| e.type == :error }).to eq(error_count_before)
+        expect(fake.events.count { |e| e.type == :error }).to eq(0)
       end
     end
   end

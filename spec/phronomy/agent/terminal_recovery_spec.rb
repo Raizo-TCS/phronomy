@@ -28,15 +28,17 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
     Gate.new(entered: Queue.new, release: Queue.new).tap { |value| (@gates ||= []) << value }
   end
 
-  def setup_agent(mode: :post, response: "retained answer", provider_error: nil, tools: false)
+  def setup_agent(mode: :post, response: "retained answer", provider_error: nil, tools: false, approval: false)
     @runtime = Phronomy::Runtime.instance
-    @registry = Phronomy::Agent::ExecutionRegistry.for(@runtime.event_loop)
+    @control_receiver = Phronomy::Agent::EngineEnvironment.new(runtime: @runtime).receiver
+    @registry = @control_receiver.registry
     @store = Phronomy::PersistenceComposition.in_memory.agent
     @counts = counts = Hash.new(0)
-    replies = [Phronomy::LLMAdapter::Response.new(content: response, finish_reason: :stop)]
+    @replies = replies = [Phronomy::LLMAdapter::Response.new(content: response, finish_reason: :stop)]
     tool_class = Class.new(Phronomy::Tool::Base) do
       tool_name "terminal_recovery_tool"
       description "Performs the one authorized action"
+      requires_approval true if approval
       param :value, type: :string, desc: "Action input"
       define_method(:execute) do |value:|
         counts[:tool] += 1
@@ -76,6 +78,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
       .to receive(:commit_outcome).and_wrap_original do |original, operation, **options|
         if fault[:armed]
           fault[:terminal] = true
+          fault[:session_id] = operation.fsm_session_id
           fault[:execution_id] = operation.execution_id
         end
         original.call(operation, **options)
@@ -88,7 +91,14 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
           waiting.entered << true
           waiting.release.pop
         end
-        if mode == :pre
+        if mode == :pause
+          saved = original.call(&transaction)
+          if (waiting = fault.delete(:after_save_gate))
+            waiting.entered << true
+            waiting.release.pop
+          end
+          saved
+        elsif mode == :pre
           original.call do |scope|
             transaction.call(scope)
             fault[:read_failure] = true
@@ -180,7 +190,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
       waiting.release.pop
       raise IOError, "injected original owner failure"
     end
-    expect(@registry.post(Struct.new(:coordinator).new(receiver))).to be(true)
+    expect(@control_receiver.post(Struct.new(:coordinator).new(receiver))).to be(true)
     take(waiting.entered)
     waiting
   end
@@ -192,7 +202,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
       action.call
       done << true
     end
-    expect(@registry.post(Struct.new(:coordinator).new(receiver))).to be(true)
+    expect(@control_receiver.post(Struct.new(:coordinator).new(receiver))).to be(true)
     take(done)
   end
 
@@ -212,6 +222,204 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
     @gates&.each { |value| value.release << true }
     @shutdown_thread&.join(3)
     @runtime&.shutdown(timeout: 0.03, cancel_grace: 0.2)
+  end
+
+  describe "standalone approval wait" do
+    it "does not replace a later approval proposal after an earlier decision" do
+      setup_agent(mode: :pre, tools: true, approval: true)
+      @fault[:armed] = false
+      @replies.insert(1, Phronomy::LLMAdapter::Response.new(finish_reason: :tool_calls, tool_calls: [
+        Phronomy::Tool::CallRequest.new(id: "next-call", name: "terminal_recovery_tool", arguments: {value: "twice"})
+      ]))
+      @original = @agent.invoke_async("request two approvals")
+      request = eventually { @events.find { |e| e.type == :approval_required } }.payload.fetch(:request)
+      @fault[:armed] = true
+      resume = @agent.approve_async(request.execution_id, approval_request_id: request.id)
+      expect { result_of(resume) }.to raise_error(Phronomy::Agent::OutcomeRecoveryError) do |error|
+        @recovery = error.recovery
+      end
+      current = @store.executions.load(request.execution_id)
+      expect(current.approval_request.fetch("id")).to eq(request.id)
+      expect(current.status).to eq(:active)
+      cancel_wait(request.execution_id)
+      seen = eventually do
+        receipt = result_of(@agent.reconcile_outcome_async(recovery: @recovery))
+        receipt unless receipt.outcome == :unavailable
+      end
+      expect(seen.outcome).to eq(:unresolved)
+      expect(@store.executions.load(request.execution_id).to_h).to eq(current.to_h)
+      expect(@counts[:tool]).to eq(1)
+      expect(@counts[:provider]).to eq(2)
+    end
+
+    def failed_wait(mode)
+      setup_agent(mode: mode, tools: true, approval: true)
+      @original = @agent.invoke_async("perform the action once")
+      expect { result_of(@original) }.to raise_error(Phronomy::Agent::OutcomeRecoveryError) do |error|
+        @original_error = error
+        @execution_id = error.execution_id
+        @recovery = error.recovery
+      end
+      expect(@agent.pending_outcome_recovery(execution_id: @execution_id)).to equal(@recovery)
+    end
+
+    def cancel_wait(id)
+      expect(result_of(@agent.cancel_async(id)).cancellation_requested).to be(true)
+      # Queue behind the cancellation signal on the same serial owner.
+      on_owner {}
+    end
+
+    def expect_cancelled(id)
+      eventually { !@registry.agent_execution_admitted?(@agent.agent_id) }
+      saved = @store.executions.load(id)
+      expect(saved.status).to eq(:cancelled)
+      expect(saved.llm_calls.size).to eq(1)
+      expect(@events.map(&:type)).not_to include(:approval_required)
+      expect(@counts).to include(provider: 1)
+      expect(@counts[:tool]).to eq(0)
+      saved
+    end
+
+    [:next_save_gate, :after_save_gate].each do |stage|
+      it "remembers cancellation before publication at #{stage}" do
+        setup_agent(mode: :pause, tools: true, approval: true)
+        waiting = @fault[stage] = gate
+        original = @agent.invoke_async("request approval")
+        take(waiting.entered)
+        id = @fault.fetch(:execution_id)
+        cancel_wait(id)
+        waiting.release << true
+        expect { result_of(original) }.to raise_error(Phronomy::CancellationError)
+        expect_cancelled(id)
+      end
+    end
+
+    it "checks durable cancellation after saving even when the owner signal has not arrived" do
+      setup_agent(mode: :pause, tools: true, approval: true)
+      waiting = @fault[:after_save_gate] = gate
+      original = @agent.invoke_async("request approval")
+      take(waiting.entered)
+      id = @fault.fetch(:execution_id)
+      @store.request_cancellation(agent_id: @agent.agent_id, execution_id: id)
+      waiting.release << true
+      eventually { original.done? || @events.any? { |event| event.type == :approval_required } }
+      expect(@events.map(&:type)).not_to include(:approval_required)
+      expect { result_of(original) }.to raise_error(Phronomy::CancellationError)
+      expect_cancelled(id)
+    end
+
+    it "honors an owner signal processed after the worker's last cancellation read" do
+      setup_agent(mode: :pause, tools: true, approval: true)
+      waiting = gate
+      allow(@store).to receive(:cancellation_requested?).and_wrap_original do |read, **options|
+        cancelled = read.call(**options)
+        if @fault[:terminal] && !options[:scope] && !cancelled
+          waiting.entered << options.fetch(:execution_id)
+          waiting.release.pop
+        end
+        cancelled
+      end
+      original = @agent.invoke_async("request approval")
+      id = take(waiting.entered)
+      cancel_wait(id)
+      waiting.release << true
+      expect { result_of(original) }.to raise_error(Phronomy::CancellationError)
+      expect_cancelled(id)
+    end
+
+    it "retains a wait when cancellation is not the only durable change" do
+      failed_wait(:post)
+      execution = @store.executions.load(@execution_id)
+      @store.executions.save(@execution_id, expected_revision: execution.execution_revision,
+        execution: execution.with(metadata: execution.metadata.merge("external_marker" => true)))
+      changed = @store.executions.load(@execution_id)
+      cancel_wait(@execution_id)
+      eventually do
+        result_of(@agent.reconcile_outcome_async(recovery: @recovery)).outcome == :unresolved
+      end
+      expect(result_of(@agent.retry_outcome_async(recovery: @recovery)).outcome).to eq(:unresolved)
+      expect(@agent.pending_outcome_recovery(execution_id: @execution_id)).to equal(@recovery)
+      expect(@store.executions.load(@execution_id).to_h).to eq(changed.to_h)
+      expect(@counts[:tool]).to eq(0)
+    end
+
+    it "retains only the cancellation proposal if that write rolls back" do
+      failed_wait(:pre)
+      failed = Queue.new
+      allow_any_instance_of(Phronomy::Agent::Persistence::ExecutionRepository)
+        .to receive(:save).and_wrap_original do |original, id, **options|
+          saved = original.call(id, **options)
+          if options.fetch(:execution).status == :cancelled && failed.empty?
+            failed << id
+            raise IOError, "cancellation write rolled back"
+          end
+          saved
+        end
+      cancel_wait(@execution_id)
+      eventually { !failed.empty? }
+      eventually do
+        result_of(@agent.reconcile_outcome_async(recovery: @recovery)).outcome == :confirmed_pre
+      end
+      expect(@store.executions.load(@execution_id).status).to eq(:active)
+      receipt = result_of(@agent.retry_outcome_async(recovery: @recovery))
+      expect(receipt.execution.status).to eq(:cancelled)
+      expect(receipt.approval_request).to be_nil
+      expect_cancelled(@execution_id)
+    end
+
+    it "keeps the session until the save returns and closes it before human approval" do
+      setup_agent(mode: :pause, tools: true, approval: true)
+      waiting = @fault[:after_save_gate] = gate
+      original = @agent.invoke_async("request approval")
+      take(waiting.entered)
+      session = @fault.fetch(:session_id)
+      active = nil
+      on_owner { active = @agent.__execution_environment.session_phase(session) }
+      expect(active).not_to be_nil
+      expect(@events.map(&:type)).not_to include(:approval_required)
+      waiting.release << true
+      request = eventually { @events.find { |e| e.type == :approval_required } }.payload.fetch(:request)
+      on_owner { active = @agent.__execution_environment.session_phase(session) }
+      expect(active).to be_nil
+      expect(original).not_to be_done
+      cancel_wait(request.execution_id)
+      expect { result_of(original) }.to raise_error(Phronomy::CancellationError)
+    end
+
+    [:pre, :post].each do |mode|
+      it "cancels a retained #{mode} wait without replaying business work" do
+        failed_wait(mode)
+        before = @store.executions.load(@execution_id)
+        expect(before.status).to eq((mode == :pre) ? :active : :suspended)
+        cancel_wait(@execution_id)
+        saved = expect_cancelled(@execution_id)
+        expect(saved.execution_revision).to eq(before.execution_revision + 1)
+        expect(@agent.pending_outcome_recovery(execution_id: @execution_id)).to be_nil
+        receipt = result_of(@agent.reconcile_outcome_async(recovery: @recovery))
+        expect(receipt.ownership_state).to eq(:released)
+        expect(receipt.execution.status).to eq(:cancelled)
+        expect(receipt.approval_request).to be_nil
+        expect { result_of(@original) }.to raise_error { |e| expect(e).to equal(@original_error) }
+      end
+
+      it "recovers the same #{mode} wait without repeating the original notification" do
+        failed_wait(mode)
+        receipt = result_of(@agent.reconcile_outcome_async(recovery: @recovery))
+        if mode == :pre
+          expect(receipt.outcome).to eq(:confirmed_pre)
+          receipt = result_of(@agent.retry_outcome_async(recovery: @recovery))
+        end
+        expect(receipt.outcome).to eq(:confirmed_post)
+        expect(receipt.saved_outcome).to eq(:approval_wait)
+        expect(receipt.approval_request.execution_id).to eq(@execution_id)
+        expect(@registry.agent_execution_admitted?(@agent.agent_id)).to be(true)
+        expect(@events.map(&:type)).not_to include(:approval_required)
+        approval = @agent.approve_async(@execution_id, approval_request_id: receipt.approval_request.id)
+        expect(result_of(approval).fetch(:execution_id)).to eq(@execution_id)
+        expect(@counts).to include(provider: 2, tool: 1)
+        expect { result_of(@original) }.to raise_error { |e| expect(e).to equal(@original_error) }
+      end
+    end
   end
 
   it "applies a later confirmed commit to the original owner and permits the next invocation" do
@@ -423,7 +631,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
   it "retains finished evidence when recovery Ready delivery is refused" do
     setup_agent
     start_unknown
-    allow(@registry).to receive(:post).and_wrap_original do |original, command, **options|
+    allow(@control_receiver).to receive(:post).and_wrap_original do |original, command, **options|
       if command.is_a?(Phronomy::Agent::TerminalRecoveryOperation::Ready) && command.attempt_id
         false
       else
@@ -435,7 +643,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
 
     expect_retained(refused, outcome: :unavailable)
     reads = @fault[:recovery_loads]
-    allow(@registry).to receive(:post).and_call_original
+    allow(@control_receiver).to receive(:post).and_call_original
     expect_released(reconcile)
     expect(@fault[:recovery_loads]).to eq(reads)
     expect(@counts[:provider]).to eq(1)
@@ -443,7 +651,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
 
   it "reports recovery for an initial Ready refusal and later applies the successful save" do
     setup_agent
-    allow(@registry).to receive(:post).and_wrap_original do |original, command, **options|
+    allow(@control_receiver).to receive(:post).and_wrap_original do |original, command, **options|
       if command.is_a?(Phronomy::Agent::TerminalRecoveryOperation::Ready) && command.attempt_id.nil?
         false
       else
@@ -451,12 +659,77 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
       end
     end
     start_unknown
-    allow(@registry).to receive(:post).and_call_original
+    allow(@control_receiver).to receive(:post).and_call_original
 
     expect_released(reconcile)
 
+    expect(@runtime.event_loop.admitted_session?(@fault.fetch(:session_id))).to be(false)
     expect(@counts[:provider]).to eq(1)
     expect(@events.count { |event| event.type == :done }).to eq(0)
+  end
+
+  it "retains the save while session delivery and retirement are both refused" do
+    setup_agent(mode: :pause)
+    allow(@runtime.event_loop).to receive(:post_to_session).and_wrap_original do |post, event|
+      (event.type == :agent_save_observed) ? false : post.call(event)
+    end
+    allow(@runtime.event_loop).to receive(:post).and_wrap_original do |post, event|
+      (event.type == :recovery_required) ? false : post.call(event)
+    end
+    start_unknown
+    expect_retained(reconcile, outcome: :unavailable)
+    expect(@runtime.event_loop.admitted_session?(@fault.fetch(:session_id))).to be(true)
+    allow(@runtime.event_loop).to receive(:post).and_call_original
+    expect_retained(reconcile, outcome: :unavailable)
+    on_owner {}
+    expect_released(reconcile)
+    expect(@counts[:initial_terminal_transaction]).to eq(1)
+    expect(@counts[:provider]).to eq(1)
+  end
+
+  it "keeps custody if the owner accepts retirement but its acknowledgement is lost" do
+    setup_agent
+    allow_any_instance_of(Phronomy::Agent::AgentTerminalPolicy).to receive(:adopt)
+      .and_wrap_original do |original, session_id, retirement|
+        original.call(session_id, retirement)
+        raise IOError, "lost retirement acknowledgement"
+      end
+    start_unknown
+    expect_retained(reconcile, outcome: :unavailable)
+    on_owner {}
+    expect_released(reconcile)
+    expect(@counts[:initial_terminal_transaction]).to eq(1)
+    expect(@counts[:provider]).to eq(1)
+  end
+
+  it "retains a saved result if the final session notification is refused" do
+    setup_agent(mode: :pause)
+    allow(@runtime.event_loop).to receive(:post).and_wrap_original do |post, event|
+      if %i[finished halted].include?(event.type) && event.payload[:fsm_session_id] == @fault[:session_id]
+        false
+      else
+        post.call(event)
+      end
+    end
+    start_unknown
+    expect_released(reconcile)
+    expect(@counts[:initial_terminal_transaction]).to eq(1)
+    expect(@counts[:provider]).to eq(1)
+  end
+
+  it "does not submit another terminal save when the Runtime stops during a save" do
+    setup_agent(mode: :pause)
+    waiting = @fault[:after_save_gate] = gate
+    expect_any_instance_of(Phronomy::Agent::ExecutionCoordinator)
+      .to receive(:finish_on_event_loop).once.and_call_original
+    @original = @agent.invoke_async("perform the action once")
+    take(waiting.entered)
+    loop_owner = @runtime.event_loop
+    expect(@runtime.shutdown(timeout: 0.02, cancel_grace: 0.2).cleanup_complete?).to be(false)
+    eventually { !loop_owner.thread_alive? }
+    waiting.release << true
+    await_unknown
+    expect(@counts[:provider]).to eq(1)
   end
 
   it "rejects a different Agent incarnation even when its durable identifier matches" do
@@ -876,7 +1149,7 @@ RSpec.describe "Agent terminal recovery through its original Runtime" do
     take(read_gate.entered)
     owner_gate = block_owner_then_fail
     accepted = Queue.new
-    allow(@registry).to receive(:post).and_wrap_original do |original, command, **options|
+    allow(@control_receiver).to receive(:post).and_wrap_original do |original, command, **options|
       original.call(command, **options).tap do |value|
         if value && command.is_a?(Phronomy::Agent::TerminalRecoveryOperation::Ready) && command.attempt_id
           accepted << true

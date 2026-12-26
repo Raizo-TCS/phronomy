@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "weakref"
 
 RSpec.describe Phronomy::Tool::ToolExecutor do
   def make_tool(mode)
@@ -14,87 +15,78 @@ RSpec.describe Phronomy::Tool::ToolExecutor do
     klass.new
   end
 
-  let(:pool_double) do
-    pool = instance_double(Phronomy::Concurrency::OffloadPool)
-    allow(pool).to receive(:submit) do |cancellation_token: nil, on_full: :raise, **_kw, &block|
-      task = Phronomy::AsyncResult.deferred(name: "offload-double")
-      begin
-        task.complete(block.call)
-      rescue => error
-        task.fail(error)
+  it "executes cooperative work inline without requesting submission" do
+    task = described_class.call_async(tool: make_tool(:cooperative), args: {"x" => "hi"}) do
+      raise "unexpected offload"
+    end
+    expect(task).to be_a(Phronomy::AsyncResult)
+    expect(task).to be_done
+    expect(task.wait_result).to eq("cooperative:hi")
+  end
+
+  it "hands off one callable and returns its original completion handle" do
+    tool = make_tool(:offloaded)
+    token = Phronomy::Concurrency::CancellationToken.new
+    result = Phronomy::AsyncResult.deferred
+    submitted = []
+    expect(Phronomy::Execution).not_to receive(:submit)
+    allow(tool).to receive(:call).and_call_original
+
+    handle = described_class.call_async(tool: tool, args: {"x" => "work"}, cancellation_token: token) do |work|
+      submitted << work
+      result
+    end
+    expect(handle).to equal(result)
+    expect(submitted.size).to eq(1)
+    expect(tool).not_to have_received(:call)
+    result.complete(submitted.fetch(0).call)
+    expect(handle.wait_result).to eq("offloaded:work")
+    expect(tool).to have_received(:call).with({"x" => "work"}, cancellation_token: token).once
+  end
+
+  it "keeps direct Base calls on immediate admission with the original cancellation token" do
+    tool = make_tool(:offloaded)
+    token = Phronomy::Concurrency::CancellationToken.new
+    result = Phronomy::AsyncResult.deferred
+    expect(Phronomy::Execution).to receive(:submit).with(admission: :immediate, cancellation_token: token).once do |&work|
+      result.complete(work.call)
+      result
+    end
+    expect(tool.call_async({"x" => "direct"}, cancellation_token: token)).to equal(result)
+    expect(result.wait_result).to eq("offloaded:direct")
+  end
+
+  it "keeps the queued callable independent of the submission block's owner" do
+    tool = make_tool(:offloaded)
+    # Drop the submitting stack while keeping the exact callable a worker would receive.
+    work, destination = Thread.new do
+      queue = Queue.new
+      described_class.call_async(tool: tool, args: {"x" => "later"}) do |job|
+        queue << job
+        Phronomy::AsyncResult.deferred
       end
-      task
-    end
-    pool
+      [queue.pop(true), WeakRef.new(queue)]
+    end.value
+
+    3.times { GC.start }
+    expect(destination.weakref_alive?).to be_falsey
+    expect(work.call).to eq("offloaded:later")
   end
 
-  describe "cooperative routing" do
-    it "executes inline and returns an already-settled AsyncResult without using OffloadPool" do
-      tool = make_tool(:cooperative)
-      task = described_class.call_async(
-        tool: tool,
-        args: {"x" => "hi"},
-        submitter: pool_double
-      )
+  it "accepts CPU-heavy synchronous work as ordinary :offloaded work" do
+    tool_class = Class.new(Phronomy::Tool::Base) do
+      execution_mode :offloaded
+      description "CPU-heavy synthetic tool"
+      param :n, type: :integer, desc: "upper bound"
 
-      expect(task).to be_a(Phronomy::AsyncResult)
-      expect(task).to be_done
-      expect(task.wait_result).to eq("cooperative:hi")
-      expect(pool_double).not_to have_received(:submit)
-    end
-  end
-
-  describe "offloaded routing" do
-    it "dispatches through OffloadPool#submit with non-blocking admission" do
-      tool = make_tool(:offloaded)
-      awaitable = described_class.call_async(
-        tool: tool,
-        args: {"x" => "work"},
-        submitter: pool_double
-      )
-
-      expect(awaitable.wait_result).to eq("offloaded:work")
-      expect(pool_double).to have_received(:submit)
-        .with(cancellation_token: nil, on_full: :raise).once
-    end
-
-    it "accepts CPU-heavy synchronous work as ordinary :offloaded work" do
-      tool_class = Class.new(Phronomy::Tool::Base) do
-        execution_mode :offloaded
-        description "CPU-heavy synthetic tool"
-        param :n, type: :integer, desc: "upper bound"
-
-        def execute(n:)
-          (1..n).sum
-        end
+      def execute(n:)
+        (1..n).sum
       end
-
-      awaitable = described_class.call_async(
-        tool: tool_class.new,
-        args: {"n" => 10_000},
-        submitter: pool_double
-      )
-      expect(awaitable.wait_result).to eq(50_005_000)
     end
-  end
 
-  describe "cancellation_token propagation" do
-    it "passes cancellation_token to pool.submit and Tool#call" do
-      tool = make_tool(:offloaded)
-      token = Phronomy::Concurrency::CancellationToken.new
-      allow(tool).to receive(:call).and_call_original
-
-      described_class.call_async(
-        tool: tool,
-        args: {"x" => "x"},
-        cancellation_token: token,
-        submitter: pool_double
-      ).wait_result
-
-      expect(pool_double).to have_received(:submit)
-        .with(cancellation_token: token, on_full: :raise)
-      expect(tool).to have_received(:call)
-        .with({"x" => "x"}, cancellation_token: token)
+    task = described_class.call_async(tool: tool_class.new, args: {"n" => 10_000}) do |work|
+      Phronomy::AsyncResult.completed(work.call)
     end
+    expect(task.wait_result).to eq(50_005_000)
   end
 end

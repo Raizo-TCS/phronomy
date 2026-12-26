@@ -48,7 +48,8 @@ RSpec.describe "Group 30: Approval Resume", :integration do
         evaluated << request.invocation_context
         :allow
       }
-      parent = Phronomy::InvocationContext.new(user_id: "reviewer", token_budget: 512,
+      original = Phronomy::Concurrency::CancellationToken.new
+      parent = Phronomy::InvocationContext.new(user_id: "reviewer", token_budget: 512, cancellation_token: original,
         task_id: "job", approval_policy: policy)
       aggregate = Phronomy::Invocation.compose_async([agent], invocation_context: parent) do |worker, execution|
         execution.start_child(parent_task_id: "root") do |context, token|
@@ -59,6 +60,10 @@ RSpec.describe "Group 30: Approval Resume", :integration do
       outcome = aggregate.wait_result(timeout: 5).first
       expect(outcome.error).to be_nil
       expect(outcome.value.fetch(:output)).to eq("The tool ran successfully.")
+      expect(parent.cancellation_token).to equal(original)
+      expect(parent.parent_task_id).to be_nil
+      expect(parent.__execution_scope).to be_nil
+      expect(original).not_to be_cancelled
       expect(evaluated.pop(true)).to eq(user_id: "reviewer", task_id: "job", parent_task_id: "root", token_budget: 512)
       expect(evaluated).to be_empty
       expect(approvals).to be_empty
@@ -80,6 +85,38 @@ RSpec.describe "Group 30: Approval Resume", :integration do
       expect(approvals).to be_empty
     end
 
+    it "suppresses approval if cancellation reached the owner after the save but before publication" do
+      saved = Queue.new
+      release = Queue.new
+      received = Queue.new
+      allow_any_instance_of(Phronomy::Agent::ExecutionOutcomeCommitter)
+        .to receive(:commit_outcome).and_wrap_original do |write, operation, **options|
+          outcome = write.call(operation, **options)
+          if outcome.type == :suspended
+            saved << outcome.execution.execution_id
+            release.pop
+          end
+          outcome
+        end
+      allow_any_instance_of(Phronomy::Agent::ExecutionCancellation)
+        .to receive(:deliver_on_event_loop).and_wrap_original do |deliver, command|
+          deliver.call(command)
+          received << command.execution_id
+        end
+
+      token = Phronomy::Concurrency::CancellationToken.new
+      original = agent.invoke_async("Please use the approval tool", config: {cancellation_token: token})
+      id = Timeout.timeout(5) { saved.pop }
+      expect(agent.cancel_async(id).wait_result(timeout: 5).cancellation_requested).to be(true)
+      expect(Timeout.timeout(5) { received.pop }).to eq(id)
+      release << true
+      expect { original.wait_result(timeout: 5) }.to raise_error(Phronomy::CancellationError)
+      expect(approvals).to be_empty
+      expect(agent.persistence.executions.load(id).status).to eq(:cancelled)
+    ensure
+      release << true
+    end
+
     it "keeps invoke_async pending while the execution is durably suspended" do
       task = agent.invoke_async("Please use the approval tool")
       request = approvals.pop
@@ -89,6 +126,28 @@ RSpec.describe "Group 30: Approval Resume", :integration do
       expect(request.execution_id).not_to be_empty
       expect(agent.persistence.executions.load(request.execution_id).status)
         .to eq(:suspended)
+    end
+
+    it "finds the suspended owner and leaves the Runtime unset after reset" do
+      task = agent.invoke_async("Please use the approval tool")
+      request = approvals.pop(timeout: 5)
+      id = request.execution_id
+      expect(agent_class.get(agent.agent_id)).to equal(agent)
+      expect(agent_class.live_for_execution(id)).to equal(agent)
+      expect(Phronomy::Agent::ExecutionEnvironment.existing.existing_registry)
+        .to equal(agent.__execution_environment.registry)
+
+      agent.approve_async(id, approval_request_id: request.id, approved: true).wait_result(timeout: 5)
+      expect(task.wait_result(timeout: 5).fetch(:execution_id)).to eq(id)
+      expect(Phronomy.reset_runtime!).to be_clean
+
+      expect(agent_class.get(agent.agent_id)).to be_nil
+      expect(agent_class.reconcile_identity(agent.agent_id, persistence: agent.persistence)).to be_nil
+      expect { agent_class.live_for_execution(id) }.to raise_error(Phronomy::ExecutionRehydrationRequiredError)
+      expect(Phronomy::Runtime.default_if_initialized_for_test).to be_nil
+
+      restored = agent_class.load(agent.agent_id, persistence: agent.persistence)
+      expect(agent_class.get(agent.agent_id)).to equal(restored)
     end
 
     it "settles original and approval Tasks with the same terminal execution" do

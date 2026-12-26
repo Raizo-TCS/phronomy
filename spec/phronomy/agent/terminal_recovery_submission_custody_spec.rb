@@ -47,7 +47,7 @@ RSpec.describe "Agent readback and captured-save submission custody" do
       configuration.llm_adapter = adapter
     end
     @runtime = Phronomy::Runtime.instance
-    @registry = Phronomy::Agent::ExecutionRegistry.for(@runtime.event_loop)
+    @registry = Phronomy::Agent::EngineEnvironment.new(runtime: @runtime).registry
     @store = Phronomy::PersistenceComposition.in_memory.agent
     agent_class = Class.new(Phronomy::Agent::Base) do
       agent_definition id: "recovery-submission-custody", version: 1

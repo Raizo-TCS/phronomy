@@ -85,14 +85,14 @@ RSpec.describe Phronomy::Invocation do
     expect(started).to be_empty
   end
 
-  it "delegates only positions, scope and control data to a start-only runner" do
-    runner = Object.new
-    runner.define_singleton_method(:start) do |scope:, max_concurrency:, deadline:, cancellation_token:, &starter|
+  it "passes only positions, scope and control data to the runner's start operation" do
+    runner = instance_double(Phronomy::InvocationRunner, backend: double("unused backend"))
+    allow(runner).to receive(:start) do |scope:, max_concurrency:, deadline:, cancellation_token:, &starter|
       raise "invalid controls" if deadline || cancellation_token.cancelled? || max_concurrency != 1
       scope.count.times.reverse_each { |index| scope.record([index], starter.call(index)) }
       Phronomy::AsyncResult.completed(scope.close)
     end
-    allow(Phronomy::Execution).to receive(:runner).and_return(runner)
+    allow(Phronomy::InvocationRunner).to receive(:current).and_return(runner)
     calls = []
     records = described_class.compose(%w[a b], max_concurrency: 1) do |item, inv|
       calls << item
@@ -115,7 +115,7 @@ RSpec.describe Phronomy::Invocation do
       pending << -> { handle.complete(work.call) }
       handle
     end
-    allow(Phronomy::Execution).to receive(:backend).and_return(backend)
+    allow(Phronomy::RuntimeExecutionBackend).to receive(:new).and_return(backend)
     calls = []
     one = described_class.run_async { calls << 1 }
     batch = described_class.run_async([2]) { |n| calls << n }
@@ -125,6 +125,47 @@ RSpec.describe Phronomy::Invocation do
     releases.each(&:call)
     [one, batch, jobs].each { |handle| handle.wait_result(timeout: 3) }
     expect(calls).to contain_exactly(1, 2, 3)
+  end
+
+  it "selects one destination for a single job and both incoming deadlines without opening a parent" do
+    context = Phronomy::InvocationContext.new(deadline: Phronomy::Concurrency::Deadline.in(60))
+    token = Phronomy::Concurrency::CancellationToken.timeout_after(90)
+    timers = []
+    destination = double("destination")
+    allow(destination).to receive(:after) do |_, &callback|
+      timers << callback
+      -> { timers.delete(callback) }
+    end
+    accepted = result.deferred
+    allow(destination).to receive(:submit).and_return(accepted)
+    expect(Phronomy::Execution).to receive(:backend).once.and_return(destination)
+    expect(Phronomy::InvocationRunner).not_to receive(:new)
+
+    task = described_class.run_async(invocation_context: context, cancellation_token: token) { :value }
+    expect(task).to equal(accepted)
+    expect(timers.size).to eq(2)
+    accepted.complete(:value)
+    expect(timers).to be_empty
+  end
+
+  it "selects once before subscribing to the parent's deadlines and submitting the batch" do
+    runtime = Phronomy::Runtime.instance
+    context = Phronomy::InvocationContext.new(deadline: Phronomy::Concurrency::Deadline.in(60))
+    token = Phronomy::Concurrency::CancellationToken.timeout_after(90)
+    expect(Phronomy::Runtime).to receive(:instance).once.and_return(runtime)
+
+    batch = described_class.run_async([1, 2], timeout: 30, invocation_context: context,
+      cancellation_token: token) { |n| n + 1 }
+    expect(batch.wait_result(timeout: 5).map(&:value)).to eq([2, 3])
+  end
+
+  it "rejects a late child without registering a deadline on a new destination" do
+    retained = described_class.compose { |invocation| result.completed(invocation) }
+    token = Phronomy::Concurrency::CancellationToken.timeout_after(60)
+    expect(Phronomy::Execution).not_to receive(:backend)
+    expect {
+      retained.start_child(cancellation_token: token) { raise "unexpected child" }
+    }.to raise_error(Phronomy::CancellationError)
   end
 
   it "removes the old public entry points" do

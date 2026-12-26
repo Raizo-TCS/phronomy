@@ -18,9 +18,12 @@ gem "rbs", "~> 4.1.0", require: false
 # Property-based testing
 gem "rantly", "~> 2.0"
 
-# Code coverage with branch tracking
-gem "simplecov", require: false
-gem "simplecov-lcov", require: false
+# Patched SimpleCov releases require Ruby 3.3 or newer. The regular test
+# suite and dependency audit also run on Ruby 3.2 without coverage.
+if Gem.ruby_version >= Gem::Version.new("3.3")
+  gem "simplecov", ">= 1.3.3", require: false
+  gem "simplecov-lcov", require: false
+end
 
 gem "webrick", "~> 1.8"
 gem "ostruct"  # removed from Ruby stdlib in Ruby 3.5+ / JRuby 10 (Ruby 4.0)

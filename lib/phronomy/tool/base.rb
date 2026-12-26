@@ -426,9 +426,10 @@ module Phronomy
           tool: self,
           args: args,
           cancellation_token: cancellation_token,
-          config: config,
           synchronous_call: Operation.synchronous_delegate(self)
-        )
+        ) do |work|
+          Phronomy::Execution.submit(admission: :immediate, cancellation_token: cancellation_token, &work)
+        end
       end
 
       def requires_approval

@@ -192,18 +192,18 @@ RSpec.describe "Recovery Persistence I/O boundary (ADR-014/024; F1/F4)" do
     entered, release = block_read(restored, :fetch)
     resolution = resolve_output(loaded, event)
     Timeout.timeout(3) { entered.pop }
-    event_loop = Phronomy::Runtime.instance.event_loop
+    control_receiver = Phronomy::Agent::ExecutionEnvironment.current.receiver
     applied = Phronomy::AsyncResult.deferred(name: "replace-recovery-state")
     # Model a newer lifecycle update while the old worker is materializing.
     handler = Object.new
     handler.define_singleton_method(:deliver_on_event_loop) do |_command|
-      state = Phronomy::Agent::ExecutionRegistry.for(event_loop).agent_execution_state(event.fetch(:execution_id))
-      Phronomy::Agent::ExecutionRegistry.for(event_loop).replace_agent_execution(state.execution_id,
+      state = control_receiver.registry.agent_execution_state(event.fetch(:execution_id))
+      control_receiver.registry.replace_agent_execution(state.execution_id,
         execution: state.execution.with(metadata: state.execution.metadata.merge("newer_live_state" => true)))
       applied.complete(true)
     end
     command = Struct.new(:coordinator).new(handler)
-    Phronomy::Agent::ExecutionRegistry.for(event_loop).post(command, completion: applied)
+    control_receiver.post(command, completion: applied)
     applied.wait_result(timeout: 3)
     release << true
     expect { resolution.wait_result(timeout: 3) }
@@ -253,7 +253,7 @@ RSpec.describe "Recovery Persistence I/O boundary (ADR-014/024; F1/F4)" do
       restored_request = Timeout.timeout(3) { approvals.pop }
       expect(restored_request.id).to eq(request.id)
       expect(calls).to eq(0)
-      owner = Phronomy::Agent::ExecutionRegistry.existing_for(Phronomy::Runtime.instance)
+      owner = Phronomy::Agent::ExecutionEnvironment.current.existing_registry
         .agent_execution_owner(request.execution_id)
       commit = owner.coordinator.instance_variable_get(:@approval_resume_commit)
       committed_snapshots = Queue.new
