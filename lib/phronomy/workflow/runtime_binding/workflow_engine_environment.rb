@@ -10,7 +10,7 @@ module Phronomy
     def initialize(runtime: Phronomy::Runtime.instance, receivers: Phronomy::EventLoopReceiver::Registry.new(runtime: runtime))
       @receivers = receivers
       @runtime = runtime
-      @submitter = Phronomy::ExecutionBinding.new(runtime: runtime)
+      @submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime)
     end
 
     def receiver

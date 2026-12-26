@@ -4,7 +4,7 @@
 Phronomy::Concurrency::WorkerInputRestricted = Phronomy::ManagedObject
 
 Phronomy::Execution.backend_provider = lambda {
-  Phronomy::ExecutionBinding.new(runtime: Phronomy::Runtime.instance)
+  Phronomy::RuntimeExecutionBackend.new(runtime: Phronomy::Runtime.instance)
 }
 
 # Select once per parent, before installing controls. Session creation and
@@ -14,7 +14,7 @@ Phronomy::InvocationRunner.provider = lambda {
   # An admitted parent can start during shutdown grace, after the ordinary
   # submission backend has stopped accepting new timer requests.
   after = ->(seconds, &callback) { runtime.__timer_queue.after(seconds, &callback) }
-  backend = Phronomy::ExecutionBinding.new(runtime: runtime)
+  backend = Phronomy::RuntimeExecutionBackend.new(runtime: runtime)
   Phronomy::InvocationRunner.new(backend: backend, after: after) do |**definition|
     Phronomy::FSMSession.new(**definition, event_loop: runtime.event_loop)
   end
@@ -35,7 +35,7 @@ end
 
 Phronomy::Tracing::Automatic.finish_submission = lambda { |&operation|
   runtime = Phronomy::Runtime.instance
-  submitter = Phronomy::ExecutionBinding.new(runtime: runtime,
+  submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime,
     pool_provider: -> { runtime.pool(:automatic_tracing, size: 1, queue_size: 100) })
   Phronomy::Execution.submit(submitter: submitter, admission: :immediate, &operation)
 }
@@ -46,7 +46,7 @@ Phronomy::Tools::McpTransportRegistry.provider = lambda {
   runtime = Phronomy::Runtime.instance
   key = Phronomy::Tools::McpTransportRegistry
   runtime.__shutdown_participant(key: key) || begin
-    submitter = Phronomy::ExecutionBinding.new(runtime: runtime,
+    submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime,
       pool_provider: -> { runtime.pool(:mcp_cleanup, size: 2, queue_size: 100) })
     participant = key.new { |&operation|
       Phronomy::Execution.submit(submitter: submitter, admission: :immediate, &operation)

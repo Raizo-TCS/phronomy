@@ -4,7 +4,7 @@ module Phronomy
   # Implements the Execution submission and timer contracts for a selected
   # Runtime. Pools remain lazy and are resolved when work is submitted.
   # @api private
-  class ExecutionBinding
+  class RuntimeExecutionBackend
     ON_FULL = {wait: :wait, immediate: :raise, wait_up_to: :timeout}.freeze
 
     def initialize(runtime:, pool_provider: nil)

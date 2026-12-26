@@ -362,7 +362,7 @@ scope and remaining work. See [the implementation report](../../docs/architectur
 G58 now owns `execution/` (M76) and `execution/concurrency/` (M77).
 The former `execution_contract/` and `execution_services/` directories are removed.
 AsyncResult composition, controls and waiting use shared rules in this framework.
-Pool/runtime/timer access belongs to `engine/execution_binding.rb`, installed
+Pool/runtime/timer access belongs to `engine/runtime_execution_backend.rb`, installed
 lazily by composition through the Execution backend protocol. Creating or
 observing a settled result does not instantiate Runtime. Input tracing is
 owned by `Tracing::Observation`. FSM-only values and receiver protocols belong

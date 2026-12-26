@@ -246,7 +246,7 @@ RSpec.describe "Group 37: OffloadPool boundary", :integration do
 
   it "separates dedicated admission from Blocking's default destination" do
     runtime = Phronomy::Runtime.instance
-    submitter = Phronomy::ExecutionBinding.new(runtime: runtime,
+    submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime,
       pool_provider: -> { runtime.pool(:isolated_test, size: 1, queue_size: 1) })
     started = Queue.new
     release = Queue.new

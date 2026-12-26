@@ -12,7 +12,7 @@ module Phronomy
         @receivers = receivers
         @runtime = runtime
         @phase_reader = ->(session) { session.current_state }
-        @submitter = Phronomy::ExecutionBinding.new(runtime: runtime)
+        @submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime)
       end
 
       def receiver = @receivers.fetch_or_register(EngineReceiver)
@@ -42,7 +42,7 @@ module Phronomy
 
       # Tool::Operation's public submitter protocol still uses on_full.
       def submit(on_full: nil, **options, &operation)
-        options[:admission] = Phronomy::ExecutionBinding::ON_FULL.key(on_full) || :wait if on_full
+        options[:admission] = Phronomy::RuntimeExecutionBackend::ON_FULL.key(on_full) || :wait if on_full
         @submitter.submit(**options, &operation)
       end
 

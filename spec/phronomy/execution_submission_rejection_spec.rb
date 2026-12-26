@@ -164,6 +164,6 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
     runtime = Object.new
     environment = Phronomy::Agent::EngineEnvironment.new(runtime: runtime)
     expect(environment.supports_submission_rejection?).to be(true)
-    expect(Phronomy::ExecutionBinding.new(runtime: runtime).supports_submission_rejection?).to be(true)
+    expect(Phronomy::RuntimeExecutionBackend.new(runtime: runtime).supports_submission_rejection?).to be(true)
   end
 end

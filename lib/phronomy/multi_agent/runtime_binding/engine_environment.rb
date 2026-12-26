@@ -8,7 +8,7 @@ module Phronomy
     class EngineEnvironment < ExecutionEnvironment
       def initialize(runtime: Phronomy::Runtime.instance)
         @runtime = runtime
-        @submitter = Phronomy::ExecutionBinding.new(runtime: runtime)
+        @submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime)
       end
 
       def admissions

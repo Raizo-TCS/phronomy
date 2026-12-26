@@ -115,7 +115,7 @@ RSpec.describe Phronomy::Invocation do
       pending << -> { handle.complete(work.call) }
       handle
     end
-    allow(Phronomy::ExecutionBinding).to receive(:new).and_return(backend)
+    allow(Phronomy::RuntimeExecutionBackend).to receive(:new).and_return(backend)
     calls = []
     one = described_class.run_async { calls << 1 }
     batch = described_class.run_async([2]) { |n| calls << n }
