@@ -71,6 +71,40 @@ RSpec.describe "Multi-Agent Handoff", :integration do
     expect(result.keys.grep(/phronomy_handoff/)).to be_empty
   end
 
+  it "delivers a Handoff with nullable selections without executing a Tool" do
+    source = build_agent("handoff-null-source", "Triage agent")
+    target = build_agent("handoff-null-target", "Billing agent")
+    edge = Phronomy::MultiAgent::Handoff.new(source_agent: source, target_agent: target)
+    name = Phronomy::MultiAgent::HandoffCapabilityFactory.build(edge).tool_name
+    recorder = LLMStub.activate(responses: [
+      LLMStub.tool_call_response(name,
+        {responsibility: "Inspect the duplicate charge", include_history: nil, include_knowledge: false}),
+      "Reviewed."
+    ])
+    runner = Phronomy::MultiAgent::HandoffRunner.new(persistence: stores.multi_agent,
+      main_agent: source, handoffs: [edge])
+
+    result = runner.invoke("I was charged twice.")
+
+    expect(result[:agent]).to equal(target)
+    expect(recorder.calls.size).to eq(2)
+    expect(recorder.last_messages.map { |message| message["role"] }).not_to include("tool")
+    expect(recorder.last_messages.to_s).to include("Inspect the duplicate charge", "I was charged twice.")
+  end
+
+  it "rejects a non-string responsibility without invoking the target" do
+    source = build_agent("handoff-invalid-source", "Triage agent")
+    target = build_agent("handoff-invalid-target", "Billing agent")
+    edge = Phronomy::MultiAgent::Handoff.new(source_agent: source, target_agent: target)
+    name = Phronomy::MultiAgent::HandoffCapabilityFactory.build(edge).tool_name
+    recorder = LLMStub.activate(responses: [LLMStub.tool_call_response(name, {responsibility: 42}), "Unexpected."])
+    runner = Phronomy::MultiAgent::HandoffRunner.new(persistence: stores.multi_agent,
+      main_agent: source, handoffs: [edge])
+
+    expect { runner.invoke("Review my bill.") }.to raise_error(Phronomy::HandoffError)
+    expect(recorder.calls.size).to eq(1)
+  end
+
   it "supports A to B to C semantic Handoffs in one user turn" do
     a = build_agent("cg05-multihop-a", "Entry agent")
     b = build_agent("cg05-multihop-b", "Intermediate agent")

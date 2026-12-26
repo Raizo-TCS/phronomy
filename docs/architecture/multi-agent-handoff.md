@@ -60,6 +60,11 @@ Phronomy intercepts the Provider Tool Call into a typed private
 `Agent::ControlRequest`. It does not execute an ordinary `ToolInvocation` or emit a
 sentinel Tool result.
 
+The Handoff binding validates the arguments against the generated Tool schema
+before applying the edge policy. A responsibility must be a nonblank string.
+An omitted or null selectable flag uses the policy default. An explicit
+`false` excludes that category even when the default is to include it.
+
 ## 4. Handoff Policy
 
 `HandoffPolicy` controls what material from the effective finalized Source
