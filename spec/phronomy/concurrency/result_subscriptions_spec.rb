@@ -51,7 +51,7 @@ RSpec.describe Phronomy::Concurrency::ResultSubscriptions do
   it "does not promote an expired deadline to explicit cancellation" do
     expired = Phronomy::Concurrency::CancellationToken.timeout_after(-1)
     calls = []
-    expect(Phronomy::Execution).not_to receive(:after)
+    expect(Phronomy::ExecutionDestination).not_to receive(:after)
     subscriptions.explicit_cancellation(expired) { calls << :cancelled }
     expect(expired).to be_cancelled
     expect(calls).to be_empty

@@ -1,0 +1,15 @@
+module Phronomy
+  module Concurrency
+    class ResultSubscriptions
+      def add: () { () -> untyped } -> untyped
+      def close: () -> untyped
+    end
+
+    class Subscriptions < ResultSubscriptions
+      @timers: _ExecutionTimers
+      def initialize: (?timers: _ExecutionTimers?) -> void
+      def cancellation: (CancellationToken?) { () -> void } -> untyped
+      def after: (Numeric seconds) { () -> void } -> untyped
+    end
+  end
+end

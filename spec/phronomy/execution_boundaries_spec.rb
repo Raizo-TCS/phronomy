@@ -164,6 +164,35 @@ RSpec.describe Phronomy::WaitPolicy do
 end
 
 RSpec.describe Phronomy::ExecutionControls do
+  it "registers a deadline without going back through the submission API" do
+    context = Phronomy::InvocationContext.new(deadline: Phronomy::Concurrency::Deadline.in(60))
+    expect(Phronomy::Execution).not_to receive(:after)
+    timers = Phronomy::Runtime.instance.timer_queue
+    before = timers.pending_count
+    controls = described_class.new(context: context, cancellation_token: nil)
+    expect(timers.pending_count).to eq(before + 1)
+    controls.close
+    expect(timers.pending_count).to eq(before)
+  ensure
+    controls&.close
+  end
+
+  it "uses only the supplied timer and releases it once even if it fires during registration" do
+    context = Phronomy::InvocationContext.new(deadline: Phronomy::Concurrency::Deadline.in(60))
+    timers = double("timers")
+    releases = 0
+    expect(timers).to receive(:after).once do |seconds, &callback|
+      expect(seconds).to be_positive
+      callback.call
+      -> { releases += 1 }
+    end
+    expect(Phronomy::Runtime).not_to receive(:instance)
+    controls = described_class.new(context: context, cancellation_token: nil, timers: timers)
+    expect(controls.token).to be_cancelled
+    2.times { controls.close }
+    expect(releases).to eq(1)
+  end
+
   [true, false].each do |track|
     it "returns the bound result and honors track_completion: #{track}" do
       token = Phronomy::Concurrency::CancellationToken.new

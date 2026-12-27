@@ -21,7 +21,7 @@ RSpec.describe Phronomy::Execution, "optional submission refusal evidence" do
   end
 
   def with_backend(backend)
-    previous = described_class.instance_variable_get(:@backend_provider)
+    previous = Phronomy::ExecutionDestination.provider
     described_class.backend_provider = -> { backend }
     yield
   ensure

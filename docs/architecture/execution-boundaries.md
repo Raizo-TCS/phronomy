@@ -19,6 +19,27 @@ arrows. These cases distinguish shared contracts from executable machinery.
 | Agent and Workflow runners / execution registries | Runtime, FSM session and control delivery | Framework connection and single-writer ownership; retain these explicit dependencies |
 | Engine worker pool | AsyncResult and execution errors | Produces shared results using the contracts defined by Execution |
 
+## Deadline registration
+
+`ExecutionControls` and `Concurrency::Subscriptions` need only the
+`_ExecutionTimers` contract. They register a callback with `after` and keep
+the removal callback it returns. Engine owns the timer queue and delivers
+notifications. Runtime composition installs the default destination provider.
+
+- `Execution.submit_blocking` selects one destination for both the operation
+  and its deadline. A change to the default during registration cannot move
+  the operation to another destination.
+- A standalone subscription uses the supplied timer. Without one, it calls
+  `ExecutionDestination.after` only when it needs to register a future deadline.
+  An expired deadline triggers the callback immediately.
+
+For example, if a subscription registers on Runtime A and the default changes
+to Runtime B, closing the subscription still removes the timer from A.
+`Execution.after` delegates to the same default provider. Subscriptions do
+not call back into the submission API.
+
+## Dependency checks
+
 The full dependency graph still includes references through shared error classes,
 markers and RBS. Moving their source owners changes the interpretation of the
 old Engine fan-in; it does not remove their actual use. The architecture gate

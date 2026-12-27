@@ -79,7 +79,7 @@ RSpec.describe Phronomy::Tools::Mcp, "connection lifecycle" do
 
   it "keeps the bridge explicit-only and does not promote an elapsed deadline" do
     expired = Phronomy::Concurrency::CancellationToken.timeout_after(-1)
-    expect(Phronomy::Execution).not_to receive(:after)
+    expect(Phronomy::ExecutionDestination).not_to receive(:after)
     allow(client).to receive(:call_tool) do |**options|
       expect(options.fetch(:cancellation)).not_to be_cancelled
       response

@@ -183,7 +183,7 @@ RSpec.describe "Agent Tool invocation configuration" do
     it "preserves a public InvocationContext deadline across the fresh-child boundary" do
       responses.replace([child_call, response("unused child response")])
       deadline_callbacks = []
-      allow(Phronomy::Execution).to receive(:after).and_wrap_original do |original, seconds, &callback|
+      allow(Phronomy::ExecutionDestination).to receive(:after).and_wrap_original do |original, seconds, &callback|
         deadline_callbacks << callback if seconds > 20 && seconds <= 30
         original.call(seconds, &callback)
       end
