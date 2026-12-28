@@ -1,11 +1,15 @@
 # frozen_string_literal: true
 
 module Phronomy
-  module Storage
-    # Shared record-envelope and scalar validation; domain schemas live with their domains.
+  class Persistence
+    # Common envelope and field validation. Callers define each payload.
     # @api private
     module RecordCodec
       private
+
+      def stored_version(record)
+        record.format_version if record.respond_to?(:format_version)
+      end
 
       def current_payload!(record, record_type:, format_version:, keys:, label:)
         unless record.is_a?(Phronomy::Storage::DurableRecord)
@@ -169,6 +173,7 @@ module Phronomy
       end
 
       def serialization_error(prefix, error)
+        raise error if Phronomy::Storage::SerializationError === error
         raise Phronomy::Storage::SerializationError,
           "#{prefix}: #{error.class}: #{error.message}"
       end

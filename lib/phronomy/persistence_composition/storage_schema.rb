@@ -5,8 +5,11 @@ module Phronomy
     # One composition catalog, supplied to a neutral storage driver.
     # @api private
     module StorageSchema
-      def self.validate!(view)
-        resources.each { |resource| view.public_send(resource.kind, resource) }
+      def self.validate!(backend, required: resources)
+        Phronomy::Persistence::StorageBoundary.call do
+          view = backend.view
+          required.each { |resource| view.public_send(resource.kind, resource) }
+        end
       end
 
       def self.resources

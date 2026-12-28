@@ -19,6 +19,7 @@ module Phronomy
         @coordinator, @record_adapter = coordinator, records
         @execution_evidence_identity = Object.new.freeze
         @records = coordinator.bind(records)
+        @identity_receipts = IdentityReceipts.available?(coordinator)
         @contents = @records.contents
         @agents = @records.agents
         @journals = @records.journals
@@ -40,7 +41,7 @@ module Phronomy
 
       # @api private
       def identity_receipts?
-        coordinator.backend.resources.key?("agent.identity_receipts")
+        @identity_receipts
       end
 
       # Authoritative presence only. Failed reads propagate, never mean absent.

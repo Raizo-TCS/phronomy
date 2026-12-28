@@ -6,14 +6,15 @@ module Phronomy
       # Owns Team root encoding and validates returned storage metadata.
       # @api private
       class TeamRepository
-        def initialize(view) = @view = view
+        def initialize(view)
+          @records = Phronomy::Persistence::VersionedRecords.new(view, StorageSchema::ROOTS)
+        end
 
         def create(root)
           Phronomy::Persistence::StorageBoundary.call do
             record = Codec.encode_team_root(root)
-            @view.atomic do |bound|
-              entry = bound.records(Phronomy::MultiAgent::Persistence::StorageSchema::ROOTS).insert(key: root.team_id.to_s,
-                revision: Integer(root.team_revision), attributes: {}, record: record)
+            @records.save(key: root.team_id.to_s,
+              revision: Integer(root.team_revision), record: record) do |entry|
               decode(entry, root.team_id, revision: root.team_revision)
             end
           end
@@ -21,11 +22,10 @@ module Phronomy
 
         def load(team_id)
           Phronomy::Persistence::StorageBoundary.call do
-            value = @view.atomic do |bound|
-              entry = bound.records(Phronomy::MultiAgent::Persistence::StorageSchema::ROOTS).read(team_id.to_s)
-              entry && decode(entry, team_id)
+            value = @records.load(team_id.to_s) do |entry|
+              decode(entry, team_id)
             end
-            value || raise(Phronomy::Storage::NotFoundError, "Team not found: #{team_id}")
+            value || Phronomy::Persistence::StorageBoundary.missing!("Team not found: #{team_id}")
           end
         end
 
@@ -33,14 +33,13 @@ module Phronomy
           Phronomy::Persistence::StorageBoundary.call do
             expected = Integer(expected_revision)
             revision = Integer(root.team_revision)
-            raise Phronomy::Storage::ConflictError, "root save must advance revision exactly once" unless revision == expected + 1
+            Phronomy::Persistence::StorageBoundary.conflict!("root save must advance revision exactly once") unless revision == expected + 1
             unless root.team_id.to_s == team_id.to_s
-              raise Phronomy::Storage::SerializationError, "Team root identity mismatch"
+              Phronomy::Persistence::StorageBoundary.invalid!("Team root identity mismatch")
             end
             record = Codec.encode_team_root(root)
-            @view.atomic do |bound|
-              entry = bound.records(Phronomy::MultiAgent::Persistence::StorageSchema::ROOTS).replace(key: team_id.to_s,
-                expected_revision: expected, next_revision: revision, attributes: {}, record: record)
+            @records.save(key: team_id.to_s,
+              expected: expected, revision: revision, record: record) do |entry|
               decode(entry, team_id, revision: revision)
             end
           end
@@ -48,7 +47,7 @@ module Phronomy
 
         def delete(team_id)
           Phronomy::Persistence::StorageBoundary.call do
-            @view.records(Phronomy::MultiAgent::Persistence::StorageSchema::ROOTS).delete(key: team_id.to_s)
+            @records.remove(team_id.to_s)
           end
         end
 
@@ -59,7 +58,7 @@ module Phronomy
           valid = entry.key == team_id.to_s && root.team_id == entry.key &&
             root.team_revision == entry.revision && (!revision || revision == entry.revision)
           unless valid
-            raise Phronomy::Storage::SerializationError, "backend returned another Team identity/revision"
+            Phronomy::Persistence::StorageBoundary.invalid!("backend returned another Team identity/revision")
           end
           root
         end

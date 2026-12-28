@@ -7,6 +7,10 @@ module Phronomy
     # translates known Storage failures without selecting a physical backend.
     # @api private
     class ContentRepository < Phronomy::ContentStore::Base
+      def self.for(view)
+        new(Phronomy::ContentStore::StoredContents.new(view))
+      end
+
       def initialize(store)
         @store = store
       end

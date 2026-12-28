@@ -1,5 +1,9 @@
 # r8 unit 3: Persistence ownership and Team/Agent operations
 
+For the current split between domain adapters, Persistence and Storage, see
+[ADR-070](../decisions/070-persistence-storage-isolation.md). The candidate
+below records the original allocation of physical schemas and guards.
+
 This is a candidate based on core `a82974a7fd2360a13af71831a0c3ddc75942fae3`
 and examples `70b7244c9f6542062849869a7106c5a627868a80`. It implements P01 and
 removes concrete adapter selection from the unit 2 admission framework. P04 is

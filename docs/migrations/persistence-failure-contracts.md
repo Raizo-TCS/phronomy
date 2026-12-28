@@ -5,9 +5,12 @@ Persistence operations. Apply it together with application rescue-clause updates
 there is no compatibility alias. Public method arguments, return values and
 backend SPI 2 do not change.
 
+The current [persistence boundary](../decisions/070-persistence-storage-isolation.md)
+also maps transaction failures. This guide includes that existing behavior.
+
 ## Application and domain repository callers
 
-For calls through `Persistence`, its eight repositories, Agent, Team and Workflow,
+For calls through `Persistence`, Agent, MultiAgent and Workflow repositories,
 use the upper contract:
 
 | Previous category | New category |
@@ -16,12 +19,13 @@ use the upper contract:
 | `Phronomy::Storage::NotFoundError` | `Phronomy::Persistence::NotFoundError` |
 | `Phronomy::Storage::SerializationError` | `Phronomy::Persistence::SerializationError` |
 | `Phronomy::Storage::UnsupportedBackendError` | `Phronomy::Persistence::UnsupportedBackendError` |
+| `Phronomy::Storage::TransactionError` | `Phronomy::Persistence::TransactionError` |
 
-For example:
+For example, an Agent store can handle missing roots as follows.
 
 ```ruby
 begin
-  root = persistence.agents.load(agent_id)
+  root = stores.agent.agents.load(agent_id)
 rescue Phronomy::Persistence::NotFoundError => error
   # Handle the missing domain object here.
   logger.info(error.message)
@@ -45,7 +49,7 @@ Do **not** globally replace Storage exception names in driver implementations or
 raw `Storage::Backend`/View/Records/Streams/Blobs callers. Those interfaces still
 raise Storage errors. The raw `persistence.backend` accessor exposes that same
 backend. Direct `ContentStore::StoredContents` use also retains its raw failure
-surface; `persistence.contents` applies the upper translation boundary.
+surface; `stores.agent.contents` applies the upper translation boundary.
 
 Core domain repository conformance examples now expect Persistence errors. Raw
 Storage conformance examples continue to expect Storage errors. Tests which
@@ -54,8 +58,8 @@ tests mocking an already translated repository should inject Persistence errors.
 
 ## Commit uncertainty and saved data
 
-Only the four listed categories are translated. Unknown driver/transport errors,
-including IOError, and Storage::TransactionError pass through as the same object.
+Only the five listed categories are translated. Unknown driver and transport
+errors, including IOError, pass through as the same object.
 ContentStore::IntegrityError and existing domain errors also retain identity.
 Do not classify every Persistence::Error as a known rollback, and do not add a
 retry for a lost commit acknowledgement. Existing admission, transaction scope,

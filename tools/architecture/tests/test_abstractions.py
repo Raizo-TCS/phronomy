@@ -10,6 +10,25 @@ from find_dependency_triangles import analyze, write_report
 
 
 class AbstractionTests(unittest.TestCase):
+    def test_persistence_participants_must_not_open_the_backend_or_use_the_view(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            for domain in ('agent', 'multi_agent', 'workflow'):
+                path = repo / 'lib/phronomy' / domain / 'persistence/adapter.rb'
+                path.parent.mkdir(parents=True)
+                path.write_text("""coordinator.backend.resources.key?("example")
+@coordinator.public_send(:backend)
+view.records(collection)
+@view.send(:streams, collection)
+view.atomic { work }
+coordinator.atomic { work }
+Phronomy::Persistence::VersionedRecords.new(view, collection)
+""")
+            found = violations(repo)
+            self.assertEqual({'domain-uses-storage-handle'}, {v['kind'] for v in found})
+            self.assertEqual([1, 2, 3, 4, 5] * 3, [v['line'] for v in found])
+
+
     def test_agent_tool_uses_supplied_defaults_instead_of_run_once_composition(self):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)

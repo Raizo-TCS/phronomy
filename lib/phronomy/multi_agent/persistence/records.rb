@@ -3,14 +3,14 @@
 module Phronomy
   module MultiAgent
     module Persistence
-      # Storage implementation of Team's own record operations.
+      # Transaction participant for Team's own record operations.
       # @api private
       class Records
         attr_reader :contents, :teams, :team_executions, :handoff_states
 
         def initialize(view)
           @view = view
-          @contents = Phronomy::Persistence::ContentRepository.new(Phronomy::ContentStore::StoredContents.new(view))
+          @contents = Phronomy::Persistence::ContentRepository.for(view)
           @teams = TeamRepository.new(view)
           @team_executions = TeamExecutionRepository.new(view)
           @handoff_states = HandoffStateRepository.new(view)
@@ -18,7 +18,7 @@ module Phronomy
 
         def guard_team!(team_id)
           Phronomy::Persistence::StorageBoundary.call do
-            @view.check!(guards: [Phronomy::Storage::GuardRef.new(resource: Phronomy::MultiAgent::Persistence::StorageSchema::ROOTS, key: team_id)], conditions: [])
+            Phronomy::Persistence::VersionedRecords.lock(@view, StorageSchema::ROOTS, team_id)
           end
         end
       end

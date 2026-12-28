@@ -42,6 +42,49 @@ RSpec.describe "Multi-Agent Handoff", :integration do
     expect(result[:agent]).to equal(main)
   end
 
+  context "with a contract-only backend" do
+    let(:composition) { Phronomy::PersistenceComposition }
+    let(:backend) { ContractOnlyBackend.new(composition.resources + [composition.identity_receipt_resource]) }
+    let(:stores) { composition.build(backend: backend) }
+
+    it "restores an Agent from the standalone catalog to run it with the full set of stores" do
+      standalone = composition.agent(backend: backend)
+      agent = build_agent("shared-identity", "Triage", persistence: standalone)
+      id = agent.agent_id
+      agent.unload!
+
+      restored = agent.class.load(id, persistence: stores.agent)
+      LLMStub.activate(responses: ["Ready."])
+      runner = Phronomy::MultiAgent::HandoffRunner.new(persistence: stores.multi_agent, main_agent: restored)
+      result = runner.invoke("Check status")
+
+      expect(result[:agent]).to equal(restored)
+      expect(result[:output]).to eq("Ready.")
+      expect(standalone.executions.load(result.fetch(:execution_id)).agent_id).to eq(id)
+    end
+
+    it "runs a handoff with durable Agent identities without a backend catalog reader" do
+      source = build_agent("contract-source", "Triage", persistence: stores.agent)
+      target = build_agent("contract-target", "Billing", persistence: stores.agent)
+      edge = Phronomy::MultiAgent::Handoff.new(source_agent: source, target_agent: target)
+      name = Phronomy::MultiAgent::HandoffCapabilityFactory.build(edge).tool_name
+      LLMStub.activate(responses: [
+        LLMStub.tool_call_response(name, {responsibility: "Review this invoice"}),
+        "Invoice reviewed."
+      ])
+      runner = Phronomy::MultiAgent::HandoffRunner.new(persistence: stores.multi_agent,
+        main_agent: source, handoffs: [edge])
+      result = runner.invoke("Review my invoice")
+
+      expect(result[:agent]).to equal(target)
+      expect(result[:output]).to eq("Invoice reviewed.")
+      [source, target].each do |agent|
+        receipt = stores.agent.transaction { |records| records.identity_receipts.read(agent.agent_id) }
+        expect(receipt.kind).to eq(:create)
+      end
+    end
+  end
+
   it "transfers responsibility without a sentinel Tool result" do
     source = build_agent("cg05-source-once", "Triage agent")
     target = build_agent("cg05-target-once", "Billing agent")

@@ -24,7 +24,7 @@ RSpec.describe "Storage dependency and transaction boundary" do
       rescue Phronomy::Storage::UniqueConstraintError
       end
       abort "opaque record changed" unless backend.view.records(schema).fetch("opaque").record.payload == {"value" => 1}
-      prohibited = %w[agent multi_agent persistence engine]
+      prohibited = %w[agent multi_agent workflow persistence persistence_composition engine]
       loaded = ($LOADED_FEATURES - loaded_at_entry).select { |path| path.start_with?(directory + "/") }
       leaks = loaded.select do |path|
         relative = path.delete_prefix(directory + "/")

@@ -208,20 +208,24 @@ class ProjectTests(unittest.TestCase):
         pairs = {(p['from'], p['to']) for p in self.audit['module_pairs']}
         contract = 'lib/phronomy/persistence'
         self.assertEqual({'lib/phronomy/common', 'lib/phronomy/storage', 'lib/phronomy/content_store'}, {t for s, t in pairs if s == contract})
-        for consumer in ['agent', 'agent/execution', 'agent/handoff', 'agent/lifecycle',
-                         'agent/recovery', 'agent/recovery/recovery_coordinator',
-                         'multi_agent', 'workflow/execution']:
-            source = 'lib/phronomy/' + consumer
-            self.assertNotIn((source, 'lib/phronomy/storage'), pairs)
-            if consumer != "agent/handoff":
-                self.assertIn((source, contract), pairs)
-            else:
-                self.assertNotIn((source, contract), pairs)
-            changed = deepcopy(self.audit)
-            changed['module_pairs'].append({'from': source, 'to': 'lib/phronomy/storage',
-                                           'references': [], 'requires': [],
-                                           'rbs_references': [{'origin': 'rbs'}]})
-            self.assertFalse(refresh.check_boundaries(changed, 'storage', REPO)['passed'])
+        for name in ('agent', 'agent/execution', 'agent/lifecycle', 'agent/recovery',
+                     'agent/recovery/recovery_coordinator', 'multi_agent', 'workflow/execution',
+                     'agent/persistence', 'multi_agent/persistence', 'workflow/persistence'):
+            self.assertIn(('lib/phronomy/' + name, contract), pairs)
+        self.assertNotIn(('lib/phronomy/agent/handoff', contract), pairs)
+        domains = {'lib/phronomy/agent', 'lib/phronomy/multi_agent', 'lib/phronomy/workflow'}
+        modules = {m['directory'] for m in self.audit['modules']}
+        consumers = {m for m in modules if any(m == d or m.startswith(d + '/') for d in domains)}
+        storage = {m for m in modules if m == 'lib/phronomy/storage' or m.startswith('lib/phronomy/storage/')}
+        forbidden = {(source, target) for source in consumers for target in storage}
+        self.assertFalse(pairs & forbidden)
+        changed = deepcopy(self.audit)
+        for source, target in sorted(forbidden):
+            changed['module_pairs'].append({'from': source, 'to': target, 'references': [],
+                                           'requires': [], 'rbs_references': [{'origin': 'rbs'}]})
+        violations = refresh.check_boundaries(changed, 'storage', REPO)['violations']
+        self.assertEqual(forbidden, {tuple(v['pair']) for v in violations
+                                     if v['kind'] == 'domain-consumer-reaches-raw-storage'})
         for source, target in [(contract, 'lib/phronomy/agent'),
                                (contract, 'lib/phronomy/persistence_composition'),
                                (contract, 'lib/phronomy/workflow/persistence'),

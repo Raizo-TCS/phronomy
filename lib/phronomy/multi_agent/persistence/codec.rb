@@ -6,7 +6,7 @@ module Phronomy
       # Current-format record schemas and conversion for this domain.
       # @api private
       module Codec
-        extend Phronomy::Storage::RecordCodec
+        extend Phronomy::Persistence::RecordCodec
 
         module_function
 
@@ -14,8 +14,6 @@ module Phronomy
           payload = value.to_h
           Phronomy::MultiAgent::HandoffState.from_h(payload)
           build_record("phronomy.handoff_state", "0.2", payload)
-        rescue Phronomy::Storage::SerializationError
-          raise
         rescue => error
           serialization_error("cannot encode HandoffState", error)
         end
@@ -24,8 +22,6 @@ module Phronomy
           payload = current_payload!(record, record_type: "phronomy.handoff_state",
             format_version: "0.2", keys: Phronomy::MultiAgent::HandoffState::ATTRIBUTES, label: "HandoffState")
           Phronomy::MultiAgent::HandoffState.from_h(payload)
-        rescue Phronomy::Storage::SerializationError
-          raise
         rescue => error
           serialization_error("cannot decode HandoffState", error)
         end
@@ -34,8 +30,6 @@ module Phronomy
           payload = value.to_h
           Phronomy::MultiAgent::TeamRoot.from_h(payload)
           build_record("phronomy.team_root", "0.1", payload)
-        rescue Phronomy::Storage::SerializationError
-          raise
         rescue => error
           serialization_error("cannot encode TeamRoot", error)
         end
@@ -44,8 +38,6 @@ module Phronomy
           payload = current_payload!(record, record_type: "phronomy.team_root",
             format_version: "0.1", keys: Phronomy::MultiAgent::TeamRoot::ATTRIBUTES, label: "TeamRoot")
           Phronomy::MultiAgent::TeamRoot.from_h(payload)
-        rescue Phronomy::Storage::SerializationError
-          raise
         rescue => error
           serialization_error("cannot decode TeamRoot", error)
         end
@@ -54,8 +46,6 @@ module Phronomy
           payload = value.to_h
           Phronomy::MultiAgent::TeamExecution.from_h(payload)
           build_record("phronomy.team_execution", "0.1", payload)
-        rescue Phronomy::Storage::SerializationError
-          raise
         rescue => error
           serialization_error("cannot encode TeamExecution", error)
         end
@@ -64,8 +54,6 @@ module Phronomy
           payload = current_payload!(record, record_type: "phronomy.team_execution",
             format_version: "0.1", keys: Phronomy::MultiAgent::TeamExecution::ATTRIBUTES, label: "TeamExecution")
           Phronomy::MultiAgent::TeamExecution.from_h(payload)
-        rescue Phronomy::Storage::SerializationError
-          raise
         rescue => error
           serialization_error("cannot decode TeamExecution", error)
         end

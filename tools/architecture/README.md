@@ -426,3 +426,13 @@ selection inside the transaction framework. These targeted rules do not prove
 that the remaining legacy facade or all domain dependencies are correct.
 The existing display bands and hidden common arrows are preserved.
 See [the implementation boundaries](../../docs/architecture/r8-unit2.md).
+
+## Persistence boundaries
+
+[ADR-070](../../docs/decisions/070-persistence-storage-isolation.md) covers
+Agent, MultiAgent and Workflow, including their adapters. The graph check
+rejects direct references from any of these subtrees to any Storage subtree.
+The Ruby syntax check also recognizes selected backend and view access paths
+that need no constant reference. Passing the participation handle to a
+Persistence operation is allowed. Review dynamic calls and callback semantics
+separately, including exceptional exits and rollback.
