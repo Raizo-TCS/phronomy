@@ -5,9 +5,9 @@ module Phronomy
     # Deadline and explicit cancellation compete for the same notification.
     # @api private
     class Subscriptions < ResultSubscriptions
-      def initialize(timers: Execution)
+      def initialize(timers: nil)
         super()
-        @timers = timers
+        @timers = timers || ExecutionDestination
       end
 
       def cancellation(token, &callback)

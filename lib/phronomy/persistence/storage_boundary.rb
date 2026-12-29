@@ -2,9 +2,7 @@
 
 module Phronomy
   class Persistence
-    # Translate only the backend's existing known failure categories. Unknown
-    # transport/commit outcomes and application exceptions pass
-    # through unchanged so the operation's existing reconciliation stays in charge.
+    # Translate known failures only at the exit from a persistence operation.
     # @api private
     module StorageBoundary
       def self.call
@@ -27,6 +25,19 @@ module Phronomy
         raise mapped, cause: original
       end
       private_class_method :raise_domain_error
+
+      # Keep the original failure as the cause, including for invalid returned data.
+      def self.invalid!(message)
+        raise Storage::SerializationError, message
+      end
+
+      def self.conflict!(message)
+        raise Storage::ConflictError, message
+      end
+
+      def self.missing!(message)
+        raise Storage::NotFoundError, message
+      end
     end
   end
 end

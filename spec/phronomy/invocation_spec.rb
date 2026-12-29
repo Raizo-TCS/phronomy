@@ -138,7 +138,7 @@ RSpec.describe Phronomy::Invocation do
     end
     accepted = result.deferred
     allow(destination).to receive(:submit).and_return(accepted)
-    expect(Phronomy::Execution).to receive(:backend).once.and_return(destination)
+    expect(Phronomy::ExecutionDestination).to receive(:current).once.and_return(destination)
     expect(Phronomy::InvocationRunner).not_to receive(:new)
 
     task = described_class.run_async(invocation_context: context, cancellation_token: token) { :value }
@@ -162,7 +162,7 @@ RSpec.describe Phronomy::Invocation do
   it "rejects a late child without registering a deadline on a new destination" do
     retained = described_class.compose { |invocation| result.completed(invocation) }
     token = Phronomy::Concurrency::CancellationToken.timeout_after(60)
-    expect(Phronomy::Execution).not_to receive(:backend)
+    expect(Phronomy::ExecutionDestination).not_to receive(:current)
     expect {
       retained.start_child(cancellation_token: token) { raise "unexpected child" }
     }.to raise_error(Phronomy::CancellationError)

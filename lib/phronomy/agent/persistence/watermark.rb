@@ -6,21 +6,17 @@ module Phronomy
       # Agent revision and journal position form one guarded domain watermark.
       # @api private
       class Watermark
-        def initialize(view) = @view = view
+        def initialize(view)
+          @history = Phronomy::Persistence::History.new(view, StorageSchema::JOURNAL)
+        end
 
         def check!(agent_id:, agent_revision:, journal_position:)
           Phronomy::Persistence::StorageBoundary.call do
-            key = agent_id.to_s
-            @view.check!(guards: [Phronomy::Storage::GuardRef.new(resource: StorageSchema::ROOTS, key: key)],
-              conditions: [
-                Phronomy::Storage::Condition::RevisionIs.new(resource: StorageSchema::ROOTS,
-                  key: key, expected: Integer(agent_revision)),
-                Phronomy::Storage::Condition::StreamHeadIs.new(resource: StorageSchema::JOURNAL,
-                  stream: key, expected: Integer(journal_position))
-              ])
-          rescue Phronomy::Storage::ConditionFailedError => error
-            label = error.condition.is_a?(Phronomy::Storage::Condition::RevisionIs) ? "agent revision" : "journal position"
-            raise Phronomy::Storage::ConflictError, "#{label} conflict"
+            @history.check!(StorageSchema::ROOTS, agent_id.to_s,
+              revision: Integer(agent_revision), position: Integer(journal_position)) do |mismatch|
+              label = (mismatch == :revision) ? "agent revision" : "journal position"
+              Phronomy::Persistence::StorageBoundary.conflict!("#{label} conflict")
+            end
           end
         end
       end

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "execution_destination"
+
 module Phronomy
   # Shared execution contracts and immutable position records.
   # @api public
@@ -17,11 +19,13 @@ module Phronomy
     # Composition installs the mechanism. Public values and settled results do
     # not access it; only scheduling/submission requires a configured backend.
     class << self
-      attr_writer :backend_provider
+      def backend_provider=(provider)
+        ExecutionDestination.provider = provider
+      end
 
       # Submit one operation, preserving the accepted result and its identity.
       # @api private
-      def submit_blocking(backend: self.backend, context: nil, cancellation_token: nil, timeout: nil, &operation)
+      def submit_blocking(backend: ExecutionDestination.current, context: nil, cancellation_token: nil, timeout: nil, &operation)
         if context
           controls = ExecutionControls.new(context: context,
             cancellation_token: cancellation_token, timers: backend)
@@ -45,7 +49,7 @@ module Phronomy
       def submit(submitter: nil, admission: :wait, admission_timeout: nil,
         timeout: nil, cancellation_token: nil, on_rejected: nil, &operation)
         raise ArgumentError, "Execution.submit requires a block" unless operation
-        submit_with_rejection_evidence(submitter || backend, admission: admission,
+        submit_with_rejection_evidence(submitter || ExecutionDestination.current, admission: admission,
           admission_timeout: admission_timeout, timeout: timeout,
           cancellation_token: cancellation_token, on_rejected: on_rejected, &operation)
       end
@@ -73,13 +77,7 @@ module Phronomy
 
       def after(seconds, &callback)
         raise ArgumentError, "Execution.after requires a block" unless callback
-        backend.after(seconds, &callback)
-      end
-
-      private
-
-      def backend
-        @backend_provider&.call || raise(ConfigurationError, "Execution backend has not been configured")
+        ExecutionDestination.after(seconds, &callback)
       end
     end
   end

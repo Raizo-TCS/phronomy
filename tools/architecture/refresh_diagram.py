@@ -228,15 +228,12 @@ def check_boundaries(audit, phase, repo, architecture=None):
         if route:
             violations.append({"kind": "persistence-contract-reaches-implementation", "path": route})
     if persistence_contract in modules or architecture.get("persistence_framework_separated"):
-        # Domain operations consume their own record protocol and common
-        # Persistence failures, never the raw Storage view/error SPI.
-        domain_consumers = ["agent", "agent/execution", "agent/handoff", "agent/lifecycle",
-                            "agent/recovery", "agent/recovery/recovery_coordinator",
-                            "multi_agent", "workflow/execution"]
-        for consumer in domain_consumers:
-            pair = ("lib/phronomy/" + consumer, "lib/phronomy/storage")
-            if pair in pairs:
-                violations.append({"kind": "domain-consumer-reaches-raw-storage", "pair": pair})
+        # Include domain adapters and future submodules. Only composition and
+        # lower-level services may select storage resources or drivers.
+        domains = ("lib/phronomy/agent", "lib/phronomy/multi_agent", "lib/phronomy/workflow")
+        for source, target in sorted(pairs):
+            if beneath(target, "lib/phronomy/storage") and any(beneath(source, root) for root in domains):
+                violations.append({"kind": "domain-consumer-reaches-raw-storage", "pair": (source, target)})
     for source, prohibited in {
         "lib/phronomy/context": ("lib/phronomy/agent", "lib/phronomy/engine"),
         "lib/phronomy/tool": ("lib/phronomy/agent", "lib/phronomy/engine", "lib/phronomy/llm_adapter", "lib/phronomy/multi_agent"),

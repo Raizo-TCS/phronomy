@@ -18,7 +18,7 @@ module Phronomy
 
     def initialize(context:, cancellation_token:, timers: nil)
       @scope = context&.__execution_scope
-      @subscriptions = Concurrency::Subscriptions.new(timers: timers || Execution)
+      @subscriptions = Concurrency::Subscriptions.new(timers: timers)
       @token = context ? Concurrency::CancellationToken.new : cancellation_token
       return unless context
 

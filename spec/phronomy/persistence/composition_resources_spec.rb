@@ -39,6 +39,88 @@ RSpec.describe "Public persistence resource catalogs" do
       .to raise_error(Phronomy::Persistence::UnsupportedBackendError)
   end
 
+  describe "a contract-only backend" do
+    let(:composition) { Phronomy::PersistenceComposition }
+    let(:receipt) { composition.identity_receipt_resource }
+
+    [true, false].each do |enabled|
+      it "detects identity receipts with registration set to #{enabled}" do
+        resources = composition.agent_resources + (enabled ? [receipt] : [])
+        store = composition.agent(backend: ContractOnlyBackend.new(resources))
+        expect(store.identity_receipts?).to be(enabled)
+      end
+    end
+
+    it "rejects an incompatible receipt definition instead of treating it as absent" do
+      other = Phronomy::Storage::Resource.new(id: receipt.id, kind: :records, guard_missing: true)
+      backend = ContractOnlyBackend.new(composition.agent_resources + [other])
+      expect { composition.agent(backend: backend) }
+        .to raise_error(Phronomy::Persistence::UnsupportedBackendError) { |error|
+          expect(error.cause).to be_a(Phronomy::Storage::UnsupportedBackendError)
+        }
+    end
+  end
+
+  describe "a backend with a delegating view" do
+    let(:composition) { Phronomy::PersistenceComposition }
+    let(:receipt) { composition.identity_receipt_resource }
+
+    def selections_by_view(backend)
+      selections = Hash.new { |hash, view| hash[view] = [] }
+      allow(backend).to receive(:view).and_wrap_original do |get_view|
+        get_view.call.tap do |view|
+          %i[records streams blobs].each do |kind|
+            allow(view).to receive(kind).and_wrap_original do |select, resource|
+              selections[view] << resource
+              select.call(resource)
+            end
+          end
+        end
+      end
+      selections
+    end
+
+    {agent: :agent_resources, build: :resources}.each do |entry, catalog|
+      it "validates the required #{entry} catalog through one view" do
+        required = composition.public_send(catalog)
+        backend = DelegatingBackend.new(required)
+        checked = selections_by_view(backend)
+
+        composition.public_send(entry, backend: backend)
+        expect(checked.values).to contain_exactly(match_array(required))
+      end
+    end
+
+    [true, false].each do |enabled|
+      it "recognizes a catalog with receipt registration set to #{enabled}" do
+        resources = composition.agent_resources + (enabled ? [receipt] : [])
+        store = composition.agent(backend: DelegatingBackend.new(resources))
+        expect(store.identity_receipts?).to be(enabled)
+      end
+    end
+
+    it "rejects the wrong kind even if the catalog contains the ID" do
+      other = Phronomy::Storage::Resource.new(id: receipt.id, kind: :streams)
+      backend = DelegatingBackend.new(composition.agent_resources + [other])
+      expect { composition.agent(backend: backend) }
+        .to raise_error(Phronomy::Persistence::UnsupportedBackendError) { |error|
+          expect(error.cause).to be_a(Phronomy::Storage::UnsupportedBackendError)
+        }
+    end
+
+    it "does not assume absence if the catalog is unavailable" do
+      backend = Class.new(DelegatingBackend) { undef_method :resources }.new(composition.agent_resources)
+      expect { composition.agent(backend: backend) }
+        .to raise_error(Phronomy::Persistence::UnsupportedBackendError, /optional resource/)
+    end
+
+    it "propagates an unexpected catalog error" do
+      backend = DelegatingBackend.new(composition.agent_resources)
+      allow(backend).to receive(:resources).and_raise(IOError, "unavailable")
+      expect { composition.agent(backend: backend) }.to raise_error(IOError, "unavailable")
+    end
+  end
+
   it "keeps catalogs immutable and preserves Resource identity across calls and subsets" do
     full = Phronomy::PersistenceComposition.resources
     agent = Phronomy::PersistenceComposition.agent_resources
@@ -81,5 +163,13 @@ RSpec.describe "Public persistence resource catalogs" do
       expect(status.success?).to be(true), output
       expect(output).to include("declarations only")
     end
+  end
+
+  it "validates the supplied backend without fetching the public catalog again" do
+    composition = Phronomy::PersistenceComposition
+    backend = ContractOnlyBackend.new(composition.resources)
+    expect(composition).not_to receive(:resources)
+
+    expect(composition.build(backend: backend).coordinator.backend).to equal(backend)
   end
 end

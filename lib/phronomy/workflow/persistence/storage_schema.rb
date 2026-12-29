@@ -6,7 +6,7 @@ module Phronomy
   class Workflow
     module Persistence
       module StorageSchema
-        STATES = Phronomy::Storage::Resource.new(id: "workflow.states", kind: :records)
+        STATES = Phronomy::Persistence::RecordSchema.snapshot(:workflow, :states)
       end
     end
   end

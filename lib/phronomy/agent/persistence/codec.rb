@@ -6,7 +6,7 @@ module Phronomy
       # Current-format record schemas and conversion for this domain.
       # @api private
       module Codec
-        extend Phronomy::Storage::RecordCodec
+        extend Phronomy::Persistence::RecordCodec
 
         AGENT_ROOT_RECORD_TYPE = "phronomy.agent_root"
         AGENT_ROOT_FORMAT_VERSION = "0.1"
@@ -54,8 +54,6 @@ module Phronomy
           payload["lifecycle_status"] = root.lifecycle_status.to_s
           validate_agent_root_payload!(payload)
           build_record(AGENT_ROOT_RECORD_TYPE, AGENT_ROOT_FORMAT_VERSION, payload)
-        rescue Phronomy::Storage::SerializationError
-          raise
         rescue => error
           serialization_error("cannot encode AgentRoot", error)
         end
@@ -70,8 +68,6 @@ module Phronomy
           )
           validate_agent_root_payload!(payload)
           Phronomy::Agent::AgentRoot.from_h(payload)
-        rescue Phronomy::Storage::SerializationError
-          raise
         rescue => error
           serialization_error("cannot decode AgentRoot", error)
         end
@@ -92,8 +88,6 @@ module Phronomy
             execution_format_version(payload),
             payload
           )
-        rescue Phronomy::Storage::SerializationError
-          raise
         rescue => error
           serialization_error("cannot encode AgentExecution", error)
         end
@@ -102,18 +96,16 @@ module Phronomy
           payload = current_payload!(
             record,
             record_type: AGENT_EXECUTION_RECORD_TYPE,
-            format_version: (record.respond_to?(:format_version) && record.format_version == OUTPUT_CONTRACT_FORMAT_VERSION) ?
+            format_version: (stored_version(record) == OUTPUT_CONTRACT_FORMAT_VERSION) ?
               OUTPUT_CONTRACT_FORMAT_VERSION : AGENT_EXECUTION_FORMAT_VERSION,
             keys: AGENT_EXECUTION_KEYS,
             label: "AgentExecution payload"
           )
           validate_agent_execution_payload!(payload)
-          unless record.format_version == execution_format_version(payload)
-            raise Phronomy::Storage::SerializationError, "Agent output contract does not match execution format version"
+          unless stored_version(record) == execution_format_version(payload)
+            Phronomy::Persistence::StorageBoundary.invalid!("Agent output contract does not match execution format version")
           end
           Phronomy::Agent::AgentExecution.from_h(payload)
-        rescue Phronomy::Storage::SerializationError
-          raise
         rescue => error
           serialization_error("cannot decode AgentExecution", error)
         end
@@ -130,8 +122,6 @@ module Phronomy
         def encode_journal_record(journal_record)
           payload = journal_payload(journal_record, require_sequence: true)
           build_record(JOURNAL_RECORD_TYPE, JOURNAL_FORMAT_VERSION, payload)
-        rescue Phronomy::Storage::SerializationError
-          raise
         rescue => error
           serialization_error("cannot encode JournalRecord", error)
         end
@@ -146,8 +136,6 @@ module Phronomy
           )
           validate_journal_payload!(payload, label: "JournalRecord payload", require_sequence: true)
           Phronomy::Agent::JournalRecord.from_h(payload)
-        rescue Phronomy::Storage::SerializationError
-          raise
         rescue => error
           serialization_error("cannot decode JournalRecord", error)
         end
@@ -197,8 +185,7 @@ module Phronomy
 
           working_records = payload.fetch("working_records")
           unless working_records.is_a?(Array)
-            raise Phronomy::Storage::SerializationError,
-              "AgentExecution payload working_records must be an Array"
+            Phronomy::Persistence::StorageBoundary.invalid!("AgentExecution payload working_records must be an Array")
           end
           working_records.each_with_index do |record, index|
             validate_journal_payload!(
@@ -208,26 +195,22 @@ module Phronomy
             )
             record_agent_id = record.fetch("agent_id")
             unless record_agent_id == payload.fetch("agent_id")
-              raise Phronomy::Storage::SerializationError,
-                "AgentExecution working_records[#{index}] agent_id mismatch"
+              Phronomy::Persistence::StorageBoundary.invalid!("AgentExecution working_records[#{index}] agent_id mismatch")
             end
             record_execution_id = record.fetch("execution_id")
             if record_execution_id && record_execution_id != payload.fetch("execution_id")
-              raise Phronomy::Storage::SerializationError,
-                "AgentExecution working_records[#{index}] execution_id mismatch"
+              Phronomy::Persistence::StorageBoundary.invalid!("AgentExecution working_records[#{index}] execution_id mismatch")
             end
           end
 
           llm_calls = payload.fetch("llm_calls")
           unless llm_calls.is_a?(Array)
-            raise Phronomy::Storage::SerializationError,
-              "AgentExecution payload llm_calls must be an Array"
+            Phronomy::Persistence::StorageBoundary.invalid!("AgentExecution payload llm_calls must be an Array")
           end
           llm_calls.each_with_index do |call, index|
             validate_llm_call_payload!(call, label: "AgentExecution llm_calls[#{index}]")
             unless call.fetch("execution_id") == payload.fetch("execution_id")
-              raise Phronomy::Storage::SerializationError,
-                "AgentExecution llm_calls[#{index}] execution_id mismatch"
+              Phronomy::Persistence::StorageBoundary.invalid!("AgentExecution llm_calls[#{index}] execution_id mismatch")
             end
           end
 
@@ -245,12 +228,10 @@ module Phronomy
           sequence = payload.fetch("sequence")
           if require_sequence
             unless sequence.is_a?(Integer) && sequence.positive?
-              raise Phronomy::Storage::SerializationError,
-                "#{label} sequence must be a positive Integer"
+              Phronomy::Persistence::StorageBoundary.invalid!("#{label} sequence must be a positive Integer")
             end
           elsif !(sequence.nil? || (sequence.is_a?(Integer) && sequence.positive?))
-            raise Phronomy::Storage::SerializationError,
-              "#{label} sequence must be nil or a positive Integer"
+            Phronomy::Persistence::StorageBoundary.invalid!("#{label} sequence must be nil or a positive Integer")
           end
           require_optional_string!(payload, "execution_id", label: label)
           require_optional_string!(payload, "llm_call_id", label: label)
@@ -301,19 +282,16 @@ module Phronomy
           require_nonempty_string!(request, "id", label: "approval_request")
           require_nonempty_string!(request, "execution_id", label: "approval_request")
           unless request.fetch("execution_id") == execution_id
-            raise Phronomy::Storage::SerializationError,
-              "approval_request execution_id mismatch"
+            Phronomy::Persistence::StorageBoundary.invalid!("approval_request execution_id mismatch")
           end
           require_nonempty_string!(request, "created_at", label: "approval_request")
           if request.key?("approved") && !boolean?(request.fetch("approved"))
-            raise Phronomy::Storage::SerializationError,
-              "approval_request approved must be true or false"
+            Phronomy::Persistence::StorageBoundary.invalid!("approval_request approved must be true or false")
           end
 
           items = request.fetch("items")
           unless items.is_a?(Array) && !items.empty?
-            raise Phronomy::Storage::SerializationError,
-              "approval_request items must be a non-empty Array"
+            Phronomy::Persistence::StorageBoundary.invalid!("approval_request items must be a non-empty Array")
           end
           items.each_with_index do |item, index|
             item_label = "approval_request items[#{index}]"

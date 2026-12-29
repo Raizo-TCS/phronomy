@@ -30,15 +30,13 @@ module Phronomy
       resources = agent_resources
       backend ||= Phronomy::Storage::Backends::InMemory.new(resources: resources + [identity_receipt_resource])
       coordinator = Phronomy::Persistence.new(backend: backend)
-      Phronomy::Persistence::StorageBoundary.call do
-        resources.each { |resource| backend.view.public_send(resource.kind, resource) }
-      end
+      StorageSchema.validate!(backend, required: resources)
       Phronomy::Agent::Store.new(coordinator: coordinator, records: Phronomy::Agent::Persistence::Records)
     end
 
     def self.build(backend:)
       coordinator = Phronomy::Persistence.new(backend: backend)
-      Phronomy::Persistence::StorageBoundary.call { StorageSchema.validate!(backend.view) }
+      StorageSchema.validate!(backend)
       agent = Phronomy::Agent::Store.new(coordinator: coordinator, records: Phronomy::Agent::Persistence::Records)
       multi_agent = Phronomy::MultiAgent::Store.new(coordinator: coordinator, records: Phronomy::MultiAgent::Persistence::Records, agent_store: agent)
       workflow = coordinator.bind(Phronomy::Workflow::Persistence::StateRepository)

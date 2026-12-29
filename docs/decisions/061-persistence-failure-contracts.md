@@ -1,8 +1,13 @@
 # ADR-061: Domain Persistence failure contracts
 
-- Status: Accepted
+- Status: Amended
 - Date: 2026-09-26
 - Amends: [032-storage-backend-composition](032-storage-backend-composition.md) and [058-neutral-storage-primitives](058-neutral-storage-primitives.md), only for the exception surface exposed above raw Storage.
+
+[ADR-070](070-persistence-storage-isolation.md) revises the ownership of storage
+operations. [r8 unit 2](../architecture/r8-unit2.md) extended the original four
+mappings below to translate Storage transaction errors into
+`Persistence::TransactionError`.
 
 ## Context
 

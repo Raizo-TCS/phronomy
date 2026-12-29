@@ -1,0 +1,7 @@
+module Phronomy
+  module ExecutionDestination
+    attr_accessor self.provider: ^() -> _ExecutionBackend
+    def self.current: () -> _ExecutionBackend
+    def self.after: (Numeric seconds) { () -> void } -> ^() -> untyped
+  end
+end

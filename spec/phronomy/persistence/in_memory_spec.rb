@@ -192,6 +192,24 @@ RSpec.describe Phronomy::Persistence do
   end
 
   describe "durable owner guardrails" do
+    ["agent revision", "journal position"].each_with_index do |label, index|
+      it "preserves the #{label} conflict for an equivalent failed condition" do
+        view = persistence.coordinator.backend.view
+        allow(view).to receive(:check!) do |guards:, conditions:|
+          failed = conditions.fetch(index)
+          copy = failed.class.new(**failed.to_h)
+          raise Phronomy::Storage::ConditionFailedError.new(copy)
+        end
+
+        expect {
+          persistence.assert_agent_watermark!(agent_id: root.agent_id, agent_revision: 1, journal_position: 2)
+        }.to raise_error(Phronomy::Persistence::ConflictError, "#{label} conflict") { |error|
+          expect(error.cause).to be_instance_of(Phronomy::Storage::ConflictError)
+          expect(error.cause.cause).to be_instance_of(Phronomy::Storage::ConditionFailedError)
+        }
+      end
+    end
+
     it "checks Agent revision and Journal position without returning replacement state" do
       persistence.agents.create(root)
       expect(

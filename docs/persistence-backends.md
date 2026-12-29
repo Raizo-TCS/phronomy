@@ -14,7 +14,10 @@ Storage owns `Resource`, `Backend`, `View`, `Records`, `Streams`, `Blobs`, immut
 `Entry` values, guards, conditions and neutral exceptions. It has no Agent/Team
 record types, active-execution policy, content digest algorithm or watermark API.
 
-Agent, Team, Workflow and ContentStore declare their own resource schemas.
+Agent, MultiAgent and Workflow declare logical fields and persistence conditions.
+Their adapters use [Persistence](decisions/070-persistence-storage-isolation.md)
+to construct canonical resources and perform conditional reads and writes.
+ContentStore declares its own blob schema.
 Composition supplies those canonical declarations to a backend and binds domain
 record adapters to one coordinator. Applications select the physical driver;
 the driver does not recreate domain schemas.
@@ -26,7 +29,8 @@ Team and Workflow schemas live in their existing `persistence/` implementation
 directories. An isolated Agent uses `PersistenceComposition.agent` and does not
 construct Team or Workflow stores.
 `ContentStore::StoredContents` owns SHA-256 identity and digest verification.
-The Agent-owned `Watermark` composes guarded revision and stream-head conditions.
+The Agent-owned `Watermark` requests a consistent revision and journal position.
+Persistence checks both under one guard and reports the failed condition.
 
 InMemory receives `resources:` and supplies one Monitor/snapshot transaction
 across the catalog. SQL reference composition supplies the same catalog and a
@@ -43,8 +47,8 @@ names and placements remain and separates applied evidence from the candidate.
 The composition catalog lets an external backend use domain-owned resource
 declarations through a public operation. Each accessor returns a frozen Array
 containing the canonical immutable Resource objects; it does not construct a
-backend, open a database, create domain stores or start Runtime. These Beta
-accessors are Unreleased and are not present in the published 0.34.0 gem.
+backend, open a database, create domain stores or start Runtime. The two
+catalog accessors have been available since v0.35.0.
 
 For example, an application selecting a full InMemory backend passes the public
 catalog to that backend, then composes its domain stores. An Agent-only
@@ -71,11 +75,24 @@ raise "mutable catalog" unless resources.frozen? && agent_resources.frozen?
 | Agent, MultiAgent, Workflow and content | `PersistenceComposition.resources` | `.build(backend:)` |
 | Agent and content only | `PersistenceComposition.agent_resources` | `.agent(backend:)` |
 
-Use the returned Resource objects rather than rebuilding equivalent declarations:
-Storage validates resource identity as well as registration. The internal
+Use the returned Resource objects. Storage validates resource identity as
+well as registration. The internal
 `PersistenceComposition::StorageSchema` remains private. Database/table mappings,
 connection configuration and schema installation stay with the external package
 and application deployment.
+
+### Optional identity receipts
+
+Add `PersistenceComposition.identity_receipt_resource` to the supplied catalog
+when the driver supports receipts for Agent creation and deletion. The Agent
+store checks availability once at construction. Confirmed absence permits
+operation without receipts. A different declaration with the same ID fails.
+
+A backend returning a standard Storage view can expose only `capabilities`,
+`view`, `transaction_open?` and `transaction`. A wrapper exposing only the
+original view operations needs a readable backend catalog to establish absence.
+If registration cannot be established, construction raises
+`Persistence::UnsupportedBackendError`. Unexpected driver failures propagate.
 
 ## Backend and View
 
@@ -90,8 +107,9 @@ view.check!(guards: guards, conditions: conditions)
 
 The backend declares `spi_version: 2` and true values for `atomic_resources`,
 `record_cas`, `stream_cas`, `conditional_unique`, `guarded_checks` and
-`nested_savepoints`. Persistence validates backend capabilities; composition
-validates the required domain resource declarations before binding adapters.
+`nested_savepoints`. Persistence validates backend capabilities. Composition
+checks the required declarations for the selected catalog through one root view
+before binding adapters. The Agent store checks optional receipts separately.
 Unsupported backends raise `Persistence::UnsupportedBackendError`. There is no
 eight-slot compatibility adapter or duplicated facade capability API.
 
@@ -179,8 +197,9 @@ must establish a consistent owner lock order; database deadlocks remain database
 errors, never optimistic conflicts.
 
 `UniqueConstraintError < ConflictError` carries the resource ID and constraint
-name. Agent/Team translate only their exact `one_active_owner` constraint to
-`AgentBusyError`. Their idle checks translate their own `NoRows` condition failure.
+name. Persistence identifies the exact `one_active_owner` constraint on the
+requested collection or the corresponding failed idle check. Agent reports
+`AgentBusyError` and MultiAgent reports `TeamBusyError`.
 `ConditionFailedError` carries the failed condition. Duplicate identities,
 stale revisions and ordinary constraint conflicts remain `ConflictError`.
 `NotFoundError`, `SerializationError`, `UnsupportedBackendError` retain their
@@ -190,12 +209,12 @@ meanings; `TransactionError` identifies invalid scope use. The removed
 The following sections describe the **domain-owned record protocols**, used by
 domain implementations and backend conformance tests. They are not a shared
 application facade. Unqualified
-ConflictError, NotFoundError, SerializationError and UnsupportedBackendError in
+ConflictError, NotFoundError, SerializationError, TransactionError and UnsupportedBackendError in
 these domain sections refer to `Phronomy::Persistence` errors. Repository exits
-translate the four raw Storage categories, preserving `cause`, message and trace.
+translate these five raw Storage categories, preserving `cause`, message and trace.
 Backend implementation code continues to raise `Phronomy::Storage` errors as
-specified above. Unknown/transport errors and Storage::TransactionError are not
-translated. See [ADR-061](decisions/061-persistence-failure-contracts.md) and the
+specified above. Unknown driver and transport errors pass through unchanged.
+See [ADR-070](decisions/070-persistence-storage-isolation.md) and the
 [application migration](migrations/persistence-failure-contracts.md).
 
 ## Contents repository

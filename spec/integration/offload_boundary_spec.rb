@@ -528,6 +528,23 @@ RSpec.describe "Group 37: Invocation dispatch and completion", :integration do
     replacement.shutdown(timeout: 2)
   end
 
+  it "resolves the timer at registration and removes it from that Runtime after a default change" do
+    replacement = Phronomy::Runtime.new
+    subscriptions = Phronomy::Concurrency::Subscriptions.new
+    expect(runtime.__event_loop_if_initialized).to be_nil
+    Phronomy::Runtime.replace_default_for_test(replacement)
+    subscriptions.after(60) { raise "unexpected expiry" }
+    expect(replacement.timer_queue.pending_count).to eq(1)
+    Phronomy::Runtime.restore_default_for_test(runtime)
+    subscriptions.close
+    expect(replacement.timer_queue.pending_count).to eq(0)
+    expect(runtime.__event_loop_if_initialized).to be_nil
+  ensure
+    subscriptions&.close
+    Phronomy::Runtime.restore_default_for_test(runtime)
+    replacement.shutdown(timeout: 2)
+  end
+
   it "uses the parent's timer queue for a child deadline installed after a default change" do
     replacement = Phronomy::Runtime.new
     source = result.deferred

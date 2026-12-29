@@ -9,6 +9,8 @@ The raw fixed-repository/error portions are amended by
 [ADR-058](058-neutral-storage-primitives.md). Domain ownership and applicable
 transaction/uncertainty decisions below remain in force.
 
+[ADR-070](070-persistence-storage-isolation.md) amends the common record codec and use of Storage in domain adapters.
+
 ## Context
 
 ADR-032 separated raw storage from domain persistence, but the common-looking

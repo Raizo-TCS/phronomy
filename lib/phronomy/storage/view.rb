@@ -17,6 +17,15 @@ module Phronomy
       # @api public
       def blobs(resource) = handle(resource, :blobs, Blobs)
 
+      # @api private
+      def registered_resource?(resource)
+        validate!
+        return false unless @backend.resources.key?(resource.id)
+
+        resolve(resource, resource.kind)
+        true
+      end
+
       # Acquire stable anchors before evaluating conditions in the same view.
       # @api public
       def check!(guards:, conditions:)

@@ -6,16 +6,19 @@ module Phronomy
       # Owns execution activity, ownership, admission and durable record encoding.
       # @api private
       class TeamExecutionRepository
-        def initialize(view) = @view = view
+        def initialize(view)
+          @records = Phronomy::Persistence::VersionedRecords.new(view, StorageSchema::EXECUTIONS)
+        end
 
         def create_active(execution)
           Phronomy::Persistence::StorageBoundary.call do
-            raise Phronomy::Storage::SerializationError, "create_active requires an active TeamExecution" unless execution.active?
+            Phronomy::Persistence::StorageBoundary.invalid!("create_active requires an active TeamExecution") unless execution.active?
             record = Codec.encode_team_execution(execution)
             admission(execution.team_id) do
-              @view.atomic do |bound|
-                entry = bound.records(Phronomy::MultiAgent::Persistence::StorageSchema::EXECUTIONS).insert(key: execution.team_execution_id.to_s,
-                  revision: Integer(execution.execution_revision), attributes: attributes(execution), record: record)
+              @records.save(
+                key: execution.team_execution_id.to_s, revision: Integer(execution.execution_revision),
+                fields: attributes(execution), record: record
+              ) do |entry|
                 decode(entry, execution.team_execution_id, owner: execution.team_id,
                   revision: execution.execution_revision, active: true)
               end
@@ -25,11 +28,10 @@ module Phronomy
 
         def load(team_execution_id)
           Phronomy::Persistence::StorageBoundary.call do
-            value = @view.atomic do |bound|
-              entry = bound.records(Phronomy::MultiAgent::Persistence::StorageSchema::EXECUTIONS).read(team_execution_id.to_s)
-              entry && decode(entry, team_execution_id)
+            value = @records.load(team_execution_id.to_s) do |entry|
+              decode(entry, team_execution_id)
             end
-            value || raise(Phronomy::Storage::NotFoundError, "TeamExecution not found: #{team_execution_id}")
+            value || Phronomy::Persistence::StorageBoundary.missing!("TeamExecution not found: #{team_execution_id}")
           end
         end
 
@@ -37,16 +39,16 @@ module Phronomy
           Phronomy::Persistence::StorageBoundary.call do
             expected = Integer(expected_revision)
             revision = Integer(execution.execution_revision)
-            raise Phronomy::Storage::ConflictError, "execution save must advance revision exactly once" unless revision == expected + 1
+            Phronomy::Persistence::StorageBoundary.conflict!("execution save must advance revision exactly once") unless revision == expected + 1
             unless execution.team_execution_id.to_s == team_execution_id.to_s
-              raise Phronomy::Storage::SerializationError, "Execution identity mismatch"
+              Phronomy::Persistence::StorageBoundary.invalid!("Execution identity mismatch")
             end
             record = Codec.encode_team_execution(execution)
             admission(execution.team_id) do
-              @view.atomic do |bound|
-                entry = bound.records(Phronomy::MultiAgent::Persistence::StorageSchema::EXECUTIONS).replace(key: team_execution_id.to_s,
-                  expected_revision: expected, next_revision: revision, attributes: attributes(execution),
-                  expected_attributes: execution.active? ? {active: true} : {}, record: record)
+              @records.save(
+                key: team_execution_id.to_s, expected: expected, revision: revision,
+                fields: attributes(execution), require_active: execution.active?, record: record
+              ) do |entry|
                 decode(entry, team_execution_id, owner: execution.team_id, revision: revision, active: execution.active?)
               end
             end
@@ -55,9 +57,8 @@ module Phronomy
 
         def list_active(team_id)
           Phronomy::Persistence::StorageBoundary.call do
-            @view.atomic do |bound|
-              bound.records(Phronomy::MultiAgent::Persistence::StorageSchema::EXECUTIONS).scan(index: :owner_active,
-                equals: {owner: team_id.to_s, active: true}).map { |entry| decode(entry, entry.key, owner: team_id, active: true) }.freeze
+            @records.owned(team_id.to_s, active_only: true) do |entry|
+              decode(entry, entry.key, owner: team_id, active: true)
             end
           end
         end
@@ -65,34 +66,29 @@ module Phronomy
         def list(team_id, after: nil, limit: 100)
           Phronomy::Persistence::StorageBoundary.call do
             raise ArgumentError, "limit must be a positive Integer" unless limit.is_a?(Integer) && limit.positive?
-            @view.atomic do |bound|
-              bound.records(Phronomy::MultiAgent::Persistence::StorageSchema::EXECUTIONS).scan(index: :owner, equals: {owner: team_id.to_s},
-                after: after&.to_s, limit: limit).map { |entry| decode(entry, entry.key, owner: team_id) }.freeze
+            @records.owned(team_id.to_s, after: after&.to_s, limit: limit) do |entry|
+              decode(entry, entry.key, owner: team_id)
             end
           end
         end
 
         def delete(team_execution_id)
           Phronomy::Persistence::StorageBoundary.call do
-            @view.records(Phronomy::MultiAgent::Persistence::StorageSchema::EXECUTIONS).delete(key: team_execution_id.to_s)
+            @records.remove(team_execution_id.to_s)
           end
         end
 
         def delete_for_team(team_id)
           Phronomy::Persistence::StorageBoundary.call do
-            @view.records(Phronomy::MultiAgent::Persistence::StorageSchema::EXECUTIONS).delete_matching(index: :owner, equals: {owner: team_id.to_s})
+            @records.remove_owned(team_id.to_s)
           end
         end
 
         def assert_idle!(team_id)
           Phronomy::Persistence::StorageBoundary.call do
-            condition = Phronomy::Storage::Condition::NoRows.new(resource: Phronomy::MultiAgent::Persistence::StorageSchema::EXECUTIONS,
-              index: :owner_active, equals: {owner: team_id.to_s, active: true})
-            @view.check!(guards: [Phronomy::Storage::GuardRef.new(resource: Phronomy::MultiAgent::Persistence::StorageSchema::ROOTS, key: team_id.to_s)],
-              conditions: [condition])
-          rescue Phronomy::Storage::ConditionFailedError => error
-            raise unless error.condition.equal?(condition)
-            raise Phronomy::MultiAgent::TeamBusyError.new(error.message, team_id: team_id), cause: error
+            @records.require_idle(StorageSchema::ROOTS, team_id.to_s) do |message|
+              raise Phronomy::MultiAgent::TeamBusyError.new(message, team_id: team_id)
+            end
           end
         end
 
@@ -100,11 +96,9 @@ module Phronomy
 
         def attributes(execution) = {owner: execution.team_id.to_s, active: execution.active?}
 
-        def admission(team_id)
-          yield
-        rescue Phronomy::Storage::UniqueConstraintError => error
-          raise unless error.resource == Phronomy::MultiAgent::Persistence::StorageSchema::EXECUTIONS.id && error.constraint == :one_active_owner
-          raise Phronomy::MultiAgent::TeamBusyError.new(error.message, team_id: team_id), cause: error
+        def admission(team_id, &operation)
+          on_busy = ->(message) { raise Phronomy::MultiAgent::TeamBusyError.new(message, team_id: team_id) }
+          @records.exclusive(on_busy, &operation)
         end
 
         def decode(entry, team_execution_id, owner: nil, revision: nil, active: nil)
@@ -114,7 +108,7 @@ module Phronomy
             (!owner || execution.team_id == owner.to_s) && (!revision || execution.execution_revision == revision) &&
             (active.nil? || execution.active? == active)
           unless valid
-            raise Phronomy::Storage::SerializationError, "backend returned another Team Execution identity/metadata"
+            Phronomy::Persistence::StorageBoundary.invalid!("backend returned another Team Execution identity/metadata")
           end
           execution
         end

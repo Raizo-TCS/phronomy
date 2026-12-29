@@ -1,4 +1,4 @@
-"""Targeted Ruby AST regression gate for known execution implementation leaks.
+"""Targeted Ruby AST regression gate for known implementation leaks.
 
 This does not prove that all dependencies are appropriate. Graph triangles are
 reported separately for human investigation, without treating them as violations.
@@ -17,6 +17,23 @@ ADMISSION = {'lib/phronomy/agent/admission.rb',
              'lib/phronomy/agent/execution/initial_preparation.rb'}
 PARENT_CALLS = {'teams', 'team_executions', 'assignments', 'handoff_states',
                 'validate_team_admission!', 'validate_subagent_admission!', 'validate_handoff_admission!'}
+
+
+PERSISTENCE_CLIENTS = ('lib/phronomy/agent/', 'lib/phronomy/multi_agent/', 'lib/phronomy/workflow/')
+
+
+def uses_storage_handle(path, receiver, operation):
+    # Target known untyped persistence access paths. A similarly named method
+    # on another object (e.g. coordinator.atomic) is not sufficient evidence.
+    if not path.startswith(PERSISTENCE_CLIENTS):
+        return False
+    if receiver in {'coordinator', '@coordinator'} or receiver.endswith('.coordinator'):
+        return operation == 'backend'
+    if receiver in {'backend', '@backend'}:
+        return operation in {'resources', 'view', 'transaction', 'transaction_open?'}
+    if '/persistence/' in path and receiver in {'view', '@view'}:
+        return operation in {'records', 'streams', 'blobs', 'check!', 'atomic', 'registered_resource?'}
+    return False
 
 
 def violations(repository):
@@ -49,6 +66,9 @@ def violations(repository):
                 indirect = (text(first).lstrip(':').strip('\"\'')
                             if method in {'send', '__send__', 'public_send'} else '')
                 receiver = text(node.child_by_field_name('receiver')).lstrip(':')
+                if uses_storage_handle(relative, receiver, indirect or method):
+                    findings.append({'kind': 'domain-uses-storage-handle', 'file': relative,
+                                     'line': node.start_point.row + 1, 'call': text(node)})
                 if (receiver in {'Phronomy::RuntimeSettings.current', 'RuntimeSettings.current'}
                         and (method in {'tracer', 'trace_pii', 'tool_result_max_size'}
                              or indirect in {'tracer', 'trace_pii', 'tool_result_max_size'})):

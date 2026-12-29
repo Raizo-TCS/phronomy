@@ -34,7 +34,11 @@ RSpec.describe "Domain persistence ownership boundary" do
       abort "Team execution changed" unless runs.load(execution.team_execution_id).to_h == execution.to_h
       directory = File.expand_path(ARGV.fetch(0))
       prohibited = %w[agent workflow persistence persistence_composition engine]
-      shared_boundaries = ["persistence/storage_boundary.rb"]
+      # Only the shared schema, envelope, conditional operations and error mapper
+      # may be loaded. Keep coordinator, history and other domains out of this path.
+      shared_boundaries = %w[record_schema record_codec versioned_records storage_boundary].map do |file|
+        "persistence/#{file}.rb"
+      end
       leaks = ($LOADED_FEATURES - loaded_at_entry).select do |path|
         next false unless path.start_with?(directory + "/")
         relative = path.delete_prefix(directory + "/")

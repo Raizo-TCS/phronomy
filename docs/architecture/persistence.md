@@ -10,20 +10,28 @@
 ## 1. Durable boundary
 
 `Phronomy::Persistence` owns domain-neutral atomic scopes over a `Storage::Backend`.
-`Agent::Store` and `MultiAgent::Store` own domain operations and result queries;
+`Agent::Store` and `MultiAgent::Store` own domain operations and result queries.
 Workflow consumes its checkpoint repository directly. These roles share a
 coordinator when operations must commit together. Storage implementations do not
-inherit a domain service. See [r8 unit 3](r8-unit3.md) for construction and migration.
+inherit a domain service. See [ADR-070](../decisions/070-persistence-storage-isolation.md)
+for the current boundaries and [r8 unit 3](r8-unit3.md) for the original migration.
 
 The `storage/` directory owns record carriers, portable errors, repository views,
 and the Backend contract. `storage/backends/` owns physical storage implementations.
 The `agent/persistence/`, `multi_agent/persistence/`, and `workflow/persistence/`
 directories own their domain codecs and repositories. Agent and Team result
-queries live with those domains. `storage/record_codec.rb` contains only shared
-record-envelope and scalar validation; it does not select a domain schema.
-`persistence_composition/` assembles the domain repositories over one raw view.
-`content_store/` is a content management service over Storage, not a physical
-backend family. Its Base shares text/JSON conversion with StoredContents and
+queries live with those domains. Domain adapters declare their logical record
+requirements and pass the participation view to Persistence without inspecting
+it. `persistence_composition/` assembles the repositories over one coordinator.
+
+Within `persistence/`, RecordSchema builds the storage declarations and
+RecordCodec validates envelopes and scalar fields. VersionedRecords and History
+apply the requested conditions to records and ordered entries. For example,
+the Agent adapter specifies the expected revision and journal position.
+History checks both under one guard, and the adapter interprets a mismatch.
+
+`content_store/` is a content management service over Storage.
+Its Base shares text/JSON conversion with StoredContents and
 the Persistence content facade. StoredContents generates content IDs, verifies
 digest identity and uses the injected view's Blobs. Its StorageSchema belongs
 to this service. Storage owns byte immutability, transactions and physical I/O.
@@ -38,8 +46,8 @@ See [ADR-032](../decisions/032-storage-backend-composition.md) and
 [ADR-033](../decisions/033-domain-persistence-ownership.md).
 
 `persistence/errors.rb` owns the shared domain-facing failure classes. Repository
-boundaries translate four known raw Storage categories to Persistence categories,
-retaining the original exception as `cause`. Upper domain state contradictions
+boundaries translate five known Storage failure categories, including
+transaction failures, retaining the original exception as `cause`. Upper domain state contradictions
 use `Persistence::StateConflictError < Persistence::ConflictError`. Unknown and
 commit-outcome-uncertain exceptions are not reclassified. Backend contracts never
 depend on these upper errors. See [ADR-061](../decisions/061-persistence-failure-contracts.md)
