@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::MultiAgent::Persistence::HandoffStateRepository
   
-    &mdash; Documentation by YARD 0.9.47
+    &mdash; Documentation by YARD 0.9.49
   
 </title>
 
@@ -277,12 +277,16 @@
       <pre class="lines">
 
 
-9</pre>
+9
+10
+11</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/handoff_state_repository.rb', line 9</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='id identifier rubyid_view'>view</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='ivar'>@view</span> <span class='op'>=</span> <span class='id identifier rubyid_view'>view</span></pre>
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='id identifier rubyid_view'>view</span><span class='rparen'>)</span>
+  <span class='ivar'>@records</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/VersionedRecords.html" title="Phronomy::Persistence::VersionedRecords (class)">VersionedRecords</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="../../Persistence/VersionedRecords.html#initialize-instance_method" title="Phronomy::Persistence::VersionedRecords#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_view'>view</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="StorageSchema.html" title="Phronomy::MultiAgent::Persistence::StorageSchema (module)">StorageSchema</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="StorageSchema.html#HANDOFF_STATES-constant" title="Phronomy::MultiAgent::Persistence::StorageSchema::HANDOFF_STATES (constant)">HANDOFF_STATES</a></span></span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
     </td>
   </tr>
 </table>
@@ -323,18 +327,18 @@
       <pre class="lines">
 
 
-56
-57
-58
-59
-60</pre>
+47
+48
+49
+50
+51</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/handoff_state_repository.rb', line 56</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/handoff_state_repository.rb', line 47</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_delete'>delete</span><span class='lparen'>(</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='comma'>,</span> <span class='label'>expected_revision:</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_call'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#call-class_method" title="Phronomy::Persistence::StorageBoundary.call (method)">call</a></span></span> <span class='kw'>do</span>
-    <span class='ivar'>@view</span><span class='period'>.</span><span class='id identifier rubyid_records'>records</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="StorageSchema.html" title="Phronomy::MultiAgent::Persistence::StorageSchema (module)">StorageSchema</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="StorageSchema.html#HANDOFF_STATES-constant" title="Phronomy::MultiAgent::Persistence::StorageSchema::HANDOFF_STATES (constant)">HANDOFF_STATES</a></span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_delete'>delete</span><span class='lparen'>(</span><span class='label'>key:</span> <span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='label'>expected_revision:</span> <span class='const'>Integer</span><span class='lparen'>(</span><span class='id identifier rubyid_expected_revision'>expected_revision</span><span class='rparen'>)</span><span class='rparen'>)</span>
+    <span class='ivar'>@records</span><span class='period'>.</span><span class='id identifier rubyid_remove'>remove</span><span class='lparen'>(</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='label'>expected:</span> <span class='const'>Integer</span><span class='lparen'>(</span><span class='id identifier rubyid_expected_revision'>expected_revision</span><span class='rparen'>)</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -370,23 +374,21 @@
       <pre class="lines">
 
 
-11
-12
 13
 14
 15
 16
 17
-18</pre>
+18
+19</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/handoff_state_repository.rb', line 11</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/handoff_state_repository.rb', line 13</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_load'>load</span><span class='lparen'>(</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_call'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#call-class_method" title="Phronomy::Persistence::StorageBoundary.call (method)">call</a></span></span> <span class='kw'>do</span>
-    <span class='ivar'>@view</span><span class='period'>.</span><span class='id identifier rubyid_atomic'>atomic</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_bound'>bound</span><span class='op'>|</span>
-      <span class='id identifier rubyid_entry'>entry</span> <span class='op'>=</span> <span class='id identifier rubyid_bound'>bound</span><span class='period'>.</span><span class='id identifier rubyid_records'>records</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="StorageSchema.html" title="Phronomy::MultiAgent::Persistence::StorageSchema (module)">StorageSchema</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="StorageSchema.html#HANDOFF_STATES-constant" title="Phronomy::MultiAgent::Persistence::StorageSchema::HANDOFF_STATES (constant)">HANDOFF_STATES</a></span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_read'>read</span><span class='lparen'>(</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
-      <span class='id identifier rubyid_entry'>entry</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_decode'>decode</span><span class='lparen'>(</span><span class='id identifier rubyid_entry'>entry</span><span class='comma'>,</span> <span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='rparen'>)</span>
+    <span class='ivar'>@records</span><span class='period'>.</span><span class='id identifier rubyid_load'>load</span><span class='lparen'>(</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_entry'>entry</span><span class='op'>|</span>
+      <span class='id identifier rubyid_decode'>decode</span><span class='lparen'>(</span><span class='id identifier rubyid_entry'>entry</span><span class='comma'>,</span> <span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='rparen'>)</span>
     <span class='kw'>end</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
@@ -424,27 +426,21 @@ that a child is absent using a snapshot from before its admission.</p>
       <pre class="lines">
 
 
-22
 23
 24
 25
 26
 27
 28
-29
-30
-31</pre>
+29</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/handoff_state_repository.rb', line 22</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/handoff_state_repository.rb', line 23</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_load_locked'>load_locked</span><span class='lparen'>(</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_call'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#call-class_method" title="Phronomy::Persistence::StorageBoundary.call (method)">call</a></span></span> <span class='kw'>do</span>
-    <span class='ivar'>@view</span><span class='period'>.</span><span class='id identifier rubyid_atomic'>atomic</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_bound'>bound</span><span class='op'>|</span>
-      <span class='id identifier rubyid_bound'>bound</span><span class='period'>.</span><span class='id identifier rubyid_check!'>check!</span><span class='lparen'>(</span><span class='label'>guards:</span> <span class='lbracket'>[</span><span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/GuardRef.html" title="Phronomy::Storage::GuardRef (class)">GuardRef</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="../../Storage/GuardRef.html#initialize-instance_method" title="Phronomy::Storage::GuardRef#initialize (method)">new</a></span></span><span class='lparen'>(</span>
-        <span class='label'>resource:</span> <span class='const'><span class='object_link'><a href="StorageSchema.html" title="Phronomy::MultiAgent::Persistence::StorageSchema (module)">StorageSchema</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="StorageSchema.html#HANDOFF_STATES-constant" title="Phronomy::MultiAgent::Persistence::StorageSchema::HANDOFF_STATES (constant)">HANDOFF_STATES</a></span></span><span class='comma'>,</span> <span class='label'>key:</span> <span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
-      <span class='rparen'>)</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>conditions:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span>
-      <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_class'>class</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='id identifier rubyid_bound'>bound</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_load'>load</span><span class='lparen'>(</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='rparen'>)</span>
+    <span class='ivar'>@records</span><span class='period'>.</span><span class='id identifier rubyid_load'>load</span><span class='lparen'>(</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='label'>locked:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_entry'>entry</span><span class='op'>|</span>
+      <span class='id identifier rubyid_decode'>decode</span><span class='lparen'>(</span><span class='id identifier rubyid_entry'>entry</span><span class='comma'>,</span> <span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='rparen'>)</span>
     <span class='kw'>end</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
@@ -481,6 +477,8 @@ that a child is absent using a snapshot from before its admission.</p>
       <pre class="lines">
 
 
+31
+32
 33
 34
 35
@@ -493,40 +491,24 @@ that a child is absent using a snapshot from before its admission.</p>
 42
 43
 44
-45
-46
-47
-48
-49
-50
-51
-52
-53
-54</pre>
+45</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/handoff_state_repository.rb', line 33</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/handoff_state_repository.rb', line 31</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_save'>save</span><span class='lparen'>(</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='comma'>,</span> <span class='label'>expected_revision:</span><span class='comma'>,</span> <span class='label'>state:</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_call'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#call-class_method" title="Phronomy::Persistence::StorageBoundary.call (method)">call</a></span></span> <span class='kw'>do</span>
     <span class='id identifier rubyid_expected'>expected</span> <span class='op'>=</span> <span class='id identifier rubyid_expected_revision'>expected_revision</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>?</span> <span class='kw'>nil</span> <span class='op'>:</span> <span class='const'>Integer</span><span class='lparen'>(</span><span class='id identifier rubyid_expected_revision'>expected_revision</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_revision'>revision</span> <span class='op'>=</span> <span class='id identifier rubyid_expected'>expected</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>?</span> <span class='int'>1</span> <span class='op'>:</span> <span class='id identifier rubyid_expected'>expected</span> <span class='op'>+</span> <span class='int'>1</span>
     <span class='kw'>unless</span> <span class='id identifier rubyid_state'>state</span><span class='period'>.</span><span class='id identifier rubyid_main_agent_id'>main_agent_id</span> <span class='op'>==</span> <span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_state'>state</span><span class='period'>.</span><span class='id identifier rubyid_handoff_revision'>handoff_revision</span> <span class='op'>==</span> <span class='id identifier rubyid_revision'>revision</span>
-      <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Handoff identity/revision mismatch</span><span class='tstring_end'>&quot;</span></span>
+      <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_invalid!'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#invalid!-class_method" title="Phronomy::Persistence::StorageBoundary.invalid! (method)">invalid!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Handoff identity/revision mismatch</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
     <span class='kw'>end</span>
     <span class='id identifier rubyid_record'>record</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Codec.html" title="Phronomy::MultiAgent::Persistence::Codec (module)">Codec</a></span></span><span class='period'>.</span><span class='id identifier rubyid_encode_handoff_state'><span class='object_link'><a href="Codec.html#encode_handoff_state-class_method" title="Phronomy::MultiAgent::Persistence::Codec.encode_handoff_state (method)">encode_handoff_state</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_state'>state</span><span class='rparen'>)</span>
-    <span class='ivar'>@view</span><span class='period'>.</span><span class='id identifier rubyid_atomic'>atomic</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_bound'>bound</span><span class='op'>|</span>
-      <span class='id identifier rubyid_records'>records</span> <span class='op'>=</span> <span class='id identifier rubyid_bound'>bound</span><span class='period'>.</span><span class='id identifier rubyid_records'>records</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="StorageSchema.html" title="Phronomy::MultiAgent::Persistence::StorageSchema (module)">StorageSchema</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="StorageSchema.html#HANDOFF_STATES-constant" title="Phronomy::MultiAgent::Persistence::StorageSchema::HANDOFF_STATES (constant)">HANDOFF_STATES</a></span></span><span class='rparen'>)</span>
-      <span class='id identifier rubyid_values'>values</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='label'>key:</span> <span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='label'>attributes:</span> <span class='lbrace'>{</span><span class='label'>active_agent_id:</span> <span class='id identifier rubyid_state'>state</span><span class='period'>.</span><span class='id identifier rubyid_active_agent_id'>active_agent_id</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>record:</span> <span class='id identifier rubyid_record'>record</span><span class='rbrace'>}</span>
-      <span class='id identifier rubyid_entry'>entry</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_expected'>expected</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
-        <span class='id identifier rubyid_records'>records</span><span class='period'>.</span><span class='id identifier rubyid_insert'>insert</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_values'>values</span><span class='comma'>,</span> <span class='label'>revision:</span> <span class='id identifier rubyid_revision'>revision</span><span class='rparen'>)</span>
-      <span class='kw'>else</span>
-        <span class='id identifier rubyid_records'>records</span><span class='period'>.</span><span class='id identifier rubyid_replace'>replace</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_values'>values</span><span class='comma'>,</span> <span class='label'>expected_revision:</span> <span class='id identifier rubyid_expected'>expected</span><span class='comma'>,</span> <span class='label'>next_revision:</span> <span class='id identifier rubyid_revision'>revision</span><span class='rparen'>)</span>
-      <span class='kw'>end</span>
+    <span class='ivar'>@records</span><span class='period'>.</span><span class='id identifier rubyid_save_snapshot'>save_snapshot</span><span class='lparen'>(</span>
+      <span class='label'>key:</span> <span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='label'>expected:</span> <span class='id identifier rubyid_expected'>expected</span><span class='comma'>,</span> <span class='label'>revision:</span> <span class='id identifier rubyid_revision'>revision</span><span class='comma'>,</span> <span class='label'>fields:</span> <span class='lbrace'>{</span><span class='label'>active_agent_id:</span> <span class='id identifier rubyid_state'>state</span><span class='period'>.</span><span class='id identifier rubyid_active_agent_id'>active_agent_id</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>record:</span> <span class='id identifier rubyid_record'>record</span>
+    <span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_entry'>entry</span><span class='op'>|</span>
       <span class='id identifier rubyid_decode'>decode</span><span class='lparen'>(</span><span class='id identifier rubyid_entry'>entry</span><span class='comma'>,</span> <span class='id identifier rubyid_main_agent_id'>main_agent_id</span><span class='comma'>,</span> <span class='label'>revision:</span> <span class='id identifier rubyid_revision'>revision</span><span class='rparen'>)</span>
     <span class='kw'>end</span>
-  <span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/NotFoundError.html" title="Phronomy::Storage::NotFoundError (class)">NotFoundError</a></span></span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/ConflictError.html" title="Phronomy::Storage::ConflictError (class)">ConflictError</a></span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='period'>.</span><span class='id identifier rubyid_message'>message</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -539,9 +521,9 @@ that a child is absent using a snapshot from before its admission.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Dec 26 15:55:56 2026 by
+  Generated on Tue Dec 29 01:50:17 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.47 (ruby-3.3.14).
+  0.9.49 (ruby-3.3.14).
 </div>
 
     </div>

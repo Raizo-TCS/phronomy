@@ -6,7 +6,7 @@
 <title>
   Module: Phronomy::Agent::Persistence::Codec
   
-    &mdash; Documentation by YARD 0.9.47
+    &mdash; Documentation by YARD 0.9.49
   
 </title>
 
@@ -73,7 +73,7 @@
   
   <dl>
       <dt>Extended by:</dt>
-      <dd><span class='object_link'><a href="../../Storage/RecordCodec.html" title="Phronomy::Storage::RecordCodec (module)">Storage::RecordCodec</a></span></dd>
+      <dd><span class='object_link'><a href="../../Persistence/RecordCodec.html" title="Phronomy::Persistence::RecordCodec (module)">Persistence::RecordCodec</a></span></dd>
   </dl>
   
   
@@ -753,6 +753,12 @@
       <pre class="lines">
 
 
+95
+96
+97
+98
+99
+100
 101
 102
 103
@@ -763,35 +769,25 @@
 108
 109
 110
-111
-112
-113
-114
-115
-116
-117
-118
-119</pre>
+111</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 101</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 95</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_decode_agent_execution'>decode_agent_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_current_payload!'>current_payload!</span><span class='lparen'>(</span>
     <span class='id identifier rubyid_record'>record</span><span class='comma'>,</span>
     <span class='label'>record_type:</span> <span class='const'><span class='object_link'><a href="#AGENT_EXECUTION_RECORD_TYPE-constant" title="Phronomy::Agent::Persistence::Codec::AGENT_EXECUTION_RECORD_TYPE (constant)">AGENT_EXECUTION_RECORD_TYPE</a></span></span><span class='comma'>,</span>
-    <span class='label'>format_version:</span> <span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:format_version</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_record'>record</span><span class='period'>.</span><span class='id identifier rubyid_format_version'>format_version</span> <span class='op'>==</span> <span class='const'><span class='object_link'><a href="#OUTPUT_CONTRACT_FORMAT_VERSION-constant" title="Phronomy::Agent::Persistence::Codec::OUTPUT_CONTRACT_FORMAT_VERSION (constant)">OUTPUT_CONTRACT_FORMAT_VERSION</a></span></span><span class='rparen'>)</span> <span class='op'>?</span>
+    <span class='label'>format_version:</span> <span class='lparen'>(</span><span class='id identifier rubyid_stored_version'>stored_version</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='const'><span class='object_link'><a href="#OUTPUT_CONTRACT_FORMAT_VERSION-constant" title="Phronomy::Agent::Persistence::Codec::OUTPUT_CONTRACT_FORMAT_VERSION (constant)">OUTPUT_CONTRACT_FORMAT_VERSION</a></span></span><span class='rparen'>)</span> <span class='op'>?</span>
       <span class='const'><span class='object_link'><a href="#OUTPUT_CONTRACT_FORMAT_VERSION-constant" title="Phronomy::Agent::Persistence::Codec::OUTPUT_CONTRACT_FORMAT_VERSION (constant)">OUTPUT_CONTRACT_FORMAT_VERSION</a></span></span> <span class='op'>:</span> <span class='const'><span class='object_link'><a href="#AGENT_EXECUTION_FORMAT_VERSION-constant" title="Phronomy::Agent::Persistence::Codec::AGENT_EXECUTION_FORMAT_VERSION (constant)">AGENT_EXECUTION_FORMAT_VERSION</a></span></span><span class='comma'>,</span>
     <span class='label'>keys:</span> <span class='const'><span class='object_link'><a href="#AGENT_EXECUTION_KEYS-constant" title="Phronomy::Agent::Persistence::Codec::AGENT_EXECUTION_KEYS (constant)">AGENT_EXECUTION_KEYS</a></span></span><span class='comma'>,</span>
     <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution payload</span><span class='tstring_end'>&quot;</span></span>
   <span class='rparen'>)</span>
   <span class='id identifier rubyid_validate_agent_execution_payload!'>validate_agent_execution_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-  <span class='kw'>unless</span> <span class='id identifier rubyid_record'>record</span><span class='period'>.</span><span class='id identifier rubyid_format_version'>format_version</span> <span class='op'>==</span> <span class='id identifier rubyid_execution_format_version'>execution_format_version</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Agent output contract does not match execution format version</span><span class='tstring_end'>&quot;</span></span>
+  <span class='kw'>unless</span> <span class='id identifier rubyid_stored_version'>stored_version</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='id identifier rubyid_execution_format_version'>execution_format_version</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
+    <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_invalid!'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#invalid!-class_method" title="Phronomy::Persistence::StorageBoundary.invalid! (method)">invalid!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Agent output contract does not match execution format version</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>end</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Agent.html" title="Phronomy::Agent (module)">Agent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentExecution.html" title="Phronomy::Agent::AgentExecution (class)">AgentExecution</a></span></span><span class='period'>.</span><span class='id identifier rubyid_from_h'><span class='object_link'><a href="../AgentExecution.html#from_h-class_method" title="Phronomy::Agent::AgentExecution.from_h (method)">from_h</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-<span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span>
-  <span class='id identifier rubyid_raise'>raise</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_serialization_error'>serialization_error</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cannot decode AgentExecution</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -828,6 +824,8 @@
       <pre class="lines">
 
 
+61
+62
 63
 64
 65
@@ -838,14 +836,10 @@
 70
 71
 72
-73
-74
-75
-76
-77</pre>
+73</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 63</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 61</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_decode_agent_root'>decode_agent_root</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_current_payload!'>current_payload!</span><span class='lparen'>(</span>
@@ -857,8 +851,6 @@
   <span class='rparen'>)</span>
   <span class='id identifier rubyid_validate_agent_root_payload!'>validate_agent_root_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Agent.html" title="Phronomy::Agent (module)">Agent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../AgentRoot.html" title="Phronomy::Agent::AgentRoot (class)">AgentRoot</a></span></span><span class='period'>.</span><span class='id identifier rubyid_from_h'><span class='object_link'><a href="../AgentRoot.html#from_h-class_method" title="Phronomy::Agent::AgentRoot.from_h (method)">from_h</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-<span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span>
-  <span class='id identifier rubyid_raise'>raise</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_serialization_error'>serialization_error</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cannot decode AgentRoot</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -895,24 +887,22 @@
       <pre class="lines">
 
 
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
 139
 140
-141
-142
-143
-144
-145
-146
-147
-148
-149
-150
-151
-152
-153</pre>
+141</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 139</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 129</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_decode_journal_record'>decode_journal_record</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_current_payload!'>current_payload!</span><span class='lparen'>(</span>
@@ -924,8 +914,6 @@
   <span class='rparen'>)</span>
   <span class='id identifier rubyid_validate_journal_payload!'>validate_journal_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>JournalRecord payload</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>require_sequence:</span> <span class='kw'>true</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Agent.html" title="Phronomy::Agent (module)">Agent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../JournalRecord.html" title="Phronomy::Agent::JournalRecord (class)">JournalRecord</a></span></span><span class='period'>.</span><span class='id identifier rubyid_from_h'><span class='object_link'><a href="../JournalRecord.html#from_h-class_method" title="Phronomy::Agent::JournalRecord.from_h (method)">from_h</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-<span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span>
-  <span class='id identifier rubyid_raise'>raise</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_serialization_error'>serialization_error</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cannot decode JournalRecord</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -962,6 +950,10 @@
       <pre class="lines">
 
 
+75
+76
+77
+78
 79
 80
 81
@@ -976,16 +968,10 @@
 90
 91
 92
-93
-94
-95
-96
-97
-98
-99</pre>
+93</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 79</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 75</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_encode_agent_execution'>encode_agent_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_execution'>execution</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_top_level_string_keys'>top_level_string_keys</span><span class='lparen'>(</span><span class='id identifier rubyid_execution'>execution</span><span class='period'>.</span><span class='id identifier rubyid_to_h'>to_h</span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution payload</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -1003,8 +989,6 @@
     <span class='id identifier rubyid_execution_format_version'>execution_format_version</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span><span class='comma'>,</span>
     <span class='id identifier rubyid_payload'>payload</span>
   <span class='rparen'>)</span>
-<span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span>
-  <span class='id identifier rubyid_raise'>raise</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_serialization_error'>serialization_error</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cannot encode AgentExecution</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -1048,9 +1032,7 @@
 56
 57
 58
-59
-60
-61</pre>
+59</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 52</span>
@@ -1060,8 +1042,6 @@
   <span class='id identifier rubyid_payload'>payload</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>lifecycle_status</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_root'><span class='object_link'><a href="../../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span><span class='period'>.</span><span class='id identifier rubyid_lifecycle_status'>lifecycle_status</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
   <span class='id identifier rubyid_validate_agent_root_payload!'>validate_agent_root_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_build_record'>build_record</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="#AGENT_ROOT_RECORD_TYPE-constant" title="Phronomy::Agent::Persistence::Codec::AGENT_ROOT_RECORD_TYPE (constant)">AGENT_ROOT_RECORD_TYPE</a></span></span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#AGENT_ROOT_FORMAT_VERSION-constant" title="Phronomy::Agent::Persistence::Codec::AGENT_ROOT_FORMAT_VERSION (constant)">AGENT_ROOT_FORMAT_VERSION</a></span></span><span class='comma'>,</span> <span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-<span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span>
-  <span class='id identifier rubyid_raise'>raise</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_serialization_error'>serialization_error</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cannot encode AgentRoot</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -1098,23 +1078,19 @@
       <pre class="lines">
 
 
-130
-131
-132
-133
-134
-135
-136
-137</pre>
+122
+123
+124
+125
+126
+127</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 130</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 122</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_encode_journal_record'>encode_journal_record</span><span class='lparen'>(</span><span class='id identifier rubyid_journal_record'>journal_record</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_journal_payload'>journal_payload</span><span class='lparen'>(</span><span class='id identifier rubyid_journal_record'>journal_record</span><span class='comma'>,</span> <span class='label'>require_sequence:</span> <span class='kw'>true</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_build_record'>build_record</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="#JOURNAL_RECORD_TYPE-constant" title="Phronomy::Agent::Persistence::Codec::JOURNAL_RECORD_TYPE (constant)">JOURNAL_RECORD_TYPE</a></span></span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#JOURNAL_FORMAT_VERSION-constant" title="Phronomy::Agent::Persistence::Codec::JOURNAL_FORMAT_VERSION (constant)">JOURNAL_FORMAT_VERSION</a></span></span><span class='comma'>,</span> <span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-<span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span>
-  <span class='id identifier rubyid_raise'>raise</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_serialization_error'>serialization_error</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cannot encode JournalRecord</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -1152,15 +1128,15 @@ Freeform and version-one records retain their original envelope.</p>
       <pre class="lines">
 
 
-123
-124
-125
-126
-127
-128</pre>
+115
+116
+117
+118
+119
+120</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 123</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 115</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_execution_format_version'>execution_format_version</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_stored'>stored</span> <span class='op'>=</span> <span class='id identifier rubyid_payload'>payload</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>metadata</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>output_contract</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span>
@@ -1201,18 +1177,18 @@ Freeform and version-one records retain their original envelope.</p>
       <pre class="lines">
 
 
-333
-334
-335
-336
-337
-338
-339
-340
-341</pre>
+311
+312
+313
+314
+315
+316
+317
+318
+319</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 333</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 311</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_journal_payload'>journal_payload</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='comma'>,</span> <span class='label'>require_sequence:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_top_level_string_keys'>top_level_string_keys</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='period'>.</span><span class='id identifier rubyid_to_h'>to_h</span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>JournalRecord payload</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -1256,15 +1232,15 @@ Freeform and version-one records retain their original envelope.</p>
       <pre class="lines">
 
 
-343
-344
-345
-346
-347
-348</pre>
+321
+322
+323
+324
+325
+326</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 343</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 321</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_llm_call_payload'>llm_call_payload</span><span class='lparen'>(</span><span class='id identifier rubyid_call'>call</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_top_level_string_keys'>top_level_string_keys</span><span class='lparen'>(</span><span class='id identifier rubyid_call'>call</span><span class='period'>.</span><span class='id identifier rubyid_to_h'>to_h</span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>LLMCallRecord payload</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -1305,6 +1281,18 @@ Freeform and version-one records retain their original envelope.</p>
       <pre class="lines">
 
 
+164
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
 176
 177
 178
@@ -1351,27 +1339,10 @@ Freeform and version-one records retain their original envelope.</p>
 219
 220
 221
-222
-223
-224
-225
-226
-227
-228
-229
-230
-231
-232
-233
-234
-235
-236
-237
-238
-239</pre>
+222</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 176</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 164</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_validate_agent_execution_payload!'>validate_agent_execution_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_validate_exact_keys!'>validate_exact_keys!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#AGENT_EXECUTION_KEYS-constant" title="Phronomy::Agent::Persistence::Codec::AGENT_EXECUTION_KEYS (constant)">AGENT_EXECUTION_KEYS</a></span></span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution payload</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -1397,8 +1368,7 @@ Freeform and version-one records retain their original envelope.</p>
 
   <span class='id identifier rubyid_working_records'>working_records</span> <span class='op'>=</span> <span class='id identifier rubyid_payload'>payload</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>working_records</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_working_records'>working_records</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Array</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
-      <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution payload working_records must be an Array</span><span class='tstring_end'>&quot;</span></span>
+    <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_invalid!'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#invalid!-class_method" title="Phronomy::Persistence::StorageBoundary.invalid! (method)">invalid!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution payload working_records must be an Array</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_working_records'>working_records</span><span class='period'>.</span><span class='id identifier rubyid_each_with_index'>each_with_index</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_record'>record</span><span class='comma'>,</span> <span class='id identifier rubyid_index'>index</span><span class='op'>|</span>
     <span class='id identifier rubyid_validate_journal_payload!'>validate_journal_payload!</span><span class='lparen'>(</span>
@@ -1408,26 +1378,22 @@ Freeform and version-one records retain their original envelope.</p>
     <span class='rparen'>)</span>
     <span class='id identifier rubyid_record_agent_id'>record_agent_id</span> <span class='op'>=</span> <span class='id identifier rubyid_record'>record</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>agent_id</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
     <span class='kw'>unless</span> <span class='id identifier rubyid_record_agent_id'>record_agent_id</span> <span class='op'>==</span> <span class='id identifier rubyid_payload'>payload</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>agent_id</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
-      <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
-        <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution working_records[</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_index'>index</span><span class='embexpr_end'>}</span><span class='tstring_content'>] agent_id mismatch</span><span class='tstring_end'>&quot;</span></span>
+      <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_invalid!'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#invalid!-class_method" title="Phronomy::Persistence::StorageBoundary.invalid! (method)">invalid!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution working_records[</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_index'>index</span><span class='embexpr_end'>}</span><span class='tstring_content'>] agent_id mismatch</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
     <span class='kw'>end</span>
     <span class='id identifier rubyid_record_execution_id'>record_execution_id</span> <span class='op'>=</span> <span class='id identifier rubyid_record'>record</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution_id</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
     <span class='kw'>if</span> <span class='id identifier rubyid_record_execution_id'>record_execution_id</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_record_execution_id'>record_execution_id</span> <span class='op'>!=</span> <span class='id identifier rubyid_payload'>payload</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution_id</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
-      <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
-        <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution working_records[</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_index'>index</span><span class='embexpr_end'>}</span><span class='tstring_content'>] execution_id mismatch</span><span class='tstring_end'>&quot;</span></span>
+      <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_invalid!'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#invalid!-class_method" title="Phronomy::Persistence::StorageBoundary.invalid! (method)">invalid!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution working_records[</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_index'>index</span><span class='embexpr_end'>}</span><span class='tstring_content'>] execution_id mismatch</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
     <span class='kw'>end</span>
   <span class='kw'>end</span>
 
   <span class='id identifier rubyid_llm_calls'>llm_calls</span> <span class='op'>=</span> <span class='id identifier rubyid_payload'>payload</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>llm_calls</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_llm_calls'>llm_calls</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Array</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
-      <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution payload llm_calls must be an Array</span><span class='tstring_end'>&quot;</span></span>
+    <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_invalid!'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#invalid!-class_method" title="Phronomy::Persistence::StorageBoundary.invalid! (method)">invalid!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution payload llm_calls must be an Array</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_llm_calls'>llm_calls</span><span class='period'>.</span><span class='id identifier rubyid_each_with_index'>each_with_index</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_call'>call</span><span class='comma'>,</span> <span class='id identifier rubyid_index'>index</span><span class='op'>|</span>
     <span class='id identifier rubyid_validate_llm_call_payload!'>validate_llm_call_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_call'>call</span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution llm_calls[</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_index'>index</span><span class='embexpr_end'>}</span><span class='tstring_content'>]</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
     <span class='kw'>unless</span> <span class='id identifier rubyid_call'>call</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution_id</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>==</span> <span class='id identifier rubyid_payload'>payload</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution_id</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
-      <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
-        <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution llm_calls[</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_index'>index</span><span class='embexpr_end'>}</span><span class='tstring_content'>] execution_id mismatch</span><span class='tstring_end'>&quot;</span></span>
+      <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_invalid!'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#invalid!-class_method" title="Phronomy::Persistence::StorageBoundary.invalid! (method)">invalid!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentExecution llm_calls[</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_index'>index</span><span class='embexpr_end'>}</span><span class='tstring_content'>] execution_id mismatch</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
     <span class='kw'>end</span>
   <span class='kw'>end</span>
 
@@ -1470,6 +1436,18 @@ Freeform and version-one records retain their original envelope.</p>
       <pre class="lines">
 
 
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
 155
 156
 157
@@ -1477,22 +1455,10 @@ Freeform and version-one records retain their original envelope.</p>
 159
 160
 161
-162
-163
-164
-165
-166
-167
-168
-169
-170
-171
-172
-173
-174</pre>
+162</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 155</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 143</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_validate_agent_root_payload!'>validate_agent_root_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_validate_exact_keys!'>validate_exact_keys!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#AGENT_ROOT_KEYS-constant" title="Phronomy::Agent::Persistence::Codec::AGENT_ROOT_KEYS (constant)">AGENT_ROOT_KEYS</a></span></span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>AgentRoot payload</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -1547,6 +1513,25 @@ Freeform and version-one records retain their original envelope.</p>
       <pre class="lines">
 
 
+273
+274
+275
+276
+277
+278
+279
+280
+281
+282
+283
+284
+285
+286
+287
+288
+289
+290
+291
 292
 293
 294
@@ -1564,32 +1549,10 @@ Freeform and version-one records retain their original envelope.</p>
 306
 307
 308
-309
-310
-311
-312
-313
-314
-315
-316
-317
-318
-319
-320
-321
-322
-323
-324
-325
-326
-327
-328
-329
-330
-331</pre>
+309</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 292</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 273</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_validate_approval_request!'>validate_approval_request!</span><span class='lparen'>(</span><span class='id identifier rubyid_request'>request</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>if</span> <span class='id identifier rubyid_request'>request</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
@@ -1603,19 +1566,16 @@ Freeform and version-one records retain their original envelope.</p>
   <span class='id identifier rubyid_require_nonempty_string!'>require_nonempty_string!</span><span class='lparen'>(</span><span class='id identifier rubyid_request'>request</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>id</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approval_request</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='id identifier rubyid_require_nonempty_string!'>require_nonempty_string!</span><span class='lparen'>(</span><span class='id identifier rubyid_request'>request</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution_id</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approval_request</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_request'>request</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution_id</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>==</span> <span class='id identifier rubyid_execution_id'>execution_id</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
-      <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approval_request execution_id mismatch</span><span class='tstring_end'>&quot;</span></span>
+    <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_invalid!'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#invalid!-class_method" title="Phronomy::Persistence::StorageBoundary.invalid! (method)">invalid!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approval_request execution_id mismatch</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_require_nonempty_string!'>require_nonempty_string!</span><span class='lparen'>(</span><span class='id identifier rubyid_request'>request</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>created_at</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approval_request</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_request'>request</span><span class='period'>.</span><span class='id identifier rubyid_key?'>key?</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approved</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_boolean?'>boolean?</span><span class='lparen'>(</span><span class='id identifier rubyid_request'>request</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approved</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
-      <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approval_request approved must be true or false</span><span class='tstring_end'>&quot;</span></span>
+    <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_invalid!'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#invalid!-class_method" title="Phronomy::Persistence::StorageBoundary.invalid! (method)">invalid!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approval_request approved must be true or false</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>end</span>
 
   <span class='id identifier rubyid_items'>items</span> <span class='op'>=</span> <span class='id identifier rubyid_request'>request</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>items</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_items'>items</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Array</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_items'>items</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
-      <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approval_request items must be a non-empty Array</span><span class='tstring_end'>&quot;</span></span>
+    <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_invalid!'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#invalid!-class_method" title="Phronomy::Persistence::StorageBoundary.invalid! (method)">invalid!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approval_request items must be a non-empty Array</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_items'>items</span><span class='period'>.</span><span class='id identifier rubyid_each_with_index'>each_with_index</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_item'>item</span><span class='comma'>,</span> <span class='id identifier rubyid_index'>index</span><span class='op'>|</span>
     <span class='id identifier rubyid_item_label'>item_label</span> <span class='op'>=</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>approval_request items[</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_index'>index</span><span class='embexpr_end'>}</span><span class='tstring_content'>]</span><span class='tstring_end'>&quot;</span></span>
@@ -1664,6 +1624,23 @@ Freeform and version-one records retain their original envelope.</p>
       <pre class="lines">
 
 
+224
+225
+226
+227
+228
+229
+230
+231
+232
+233
+234
+235
+236
+237
+238
+239
+240
 241
 242
 243
@@ -1673,29 +1650,10 @@ Freeform and version-one records retain their original envelope.</p>
 247
 248
 249
-250
-251
-252
-253
-254
-255
-256
-257
-258
-259
-260
-261
-262
-263
-264
-265
-266
-267
-268
-269</pre>
+250</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 241</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 224</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_validate_journal_payload!'>validate_journal_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='label'>label:</span><span class='comma'>,</span> <span class='label'>require_sequence:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_validate_exact_keys!'>validate_exact_keys!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#JOURNAL_RECORD_KEYS-constant" title="Phronomy::Agent::Persistence::Codec::JOURNAL_RECORD_KEYS (constant)">JOURNAL_RECORD_KEYS</a></span></span><span class='comma'>,</span> <span class='label'>label:</span> <span class='id identifier rubyid_label'>label</span><span class='rparen'>)</span>
@@ -1704,12 +1662,10 @@ Freeform and version-one records retain their original envelope.</p>
   <span class='id identifier rubyid_sequence'>sequence</span> <span class='op'>=</span> <span class='id identifier rubyid_payload'>payload</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>sequence</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_require_sequence'>require_sequence</span>
     <span class='kw'>unless</span> <span class='id identifier rubyid_sequence'>sequence</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Integer</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_sequence'>sequence</span><span class='period'>.</span><span class='id identifier rubyid_positive?'>positive?</span>
-      <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
-        <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_label'>label</span><span class='embexpr_end'>}</span><span class='tstring_content'> sequence must be a positive Integer</span><span class='tstring_end'>&quot;</span></span>
+      <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_invalid!'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#invalid!-class_method" title="Phronomy::Persistence::StorageBoundary.invalid! (method)">invalid!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_label'>label</span><span class='embexpr_end'>}</span><span class='tstring_content'> sequence must be a positive Integer</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
     <span class='kw'>end</span>
   <span class='kw'>elsif</span> <span class='op'>!</span><span class='lparen'>(</span><span class='id identifier rubyid_sequence'>sequence</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>||</span> <span class='lparen'>(</span><span class='id identifier rubyid_sequence'>sequence</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Integer</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_sequence'>sequence</span><span class='period'>.</span><span class='id identifier rubyid_positive?'>positive?</span><span class='rparen'>)</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span><span class='comma'>,</span>
-      <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_label'>label</span><span class='embexpr_end'>}</span><span class='tstring_content'> sequence must be nil or a positive Integer</span><span class='tstring_end'>&quot;</span></span>
+    <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence.html" title="Phronomy::Persistence (class)">Persistence</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span></span><span class='period'>.</span><span class='id identifier rubyid_invalid!'><span class='object_link'><a href="../../Persistence/StorageBoundary.html#invalid!-class_method" title="Phronomy::Persistence::StorageBoundary.invalid! (method)">invalid!</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_label'>label</span><span class='embexpr_end'>}</span><span class='tstring_content'> sequence must be nil or a positive Integer</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_require_optional_string!'>require_optional_string!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>execution_id</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>label:</span> <span class='id identifier rubyid_label'>label</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_require_optional_string!'>require_optional_string!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>llm_call_id</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>label:</span> <span class='id identifier rubyid_label'>label</span><span class='rparen'>)</span>
@@ -1759,29 +1715,29 @@ Freeform and version-one records retain their original envelope.</p>
       <pre class="lines">
 
 
-271
-272
-273
-274
-275
-276
-277
-278
-279
-280
-281
-282
-283
-284
-285
-286
-287
-288
-289
-290</pre>
+252
+253
+254
+255
+256
+257
+258
+259
+260
+261
+262
+263
+264
+265
+266
+267
+268
+269
+270
+271</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 271</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/persistence/codec.rb', line 252</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_validate_llm_call_payload!'>validate_llm_call_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='label'>label:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_validate_exact_keys!'>validate_exact_keys!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#LLM_CALL_RECORD_KEYS-constant" title="Phronomy::Agent::Persistence::Codec::LLM_CALL_RECORD_KEYS (constant)">LLM_CALL_RECORD_KEYS</a></span></span><span class='comma'>,</span> <span class='label'>label:</span> <span class='id identifier rubyid_label'>label</span><span class='rparen'>)</span>
@@ -1813,9 +1769,9 @@ Freeform and version-one records retain their original envelope.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Dec 26 15:55:45 2026 by
+  Generated on Tue Dec 29 01:50:06 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.47 (ruby-3.3.14).
+  0.9.49 (ruby-3.3.14).
 </div>
 
     </div>

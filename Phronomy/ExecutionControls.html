@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::ExecutionControls
   
-    &mdash; Documentation by YARD 0.9.47
+    &mdash; Documentation by YARD 0.9.49
   
 </title>
 
@@ -398,7 +398,7 @@ Operations share cancellation through the token.</p>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>context:</span><span class='comma'>,</span> <span class='label'>cancellation_token:</span><span class='comma'>,</span> <span class='label'>timers:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@scope</span> <span class='op'>=</span> <span class='id identifier rubyid_context'>context</span><span class='op'>&amp;.</span><span class='id identifier rubyid___execution_scope'>__execution_scope</span>
-  <span class='ivar'>@subscriptions</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Concurrency.html" title="Phronomy::Concurrency (module)">Concurrency</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Concurrency/Subscriptions.html" title="Phronomy::Concurrency::Subscriptions (class)">Subscriptions</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Concurrency/Subscriptions.html#initialize-instance_method" title="Phronomy::Concurrency::Subscriptions#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>timers:</span> <span class='id identifier rubyid_timers'>timers</span> <span class='op'>||</span> <span class='const'><span class='object_link'><a href="Execution.html" title="Phronomy::Execution (class)">Execution</a></span></span><span class='rparen'>)</span>
+  <span class='ivar'>@subscriptions</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Concurrency.html" title="Phronomy::Concurrency (module)">Concurrency</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Concurrency/Subscriptions.html" title="Phronomy::Concurrency::Subscriptions (class)">Subscriptions</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Concurrency/Subscriptions.html#initialize-instance_method" title="Phronomy::Concurrency::Subscriptions#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>timers:</span> <span class='id identifier rubyid_timers'>timers</span><span class='rparen'>)</span>
   <span class='ivar'>@token</span> <span class='op'>=</span> <span class='id identifier rubyid_context'>context</span> <span class='op'>?</span> <span class='const'><span class='object_link'><a href="Concurrency.html" title="Phronomy::Concurrency (module)">Concurrency</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Concurrency/CancellationToken.html" title="Phronomy::Concurrency::CancellationToken (class)">CancellationToken</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Concurrency/CancellationToken.html#initialize-instance_method" title="Phronomy::Concurrency::CancellationToken#initialize (method)">new</a></span></span> <span class='op'>:</span> <span class='id identifier rubyid_cancellation_token'>cancellation_token</span>
   <span class='kw'>return</span> <span class='kw'>unless</span> <span class='id identifier rubyid_context'>context</span>
 
@@ -786,9 +786,9 @@ closed scope must not acquire the domain's admission slot or start I/O.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Dec 26 15:55:50 2026 by
+  Generated on Tue Dec 29 01:50:11 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.47 (ruby-3.3.14).
+  0.9.49 (ruby-3.3.14).
 </div>
 
     </div>

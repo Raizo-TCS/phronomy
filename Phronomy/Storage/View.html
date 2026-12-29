@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Storage::View
   
-    &mdash; Documentation by YARD 0.9.47
+    &mdash; Documentation by YARD 0.9.49
   
 </title>
 
@@ -285,6 +285,28 @@
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#registered_resource%3F-instance_method" title="#registered_resource? (instance method)">#<strong>registered_resource?</strong>(resource)  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  <span class="private note title">private</span>
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#streams-instance_method" title="#streams (instance method)">#<strong>streams</strong>(resource)  &#x21d2; Object </a>
     
 
@@ -409,15 +431,6 @@
       <pre class="lines">
 
 
-56
-57
-58
-59
-60
-61
-62
-63
-64
 65
 66
 67
@@ -425,10 +438,19 @@
 69
 70
 71
-72</pre>
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/storage/view.rb', line 56</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/storage/view.rb', line 65</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_atomic'>atomic</span>
   <span class='id identifier rubyid_validate!'>validate!</span>
@@ -524,15 +546,6 @@
       <pre class="lines">
 
 
-22
-23
-24
-25
-26
-27
-28
-29
-30
 31
 32
 33
@@ -554,10 +567,19 @@
 49
 50
 51
-52</pre>
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/storage/view.rb', line 22</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/storage/view.rb', line 31</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_check!'>check!</span><span class='lparen'>(</span><span class='label'>guards:</span><span class='comma'>,</span> <span class='label'>conditions:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_validate!'>validate!</span>
@@ -623,13 +645,13 @@
       <pre class="lines">
 
 
-80
-81
-82
-83</pre>
+89
+90
+91
+92</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/storage/view.rb', line 80</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/storage/view.rb', line 89</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_dispatch'>dispatch</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='comma'>,</span> <span class='id identifier rubyid_resource'>resource</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_arguments'>arguments</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_validate!'>validate!</span>
@@ -668,12 +690,12 @@
       <pre class="lines">
 
 
-75
-76
-77</pre>
+84
+85
+86</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/storage/view.rb', line 75</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/storage/view.rb', line 84</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_perform'>perform</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='comma'>,</span> <span class='id identifier rubyid_resource'>resource</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_arguments'>arguments</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_atomic'>atomic</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_bound'>bound</span><span class='op'>|</span> <span class='id identifier rubyid_bound'>bound</span><span class='period'>.</span><span class='id identifier rubyid_dispatch'>dispatch</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='comma'>,</span> <span class='id identifier rubyid_resource'>resource</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_arguments'>arguments</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -715,6 +737,70 @@
 
 <span class='kw'>def</span> <span class='id identifier rubyid_records'>records</span><span class='lparen'>(</span><span class='id identifier rubyid_resource'>resource</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='id identifier rubyid_handle'>handle</span><span class='lparen'>(</span><span class='id identifier rubyid_resource'>resource</span><span class='comma'>,</span> <span class='symbol'>:records</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="Records.html" title="Phronomy::Storage::Records (class)">Records</a></span></span><span class='rparen'>)</span>
 <span class='comment'># @api public</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="registered_resource?-instance_method">
+  
+    #<strong>registered_resource?</strong>(resource)  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p class="note private">
+  <strong>This method is part of a private API.</strong>
+  You should avoid using this method if possible, as it may be removed or be changed in the future.
+</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+21
+22
+23
+24
+25
+26
+27</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/storage/view.rb', line 21</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_registered_resource?'>registered_resource?</span><span class='lparen'>(</span><span class='id identifier rubyid_resource'>resource</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_validate!'>validate!</span>
+  <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='ivar'>@backend</span><span class='period'>.</span><span class='id identifier rubyid_resources'>resources</span><span class='period'>.</span><span class='id identifier rubyid_key?'>key?</span><span class='lparen'>(</span><span class='id identifier rubyid_resource'>resource</span><span class='period'>.</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span>
+
+  <span class='id identifier rubyid_resolve'>resolve</span><span class='lparen'>(</span><span class='id identifier rubyid_resource'>resource</span><span class='comma'>,</span> <span class='id identifier rubyid_resource'>resource</span><span class='period'>.</span><span class='id identifier rubyid_kind'>kind</span><span class='rparen'>)</span>
+  <span class='kw'>true</span>
+<span class='kw'>end</span></pre>
     </td>
   </tr>
 </table>
@@ -785,13 +871,13 @@
       <pre class="lines">
 
 
-86
-87
-88
-89</pre>
+95
+96
+97
+98</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/storage/view.rb', line 86</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/storage/view.rb', line 95</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_validate!'>validate!</span>
   <span class='ivar'>@scope</span><span class='op'>&amp;.</span><span class='id identifier rubyid_check!'>check!</span>
@@ -807,9 +893,9 @@
 </div>
 
       <div id="footer">
-  Generated on Sat Dec 26 15:55:47 2026 by
+  Generated on Tue Dec 29 01:50:07 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.47 (ruby-3.3.14).
+  0.9.49 (ruby-3.3.14).
 </div>
 
     </div>

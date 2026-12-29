@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Persistence
   
-    &mdash; Documentation by YARD 0.9.47
+    &mdash; Documentation by YARD 0.9.49
   
 </title>
 
@@ -97,7 +97,7 @@
   <dl>
     <dt>Defined in:</dt>
     <dd>lib/phronomy/persistence/persistence.rb<span class="defines">,<br>
-  lib/phronomy/persistence/errors.rb,<br> lib/phronomy/persistence/transaction.rb,<br> lib/phronomy/persistence/save_outcome.rb,<br> lib/phronomy/persistence/storage_boundary.rb,<br> lib/phronomy/persistence/content_repository.rb,<br> lib/phronomy/persistence/snapshot_comparison.rb</span>
+  lib/phronomy/persistence/errors.rb,<br> lib/phronomy/persistence/history.rb,<br> lib/phronomy/persistence/transaction.rb,<br> lib/phronomy/persistence/record_codec.rb,<br> lib/phronomy/persistence/save_outcome.rb,<br> lib/phronomy/persistence/record_schema.rb,<br> lib/phronomy/persistence/storage_boundary.rb,<br> lib/phronomy/persistence/versioned_records.rb,<br> lib/phronomy/persistence/content_repository.rb,<br> lib/phronomy/persistence/snapshot_comparison.rb</span>
 
 </dd>
   </dl>
@@ -118,11 +118,11 @@ choose their atomic boundary; composition supplies their storage adapters.</p>
 <p class="children">
   
     
-      <strong class="modules">Modules:</strong> <span class='object_link'><a href="Persistence/SnapshotComparison.html" title="Phronomy::Persistence::SnapshotComparison (module)">SnapshotComparison</a></span>, <span class='object_link'><a href="Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span>
+      <strong class="modules">Modules:</strong> <span class='object_link'><a href="Persistence/RecordCodec.html" title="Phronomy::Persistence::RecordCodec (module)">RecordCodec</a></span>, <span class='object_link'><a href="Persistence/RecordSchema.html" title="Phronomy::Persistence::RecordSchema (module)">RecordSchema</a></span>, <span class='object_link'><a href="Persistence/SnapshotComparison.html" title="Phronomy::Persistence::SnapshotComparison (module)">SnapshotComparison</a></span>, <span class='object_link'><a href="Persistence/StorageBoundary.html" title="Phronomy::Persistence::StorageBoundary (module)">StorageBoundary</a></span>
     
   
     
-      <strong class="classes">Classes:</strong> <span class='object_link'><a href="Persistence/ConflictError.html" title="Phronomy::Persistence::ConflictError (class)">ConflictError</a></span>, <span class='object_link'><a href="Persistence/ContentRepository.html" title="Phronomy::Persistence::ContentRepository (class)">ContentRepository</a></span>, <span class='object_link'><a href="Persistence/Error.html" title="Phronomy::Persistence::Error (class)">Error</a></span>, <span class='object_link'><a href="Persistence/NotFoundError.html" title="Phronomy::Persistence::NotFoundError (class)">NotFoundError</a></span>, <span class='object_link'><a href="Persistence/SaveOutcome.html" title="Phronomy::Persistence::SaveOutcome (class)">SaveOutcome</a></span>, <span class='object_link'><a href="Persistence/SerializationError.html" title="Phronomy::Persistence::SerializationError (class)">SerializationError</a></span>, <span class='object_link'><a href="Persistence/StateConflictError.html" title="Phronomy::Persistence::StateConflictError (class)">StateConflictError</a></span>, <span class='object_link'><a href="Persistence/Transaction.html" title="Phronomy::Persistence::Transaction (class)">Transaction</a></span>, <span class='object_link'><a href="Persistence/TransactionError.html" title="Phronomy::Persistence::TransactionError (class)">TransactionError</a></span>, <span class='object_link'><a href="Persistence/UnsupportedBackendError.html" title="Phronomy::Persistence::UnsupportedBackendError (class)">UnsupportedBackendError</a></span>
+      <strong class="classes">Classes:</strong> <span class='object_link'><a href="Persistence/ConflictError.html" title="Phronomy::Persistence::ConflictError (class)">ConflictError</a></span>, <span class='object_link'><a href="Persistence/ContentRepository.html" title="Phronomy::Persistence::ContentRepository (class)">ContentRepository</a></span>, <span class='object_link'><a href="Persistence/Error.html" title="Phronomy::Persistence::Error (class)">Error</a></span>, <span class='object_link'><a href="Persistence/History.html" title="Phronomy::Persistence::History (class)">History</a></span>, <span class='object_link'><a href="Persistence/NotFoundError.html" title="Phronomy::Persistence::NotFoundError (class)">NotFoundError</a></span>, <span class='object_link'><a href="Persistence/SaveOutcome.html" title="Phronomy::Persistence::SaveOutcome (class)">SaveOutcome</a></span>, <span class='object_link'><a href="Persistence/SerializationError.html" title="Phronomy::Persistence::SerializationError (class)">SerializationError</a></span>, <span class='object_link'><a href="Persistence/StateConflictError.html" title="Phronomy::Persistence::StateConflictError (class)">StateConflictError</a></span>, <span class='object_link'><a href="Persistence/Transaction.html" title="Phronomy::Persistence::Transaction (class)">Transaction</a></span>, <span class='object_link'><a href="Persistence/TransactionError.html" title="Phronomy::Persistence::TransactionError (class)">TransactionError</a></span>, <span class='object_link'><a href="Persistence/UnsupportedBackendError.html" title="Phronomy::Persistence::UnsupportedBackendError (class)">UnsupportedBackendError</a></span>, <span class='object_link'><a href="Persistence/VersionedRecords.html" title="Phronomy::Persistence::VersionedRecords (class)">VersionedRecords</a></span>
     
   
 </p>
@@ -488,9 +488,9 @@ atomic/Transaction#participate so all participants use the exact same view.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Dec 26 15:55:47 2026 by
+  Generated on Tue Dec 29 01:50:08 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.47 (ruby-3.3.14).
+  0.9.49 (ruby-3.3.14).
 </div>
 
     </div>

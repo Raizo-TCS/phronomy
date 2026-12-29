@@ -6,7 +6,7 @@
 <title>
   Module: Phronomy::MultiAgent::Persistence::Codec
   
-    &mdash; Documentation by YARD 0.9.47
+    &mdash; Documentation by YARD 0.9.49
   
 </title>
 
@@ -73,7 +73,7 @@
   
   <dl>
       <dt>Extended by:</dt>
-      <dd><span class='object_link'><a href="../../Storage/RecordCodec.html" title="Phronomy::Storage::RecordCodec (module)">Storage::RecordCodec</a></span></dd>
+      <dd><span class='object_link'><a href="../../Persistence/RecordCodec.html" title="Phronomy::Persistence::RecordCodec (module)">Persistence::RecordCodec</a></span></dd>
   </dl>
   
   
@@ -296,25 +296,21 @@
       <pre class="lines">
 
 
+21
+22
 23
 24
 25
 26
-27
-28
-29
-30
-31</pre>
+27</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/codec.rb', line 23</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/codec.rb', line 21</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_decode_handoff_state'>decode_handoff_state</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_current_payload!'>current_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='comma'>,</span> <span class='label'>record_type:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>phronomy.handoff_state</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
     <span class='label'>format_version:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>0.2</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>keys:</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../MultiAgent.html" title="Phronomy::MultiAgent (module)">MultiAgent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../HandoffState.html" title="Phronomy::MultiAgent::HandoffState (class)">HandoffState</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../HandoffState.html#ATTRIBUTES-constant" title="Phronomy::MultiAgent::HandoffState::ATTRIBUTES (constant)">ATTRIBUTES</a></span></span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>HandoffState</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../MultiAgent.html" title="Phronomy::MultiAgent (module)">MultiAgent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../HandoffState.html" title="Phronomy::MultiAgent::HandoffState (class)">HandoffState</a></span></span><span class='period'>.</span><span class='id identifier rubyid_from_h'><span class='object_link'><a href="../HandoffState.html#from_h-class_method" title="Phronomy::MultiAgent::HandoffState.from_h (method)">from_h</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-<span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span>
-  <span class='id identifier rubyid_raise'>raise</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_serialization_error'>serialization_error</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cannot decode HandoffState</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -351,25 +347,21 @@
       <pre class="lines">
 
 
-63
-64
-65
-66
-67
-68
-69
-70
-71</pre>
+53
+54
+55
+56
+57
+58
+59</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/codec.rb', line 63</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/codec.rb', line 53</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_decode_team_execution'>decode_team_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_current_payload!'>current_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='comma'>,</span> <span class='label'>record_type:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>phronomy.team_execution</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
     <span class='label'>format_version:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>0.1</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>keys:</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../MultiAgent.html" title="Phronomy::MultiAgent (module)">MultiAgent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TeamExecution.html" title="Phronomy::MultiAgent::TeamExecution (class)">TeamExecution</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TeamExecution.html#ATTRIBUTES-constant" title="Phronomy::MultiAgent::TeamExecution::ATTRIBUTES (constant)">ATTRIBUTES</a></span></span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>TeamExecution</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../MultiAgent.html" title="Phronomy::MultiAgent (module)">MultiAgent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TeamExecution.html" title="Phronomy::MultiAgent::TeamExecution (class)">TeamExecution</a></span></span><span class='period'>.</span><span class='id identifier rubyid_from_h'><span class='object_link'><a href="../TeamExecution.html#from_h-class_method" title="Phronomy::MultiAgent::TeamExecution.from_h (method)">from_h</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-<span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span>
-  <span class='id identifier rubyid_raise'>raise</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_serialization_error'>serialization_error</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cannot decode TeamExecution</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -406,25 +398,21 @@
       <pre class="lines">
 
 
-43
-44
-45
-46
-47
-48
-49
-50
-51</pre>
+37
+38
+39
+40
+41
+42
+43</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/codec.rb', line 43</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/codec.rb', line 37</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_decode_team_root'>decode_team_root</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_current_payload!'>current_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_record'>record</span><span class='comma'>,</span> <span class='label'>record_type:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>phronomy.team_root</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
     <span class='label'>format_version:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>0.1</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>keys:</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../MultiAgent.html" title="Phronomy::MultiAgent (module)">MultiAgent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TeamRoot.html" title="Phronomy::MultiAgent::TeamRoot (class)">TeamRoot</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TeamRoot.html#ATTRIBUTES-constant" title="Phronomy::MultiAgent::TeamRoot::ATTRIBUTES (constant)">ATTRIBUTES</a></span></span><span class='comma'>,</span> <span class='label'>label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>TeamRoot</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../MultiAgent.html" title="Phronomy::MultiAgent (module)">MultiAgent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TeamRoot.html" title="Phronomy::MultiAgent::TeamRoot (class)">TeamRoot</a></span></span><span class='period'>.</span><span class='id identifier rubyid_from_h'><span class='object_link'><a href="../TeamRoot.html#from_h-class_method" title="Phronomy::MultiAgent::TeamRoot.from_h (method)">from_h</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-<span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span>
-  <span class='id identifier rubyid_raise'>raise</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_serialization_error'>serialization_error</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cannot decode TeamRoot</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -467,9 +455,7 @@
 16
 17
 18
-19
-20
-21</pre>
+19</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/codec.rb', line 13</span>
@@ -478,8 +464,6 @@
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_to_h'>to_h</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../MultiAgent.html" title="Phronomy::MultiAgent (module)">MultiAgent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../HandoffState.html" title="Phronomy::MultiAgent::HandoffState (class)">HandoffState</a></span></span><span class='period'>.</span><span class='id identifier rubyid_from_h'><span class='object_link'><a href="../HandoffState.html#from_h-class_method" title="Phronomy::MultiAgent::HandoffState.from_h (method)">from_h</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_build_record'>build_record</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>phronomy.handoff_state</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>0.2</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-<span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span>
-  <span class='id identifier rubyid_raise'>raise</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_serialization_error'>serialization_error</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cannot encode HandoffState</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -516,25 +500,21 @@
       <pre class="lines">
 
 
-53
-54
-55
-56
-57
-58
-59
-60
-61</pre>
+45
+46
+47
+48
+49
+50
+51</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/codec.rb', line 53</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/codec.rb', line 45</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_encode_team_execution'>encode_team_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_to_h'>to_h</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../MultiAgent.html" title="Phronomy::MultiAgent (module)">MultiAgent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TeamExecution.html" title="Phronomy::MultiAgent::TeamExecution (class)">TeamExecution</a></span></span><span class='period'>.</span><span class='id identifier rubyid_from_h'><span class='object_link'><a href="../TeamExecution.html#from_h-class_method" title="Phronomy::MultiAgent::TeamExecution.from_h (method)">from_h</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_build_record'>build_record</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>phronomy.team_execution</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>0.1</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-<span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span>
-  <span class='id identifier rubyid_raise'>raise</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_serialization_error'>serialization_error</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cannot encode TeamExecution</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -571,25 +551,21 @@
       <pre class="lines">
 
 
+29
+30
+31
+32
 33
 34
-35
-36
-37
-38
-39
-40
-41</pre>
+35</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/codec.rb', line 33</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/multi_agent/persistence/codec.rb', line 29</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_encode_team_root'>encode_team_root</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_to_h'>to_h</span>
   <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../MultiAgent.html" title="Phronomy::MultiAgent (module)">MultiAgent</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../TeamRoot.html" title="Phronomy::MultiAgent::TeamRoot (class)">TeamRoot</a></span></span><span class='period'>.</span><span class='id identifier rubyid_from_h'><span class='object_link'><a href="../TeamRoot.html#from_h-class_method" title="Phronomy::MultiAgent::TeamRoot.from_h (method)">from_h</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_build_record'>build_record</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>phronomy.team_root</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>0.1</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
-<span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage.html" title="Phronomy::Storage (module)">Storage</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Storage/SerializationError.html" title="Phronomy::Storage::SerializationError (class)">SerializationError</a></span></span>
-  <span class='id identifier rubyid_raise'>raise</span>
 <span class='kw'>rescue</span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_error'>error</span>
   <span class='id identifier rubyid_serialization_error'>serialization_error</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cannot encode TeamRoot</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -603,9 +579,9 @@
 </div>
 
       <div id="footer">
-  Generated on Sat Dec 26 15:55:46 2026 by
+  Generated on Tue Dec 29 01:50:06 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.47 (ruby-3.3.14).
+  0.9.49 (ruby-3.3.14).
 </div>
 
     </div>

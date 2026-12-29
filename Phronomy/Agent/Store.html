@@ -6,7 +6,7 @@
 <title>
   Class: Phronomy::Agent::Store
   
-    &mdash; Documentation by YARD 0.9.47
+    &mdash; Documentation by YARD 0.9.49
   
 </title>
 
@@ -945,7 +945,8 @@ adapter implements storage; this framework never selects a DB or codec.</p>
 24
 25
 26
-27</pre>
+27
+28</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 18</span>
@@ -954,6 +955,7 @@ adapter implements storage; this framework never selects a DB or codec.</p>
   <span class='ivar'>@coordinator</span><span class='comma'>,</span> <span class='ivar'>@record_adapter</span> <span class='op'>=</span> <span class='id identifier rubyid_coordinator'>coordinator</span><span class='comma'>,</span> <span class='id identifier rubyid_records'>records</span>
   <span class='ivar'>@execution_evidence_identity</span> <span class='op'>=</span> <span class='const'>Object</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
   <span class='ivar'>@records</span> <span class='op'>=</span> <span class='id identifier rubyid_coordinator'>coordinator</span><span class='period'>.</span><span class='id identifier rubyid_bind'>bind</span><span class='lparen'>(</span><span class='id identifier rubyid_records'>records</span><span class='rparen'>)</span>
+  <span class='ivar'>@identity_receipts</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="IdentityReceipts.html" title="Phronomy::Agent::IdentityReceipts (module)">IdentityReceipts</a></span></span><span class='period'>.</span><span class='id identifier rubyid_available?'><span class='object_link'><a href="IdentityReceipts.html#available%3F-class_method" title="Phronomy::Agent::IdentityReceipts.available? (method)">available?</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_coordinator'>coordinator</span><span class='rparen'>)</span>
   <span class='ivar'>@contents</span> <span class='op'>=</span> <span class='ivar'>@records</span><span class='period'>.</span><span class='id identifier rubyid_contents'>contents</span>
   <span class='ivar'>@agents</span> <span class='op'>=</span> <span class='ivar'>@records</span><span class='period'>.</span><span class='id identifier rubyid_agents'>agents</span>
   <span class='ivar'>@journals</span> <span class='op'>=</span> <span class='ivar'>@records</span><span class='period'>.</span><span class='id identifier rubyid_journals'>journals</span>
@@ -1312,16 +1314,16 @@ adapter implements storage; this framework never selects a DB or codec.</p>
       <pre class="lines">
 
 
-170
 171
 172
 173
 174
 175
-176</pre>
+176
+177</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 170</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 171</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_active_executions'>active_executions</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -1364,7 +1366,6 @@ exact reservation and every durable retention owned by the participant.</p>
       <pre class="lines">
 
 
-126
 127
 128
 129
@@ -1380,10 +1381,11 @@ exact reservation and every durable retention owned by the participant.</p>
 139
 140
 141
-142</pre>
+142
+143</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 126</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 127</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_approval_wait_for'>approval_wait_for</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>correlation:</span><span class='comma'>,</span> <span class='label'>retentions:</span><span class='comma'>,</span> <span class='label'>scope:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -1431,12 +1433,12 @@ exact reservation and every durable retention owned by the participant.</p>
       <pre class="lines">
 
 
-284
 285
-286</pre>
+286
+287</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 284</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 285</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_assert_agent_watermark!'>assert_agent_watermark!</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>agent_revision:</span><span class='comma'>,</span> <span class='label'>journal_position:</span><span class='rparen'>)</span>
   <span class='ivar'>@records</span><span class='period'>.</span><span class='id identifier rubyid_assert_agent_watermark!'>assert_agent_watermark!</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>agent_revision:</span> <span class='id identifier rubyid_agent_revision'>agent_revision</span><span class='comma'>,</span> <span class='label'>journal_position:</span> <span class='id identifier rubyid_journal_position'>journal_position</span><span class='rparen'>)</span>
@@ -1473,7 +1475,6 @@ The receiving domain owns application and replay of these operations.</p>
       <pre class="lines">
 
 
-59
 60
 61
 62
@@ -1494,10 +1495,11 @@ The receiving domain owns application and replay of these operations.</p>
 77
 78
 79
-80</pre>
+80
+81</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 59</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 60</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_authorized_operations'>authorized_operations</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='comma'>,</span> <span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>invocation_id:</span><span class='comma'>,</span> <span class='label'>name:</span><span class='comma'>,</span> <span class='label'>arguments:</span><span class='comma'>,</span> <span class='label'>names:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_participate'>participate</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -1563,12 +1565,12 @@ The receiving domain owns application and replay of these operations.</p>
       <pre class="lines">
 
 
-259
 260
-261</pre>
+261
+262</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 259</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 260</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_cancellation_requested?'>cancellation_requested?</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span> <span class='id identifier rubyid_records'>records</span><span class='period'>.</span><span class='id identifier rubyid_cancellations'>cancellations</span><span class='period'>.</span><span class='id identifier rubyid_requested?'>requested?</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -1602,15 +1604,15 @@ The receiving domain owns application and replay of these operations.</p>
       <pre class="lines">
 
 
-178
 179
 180
 181
 182
-183</pre>
+183
+184</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 178</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 179</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_definition'>definition</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -1647,7 +1649,6 @@ The receiving domain owns application and replay of these operations.</p>
       <pre class="lines">
 
 
-197
 198
 199
 200
@@ -1659,10 +1660,11 @@ The receiving domain owns application and replay of these operations.</p>
 206
 207
 208
-209</pre>
+209
+210</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 197</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 198</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_execution_extension'>execution_extension</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>binding_key:</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -1706,16 +1708,16 @@ The receiving domain owns application and replay of these operations.</p>
       <pre class="lines">
 
 
-235
 236
 237
 238
 239
 240
-241</pre>
+241
+242</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 235</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 236</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_execution_identity'>execution_identity</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -1766,16 +1768,16 @@ The receiving domain owns application and replay of these operations.</p>
       <pre class="lines">
 
 
-47
 48
 49
 50
 51
 52
-53</pre>
+53
+54</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 47</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 48</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_exist?'>exist?</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_assert_observation_thread!'>assert_observation_thread!</span>
@@ -1814,13 +1816,13 @@ roots then use the same lexical order, including admission and purge.</p>
       <pre class="lines">
 
 
-213
 214
 215
-216</pre>
+216
+217</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 213</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 214</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_guard_agents'>guard_agents</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='comma'>,</span> <span class='label'>agent_ids:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_participate'>participate</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span> <span class='id identifier rubyid_agent_ids'>agent_ids</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_sort'>sort</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_id'>id</span><span class='op'>|</span> <span class='id identifier rubyid_records'>records</span><span class='period'>.</span><span class='id identifier rubyid_guard_agent!'>guard_agent!</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span> <span class='rbrace'>}</span> <span class='rbrace'>}</span>
@@ -1872,15 +1874,15 @@ roots then use the same lexical order, including admission and purge.</p>
       <pre class="lines">
 
 
-42
 43
-44</pre>
+44
+45</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 42</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 43</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_identity_receipts?'>identity_receipts?</span>
-  <span class='id identifier rubyid_coordinator'>coordinator</span><span class='period'>.</span><span class='id identifier rubyid_backend'>backend</span><span class='period'>.</span><span class='id identifier rubyid_resources'>resources</span><span class='period'>.</span><span class='id identifier rubyid_key?'>key?</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>agent.identity_receipts</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
+  <span class='ivar'>@identity_receipts</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1911,7 +1913,6 @@ roots then use the same lexical order, including admission and purge.</p>
       <pre class="lines">
 
 
-185
 186
 187
 188
@@ -1920,10 +1921,11 @@ roots then use the same lexical order, including admission and purge.</p>
 191
 192
 193
-194</pre>
+194
+195</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 185</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 186</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_knowledge_snapshot'>knowledge_snapshot</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -1964,7 +1966,6 @@ roots then use the same lexical order, including admission and purge.</p>
       <pre class="lines">
 
 
-96
 97
 98
 99
@@ -1984,10 +1985,11 @@ roots then use the same lexical order, including admission and purge.</p>
 113
 114
 115
-116</pre>
+116
+117</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 96</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 97</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_observe_execution'>observe_execution</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -2039,12 +2041,12 @@ roots then use the same lexical order, including admission and purge.</p>
       <pre class="lines">
 
 
-37
 38
-39</pre>
+39
+40</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 37</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 38</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_participate'>participate</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_scope'>scope</span><span class='period'>.</span><span class='id identifier rubyid_participate'>participate</span><span class='lparen'>(</span><span class='label'>persistence:</span> <span class='id identifier rubyid_coordinator'>coordinator</span><span class='comma'>,</span> <span class='label'>adapter:</span> <span class='ivar'>@record_adapter</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span>
@@ -2078,12 +2080,12 @@ roots then use the same lexical order, including admission and purge.</p>
       <pre class="lines">
 
 
-255
 256
-257</pre>
+257
+258</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 255</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 256</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_retention'>release_retention</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>owner_key:</span><span class='comma'>,</span> <span class='label'>scope:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_participate'>participate</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span> <span class='id identifier rubyid_records'>records</span><span class='period'>.</span><span class='id identifier rubyid_retentions'>retentions</span><span class='period'>.</span><span class='id identifier rubyid_release'>release</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>owner_key:</span> <span class='id identifier rubyid_owner_key'>owner_key</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -2117,7 +2119,6 @@ roots then use the same lexical order, including admission and purge.</p>
       <pre class="lines">
 
 
-219
 220
 221
 222
@@ -2131,10 +2132,11 @@ roots then use the same lexical order, including admission and purge.</p>
 230
 231
 232
-233</pre>
+233
+234</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 219</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 220</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_remove_execution_extension'>remove_execution_extension</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>binding_key:</span><span class='comma'>,</span> <span class='label'>scope:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_participate'>participate</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -2180,7 +2182,6 @@ roots then use the same lexical order, including admission and purge.</p>
       <pre class="lines">
 
 
-263
 264
 265
 266
@@ -2193,10 +2194,11 @@ roots then use the same lexical order, including admission and purge.</p>
 273
 274
 275
-276</pre>
+276
+277</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 263</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 264</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_request_cancellation'>request_cancellation</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -2241,7 +2243,6 @@ roots then use the same lexical order, including admission and purge.</p>
       <pre class="lines">
 
 
-82
 83
 84
 85
@@ -2252,10 +2253,11 @@ roots then use the same lexical order, including admission and purge.</p>
 90
 91
 92
-93</pre>
+93
+94</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 82</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 83</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_result'>result</span><span class='lparen'>(</span><span class='id identifier rubyid_execution_id'>execution_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_assert_observation_thread!'>assert_observation_thread!</span>
@@ -2298,16 +2300,16 @@ roots then use the same lexical order, including admission and purge.</p>
       <pre class="lines">
 
 
-247
 248
 249
 250
 251
 252
-253</pre>
+253
+254</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 247</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 248</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retain'>retain</span><span class='lparen'>(</span><span class='id identifier rubyid_retention'>retention</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -2345,12 +2347,12 @@ roots then use the same lexical order, including admission and purge.</p>
       <pre class="lines">
 
 
-243
 244
-245</pre>
+245
+246</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 243</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 244</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retained_references'>retained_references</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span> <span class='id identifier rubyid_records'>records</span><span class='period'>.</span><span class='id identifier rubyid_retentions'>retentions</span><span class='period'>.</span><span class='id identifier rubyid_list'>list</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -2384,13 +2386,13 @@ roots then use the same lexical order, including admission and purge.</p>
       <pre class="lines">
 
 
-278
 279
 280
-281</pre>
+281
+282</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 278</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 279</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_runs'>runs</span><span class='lparen'>(</span><span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>after:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>limit:</span> <span class='int'>100</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_assert_observation_thread!'>assert_observation_thread!</span>
@@ -2443,7 +2445,6 @@ Tool dispatch. A mixed batch may still require external Tool evidence.</p>
       <pre class="lines">
 
 
-147
 148
 149
 150
@@ -2454,10 +2455,11 @@ Tool dispatch. A mixed batch may still require external Tool evidence.</p>
 155
 156
 157
-158</pre>
+158
+159</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 147</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 148</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_single_dispatch_wait?'>single_dispatch_wait?</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>invocation_id:</span><span class='comma'>,</span> <span class='label'>name:</span><span class='comma'>,</span> <span class='label'>scope:</span><span class='comma'>,</span> <span class='label'>expected_revision:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -2500,12 +2502,12 @@ Tool dispatch. A mixed batch may still require external Tool evidence.</p>
       <pre class="lines">
 
 
-119
 120
-121</pre>
+121
+122</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 119</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 120</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_standalone_approval_wait'>standalone_approval_wait</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_approval_wait_for'>approval_wait_for</span><span class='lparen'>(</span><span class='label'>agent_id:</span> <span class='id identifier rubyid_agent_id'>agent_id</span><span class='comma'>,</span> <span class='label'>execution_id:</span> <span class='id identifier rubyid_execution_id'>execution_id</span><span class='comma'>,</span> <span class='label'>correlation:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>retentions:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>scope:</span> <span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span>
@@ -2556,16 +2558,16 @@ Tool dispatch. A mixed batch may still require external Tool evidence.</p>
       <pre class="lines">
 
 
-162
 163
 164
 165
 166
 167
-168</pre>
+168
+169</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 162</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 163</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_terminal_execution?'>terminal_execution?</span><span class='lparen'>(</span><span class='label'>agent_id:</span><span class='comma'>,</span> <span class='label'>execution_id:</span><span class='comma'>,</span> <span class='label'>scope:</span><span class='comma'>,</span> <span class='label'>reservation:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_scope'>with_scope</span><span class='lparen'>(</span><span class='id identifier rubyid_scope'>scope</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_records'>records</span><span class='op'>|</span>
@@ -2604,14 +2606,14 @@ can instead call participate with its existing shared scope.</p>
       <pre class="lines">
 
 
-31
 32
 33
 34
-35</pre>
+35
+36</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 31</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/store.rb', line 32</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transaction'>transaction</span>
   <span class='id identifier rubyid_coordinator'>coordinator</span><span class='period'>.</span><span class='id identifier rubyid_atomic'>atomic</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_scope'>scope</span><span class='op'>|</span>
@@ -2628,9 +2630,9 @@ can instead call participate with its existing shared scope.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Dec 26 15:55:46 2026 by
+  Generated on Tue Dec 29 01:50:07 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.47 (ruby-3.3.14).
+  0.9.49 (ruby-3.3.14).
 </div>
 
     </div>
