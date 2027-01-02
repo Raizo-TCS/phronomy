@@ -11,14 +11,6 @@ module Phronomy
     # create/load so concurrent callers cannot materialize independent objects.
     # @api private
     class OwnershipRegistry
-      # Candidates have no side effects. Runtime retains the first registration.
-      # Existing instances remain available for lookup and transition completion
-      # after admission closes; their own gate rejects new ownership changes.
-      def self.current = ExecutionEnvironment.current.ownership
-      def self.existing_current = ExecutionEnvironment.existing&.existing_ownership
-      def self.for(environment) = environment.ownership
-      def self.existing_for(environment) = environment.existing_ownership
-
       Entry = Data.define(:state, :agent, :token)
       private_constant :Entry
 

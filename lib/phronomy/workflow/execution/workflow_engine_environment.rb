@@ -4,7 +4,7 @@ module Phronomy
   # Connects one compiled Workflow to its owning Runtime. Construction and
   # transition compilation do not start workers or register execution state.
   # @api private
-  class WorkflowEngineEnvironment < WorkflowExecutionEnvironment
+  class WorkflowEngineEnvironment
     include Phronomy::EventLoopSessions
 
     def initialize(runtime: Phronomy::Runtime.instance, receivers: Phronomy::EventLoopReceiver::Registry.new(runtime: runtime))
@@ -12,6 +12,9 @@ module Phronomy
       @runtime = runtime
       @submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime)
     end
+
+    def registry = receiver.registry
+    def existing_registry = existing_receiver&.registry
 
     def receiver
       target = @receivers.fetch_or_register(WorkflowEngineReceiver)
@@ -42,6 +45,7 @@ module Phronomy
       klass = task_execution ? Phronomy::WorkflowTaskSession : Phronomy::FSMSession
       options = options.merge(task_execution: task_execution) if task_execution
       klass.new(**options, entry_actions: initial_actions, event_loop: @runtime.event_loop,
+        finished_context_phase: Workflow::Completion::FINISHED_PHASE,
         terminal_policy: persist && WorkflowTerminalPolicy.new(persist: persist))
     end
 

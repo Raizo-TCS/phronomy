@@ -5,7 +5,14 @@ module Phronomy
     # Connects domain registries to the generic Runtime shutdown protocol.
     # Construction does not register participants or start worker resources.
     # @api private
-    class EngineEnvironment < ExecutionEnvironment
+    class EngineEnvironment
+      def self.current = new
+
+      def self.existing
+        runtime = Phronomy::Runtime.__default_if_initialized
+        new(runtime: runtime) if runtime
+      end
+
       def initialize(runtime: Phronomy::Runtime.instance)
         @runtime = runtime
         @submitter = Phronomy::RuntimeExecutionBackend.new(runtime: runtime)

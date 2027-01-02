@@ -15,14 +15,14 @@
     {
       "id": "M02",
       "directory": "lib/phronomy/agent",
-      "role": "Agent lifecycle / state / admission",
+      "role": "Agent lifecycle / state / admission / stream events",
       "mixed": false,
       "group": "G04"
     },
     {
       "id": "M42",
       "directory": "lib/phronomy/agent/api",
-      "role": "Namespace / events / lifecycle loading",
+      "role": "Namespace / lifecycle loading",
       "mixed": false,
       "group": "G27"
     },
@@ -43,7 +43,7 @@
     {
       "id": "M56",
       "directory": "lib/phronomy/agent/execution",
-      "role": "Execution / records / transitions",
+      "role": "Agent execution / sessions / transitions / Runtime ownership",
       "mixed": false,
       "group": "G41"
     },
@@ -71,9 +71,9 @@
     {
       "id": "M36",
       "directory": "lib/phronomy/agent/persistence",
-      "role": "Agent / Journal / Handoff records",
+      "role": "Agent records / journal / identity receipts",
       "mixed": false,
-      "group": "G21"
+      "group": "G04"
     },
     {
       "id": "M61",
@@ -92,7 +92,7 @@
     {
       "id": "M57",
       "directory": "lib/phronomy/agent/tool_execution",
-      "role": "Agent Tool child progress / approval / result binding",
+      "role": "Agent Tool child sessions / approval / results",
       "mixed": false,
       "group": "G42"
     },
@@ -183,7 +183,7 @@
     {
       "id": "M17",
       "directory": "lib/phronomy/multi_agent",
-      "role": "Handoff / Team / parent admission",
+      "role": "Handoff / Team / Runtime admission and ownership",
       "mixed": false,
       "group": "G01",
       "mixed_reason": "Handoff, team execution, and durable coordination remain combined."
@@ -198,9 +198,9 @@
     {
       "id": "M37",
       "directory": "lib/phronomy/multi_agent/persistence",
-      "role": "Team record codec / schema / guards",
+      "role": "Team and Handoff records / schema / guards",
       "mixed": false,
-      "group": "G22"
+      "group": "G01"
     },
     {
       "id": "M18",
@@ -324,7 +324,7 @@
     {
       "id": "M53",
       "directory": "lib/phronomy/workflow/execution",
-      "role": "Runner / FSM adapter / terminal policy",
+      "role": "Workflow execution / owning Runtime / phase compilation / terminal policy",
       "mixed": false,
       "group": "G37"
     },
@@ -333,7 +333,7 @@
       "directory": "lib/phronomy/workflow/persistence",
       "role": "Workflow snapshot persistence",
       "mixed": false,
-      "group": "G23"
+      "group": "G03"
     },
     {
       "id": "M64",
@@ -420,27 +420,6 @@
       "group": "G58"
     },
     {
-      "id": "M88",
-      "directory": "lib/phronomy/agent/runtime_binding",
-      "role": "Agent parent / Tool child FSM and owned LLM execution connection",
-      "mixed": false,
-      "group": "G62"
-    },
-    {
-      "id": "M89",
-      "directory": "lib/phronomy/multi_agent/runtime_binding",
-      "role": "MultiAgent registry lifecycle / owning Runtime connection",
-      "mixed": false,
-      "group": "G63"
-    },
-    {
-      "id": "M90",
-      "directory": "lib/phronomy/workflow/runtime_binding",
-      "role": "Workflow phase compilation / terminal gate / owning Runtime connection",
-      "mixed": false,
-      "group": "G64"
-    },
-    {
       "id": "M91",
       "directory": "lib/phronomy/integrations",
       "role": "Optional application event delivery over public execution APIs",
@@ -468,7 +447,8 @@
       "title": "AGENT COORDINATION",
       "members": [
         "M17",
-        "M92"
+        "M92",
+        "M37"
       ],
       "kind": "domain"
     },
@@ -482,9 +462,10 @@
     },
     {
       "id": "G03",
-      "title": "WORKFLOW COMPILATION",
+      "title": "WORKFLOW DEFINITION / STATE",
       "members": [
-        "M32"
+        "M32",
+        "M38"
       ],
       "kind": "domain"
     },
@@ -492,7 +473,8 @@
       "id": "G04",
       "title": "AGENT FRAMEWORK / STATE",
       "members": [
-        "M02"
+        "M02",
+        "M36"
       ],
       "kind": "domain"
     },
@@ -521,30 +503,6 @@
         "M11",
         "M13"
       ]
-    },
-    {
-      "id": "G21",
-      "title": "AGENT PERSISTENCE",
-      "members": [
-        "M36"
-      ],
-      "kind": "domain"
-    },
-    {
-      "id": "G22",
-      "title": "TEAM PERSISTENCE",
-      "members": [
-        "M37"
-      ],
-      "kind": "domain"
-    },
-    {
-      "id": "G23",
-      "title": "WORKFLOW PERSISTENCE",
-      "members": [
-        "M38"
-      ],
-      "kind": "domain"
     },
     {
       "id": "G24",
@@ -787,30 +745,6 @@
       ]
     },
     {
-      "id": "G62",
-      "title": "AGENT ENGINE BINDING",
-      "kind": "domain_binding",
-      "members": [
-        "M88"
-      ]
-    },
-    {
-      "id": "G63",
-      "title": "MULTIAGENT ENGINE BINDING",
-      "kind": "domain_binding",
-      "members": [
-        "M89"
-      ]
-    },
-    {
-      "id": "G64",
-      "title": "WORKFLOW ENGINE BINDING",
-      "kind": "domain_binding",
-      "members": [
-        "M90"
-      ]
-    },
-    {
       "id": "G65",
       "title": "APPLICATION INTEGRATIONS",
       "members": [
@@ -855,7 +789,6 @@
     "M91",
     "M17",
     "M92",
-    "M89",
     "M26",
     "M32",
     "M39",
@@ -864,7 +797,6 @@
     "M38",
     "M10",
     "M53",
-    "M90",
     "M46",
     "M64",
     "M51",
@@ -873,7 +805,6 @@
     "M42",
     "M55",
     "M56",
-    "M88",
     "M57",
     "M60",
     "M59",
@@ -921,7 +852,7 @@
   "group_number_semantics": "Stable identifiers only; no ordering or abstraction rank",
   "execution_abstraction_revision": 3,
   "execution_framework_unified": true,
-  "scope_note": "Agent and Workflow own their recovery decisions. Persistence owns generic revision and snapshot comparisons. The stopped terminal recovery contract exposes the designated recipient and receipt; runtime composition coordinates their transfer.",
+  "scope_note": "Agent, MultiAgent and Workflow own their Engine connections and record formats. Agent and Workflow own their recovery decisions. Persistence owns generic revision and snapshot comparisons. The stopped terminal recovery contract exposes the designated recipient and receipt; runtime composition coordinates their transfer.",
   "persistence_framework_separated": true,
   "r8_unit5_contracts": true,
   "r8_unit6_contracts": true,

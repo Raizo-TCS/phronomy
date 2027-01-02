@@ -195,12 +195,12 @@ RSpec.describe "Agent Runtime admission" do
   end
 
   it "returns false when agent_execution_admitted? is queried for an unknown agent" do
-    result = Phronomy::Agent::ExecutionEnvironment.current.existing_registry&.agent_execution_admitted?("unknown-agent-id") || false
+    result = Phronomy::Agent::EngineEnvironment.current.existing_registry&.agent_execution_admitted?("unknown-agent-id") || false
     expect(result).to be false
   end
 
   it "returns false when agent_execution_admitted? is called with nil" do
-    result = Phronomy::Agent::ExecutionEnvironment.current.existing_registry&.agent_execution_admitted?(nil) || false
+    result = Phronomy::Agent::EngineEnvironment.current.existing_registry&.agent_execution_admitted?(nil) || false
     expect(result).to be false
   end
 

@@ -16,7 +16,7 @@
   "Phronomy::_ExecutionScope": "lib/phronomy/execution",
   "Phronomy::_TimerQueue": "lib/phronomy/engine/concurrency",
   "Phronomy::_EventLoopReceiverFactory": "lib/phronomy/engine",
-  "Phronomy::Agent::_Delivery": "lib/phronomy/agent",
+  "Phronomy::Agent::_Delivery": "lib/phronomy/agent/execution",
   "Phronomy::Agent::_LLMClient": "lib/phronomy/agent",
   "Phronomy::Agent::_ExecutionRecords": "lib/phronomy/agent",
   "Phronomy::Agent::_ExecutionOwner": "lib/phronomy/agent",
@@ -47,5 +47,6 @@
   "Phronomy::_ExecutionSubmitter": "lib/phronomy/execution",
   "Phronomy::GeneratorVerifier::_ApprovalListener": "lib/phronomy/generation",
   "Phronomy::MultiAgent::SharedState::_SharingTools": "lib/phronomy/multi_agent/shared_state",
-  "Phronomy::MultiAgent::SharedState::_SharingProvider": "lib/phronomy/multi_agent"
+  "Phronomy::MultiAgent::SharedState::_SharingProvider": "lib/phronomy/multi_agent",
+  "Phronomy::_WorkflowExecutionEnvironment": "lib/phronomy/workflow/execution"
 }

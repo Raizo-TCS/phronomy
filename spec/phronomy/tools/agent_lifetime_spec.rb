@@ -63,7 +63,7 @@ RSpec.describe "Agent Tool child lifetime" do
     rescue => error
       result.fail(error)
     end
-    Phronomy::Agent::ExecutionEnvironment.current.receiver.post(Struct.new(:coordinator).new(handler), completion: result)
+    Phronomy::Agent::EngineEnvironment.current.receiver.post(Struct.new(:coordinator).new(handler), completion: result)
     result.wait_result(timeout: 3)
   end
 
@@ -110,6 +110,18 @@ RSpec.describe "Agent Tool child lifetime" do
       expect_released
       expect(requests).to be_empty
     end
+  end
+
+  it "reserves release through the private child's original environment" do
+    allow(definition).to receive(:create).and_wrap_original do |create, **options|
+      child = create.call(**options)
+      expect(Phronomy::Agent::EngineEnvironment).not_to receive(:current)
+      expect(child.__execution_environment.ownership).to receive(:expect_unload).with(child).and_call_original
+      child
+    end
+
+    expect(invoke(:async)).to eq("answer")
+    expect_released
   end
 
   it "does not accumulate owners across repeated sync and async calls" do
@@ -226,7 +238,7 @@ RSpec.describe "Agent Tool child lifetime" do
         task.on_physical_complete { physical << true }
 
         runtime = Phronomy::Runtime.instance
-        registry = Phronomy::Agent::ExecutionEnvironment.current.ownership
+        registry = Phronomy::Agent::EngineEnvironment.current.ownership
         waiting = Queue.new
         allow(registry).to receive(:wait_until_idle).and_wrap_original do |original, deadline|
           waiting << true
@@ -395,7 +407,7 @@ RSpec.describe "Agent Tool child lifetime" do
     end
 
     runtime = Phronomy::Runtime.instance
-    environment = Phronomy::Agent::ExecutionEnvironment.current
+    environment = Phronomy::Agent::EngineEnvironment.current
     registry = environment.registry
     expect(created.size).to eq(tasks.size)
     created.each do |entry|

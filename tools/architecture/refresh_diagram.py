@@ -19,6 +19,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "tools"))
 from check_abstractions import violations as abstraction_violations
+from engine_connections import CLIENT, engine_violations
 from find_dependency_triangles import analyze as triangles, write_report as write_triangles
 
 ENGINE = "lib/phronomy/engine"
@@ -107,27 +108,17 @@ def check_boundaries(audit, phase, repo, architecture=None):
     forbidden_roles["engine_concurrency"] = forbidden_roles["engine"] | {"engine"}
     for role in ["backend_contracts", "backend_implementations", "document_processing", "token_budget"]:
         forbidden_roles[role].add("engine_concurrency")
-    # A domain binding joins its own framework to Engine; it is not the
-    # neutral Engine. Existing lower-level roles must not reach this binding.
-    for denied_roles in forbidden_roles.values():
-        if "domain" in denied_roles or "engine" in denied_roles:
-            denied_roles.add("domain_binding")
-    if architecture.get("r8_unit7_contracts"):
-        progress = {"lib/phronomy/agent/" + name for name in
-                    ("execution", "recovery", "recovery/recovery_coordinator", "lifecycle")}
-        for source, target in sorted(pairs):
-            if source in progress and (beneath(target, ENGINE) or roles.get(target) == "domain_binding"):
-                violations.append({"kind": "agent-progress-selects-engine", "pair": (source, target)})
-    if architecture.get("r8_unit10_contracts"):
-        for source, target in sorted(pairs):
-            if (beneath(source, "lib/phronomy/multi_agent") and roles.get(source) != "domain_binding"
-                    and (beneath(target, ENGINE) or roles.get(target) == "domain_binding")):
-                violations.append({"kind": "coordination-selects-engine", "pair": (source, target)})
-    if architecture.get("r8_unit13_contracts"):
-        for source, target in sorted(pairs):
-            if (beneath(source, "lib/phronomy/workflow") and roles.get(source) != "domain_binding"
-                    and (beneath(target, ENGINE) or roles.get(target) == "domain_binding")):
-                violations.append({"kind": "workflow-selects-engine", "pair": (source, target)})
+    connections = [
+        ("r8_unit7_contracts", "agent", "agent-progress-selects-engine"),
+        ("r8_unit10_contracts", "multi_agent", "coordination-selects-engine"),
+        ("r8_unit13_contracts", "workflow", "workflow-selects-engine"),
+    ]
+    for pair in audit["module_pairs"]:
+        if not beneath(pair["to"], ENGINE):
+            continue
+        for flag, domain, kind in connections:
+            if architecture.get(flag) and beneath(pair["from"], "lib/phronomy/" + domain):
+                violations.extend(engine_violations(pair, kind))
     if architecture.get("r8_unit14_contracts"):
         for source, target in sorted(pairs):
             if (beneath(target, "lib/phronomy/agent/recovery")
@@ -135,15 +126,13 @@ def check_boundaries(audit, phase, repo, architecture=None):
                 violations.append({"kind": "agent-recovery-rules-owner-leak", "pair": (source, target)})
     if architecture.get("r8_unit12_contracts"):
         for source, target in sorted(pairs):
-            if (beneath(source, "lib/phronomy/multi_agent") and roles.get(source) != "domain_binding"
+            if (beneath(source, "lib/phronomy/multi_agent")
                     and beneath(target, "lib/phronomy/tools")):
                 violations.append({"kind": "coordination-selects-concrete-tool", "pair": (source, target)})
     if architecture.get("r8_unit11_contracts"):
-        for source, target in sorted(pairs):
-            if (beneath(source, "lib/phronomy/agent")
-                    and source not in {"lib/phronomy/agent/runtime_binding", "lib/phronomy/agent/composition"}
-                    and target == "lib/phronomy/llm_adapter/async"):
-                violations.append({"kind": "agent-selects-concrete-llm-client", "pair": (source, target)})
+        for pair in audit["module_pairs"]:
+            if beneath(pair["from"], "lib/phronomy/agent") and pair["to"] == CLIENT:
+                violations.extend(engine_violations(pair, "agent-selects-concrete-llm-client"))
     for source in sorted(modules):
         denied = forbidden_roles.get(roles.get(source), set())
         if architecture.get("r8_unit6_contracts") and source in {"lib/phronomy/llm_adapter", "lib/phronomy/llm_adapter/backends"}:

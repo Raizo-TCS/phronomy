@@ -38,11 +38,30 @@ RSpec.describe "Group 32: TeamCoordinator", :integration do
     LLMStub.tool_call_response("finalize", {summary: ""})
   end
 
+  it "isolates Team lookup during a default change without registering a new owner" do
+    definition = IntegrationFactors.tc_team_class(pool_size: :single, on_error: :raise,
+      aggregate: :with_block, worker: IntegrationFactors.tc_worker_class)
+    team = definition.create
+    replacement = Phronomy::Runtime.new
+    previous = Phronomy::Runtime.replace_default_for_test(replacement)
+    begin
+      expect(replacement).not_to receive(:__register_shutdown_participant)
+      expect(definition.get(team.team_id)).to be_nil
+      expect { team.invoke("work") }.to raise_error(Phronomy::RuntimeShutdownError, /previous Runtime/)
+      expect(replacement.__event_loop_if_initialized).to be_nil
+    ensure
+      Phronomy::Runtime.restore_default_for_test(previous)
+      replacement.shutdown
+    end
+    expect(definition.get(team.team_id)).to equal(team)
+    expect(team.executions).to be_empty
+  end
+
   it "rejects the previous Team after reset without creating a new Runtime" do
     definition = IntegrationFactors.tc_team_class(pool_size: :single, on_error: :raise,
       aggregate: :with_block, worker: IntegrationFactors.tc_worker_class)
     team = definition.create
-    environment = Phronomy::MultiAgent::ExecutionEnvironment.existing
+    environment = Phronomy::MultiAgent::EngineEnvironment.existing
     expect(environment.existing_ownership.get(team.team_id, klass: definition)).to equal(team)
     expect(Phronomy.reset_runtime!).to be_clean
 

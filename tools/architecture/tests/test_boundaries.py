@@ -38,21 +38,36 @@ class BoundaryTests(unittest.TestCase):
     def check_graph(self, audit=None, config=None):
         return refresh.check_boundaries(audit or self.audit, 'llm', REPO, config or self.config)
 
-    def test_agent_binding_is_explicit_and_does_not_weaken_lower_layer_rules(self):
+    def test_record_implementations_are_internal_to_their_domains(self):
         config = refresh.read_architecture('storage')
-        binding = 'lib/phronomy/agent/runtime_binding'
+        groups = {group['id']: group['members'] for group in config['groups']}
+        owners = {item['directory']: item['group'] for item in config['modules']}
+        for name, implementation in [('agent', 'M36'), ('multi_agent', 'M37'), ('workflow', 'M38')]:
+            with self.subTest(domain=name):
+                domain = 'lib/phronomy/' + name
+                self.assertEqual(owners[domain], owners[domain + '/persistence'])
+                self.assertIn(implementation, groups[owners[domain]])
+                self.assertNotEqual(owners[domain], owners['lib/phronomy/persistence'])
+
+    def test_engine_connections_are_limited_to_domain_operations(self):
+        config = refresh.read_architecture('storage')
+        modules = {m['directory'] for m in config['modules']}
+        self.assertFalse(any(m.endswith('/runtime_binding') for m in modules))
         audit = {'commit': 'fixture', 'modules': config['modules'], 'module_pairs': [
-            {'from': binding, 'to': 'lib/phronomy/agent'},
-            {'from': binding, 'to': 'lib/phronomy/engine'}]}
-        modules = {module['directory'] for module in config['modules']}
-        audit['module_pairs'] += [{'from': source, 'to': target} for source, target in
-                                  refresh.IMPLEMENTATIONS.items() if source in modules]
+            {'from': source, 'to': target} for source, target in
+            refresh.IMPLEMENTATIONS.items() if source in modules]}
+        for source, domain in [('agent/execution', 'Agent'), ('multi_agent', 'MultiAgent')]:
+            audit['module_pairs'].append({
+                'from': 'lib/phronomy/' + source, 'to': 'lib/phronomy/engine', 'references': [
+                    {'owner': 'Phronomy::' + domain + '::EngineEnvironment', 'method': 'existing',
+                     'singleton': True, 'constant': 'Phronomy::Runtime', 'syntax': 'call',
+                     'receiver_method': '__default_if_initialized'}]})
         result = refresh.check_boundaries(audit, 'storage', REPO, config)
         self.assertTrue(result['passed'], result)
-        for source in ['agent/execution', 'agent/recovery', 'agent/lifecycle',
-                       'engine', 'llm_adapter', 'execution', 'vector_store']:
+        for source in ['agent', 'agent/execution', 'agent/recovery', 'agent/lifecycle',
+                       'agent/tool_execution', 'multi_agent', 'multi_agent/persistence']:
             changed = deepcopy(audit)
-            changed['module_pairs'].append({'from': 'lib/phronomy/' + source, 'to': binding})
+            changed['module_pairs'].append({'from': 'lib/phronomy/' + source, 'to': 'lib/phronomy/engine'})
             self.assertFalse(refresh.check_boundaries(changed, 'storage', REPO, config)['passed'], source)
 
     def test_application_integrations_remain_consumers_only(self):
@@ -89,14 +104,16 @@ class BoundaryTests(unittest.TestCase):
             result = refresh.check_boundaries(changed, 'storage', REPO, config)
             self.assertIn('agent-recovery-rules-owner-leak', [v['kind'] for v in result['violations']])
 
-    def test_agent_llm_client_selection_belongs_to_binding_or_composition(self):
+    def test_agent_llm_client_selection_belongs_to_environment(self):
         config = refresh.read_architecture('storage')
         client = 'lib/phronomy/llm_adapter/async'
         modules = {module['directory'] for module in config['modules']}
         audit = {'commit': 'fixture', 'modules': config['modules'], 'module_pairs': [
             {'from': source, 'to': target} for source, target in
             refresh.IMPLEMENTATIONS.items() if source in modules]}
-        audit['module_pairs'].append({'from': 'lib/phronomy/agent/runtime_binding', 'to': client})
+        audit['module_pairs'].append({'from': 'lib/phronomy/agent/execution', 'to': client, 'references': [
+            {'owner': 'Phronomy::Agent::EngineEnvironment', 'method': 'build_llm_client',
+             'constant': 'Phronomy::LLMAdapter::AsyncClient', 'syntax': 'construction', 'receiver_method': 'new'}]})
         self.assertTrue(refresh.check_boundaries(audit, 'storage', REPO, config)['passed'])
         for source in ['agent', 'agent/execution', 'agent/recovery', 'agent/lifecycle']:
             changed = deepcopy(audit)
@@ -118,42 +135,42 @@ class BoundaryTests(unittest.TestCase):
         result = refresh.check_boundaries(audit, 'storage', REPO, config)
         self.assertIn('coordination-selects-concrete-tool', [v['kind'] for v in result['violations']])
 
-    def test_workflow_binding_keeps_domain_rules_and_lower_layer_boundaries(self):
+    def test_workflow_execution_uses_engine_without_opening_reverse_or_unproven_paths(self):
         config = refresh.read_architecture('storage')
-        binding = 'lib/phronomy/workflow/runtime_binding'
-        modules = {module['directory'] for module in config['modules']}
+        modules = {m['directory'] for m in config['modules']}
+        self.assertNotIn('lib/phronomy/workflow/runtime_binding', modules)
         audit = {'commit': 'fixture', 'modules': config['modules'], 'module_pairs': [
             {'from': source, 'to': target} for source, target in
             refresh.IMPLEMENTATIONS.items() if source in modules]}
+        execution = 'lib/phronomy/workflow/execution'
         audit['module_pairs'] += [
-            {'from': binding, 'to': 'lib/phronomy/workflow/execution'},
-            {'from': binding, 'to': 'lib/phronomy/engine'},
-            {'from': 'lib/phronomy/workflow/execution', 'to': 'lib/phronomy/execution'}]
-        self.assertTrue(refresh.check_boundaries(audit, 'storage', REPO, config)['passed'])
+            {'from': execution, 'to': 'lib/phronomy/engine', 'references': [
+                {'owner': 'Phronomy::WorkflowTaskSession', 'constant': 'Phronomy::FSMSession',
+                 'syntax': 'inheritance', 'method': None}]},
+            {'from': execution, 'to': 'lib/phronomy/execution'}]
+        result = refresh.check_boundaries(audit, 'storage', REPO, config)
+        self.assertTrue(result['passed'], result)
         for source, target in [('workflow', 'engine'), ('workflow/execution', 'engine'),
-                               ('workflow/execution', 'workflow/runtime_binding'),
-                               ('engine', 'workflow/runtime_binding'), ('execution', 'workflow/runtime_binding'),
-                               ('llm_adapter', 'workflow/runtime_binding')]:
-            changed = deepcopy(audit)
-            changed['module_pairs'].append({'from': 'lib/phronomy/' + source, 'to': 'lib/phronomy/' + target})
-            self.assertFalse(refresh.check_boundaries(changed, 'storage', REPO, config)['passed'], (source, target))
+                               ('workflow/execution', 'engine/concurrency'),
+                               ('workflow/persistence', 'engine'), ('workflow/execution', 'storage'),
+                               ('engine', 'workflow/execution'), ('execution', 'workflow/execution'),
+                               ('llm_adapter', 'workflow/execution')]:
+            with self.subTest(source=source, target=target):
+                changed = deepcopy(audit)
+                changed['module_pairs'].append({'from': 'lib/phronomy/' + source, 'to': 'lib/phronomy/' + target})
+                self.assertFalse(refresh.check_boundaries(changed, 'storage', REPO, config)['passed'])
 
-    def test_multi_agent_binding_does_not_allow_domain_or_engine_reverse_dependencies(self):
+    def test_engine_connections_do_not_allow_lower_layers_to_reach_domains(self):
         config = refresh.read_architecture('storage')
-        binding = 'lib/phronomy/multi_agent/runtime_binding'
+        modules = {m['directory'] for m in config['modules']}
         audit = {'commit': 'fixture', 'modules': config['modules'], 'module_pairs': [
-            {'from': binding, 'to': 'lib/phronomy/multi_agent'},
-            {'from': binding, 'to': 'lib/phronomy/engine'}]}
-        modules = {module['directory'] for module in config['modules']}
-        audit['module_pairs'] += [{'from': source, 'to': target} for source, target in
-                                  refresh.IMPLEMENTATIONS.items() if source in modules]
-        self.assertTrue(refresh.check_boundaries(audit, 'storage', REPO, config)['passed'])
-        for source, target in [('multi_agent', 'engine'), ('multi_agent', 'multi_agent/runtime_binding'),
-                               ('engine', 'multi_agent/runtime_binding'), ('execution', 'multi_agent/runtime_binding'),
-                               ('llm_adapter', 'multi_agent/runtime_binding')]:
-            changed = deepcopy(audit)
-            changed['module_pairs'].append({'from': 'lib/phronomy/' + source, 'to': 'lib/phronomy/' + target})
-            self.assertFalse(refresh.check_boundaries(changed, 'storage', REPO, config)['passed'], (source, target))
+            {'from': source, 'to': target} for source, target in
+            refresh.IMPLEMENTATIONS.items() if source in modules]}
+        for source in ['engine', 'execution', 'llm_adapter', 'vector_store']:
+            for target in ['agent/execution', 'agent/tool_execution', 'multi_agent']:
+                changed = deepcopy(audit)
+                changed['module_pairs'].append({'from': 'lib/phronomy/' + source, 'to': 'lib/phronomy/' + target})
+                self.assertFalse(refresh.check_boundaries(changed, 'storage', REPO, config)['passed'], (source, target))
 
     def test_group_identifiers_and_display_order_do_not_define_policy(self):
         changed = deepcopy(self.config)

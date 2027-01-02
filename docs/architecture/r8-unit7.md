@@ -1,5 +1,8 @@
 # r8 unit 7: C04 Agent progress and execution connection
 
+> Historical checkpoint. See [current domain execution](domain-execution.md)
+> for the private Engine connections that replaced the environment providers.
+
 Contract placement follows ownership of meaning, invariants, operations and
 failures. It is not determined by reuse. This unit improves C04; it does not mark
 all of C04, C06 or the overall target complete.

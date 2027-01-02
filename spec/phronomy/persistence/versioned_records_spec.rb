@@ -8,6 +8,21 @@ RSpec.describe Phronomy::Persistence::VersionedRecords do
   let(:collection) { Object.new }
   let(:records) { described_class.new(view, collection) }
 
+  it "uses the declared initial revision only for a new snapshot" do
+    expect(described_class.next_revision(nil, initial: 0)).to eq(0)
+    expect(described_class.next_revision(nil, initial: 1)).to eq(1)
+    expect(described_class.next_revision(0, initial: 10)).to eq(1)
+    expect { described_class.next_revision(nil) }.to raise_error(ArgumentError, /initial revision/)
+  end
+
+  it "requires the next revision for an update" do
+    expect(records.checked_revision(0, "1", label: "item")).to eq(1)
+    [2, 3, 5].each do |proposed|
+      expect { records.checked_revision(3, proposed, label: "item") }
+        .to raise_error(Phronomy::Storage::ConflictError, /item save must advance revision exactly once/)
+    end
+  end
+
   it "rejects storage-specific options before touching the view" do
     expect(view).not_to receive(:atomic)
     expect(view).not_to receive(:records)

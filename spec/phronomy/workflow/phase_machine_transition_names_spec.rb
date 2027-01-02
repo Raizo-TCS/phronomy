@@ -2,7 +2,7 @@
 
 require "phronomy/engine/fsm_protocol"
 require "phronomy/workflow/completion"
-require "phronomy/workflow/runtime_binding/workflow_phase_machine_builder"
+require "phronomy/workflow/execution/workflow_phase_machine_builder"
 
 RSpec.describe Phronomy::WorkflowPhaseMachineBuilder, "transition state names" do
   %i[before after around do].each do |state_name|

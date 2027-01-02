@@ -1,0 +1,31 @@
+module Phronomy
+  module Agent
+    # The owner and all execution records are process-local.
+    class EngineEnvironment
+      def self.current: () -> EngineEnvironment
+      def self.existing: () -> EngineEnvironment?
+      def initialize: (?runtime: Runtime, ?receivers: EventLoopReceiver::Registry) -> void
+      def receiver: () -> EngineReceiver
+      def existing_receiver: () -> EngineReceiver?
+      def registry: () -> ExecutionRegistry
+      def existing_registry: () -> ExecutionRegistry?
+      def session_admitted?: (String id) -> bool
+      def supports_submission_rejection?: () -> bool
+      def assert_custody_query_available!: () -> void
+      def with_idle_history_owners: [R] (persistence: Store, executions: Hash[String, Array[String]], ?anchor: Base?) { () -> R } -> R
+      def publish_save: (untyped command, Exception? error) { (?Exception? delivery_error) -> void } -> void
+      def ownership: () -> untyped
+      def existing_ownership: () -> untyped
+      def executing?: () -> bool
+      def session_phase: (String id) -> Symbol?
+      def submit: [V] (?on_full: Symbol?, **untyped options) { () -> V } -> AsyncResult[V]
+      def submit_authorization: [V] (timeout: Numeric?, cancellation_token: Concurrency::CancellationToken?) { () -> V } -> AsyncResult[V]
+      def build_llm_client: (adapter: LLMAdapter::Base) -> _LLMClient
+      def build_agent_session: (invocation: untyped, ?persist_outcome: bool, ?resume_event: Symbol?, ?resume_phase: Symbol?) -> untyped
+      def build_tool_session: (invocation: untyped, parent_sink: untyped, ?resume_event: Symbol?, ?resume_phase: Symbol?) -> untyped
+      def register_observed_session: (untyped session, name: String) { (untyped, Exception?) -> untyped } -> untyped
+      def register_session: (untyped session, completion: AsyncResult[untyped]) -> untyped
+      def retire_session: (fsm_session_id: String, error: Exception) -> bool
+    end
+  end
+end

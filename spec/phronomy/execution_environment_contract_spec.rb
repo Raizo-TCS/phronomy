@@ -27,29 +27,51 @@ RSpec.describe "Execution environment contracts" do
     expect(parameters.key?(:keyrest)).to eq(!type.rest_keywords.nil?)
   end
 
-  {
-    Phronomy::Agent::EngineEnvironment => %i[registry existing_registry with_idle_history_owners publish_save],
-    Phronomy::WorkflowEngineEnvironment => %i[registry existing_registry],
-    Phronomy::MultiAgent::EngineEnvironment => []
-  }.each do |implementation, shared|
-    context implementation.name do
-      let(:contract) { implementation.superclass }
+  def check_operations(implementation, inherited)
+    declarations = inherited + instance_signatures(implementation)
+    operations = implementation.public_instance_methods - Object.public_instance_methods
+    expect(operations).to match_array(declarations.map(&:name).uniq)
+    declarations.each do |member|
+      method = implementation.public_instance_method(member.name)
+      aggregate_failures(method.to_s) do
+        member.overloads.each { |overload| check_parameters(method, overload.method_type.type) }
+      end
+    end
+  end
 
-      it "keeps only shared behavior on the base class" do
-        expect(contract.public_instance_methods(false)).to match_array(shared)
+  context "Workflow execution environment" do
+    let(:implementation) { Phronomy::WorkflowEngineEnvironment }
+
+    it "keeps registration and lookup on the implementation without requiring a base class" do
+      expect(implementation.superclass).to eq(Object)
+      expect(implementation.public_instance_methods(false)).to include(:registry, :existing_registry)
+      expect(Phronomy.const_defined?(:WorkflowExecutionEnvironment, false)).to be(false)
+    end
+
+    it "provides all the declared operations and keyword arguments" do
+      name = RBS::TypeName.parse("::Phronomy::_WorkflowExecutionEnvironment")
+      check_operations(implementation, signatures.interface_decls.fetch(name).decl.members)
+    end
+  end
+
+  [Phronomy::Agent, Phronomy::MultiAgent].each do |domain|
+    context domain.name do
+      let(:implementation) { domain::EngineEnvironment }
+
+      it "owns its environment without a provider or an intermediate class" do
+        expect(implementation.superclass).to eq(Object)
+        expect(domain.const_defined?(:ExecutionEnvironment, false)).to be(false)
+        expect(implementation).not_to respond_to(:install_provider)
       end
 
       it "provides the declared operations and keyword arguments" do
-        declarations = instance_signatures(contract) + instance_signatures(implementation)
-        operations = implementation.public_instance_methods - Object.public_instance_methods
-        expect(operations).to match_array(declarations.map(&:name).uniq)
+        check_operations(implementation, [])
+      end
 
-        declarations.each do |member|
-          method = implementation.public_instance_method(member.name)
-          aggregate_failures(method.to_s) do
-            member.overloads.each { |overload| check_parameters(method, overload.method_type.type) }
-          end
-        end
+      it "looks up an absent owner without initializing a Runtime" do
+        expect(Phronomy::Runtime).not_to receive(:instance)
+        allow(Phronomy::Runtime).to receive(:__default_if_initialized).and_return(nil)
+        expect(implementation.existing).to be_nil
       end
     end
   end

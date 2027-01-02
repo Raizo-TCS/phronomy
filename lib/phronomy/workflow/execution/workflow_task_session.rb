@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Phronomy
-  # I07 translates C02 task-state decisions to generic FSM progression. Engine
+  # Workflow translates task-state decisions to generic FSM progression. Engine
   # does not learn AsyncResult ownership, cancellation or stale-result policy.
   # @api private
   class WorkflowTaskSession < FSMSession

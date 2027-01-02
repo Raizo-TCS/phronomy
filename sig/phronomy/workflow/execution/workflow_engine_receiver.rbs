@@ -7,10 +7,9 @@ module Phronomy
     def wait_until_idle: (Numeric deadline) -> bool
   end
 
-  class WorkflowEngineEnvironment < WorkflowExecutionEnvironment
+  class WorkflowEngineEnvironment
+    include _WorkflowExecutionEnvironment[WorkflowEngineReceiver]
     def initialize: (?runtime: Runtime, ?receivers: EventLoopReceiver::Registry) -> void
-    def receiver: () -> WorkflowEngineReceiver
-    def existing_receiver: () -> WorkflowEngineReceiver?
     def supports_submission_rejection?: () -> bool
   end
 end

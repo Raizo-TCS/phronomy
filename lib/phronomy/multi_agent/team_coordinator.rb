@@ -84,7 +84,7 @@ module Phronomy
 
         # @api public
         def get(team_id)
-          ExecutionEnvironment.existing&.existing_ownership&.get(team_id.to_s, klass: self)
+          EngineEnvironment.existing&.existing_ownership&.get(team_id.to_s, klass: self)
         end
 
         # @api private
@@ -111,7 +111,7 @@ module Phronomy
           key = id.to_s
           raise ArgumentError, "team_id must not be empty" if key.empty?
           store = persistence || Phronomy::MultiAgent::Store.configured || TeamCoordinator.build_default_persistence
-          environment = ExecutionEnvironment.current
+          environment = EngineEnvironment.current
           environment.ownership.fetch(key, klass: self, create: create, persistence: store) do
             instance = allocate
             instance.send(:initialize, key.freeze, store, metadata, listener, environment, create: create)

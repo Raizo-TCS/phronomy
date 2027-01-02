@@ -7,6 +7,8 @@ from pathlib import Path
 from tree_sitter import Language, Parser
 import tree_sitter_ruby
 
+from engine_connections import AGENT, TEAM, enclosing_operation, misplaced_selection, misplaced_agent_selection
+
 OWNERS = ('lib/phronomy/execution/',
           'lib/phronomy/engine/')
 PRIVATE_CALLS = {'__execution_scope', '__bind_execution', '__open?',
@@ -100,27 +102,21 @@ def violations(repository):
             tool_contract = relative.startswith('lib/phronomy/tool/')
             llm_contract = relative.startswith('lib/phronomy/llm_adapter/') and '/backends/' not in relative and '/async/' not in relative
             agent = relative.startswith('lib/phronomy/agent/')
-            agent_domain = agent and '/runtime_binding/' not in relative and '/composition/' not in relative
+            agent_domain = agent
             generation = relative.startswith('lib/phronomy/generation/')
             if generation and node.type == 'constant' and text(node) in {'JsonParser', 'StructuredParser'}:
                 findings.append({'kind': 'generation-selects-concrete-parser', 'file': relative,
                                  'line': node.start_point.row + 1, 'call': text(node)})
-            if agent_domain and node.type == 'constant' and text(node) in {'DefaultPolicy', 'AsyncClient'}:
+            if (agent_domain and node.type == 'constant' and
+                    (text(node) == 'DefaultPolicy' or text(node) == 'AsyncClient'
+                     and enclosing_operation(node) != (AGENT, 'build_llm_client'))):
                 findings.append({'kind': 'agent-selects-concrete-policy-or-client', 'file': relative,
                                  'line': node.start_point.row + 1, 'call': text(node)})
-            workflow_domain = relative.startswith('lib/phronomy/workflow/') and '/runtime_binding/' not in relative
-            if workflow_domain and node.type == 'constant' and text(node) in {
-                    'Runtime', 'EventLoop', 'Event', 'FSMSession', 'FSMProtocol', 'TerminalDecision',
-                    'WorkflowPhaseMachineBuilder', 'WorkflowTerminalPolicy', 'WorkflowEngineEnvironment'}:
+            workflow_domain = relative.startswith('lib/phronomy/workflow/')
+            if workflow_domain and misplaced_selection(node, relative, text):
                 findings.append({'kind': 'workflow-selects-engine', 'file': relative,
                                  'line': node.start_point.row + 1, 'call': text(node)})
-            if workflow_domain and node.type == 'call':
-                method = text(node.child_by_field_name('method'))
-                args = node.child_by_field_name('arguments')
-                if method in {'require', 'require_relative'} and args and 'state_machines' in text(args):
-                    findings.append({'kind': 'workflow-selects-engine', 'file': relative,
-                                     'line': node.start_point.row + 1, 'call': text(node)})
-            coordination = relative.startswith('lib/phronomy/multi_agent/') and '/runtime_binding/' not in relative
+            coordination = relative.startswith('lib/phronomy/multi_agent/')
             tracing = relative.startswith('lib/phronomy/tracing/')
             context = relative.startswith('lib/phronomy/context/')
             agent_tool = relative == 'lib/phronomy/tools/agent.rb'
@@ -158,7 +154,9 @@ def violations(repository):
                         findings.append({'kind': 'domain-reads-application-configuration',
                                          'file': relative, 'line': node.start_point.row + 1,
                                          'call': text(node)})
-                    if (agent_domain or workflow_domain or coordination) and method in {'authorization_pool_size', 'authorization_queue_size'}:
+                    if ((agent_domain or workflow_domain or coordination)
+                            and method in {'authorization_pool_size', 'authorization_queue_size'}
+                            and enclosing_operation(node) != (AGENT, 'submit_authorization')):
                         findings.append({'kind': 'domain-selects-execution-pool-resources',
                                          'file': relative, 'line': node.start_point.row + 1,
                                          'call': text(node)})
@@ -169,24 +167,12 @@ def violations(repository):
             if coordination and node.type == 'constant' and text(node) == 'Tools':
                 findings.append({'kind': 'coordination-selects-concrete-tool', 'file': relative,
                                  'line': node.start_point.row + 1, 'call': text(node)})
-            if coordination and node.type == 'constant' and text(node) in {
-                    'Runtime', 'EventLoop', 'FSMSession', 'EngineEnvironment'}:
-                findings.append({'kind': 'coordination-selects-engine', 'file': relative,
-                                 'line': node.start_point.row + 1, 'call': text(node)})
+            if (agent or coordination) and misplaced_agent_selection(node, relative, text):
+                findings.append({'kind': 'coordination-selects-engine' if coordination else 'agent-progress-knows-engine',
+                                 'file': relative, 'line': node.start_point.row + 1, 'call': text(node)})
             agent_progress = relative.startswith((
                 'lib/phronomy/agent/execution/', 'lib/phronomy/agent/recovery/',
-                'lib/phronomy/agent/lifecycle/', 'lib/phronomy/agent/tool_execution/')) or relative == 'lib/phronomy/agent/execution_environment.rb'
-            if node.type == 'constant' and agent_progress and text(node) in {
-                    'Runtime', 'EventLoop', 'FSMSession', 'PhaseMachineBuilder',
-                    'EngineSessionBuilder', 'EngineEnvironment', 'ToolSessionBuilder', 'ToolInvocationSessionBuilder'}:
-                findings.append({'kind': 'agent-progress-knows-engine', 'file': relative,
-                                 'line': node.start_point.row + 1, 'call': text(node)})
-            if node.type == 'call' and agent_progress:
-                method = text(node.child_by_field_name('method'))
-                args = node.child_by_field_name('arguments')
-                if method in {'require', 'require_relative'} and args and 'state_machines' in text(args):
-                    findings.append({'kind': 'agent-progress-knows-engine', 'file': relative,
-                                     'line': node.start_point.row + 1, 'call': text(node)})
+                'lib/phronomy/agent/lifecycle/', 'lib/phronomy/agent/tool_execution/'))
             if node.type == 'constant' and agent_progress and text(node) == 'ToolExecutor':
                 findings.append({'kind': 'agent-selects-tool-implementation', 'file': relative,
                                  'line': node.start_point.row + 1, 'call': text(node)})
@@ -213,10 +199,14 @@ def violations(repository):
                     findings.append({'kind': 'generation-invokes-private-agent-operation',
                                      'file': relative, 'line': node.start_point.row + 1,
                                      'call': text(node)})
-                if coordination and (method in {'__register_shutdown_participant', '__shutdown_participant'}
-                                     or indirect in {'__register_shutdown_participant', '__shutdown_participant'}):
-                    findings.append({'kind': 'coordination-selects-engine', 'file': relative,
-                                     'line': node.start_point.row + 1, 'call': text(node)})
+                if agent or coordination:
+                    participants = {'__register_shutdown_participant': {'ownership', 'admissions'} if coordination else {'ownership'},
+                                    '__shutdown_participant': {'existing_ownership'}}
+                    if method in participants or indirect in participants:
+                        owner, caller = enclosing_operation(node)
+                        if owner != (TEAM if coordination else AGENT) or caller not in participants.get(method, ()):
+                            findings.append({'kind': 'coordination-selects-engine' if coordination else 'agent-progress-knows-engine',
+                                             'file': relative, 'line': node.start_point.row + 1, 'call': text(node)})
                 if relative in ADMISSION and (method in PARENT_CALLS or indirect in PARENT_CALLS):
                     findings.append({'kind': 'agent-interprets-parent-reservation',
                                      'file': relative, 'line': node.start_point.row + 1,

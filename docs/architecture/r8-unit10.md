@@ -1,5 +1,8 @@
 # r8 unit 10: C01 MultiAgent execution connection
 
+> Historical checkpoint. See [current domain execution](domain-execution.md)
+> for the private Engine connections that replaced the environment providers.
+
 Contract placement follows ownership of meaning and invariants, not reuse.
 AdmissionRegistry and TeamOwnershipRegistry already existed in MultiAgent.
 They remain there; neither moves to Engine and no generic Registry is added.

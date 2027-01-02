@@ -310,6 +310,10 @@ RSpec.describe "Group 13: Subgraph / Agent-as-Tool", :integration do
         )
       end
       sub_agent_class.define_singleton_method(:name) { "MathAgent" }
+      child_ids = []
+      sub_agent_class.define_singleton_method(:create) do |**options|
+        super(**options).tap { |child| child_ids << child.agent_id }
+      end
 
       math_tool = Phronomy::Tools::Agent.from_agent(
         sub_agent_class,
@@ -350,6 +354,8 @@ RSpec.describe "Group 13: Subgraph / Agent-as-Tool", :integration do
       )
 
       expect(result[:output]).to eq(structured ? {"answer" => "108"} : "The answer is 108.")
+      expect(child_ids.length).to eq(1)
+      expect(sub_agent_class.get(child_ids.first)).to be_nil
       expect(llm.calls[1]).not_to have_key("response_format")
       expect(llm.calls[0].key?("response_format")).to eq(structured)
       expect(llm.calls[2].key?("response_format")).to eq(structured)

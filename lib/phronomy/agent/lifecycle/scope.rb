@@ -13,7 +13,7 @@ module Phronomy
           raise Phronomy::EventLoopReentrancyError, "Agent.open_scope cannot block EventLoop"
         end
 
-        scope = new(environment: ExecutionEnvironment.current)
+        scope = new(environment: EngineEnvironment.current)
         result = nil
         primary = nil
         begin

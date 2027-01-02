@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../common/managed_object"
+require_relative "../completion"
 
 module Phronomy
   # Module for defining Workflow context data.
@@ -54,11 +55,11 @@ module Phronomy
     attr_reader :workflow_instance_id
 
     def phase
-      @phase || :__end__
+      @phase || Workflow::Completion::FINISHED_PHASE
     end
 
     def halted?
-      phase != :__end__
+      phase != Workflow::Completion::FINISHED_PHASE
     end
 
     # Workflow identity is explicit domain metadata. FSMSession supplies this
@@ -89,7 +90,7 @@ module Phronomy
         )
       end
       @workflow_instance_id = nil
-      @phase = :__end__
+      @phase = Workflow::Completion::FINISHED_PHASE
     end
 
     # Returns a new context with field update policies applied.

@@ -22,7 +22,7 @@ module Phronomy
           raise Phronomy::ExecutionRehydrationRequiredError, "Load the Handoff main Agent in its owning Store before removing history"
         end
 
-        admissions = ExecutionEnvironment.current.admissions
+        admissions = EngineEnvironment.current.admissions
         Thread.handle_interrupt(Object => :never) do
           begin
             admissions.admit!(main)

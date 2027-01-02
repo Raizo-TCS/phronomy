@@ -12,7 +12,7 @@ RSpec.describe "Workflow task_state" do
       field :values, default: -> { [] }
     end
   end
-  let(:control_receiver) { Phronomy::WorkflowExecutionEnvironment.current.receiver }
+  let(:control_receiver) { Phronomy::WorkflowEngineEnvironment.new.receiver }
   let(:registry) { control_receiver.registry }
 
   def take(queue)

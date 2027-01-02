@@ -28,18 +28,14 @@ module Phronomy
 
         def load(execution_id)
           Phronomy::Persistence::StorageBoundary.call do
-            value = @records.load(execution_id.to_s) do |entry|
-              decode(entry, execution_id)
-            end
-            value || Phronomy::Persistence::StorageBoundary.missing!("Execution not found: #{execution_id}")
+            @records.fetch(execution_id.to_s, label: "Execution") { |entry| decode(entry, execution_id) }
           end
         end
 
         def save(execution_id, expected_revision:, execution:)
           Phronomy::Persistence::StorageBoundary.call do
             expected = Integer(expected_revision)
-            revision = Integer(execution.execution_revision)
-            Phronomy::Persistence::StorageBoundary.conflict!("execution save must advance revision exactly once") unless revision == expected + 1
+            revision = @records.checked_revision(expected, execution.execution_revision, label: "execution")
             unless execution.execution_id.to_s == execution_id.to_s
               Phronomy::Persistence::StorageBoundary.invalid!("Execution identity mismatch")
             end

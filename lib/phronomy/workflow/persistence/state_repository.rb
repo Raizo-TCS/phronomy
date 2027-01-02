@@ -21,7 +21,7 @@ module Phronomy
         def save(workflow_instance_id, expected_revision:, snapshot:)
           Phronomy::Persistence::StorageBoundary.call do
             expected = expected_revision.nil? ? nil : Integer(expected_revision)
-            revision = expected.nil? ? 1 : expected + 1
+            revision = Phronomy::Persistence::VersionedRecords.next_revision(expected, initial: 1)
             record = Codec.encode_workflow_state(workflow_instance_id: workflow_instance_id,
               workflow_revision: revision, snapshot: snapshot)
             @records.save_snapshot(

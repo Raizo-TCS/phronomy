@@ -140,7 +140,7 @@ RSpec.describe "Agent recovery through the original identity receipt" do
     store = persistence
     # Reuse the exact identity mutation path from a different Runtime.
     environment = Phronomy::Agent::EngineEnvironment.new(runtime: Phronomy::Runtime.new)
-    allow(Phronomy::Agent::ExecutionEnvironment).to receive(:current).and_return(environment)
+    allow(Phronomy::Agent::EngineEnvironment).to receive(:current).and_return(environment)
     other = agent_class.load(key, persistence: store)
     expect(other.purge!).to be(true)
     replacement = agent_class.create(agent_id: key, persistence: store, knowledge: ["replacement"])

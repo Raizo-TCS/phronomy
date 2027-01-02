@@ -46,7 +46,7 @@ RSpec.describe "Group 29: Phronomy::Workflow DSL", :integration do
       transition from: :done, to: :__finish__
     end
 
-    environment = Phronomy::WorkflowExecutionEnvironment.current
+    environment = Phronomy::WorkflowEngineEnvironment.new
     expect(workflow.signal(workflow_instance_id: "missing", event: :finish)).to be(false)
     expect(environment.existing_receiver).to be_nil
     expect(environment.existing_registry).to be_nil
@@ -68,6 +68,60 @@ RSpec.describe "Group 29: Phronomy::Workflow DSL", :integration do
     expect(workflow.signal(workflow_instance_id: "W002", event: :finish)).to be(false)
     expect(workflow.signal(workflow_instance_id: "W001", event: :finish)).to be(true)
     expect(first.wait_result(timeout: 3).value).to eq("one")
+  end
+
+  it "resumes a saved wait across an Engine marker change without changing the stored completion phase" do
+    repository = Phronomy::PersistenceComposition.in_memory.workflow
+    compile = lambda do
+      Phronomy::Workflow.define(WorkflowTestContext, persistence: repository) do
+        initial :waiting
+        wait_state :waiting
+        transition from: :waiting, on: :finish, to: :__finish__
+      end
+    end
+    id = "phase-compatibility"
+    waiting = compile.call.invoke({score: 7}, config: {workflow_instance_id: id})
+    expect(waiting).to be_halted
+    expect(repository.load(id).fetch(:snapshot).fetch("phase")).to eq("waiting")
+
+    stub_const("Phronomy::FSMProtocol::FINISH", :internal_terminal)
+    workflow = compile.call
+    result = workflow.send_saved_event(workflow_instance_id: id, expected_revision: 1, event: :finish)
+    expect(result.score).to eq(7)
+    expect(result).not_to be_halted
+    expect(result.phase).to eq(:__end__)
+    completed = repository.load(id)
+    expect(completed.fetch(:revision)).to eq(2)
+    expect(completed.fetch(:snapshot).fetch("phase")).to eq("__end__")
+    expect {
+      workflow.send_saved_event(workflow_instance_id: id, expected_revision: 1, event: :finish)
+    }.to raise_error(Phronomy::Persistence::StateConflictError)
+    expect(repository.load(id)).to eq(completed)
+  end
+
+  it "recognizes the next checkpoint after a lost reply without repeating the transition or save" do
+    repository = Phronomy::PersistenceComposition.in_memory.workflow
+    workflow = Phronomy::Workflow.define(WorkflowTestContext, persistence: repository) do
+      initial :waiting
+      wait_state :waiting
+      state :done, action: ->(context) {
+        context.score += 1
+        context
+      }
+      transition from: :waiting, on: :finish, to: :done
+      transition from: :done, to: :__finish__
+    end
+
+    id = "checkpoint-reply"
+    workflow.invoke({}, config: {workflow_instance_id: id})
+    expect(repository.load(id).fetch(:revision)).to eq(1)
+    expect(repository).to receive(:save).once.and_wrap_original do |save, *args, **options|
+      save.call(*args, **options)
+      raise IOError, "checkpoint reply lost"
+    end
+    result = workflow.send_saved_event(workflow_instance_id: id, expected_revision: 1, event: :finish)
+    expect(result.score).to eq(1)
+    expect(repository.load(id).fetch(:revision)).to eq(2)
   end
 
   it "returns the accepted stopped terminal receipt after replacing the original Runtime" do

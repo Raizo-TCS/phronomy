@@ -31,7 +31,7 @@ def qualify(name,scopes):
     return scopes[-1]+'::'+name if scopes else name
 def is_descendant(n,ancestor):
     return ancestor is not None and ancestor.start_byte<=n.start_byte and n.end_byte<=ancestor.end_byte
-def scan(n,f,scopes=(),method=None):
+def scan(n,f,scopes=(),method=None,subclass=None):
     if n.type in ('class','module'):
         name=qualify(text(n.child_by_field_name('name')),scopes)
         decls[name].append({'file':f,'line':n.start_point.row+1,'kind':n.type})
@@ -39,7 +39,9 @@ def scan(n,f,scopes=(),method=None):
         if sup:
             cs=[x for x in sup.named_children if x.type in ('constant','scope_resolution')]
             if cs:parents[name]=(text(cs[0]),scopes)
-            scan(sup,f,scopes,method)
+            # Resolve the superclass in the enclosing lexical scope, while
+            # attributing the inheritance edge to the class being declared.
+            for child in sup.named_children:scan(child,f,scopes,method,subclass=name)
         body=n.child_by_field_name('body')
         if body:scan(body,f,scopes+(name,),method)
         return
@@ -75,7 +77,14 @@ def scan(n,f,scopes=(),method=None):
         if arg and arg.type=='string' and not any(x.type=='interpolation' for x in children(arg)):
             requires.append({'file':f,'line':n.start_point.row+1,'call':text(n.child_by_field_name('method')),'path':text(arg)[1:-1],'method':method})
     if n.type in ('constant','scope_resolution'):
-        use={'file':f,'line':n.start_point.row+1,'text':text(n),'scopes':scopes,'method':method,'syntax':'reference','receiver_method':None}
+        owner = subclass or (scopes[-1] if scopes else None)
+        use={'owner':owner,'file':f,'line':n.start_point.row+1,'text':text(n),'scopes':scopes,'method':method,'syntax':'reference','receiver_method':None}
+        if method:
+            container=n.parent
+            while container and container.type not in ('class','module','singleton_class','singleton_method'):
+                container=container.parent
+            if container and container.type in ('singleton_class','singleton_method'):
+                use['singleton']=True
         p=n.parent
         if p and p.type=='superclass':use['syntax']='inheritance'
         elif p and p.type=='call' and p.child_by_field_name('receiver')==n:

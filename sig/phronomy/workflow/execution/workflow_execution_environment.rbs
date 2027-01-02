@@ -13,12 +13,9 @@ module Phronomy
     def task_delivery_failed: (untyped reception, Exception error) -> untyped
   end
 
-  # Private connection selected by composition, not a public application API.
-  class WorkflowExecutionEnvironment
-    def self.install_provider: (^() -> WorkflowExecutionEnvironment provider) -> untyped
-    def self.current: () -> WorkflowExecutionEnvironment
-    def receiver: () -> _WorkflowDelivery
-    def existing_receiver: () -> _WorkflowDelivery?
+  interface _WorkflowExecutionEnvironment[out Receiver]
+    def receiver: () -> Receiver
+    def existing_receiver: () -> Receiver?
     def registry: () -> WorkflowExecutionRegistry
     def existing_registry: () -> WorkflowExecutionRegistry?
     def executing?: () -> bool

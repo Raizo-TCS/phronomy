@@ -231,7 +231,7 @@ RSpec.describe Phronomy::Agent::Base do
 
     it "resumes the same live Agent owner without exposing mutable Runtime state" do
       original, request = invoke_and_suspend(agent, approvals)
-      owner = Phronomy::Agent::ExecutionEnvironment.current.existing_registry&.agent_execution_owner(request.execution_id)
+      owner = Phronomy::Agent::EngineEnvironment.current.existing_registry&.agent_execution_owner(request.execution_id)
 
       expect(owner.agent).to be(agent)
       expect(owner.status).to eq(:suspended)
@@ -285,7 +285,7 @@ RSpec.describe Phronomy::Agent::Base do
         /not a suspended execution of this agent/
       )
       expect(original).not_to be_done
-      expect(Phronomy::Agent::ExecutionEnvironment.current.existing_registry&.agent_execution_owner(request.execution_id)&.status)
+      expect(Phronomy::Agent::EngineEnvironment.current.existing_registry&.agent_execution_owner(request.execution_id)&.status)
         .to eq(:suspended)
 
       allow(tool_instance).to receive(:call).and_return("done")
@@ -320,7 +320,7 @@ RSpec.describe Phronomy::Agent::Base do
 
     it "returns the same live owner Agent through Agent::Base" do
       _original, request = invoke_and_suspend(agent, approvals)
-      owner = Phronomy::Agent::ExecutionEnvironment.current.existing_registry&.agent_execution_owner(request.execution_id)
+      owner = Phronomy::Agent::EngineEnvironment.current.existing_registry&.agent_execution_owner(request.execution_id)
 
       resolved = Phronomy::Agent::Base.live_for_execution(request.execution_id)
 
