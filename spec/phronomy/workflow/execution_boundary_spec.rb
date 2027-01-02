@@ -16,11 +16,11 @@ RSpec.describe "Workflow execution ownership" do
   end
 
   before do
-    Phronomy::WorkflowExecutionEnvironment.install_provider(-> { Phronomy::WorkflowEngineEnvironment.new(runtime: runtime) })
+    @previous = Phronomy::Runtime.replace_default_for_test(runtime)
   end
 
   after do
-    Phronomy::WorkflowExecutionEnvironment.install_provider(-> { Phronomy::WorkflowEngineEnvironment.new })
+    Phronomy::Runtime.restore_default_for_test(@previous)
     runtime.shutdown(timeout: 1)
     other_runtime.shutdown(timeout: 1)
   end
@@ -30,8 +30,7 @@ RSpec.describe "Workflow execution ownership" do
   end
 
   def change_default
-    allow(Phronomy::Runtime).to receive(:instance).and_return(other_runtime)
-    Phronomy::WorkflowExecutionEnvironment.install_provider(-> { Phronomy::WorkflowEngineEnvironment.new(runtime: other_runtime) })
+    Phronomy::Runtime.replace_default_for_test(other_runtime)
   end
 
   def workflow(persistence: nil, entered: Queue.new)
@@ -62,7 +61,17 @@ RSpec.describe "Workflow execution ownership" do
     expect(status.success?).to be(true), output
   end
 
+  it "loads the library without resolving the default Runtime" do
+    source = <<~RUBY
+      require "phronomy"
+      abort "Runtime initialized during load" if Phronomy::Runtime.__default_if_initialized
+    RUBY
+    output, status = Open3.capture2e(RbConfig.ruby, "-Ilib", "-e", source)
+    expect(status.success?).to be(true), output
+  end
+
   it "compiles and looks up a missing execution without creating Runtime resources" do
+    expect(Phronomy::WorkflowEngineEnvironment).to receive(:new).once.and_call_original
     expect(runtime).not_to receive(:offload)
     compiled = workflow
     expect(compiled.signal(workflow_instance_id: "absent", event: :finish)).to be(false)

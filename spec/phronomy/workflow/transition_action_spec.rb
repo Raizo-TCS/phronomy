@@ -177,7 +177,7 @@ RSpec.describe "Workflow transition actions" do
         from: :source,
         to: :__finish__,
         action: ->(context, event) {
-          owner_fsm_session_id = Phronomy::WorkflowExecutionEnvironment.current.registry.workflow_admission_fsm_session_id(context.workflow_instance_id)
+          owner_fsm_session_id = Phronomy::WorkflowEngineEnvironment.new.registry.workflow_admission_fsm_session_id(context.workflow_instance_id)
           context.merge(
             event_type: event.type,
             event_payload: event.payload,

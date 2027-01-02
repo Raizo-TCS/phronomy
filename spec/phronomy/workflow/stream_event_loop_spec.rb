@@ -110,7 +110,7 @@ RSpec.describe "Workflow stream EventLoop integration" do
         end
         id = "terminal-observer-#{durable}-#{boundary}"
         event_loop = Phronomy::Runtime.instance.event_loop
-        registry = Phronomy::WorkflowExecutionEnvironment.current.registry
+        registry = Phronomy::WorkflowEngineEnvironment.new.registry
         original_error = RuntimeError.new("terminal observer failed")
         observed = Queue.new
         returned = Queue.new

@@ -1,0 +1,23 @@
+module Phronomy
+  module Agent
+    class ExecutionRegistry
+      include _ExecutionRecords
+      def idle_locked?: () -> bool
+      def stopped_cleanup_ready_locked?: () -> bool
+    end
+
+    interface _Delivery
+      def registry: () -> _ExecutionRecords
+      def post: (untyped command, ?admission: bool, ?completion: AsyncResult[untyped]?) -> bool
+      def stopped_workers_quiescent?: () -> bool
+      def transfer_stopped_terminal: (untyped operation) { () -> untyped } -> untyped
+      def observe_execution_custody: (agent_id: String, execution_id: String, environment: EngineEnvironment) -> AsyncResult[bool]
+      def supervise_agent_operation: [T] (String execution_id, T operation) -> T
+    end
+
+    class EngineReceiver < EventLoopReceiver
+      include _Delivery
+      def stopped_cleanup_ready_locked?: () -> bool
+    end
+  end
+end

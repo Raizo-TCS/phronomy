@@ -13,7 +13,7 @@
     },
     {
       "id": "G03",
-      "title": "WORKFLOW COMPILATION",
+      "title": "WORKFLOW DEFINITION / STATE",
       "kind": "domain"
     },
     {
@@ -60,21 +60,6 @@
       "id": "G15",
       "title": "CONTENT: MIXED / PENDING SPLIT",
       "kind": "mixed_backend"
-    },
-    {
-      "id": "G21",
-      "title": "AGENT PERSISTENCE",
-      "kind": "domain"
-    },
-    {
-      "id": "G22",
-      "title": "TEAM PERSISTENCE",
-      "kind": "domain"
-    },
-    {
-      "id": "G23",
-      "title": "WORKFLOW PERSISTENCE",
-      "kind": "domain"
     },
     {
       "id": "G24",
@@ -242,16 +227,6 @@
       "kind": "engine_concurrency"
     },
     {
-      "id": "G62",
-      "title": "AGENT ENGINE BINDING",
-      "kind": "domain_binding"
-    },
-    {
-      "id": "G63",
-      "title": "MULTIAGENT ENGINE BINDING",
-      "kind": "domain_binding"
-    },
-    {
       "id": "G65",
       "title": "APPLICATION INTEGRATIONS",
       "kind": "application_integration"
@@ -280,13 +255,22 @@
   "retired_groups": {
     "G19": "Split into G47 contracts and G48 implementations",
     "G34": "r8 unit14: recovery semantics assigned to Agent and Persistence; never reuse",
-    "G52": "Initial record format migration API removed; current durable readers remain strict; never reuse"
+    "G52": "Initial record format migration API removed; current durable readers remain strict; never reuse",
+    "G21": "M36 belongs to its domain G04; never reuse",
+    "G22": "M37 belongs to its domain G01; never reuse",
+    "G23": "M38 belongs to its domain G03; never reuse",
+    "G64": "Workflow Engine connections belong to Workflow execution (G37); never reuse",
+    "G62": "Agent owns its session and Runtime connections (G41/G42); never reuse",
+    "G63": "MultiAgent owns its Runtime connection (G01); never reuse"
   },
   "retired_module_reservations": {
     "M65": "Prior unimplemented single async directory; never reuse",
     "M73": "ContentStore implementation merged into M10 content service; never reuse",
     "M50": "r8 unit14: recovery/recovery.rb split into Agent recovery rules and Persistence snapshot comparison; never reuse",
-    "M20": "persistence/migration removed with InitialFormatMigration; current codecs and Unit4Migration remain; never reuse"
+    "M20": "persistence/migration removed with InitialFormatMigration; current codecs and Unit4Migration remain; never reuse",
+    "M90": "Workflow runtime binding merged into M53; never reuse",
+    "M88": "Agent runtime binding merged into M56 and M57; never reuse",
+    "M89": "MultiAgent runtime binding merged into M17; never reuse"
   },
   "planned_modules": [
     {
@@ -378,18 +362,6 @@
       "directory": "lib/phronomy/embeddings/backends",
       "group": "G48",
       "phase": "r8-unit5"
-    },
-    {
-      "id": "M88",
-      "directory": "lib/phronomy/agent/runtime_binding",
-      "group": "G62",
-      "phase": "r8-unit7"
-    },
-    {
-      "id": "M89",
-      "directory": "lib/phronomy/multi_agent/runtime_binding",
-      "group": "G63",
-      "phase": "r8-unit10"
     },
     {
       "id": "M91",

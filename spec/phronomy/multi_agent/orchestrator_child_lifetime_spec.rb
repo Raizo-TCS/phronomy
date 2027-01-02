@@ -57,7 +57,7 @@ RSpec.describe "Direct Orchestrator child lifetime" do
     rescue => error
       result.fail(error)
     end
-    Phronomy::Agent::ExecutionEnvironment.current.receiver.post(Struct.new(:coordinator).new(handler), completion: result)
+    Phronomy::Agent::EngineEnvironment.current.receiver.post(Struct.new(:coordinator).new(handler), completion: result)
     result.wait_result(timeout: 3)
   end
 
@@ -307,7 +307,7 @@ RSpec.describe "Direct Orchestrator child lifetime" do
     pending = parent.dispatch_parallel_async(task, on_error: :skip)
     expect(entered.pop(timeout: 3)).to be(true)
     runtime = Phronomy::Runtime.instance
-    registry = Phronomy::Agent::ExecutionEnvironment.current.ownership
+    registry = Phronomy::Agent::EngineEnvironment.current.ownership
     allow(registry).to receive(:wait_until_idle).and_wrap_original do |original, deadline|
       waiting << true
       original.call(deadline)
@@ -340,7 +340,7 @@ RSpec.describe "Direct Orchestrator child lifetime" do
     pending = parent.dispatch_parallel_async(task, on_error: :skip)
     expect(entered.pop(timeout: 3)).to be(true)
     runtime = Phronomy::Runtime.instance
-    registry = Phronomy::Agent::ExecutionEnvironment.current.ownership
+    registry = Phronomy::Agent::EngineEnvironment.current.ownership
     allow(registry).to receive(:wait_until_idle).and_wrap_original do |original, deadline|
       waiting << true
       original.call(deadline)

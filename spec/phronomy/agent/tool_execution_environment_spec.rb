@@ -38,7 +38,7 @@ RSpec.describe "Tool child execution environment" do
     }
     expect(receiver).to receive(:supervise_agent_operation).with("execution-1", operation)
     expect(Phronomy::Runtime).not_to receive(:instance)
-    expect(Phronomy::Agent::ExecutionEnvironment).not_to receive(:current)
+    expect(Phronomy::Agent::EngineEnvironment).not_to receive(:current)
     outcome = nil
     child.start_authorization(environment: environment) { |value| outcome = value }
     Thread.new { operation.complete(work.call) }.join
@@ -60,7 +60,7 @@ RSpec.describe "Tool child execution environment" do
     }
     expect(receiver).to receive(:supervise_agent_operation).with("execution-1", operation)
     expect(Phronomy::Runtime).not_to receive(:instance)
-    expect(Phronomy::Agent::ExecutionEnvironment).not_to receive(:current)
+    expect(Phronomy::Agent::EngineEnvironment).not_to receive(:current)
     outcome = nil
     child.start_execution(environment: environment) { |value| outcome = value }
     child.mark_running!
@@ -79,7 +79,7 @@ RSpec.describe "Tool child execution environment" do
     original = Phronomy::Agent::EngineEnvironment.new(runtime: double("original runtime", event_loop: original_loop))
     parent_sink = double("current parent sink")
     other = double("other environment")
-    previous = Phronomy::Agent::ExecutionEnvironment.install_provider(->(create:) { other })
+    allow(Phronomy::Agent::EngineEnvironment).to receive(:current).and_return(other)
     expect(other).not_to receive(:build_tool_session)
     expect(Phronomy::Runtime).not_to receive(:instance)
     first = original.build_tool_session(invocation: child, parent_sink: parent_sink)
@@ -92,7 +92,5 @@ RSpec.describe "Tool child execution environment" do
     expect(resumed.id).not_to eq(child.id)
     expect(child.tool_call_id).to eq("call-1")
     expect(child.execution_id).to eq("execution-1")
-  ensure
-    Phronomy::Agent::ExecutionEnvironment.install_provider(previous) if previous
   end
 end

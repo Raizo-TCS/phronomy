@@ -193,7 +193,7 @@ class ProjectTests(unittest.TestCase):
         errors = 'lib/phronomy/action_errors'
         pairs = {(p['from'], p['to']) for p in self.audit['module_pairs']}
         self.assertEqual({'lib/phronomy/common'}, {b for a, b in pairs if a == errors})
-        for source in (engine, 'lib/phronomy/agent/runtime_binding', 'lib/phronomy/workflow/execution'):
+        for source in (engine, 'lib/phronomy/agent/execution', 'lib/phronomy/workflow/execution'):
             self.assertIn((source, errors), pairs)
         for source, target in ((execution, api), (execution, errors), (engine, api),
                                (api, engine), (errors, execution), (errors, 'lib/phronomy/workflow/execution')):
@@ -353,6 +353,44 @@ class ProjectTests(unittest.TestCase):
                 changed['module_pairs'].append({'from': prefix + source, 'to': prefix + target})
                 self.assertFalse(refresh.check_boundaries(changed, 'storage', REPO)['passed'])
 
+    def test_workflow_checks_every_ruby_and_rbs_use_on_the_measured_engine_edge(self):
+        edge = next(p for p in self.audit['module_pairs'] if
+                    p['from'] == 'lib/phronomy/workflow/execution' and p['to'] == 'lib/phronomy/engine')
+        self.assertEqual([], list(refresh.engine_violations(edge, "workflow-selects-engine")))
+        runtime = next(r for r in edge['references'] if r['constant'] == 'Phronomy::Runtime')
+        self.assertEqual('Phronomy::WorkflowEngineEnvironment', runtime['owner'])
+        receiver = next(r for r in edge['references'] if r['constant'] == 'Phronomy::EventLoopReceiver')
+        self.assertEqual('Phronomy::WorkflowEngineReceiver', receiver['owner'])
+        signature = next(r for r in edge['rbs_references'] if r['name'] == 'Phronomy::Runtime')
+        for key, extra in [
+            ('references', dict(runtime, method='build_session')),
+            ('references', dict(runtime, owner='Phronomy::WorkflowRunner')),
+            ('references', dict(runtime, receiver_method='new')),
+            ('references', dict(runtime, singleton=True)),
+            ('references', dict(receiver, owner='Phronomy::WorkflowTerminalPolicy')),
+            ('references', dict(receiver, constant='Phronomy::UnknownEngineService')),
+            ('rbs_references', dict(signature, owner='Phronomy::WorkflowEngineReceiver')),
+            ('rbs_references', dict(signature, member='submit')),
+            ('rbs_references', dict(signature, member_kind='singleton')),
+            ('requires', {'path': 'phronomy/engine/runtime'}),
+        ]:
+            with self.subTest(extra=extra):
+                candidate = deepcopy(edge)
+                candidate.setdefault(key, []).append(extra)
+                self.assertEqual(1, len(list(refresh.engine_violations(candidate, "workflow-selects-engine"))))
+
+    def test_agent_connections_reject_unreviewed_uses_on_existing_edges(self):
+        for source in ['agent/execution', 'agent/tool_execution', 'multi_agent']:
+            edge = next(p for p in self.audit['module_pairs'] if
+                        p['from'] == 'lib/phronomy/' + source and p['to'] == 'lib/phronomy/engine')
+            self.assertEqual([], list(refresh.engine_violations(edge, 'unexpected-use')))
+            for key, field in [('references', 'method'), ('rbs_references', 'member')]:
+                for ref in edge.get(key, []):
+                    with self.subTest(source=source, reference=ref):
+                        candidate = deepcopy(edge)
+                        candidate[key].append(dict(ref, **{field: 'unexpected'}))
+                        self.assertEqual(1, len(list(refresh.engine_violations(candidate, 'unexpected-use'))))
+
     def test_scope_and_mechanism_interfaces_follow_actual_owners(self):
         refs = self.audit['rbs']['references']
         owners = {
@@ -361,10 +399,11 @@ class ProjectTests(unittest.TestCase):
             '_EventLoopReceiver': 'engine',
             '_EventLoopChannel': 'engine',
             '_EventLoopReceiverFactory': 'engine',
-            'Agent::_Delivery': 'agent',
+            'Agent::_Delivery': 'agent/execution',
             'Agent::_ExecutionRecords': 'agent',
             'Agent::_ExecutionOwner': 'agent',
             '_WorkflowDelivery': 'workflow/execution',
+            '_WorkflowExecutionEnvironment': 'workflow/execution',
             '_FSMEventSink': 'engine',
             '_TerminalPolicy': 'engine',
         }

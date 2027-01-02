@@ -30,13 +30,12 @@ end
   vector_store/async vector_store/backends
   embeddings/async embeddings/backends
   storage/async
-  multi_agent/runtime_binding
 ].each do |directory|
   loader.collapse("#{__dir__}/phronomy/#{directory}")
 end
 # Agent responsibility directories retain the existing Agent constant names.
 %w[
-  lifecycle execution tool_execution runtime_binding
+  lifecycle execution tool_execution
   journal handoff recovery
 ].each do |directory|
   loader.collapse("#{__dir__}/phronomy/agent/#{directory}")
@@ -48,7 +47,6 @@ end
 %w[
   agent/api
   workflow/execution
-  workflow/runtime_binding
 ].each do |directory|
   loader.push_dir("#{__dir__}/phronomy/#{directory}", namespace: Phronomy)
 end
@@ -62,7 +60,6 @@ loader.ignore(
   "#{__dir__}/phronomy/agent/composition",
   "#{__dir__}/phronomy/runtime_composition/agent_defaults.rb",
   "#{__dir__}/phronomy/runtime_composition/evaluation_defaults.rb",
-  "#{__dir__}/phronomy/runtime_composition/workflow_defaults.rb",
   "#{__dir__}/phronomy/runtime_composition/multi_agent_defaults.rb",
   "#{__dir__}/phronomy/runtime_composition/configuration_defaults.rb",
   "#{__dir__}/phronomy/runtime_composition/global_runtime.rb",
@@ -115,7 +112,6 @@ require_relative "phronomy/runtime_composition/execution_defaults"
 require_relative "phronomy/agent/api/agent"
 require_relative "phronomy/runtime_composition/agent_defaults"
 require_relative "phronomy/runtime_composition/multi_agent_defaults"
-require_relative "phronomy/runtime_composition/workflow_defaults"
 require_relative "phronomy/runtime_composition/evaluation_defaults"
 require_relative "phronomy/agent/composition/run_once"
 

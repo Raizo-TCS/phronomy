@@ -222,6 +222,7 @@ module Phronomy
         end
 
         runner = Phronomy::WorkflowRunner.new(
+          environment: Phronomy::WorkflowEngineEnvironment.new,
           state_class: @context_class,
           entry_actions: @entry_actions.dup,
           exit_actions: @exit_actions.dup,

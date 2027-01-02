@@ -4,7 +4,7 @@ require "spec_helper"
 require "open3"
 
 RSpec.describe "MultiAgent execution connection" do
-  let(:port) { Phronomy::MultiAgent::ExecutionEnvironment }
+  let(:environment_class) { Phronomy::MultiAgent::EngineEnvironment }
   let(:stores) { Phronomy::PersistenceComposition.in_memory }
   let(:admissions) { Phronomy::MultiAgent::AdmissionRegistry.new }
   let(:ownership) { Phronomy::MultiAgent::TeamOwnershipRegistry.new }
@@ -24,8 +24,10 @@ RSpec.describe "MultiAgent execution connection" do
   end
   let(:main_agent) { double("main Agent", agent_id: "main", persistence: stores.agent) }
 
-  before { @previous_provider = port.install_provider(->(create:) { environment }) }
-  after { port.install_provider(@previous_provider) }
+  before do
+    allow(environment_class).to receive(:current).and_return(environment)
+    allow(environment_class).to receive(:existing).and_return(environment)
+  end
 
   def build_runner
     Phronomy::MultiAgent::HandoffRunner.new(main_agent: main_agent, persistence: stores.multi_agent)
@@ -33,7 +35,6 @@ RSpec.describe "MultiAgent execution connection" do
 
   it "loads and uses the domain registries without Engine or a composition provider" do
     source = <<~RUBY
-      require "phronomy/multi_agent/execution_environment"
       require "phronomy/multi_agent/admission_registry"
       require "phronomy/multi_agent/team_ownership_registry"
       admission = Phronomy::MultiAgent::AdmissionRegistry.new
@@ -49,17 +50,18 @@ RSpec.describe "MultiAgent execution connection" do
       abort unless ownership.wait_until_idle(Process.clock_gettime(Process::CLOCK_MONOTONIC))
       ownership.after_runtime_shutdown
       abort unless ownership.get("team", klass: Object).nil?
-      abort if defined?(Phronomy::Runtime) || defined?(Phronomy::EngineEnvironment)
+      abort if defined?(Phronomy::Runtime) || defined?(Phronomy::MultiAgent::EngineEnvironment)
     RUBY
     output, status = Open3.capture2e(RbConfig.ruby, "-Ilib", "-e", source)
     expect(status.success?).to be(true), output
   end
 
-  it "rejects invalid or missing composition" do
-    expect { port.install_provider(Object.new) }.to raise_error(ArgumentError, /callable/)
-    port.install_provider(->(create:) {})
-    expect(port.existing).to be_nil
-    expect { port.current }.to raise_error(Phronomy::ConfigurationError, /not been configured/)
+  it "does not construct an environment for an absent Runtime" do
+    allow(environment_class).to receive(:existing).and_call_original
+    allow(Phronomy::Runtime).to receive(:__default_if_initialized).and_return(nil)
+    expect(Phronomy::Runtime).not_to receive(:instance)
+    expect(environment_class).not_to receive(:new)
+    expect(team_class.get("absent")).to be_nil
   end
 
   it "preserves Team identity and store validation using only the domain connection" do
@@ -91,9 +93,9 @@ RSpec.describe "MultiAgent execution connection" do
     expect(team.executions).to be_empty
   end
 
-  it "retains Team admission ownership when the provider changes" do
+  it "retains Team admission ownership after construction" do
     team = team_class.create(persistence: stores.multi_agent)
-    port.install_provider(->(create:) { raise "must use originating connection" })
+    expect(environment_class).not_to receive(:current)
     admissions.admit!(team)
     expect { team.invoke("work") }.to raise_error(Phronomy::HandoffError)
     expect(admissions.idle?).to be(false)
@@ -107,7 +109,7 @@ RSpec.describe "MultiAgent execution connection" do
     child_token = nil
     expect(environment).not_to receive(:submit)
     allow(team).to receive(:run_child) do |_run, _child, _klass, _input, _label, _config, token|
-      port.install_provider(->(create:) { raise "must not redirect cancellation" })
+      expect(environment_class).not_to receive(:current)
       external.cancel!
       expect(token).not_to be_cancelled
       child_token = token
@@ -135,7 +137,7 @@ RSpec.describe "MultiAgent execution connection" do
     expect(Phronomy::Runtime).not_to receive(:instance)
     runner = build_runner
     allow(runner).to receive(:load_state).and_raise(IOError, "read unavailable")
-    port.install_provider(->(create:) { raise "must use originating connection" })
+    expect(environment_class).not_to receive(:current)
     2.times { expect { runner.invoke("work") }.to raise_error(IOError, "read unavailable") }
     expect(admissions.idle?).to be(true)
   end

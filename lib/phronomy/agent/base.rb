@@ -228,7 +228,7 @@ module Phronomy
           listener_supplied = !on_event.nil? || !event_block.nil?
           materialized = false
 
-          agent = OwnershipRegistry.current.load(key, expected_class: self) do |owner_runtime, before_install|
+          agent = EngineEnvironment.current.ownership.load(key, expected_class: self) do |owner_runtime, before_install|
             materialized = true
             instance = __construct_owned_agent(
               owner_runtime,
@@ -266,7 +266,7 @@ module Phronomy
           if Phronomy::WaitPolicy.blocking_forbidden?
             raise Phronomy::EventLoopReentrancyError, "Agent identity reconciliation requires an external thread"
           end
-          OwnershipRegistry.existing_current&.reconcile_identity(agent_id, expected_class: self, persistence: persistence)
+          EngineEnvironment.existing&.existing_ownership&.reconcile_identity(agent_id, expected_class: self, persistence: persistence)
         end
 
         # Returns only the process-local live Agent owner. Does not access
@@ -275,14 +275,14 @@ module Phronomy
           key = agent_id.to_s
           raise ArgumentError, "agent_id must not be empty" if key.empty?
 
-          OwnershipRegistry.existing_current&.get(key, expected_class: self)
+          EngineEnvironment.existing&.existing_ownership&.get(key, expected_class: self)
         end
 
         # Resolves the live Agent instance that currently owns execution_id in
         # this process. The Runtime returns only a read-only ownership view;
         # mutable Agent execution state remains EventLoop-owned.
         def live_for_execution(execution_id)
-          owner = Phronomy::Agent::ExecutionEnvironment.existing&.existing_registry&.agent_execution_owner(execution_id)
+          owner = Phronomy::Agent::EngineEnvironment.existing&.existing_registry&.agent_execution_owner(execution_id)
           unless owner
             raise Phronomy::ExecutionRehydrationRequiredError,
               "no live execution owner for #{execution_id}; durable rehydration is required"
@@ -338,7 +338,7 @@ module Phronomy
       # Bound at Agent construction; no execution may silently switch Runtime.
       # @api private
       def __execution_environment
-        @_phronomy_runtime_owner || ExecutionEnvironment.current
+        @_phronomy_runtime_owner || EngineEnvironment.current
       end
 
       # @api private
@@ -423,7 +423,7 @@ module Phronomy
         end
 
         begin
-          OwnershipRegistry.current.create(effective_agent_id, expected_class: self.class) do |owner_runtime, write|
+          EngineEnvironment.current.ownership.create(effective_agent_id, expected_class: self.class) do |owner_runtime, write|
             __prepare_runtime_owner!(owner_runtime, effective_agent_id, identity_write: write)
             initialize_owned_state(
               agent_id: effective_agent_id,
@@ -550,7 +550,7 @@ module Phronomy
 
         __assert_live_agent!
         runtime = @_phronomy_runtime_owner
-        registry = OwnershipRegistry.for(runtime)
+        registry = runtime.ownership
         write = IdentityWrite.new(agent_id: agent_id, kind: :purge, agent_class: self.class,
           generation: @_phronomy_identity_generation)
         Thread.handle_interrupt(Object => :never) do
@@ -824,7 +824,7 @@ module Phronomy
         return true if @_phronomy_runtime_owner_state == :constructing
 
         runtime = @_phronomy_runtime_owner
-        registry = OwnershipRegistry.existing_for(runtime) if runtime
+        registry = runtime&.existing_ownership
         unless registry&.owned?(self)
           raise Phronomy::RuntimeShutdownError,
             "Agent #{agent_id.inspect} is no longer the live owner in its Runtime"

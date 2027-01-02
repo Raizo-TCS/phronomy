@@ -14,6 +14,21 @@ module Phronomy
         @collection = collection
       end
 
+      # Snapshots supply their initial revision. Updates require a predecessor.
+      def self.next_revision(expected, initial: nil)
+        return expected + 1 unless expected.nil?
+        raise ArgumentError, "a new record needs an initial revision" if initial.nil?
+        initial
+      end
+
+      def checked_revision(expected, proposed, label:)
+        revision = Integer(proposed)
+        unless revision == self.class.next_revision(expected)
+          StorageBoundary.conflict!("#{label} save must advance revision exactly once")
+        end
+        revision
+      end
+
       def self.lock(view, collection, key)
         guard = Storage::GuardRef.new(resource: collection, key: key)
         view.check!(guards: [guard], conditions: [])
@@ -29,6 +44,10 @@ module Phronomy
           entry = bound.records(@collection).read(key)
           entry && yield(version(entry))
         end
+      end
+
+      def fetch(key, label:, &decode)
+        load(key, &decode) || StorageBoundary.missing!("#{label} not found: #{key}")
       end
 
       def save(key:, revision:, record:, expected: nil, fields: {}, require_active: false)

@@ -24,7 +24,7 @@ module Phronomy
           raise Phronomy::EventLoopReentrancyError, "Subagent history release requires a host thread"
         end
         proof = @store.transaction { |records, scope| capture(records, scope) }
-        Phronomy::Agent::ExecutionEnvironment.current.with_idle_history_owners(persistence: @agents, executions: proof.executions) do
+        Phronomy::Agent::EngineEnvironment.current.with_idle_history_owners(persistence: @agents, executions: proof.executions) do
           @store.transaction do |records, scope|
             unless capture(records, scope) == proof
               raise Phronomy::Persistence::StateConflictError, "Subagent history authority changed before release"

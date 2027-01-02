@@ -1,6 +1,6 @@
 {
   "format": "phronomy-layered-display-v5",
-  "diagram_revision": "r8-unit13-workflow-contracts",
+  "diagram_revision": "domain-engine-connections",
   "width": 3260,
   "column_centers": [
     330,
@@ -44,13 +44,12 @@
           "M54",
           "M17",
           "M92",
-          "M36",
           "M37"
         ],
         [
           "M32",
-          "M53",
           "M38",
+          "M53",
           "M26"
         ],
         [
@@ -73,6 +72,7 @@
       "columns": [
         [
           "M02",
+          "M36",
           "M42",
           "M55"
         ],
@@ -116,11 +116,7 @@
       "id": "B4",
       "title": "ASYNC CLIENTS / BACKEND IMPLEMENTATIONS",
       "columns": [
-        [
-          "M88",
-          "M89",
-          "M90"
-        ],
+        [],
         [
           "M95"
         ],
@@ -281,9 +277,6 @@
       "G12": "sand",
       "G14": "blue",
       "G15": "sand",
-      "G21": "teal",
-      "G22": "teal",
-      "G23": "teal",
       "G24": "teal",
       "G25": "slate",
       "G26": "gray",

@@ -39,6 +39,35 @@ RSpec.describe "Persistence failure boundary" do
     end
   end
 
+  it "distinguishes missing required records from absent snapshots" do
+    {
+      persistence.agents => "Agent",
+      persistence.executions => "Execution",
+      stores.multi_agent.teams => "Team",
+      stores.multi_agent.team_executions => "TeamExecution"
+    }.each do |repository, label|
+      expect { repository.load("absent") }.to raise_error(Phronomy::Persistence::NotFoundError, "#{label} not found: absent") do |error|
+        expect(error.cause).to be_a(Phronomy::Storage::NotFoundError)
+      end
+    end
+    expect(stores.multi_agent.handoff_states.load("absent")).to be_nil
+    expect(stores.workflow.load("absent")).to be_nil
+  end
+
+  it "rejects skipped revisions before encoding or submitting an update" do
+    expect(backend).not_to receive(:execute)
+    [persistence.agents, stores.multi_agent.teams].each do |repository|
+      root = double(agent_revision: 5, team_revision: 5)
+      expect { repository.save("id", expected_revision: 3, root: root) }
+        .to raise_error(Phronomy::Persistence::ConflictError, "root save must advance revision exactly once")
+    end
+    [persistence.executions, stores.multi_agent.team_executions].each do |repository|
+      execution = double(execution_revision: 5)
+      expect { repository.save("id", expected_revision: 3, execution: execution) }
+        .to raise_error(Phronomy::Persistence::ConflictError, "execution save must advance revision exactly once")
+    end
+  end
+
   # Inject at the real raw backend dispatch, not at the already translated repository.
   [:ConflictError, :NotFoundError, :SerializationError, :UnsupportedBackendError, :TransactionError].each do |category|
     [:agents, :executions, :teams, :team_executions, :workflow_states, :handoff_states, :journals, :contents].each do |repository|

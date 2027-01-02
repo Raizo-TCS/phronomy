@@ -142,9 +142,12 @@ RuntimeSettings.current.trace_pii
             path.write_text('Phronomy::RuntimeSettings.current.authorization_pool_size\nsettings.authorization_queue_size\n')
             self.assertEqual({'domain-selects-execution-pool-resources'}, {v['kind'] for v in violations(repo)})
             path.write_text('environment.submit_authorization(timeout: limit, cancellation_token: token) {}\n')
-            binding = repo / 'lib/phronomy/agent/runtime_binding/engine_environment.rb'
+            binding = repo / 'lib/phronomy/agent/execution/engine_environment.rb'
             binding.parent.mkdir()
-            binding.write_text('Phronomy::RuntimeSettings.current.authorization_pool_size\n')
+            binding.write_text('''class Phronomy::Agent::EngineEnvironment
+  def submit_authorization = Phronomy::RuntimeSettings.current.authorization_pool_size
+end
+''')
             self.assertEqual([], violations(repo))
 
     def test_cancellation_registration_disposal_is_execution_owned(self):
@@ -231,11 +234,42 @@ agent.__send__('__invoke_async_with_event_sink', input)
             found = violations(repo)
             self.assertEqual([2, 3, 4, 5], [v['line'] for v in found])
             self.assertEqual({'workflow-selects-engine'}, {v['kind'] for v in found})
-            path.write_text('WorkflowExecutionEnvironment.current\nAsyncResult.deferred\nRuntimeShutdownError.new\n')
-            binding = repo / 'lib/phronomy/workflow/runtime_binding/connection.rb'
-            binding.parent.mkdir()
-            binding.write_text('Phronomy::Runtime.instance\nPhronomy::FSMSession.new\n')
+            path.write_text('AsyncResult.deferred\nRuntimeShutdownError.new\n')
+            compiler = path.parent / 'workflow_phase_machine_builder.rb'
+            compiler.write_text('require "state_machines"\n')
             self.assertEqual([], violations(repo))
+
+    def test_workflow_choices_are_local_to_the_operation_even_inside_the_same_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            path = repo / 'lib/phronomy/workflow/execution/workflow_engine_environment.rb'
+            path.parent.mkdir(parents=True)
+            path.write_text("""module Phronomy
+  class WorkflowEngineEnvironment
+    def initialize(runtime: Runtime.instance); end
+    def compile_transitions = WorkflowPhaseMachineBuilder.new
+    def build_session
+      WorkflowTerminalPolicy.new
+      Phronomy::Runtime.instance
+    end
+    def other = WorkflowTerminalPolicy.new
+  end
+  class Workflow::Builder
+    def build = Phronomy::WorkflowEngineEnvironment.new
+  end
+  class WorkflowRunner
+    def build = WorkflowEngineEnvironment.new
+    def default = ::Phronomy::Runtime.instance
+    def session = WorkflowTaskSession.new
+    def receiver = WorkflowEngineReceiver.new
+  end
+end
+""")
+            self.assertEqual([7, 9, 15, 16, 17, 18], [v['line'] for v in violations(repo)])
+            path = repo / 'lib/phronomy/workflow/runtime_binding/connection.rb'
+            path.parent.mkdir()
+            path.write_text('Runtime.instance\n')
+            self.assertTrue(any(v['file'].endswith('connection.rb') for v in violations(repo)))
 
     def test_coordination_cannot_select_runtime_or_register_shutdown_participants(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -251,11 +285,16 @@ runtime.send(:__shutdown_participant, key: self)
             found = violations(repo)
             self.assertEqual([2, 3, 4, 5], [v['line'] for v in found])
             self.assertEqual({'coordination-selects-engine'}, {v['kind'] for v in found})
-            path.write_text('ExecutionEnvironment.current.admissions\nenvironment.submit {}\n')
-            binding = path.parent / 'runtime_binding/engine_environment.rb'
-            binding.parent.mkdir()
-            binding.write_text('Phronomy::Runtime.instance\nruntime.__register_shutdown_participant(key: self, participant: new)\n')
+            path.write_text('environment.admissions\nenvironment.submit {}\n')
+            binding = path.parent / 'engine_environment.rb'
+            binding.write_text('''class Phronomy::MultiAgent::EngineEnvironment
+  def initialize(runtime: Phronomy::Runtime.instance) = @runtime = runtime
+  def admissions = @runtime.__register_shutdown_participant(key: self, participant: new)
+end
+''')
             self.assertEqual([], violations(repo))
+            binding.write_text(binding.read_text().replace('def admissions', 'def lookup'))
+            self.assertEqual(['coordination-selects-engine'], [v['kind'] for v in violations(repo)])
 
     def test_coordination_uses_tool_contract_without_concrete_tools(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -287,9 +326,12 @@ runtime.send(:__shutdown_participant, key: self)
             self.assertEqual([2, 3], [v['line'] for v in found])
             self.assertEqual({'agent-selects-concrete-policy-or-client'}, {v['kind'] for v in found})
             path.write_text('Phronomy::Context::ContextPolicy\nenvironment.build_llm_client(adapter: adapter)\n')
-            binding = path.parent / 'runtime_binding/engine_environment.rb'
+            binding = path.parent / 'execution/engine_environment.rb'
             binding.parent.mkdir()
-            binding.write_text('Phronomy::LLMAdapter::AsyncClient.new\n')
+            binding.write_text('''class Phronomy::Agent::EngineEnvironment
+  def build_llm_client = Phronomy::LLMAdapter::AsyncClient.new
+end
+''')
             composition = repo / 'lib/phronomy/runtime_composition/agent_defaults.rb'
             composition.parent.mkdir()
             composition.write_text('Phronomy::Agent::Base.context_policy(Phronomy::Context::DefaultPolicy.instance)\n')
@@ -308,7 +350,15 @@ runtime.send(:__shutdown_participant, key: self)
             binding = repo / 'lib/phronomy/agent/runtime_binding/connection.rb'
             binding.parent.mkdir()
             binding.write_text("Phronomy::Runtime.instance\nPhronomy::FSMSession.new\n")
+            self.assertEqual([1, 2], [v['line'] for v in violations(repo)])
+            binding.unlink()
+            path.write_text('''class Phronomy::Agent::EngineSessionBuilder
+  def self.build = Phronomy::FSMSession.new
+end
+''')
             self.assertEqual([], violations(repo))
+            path.write_text(path.read_text().replace('self.build', 'build'))
+            self.assertEqual(['agent-progress-knows-engine'], [v['kind'] for v in violations(repo)])
 
     def test_tool_child_progress_cannot_select_fsm_or_tool_implementation(self):
         with tempfile.TemporaryDirectory() as directory:

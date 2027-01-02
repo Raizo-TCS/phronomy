@@ -267,7 +267,7 @@ RSpec.describe "durable :preparing Agent recovery" do
       expect { PreparingRecoverySpecAgent.load("refused-install", persistence: persistence) }
         .to raise_error(Phronomy::RuntimeShutdownError, /rejected/)
       expect(PreparingRecoverySpecAgent.get("refused-install")).to be_nil
-      registry = Phronomy::Agent::OwnershipRegistry.current
+      registry = Phronomy::Agent::EngineEnvironment.current.ownership
       expect(registry.wait_until_idle(Process.clock_gettime(Process::CLOCK_MONOTONIC))).to be(true)
     end
 

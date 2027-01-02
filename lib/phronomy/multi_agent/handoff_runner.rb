@@ -21,7 +21,7 @@ module Phronomy
           raise ArgumentError, "Duplicate Source/Target Handoff edges"
         end
         @bindings = @handoffs.group_by { |edge| edge.source_agent.agent_id }.transform_values { |edges| edges.map { |edge| HandoffCapabilityFactory.build(edge) }.freeze }.freeze
-        @environment = ExecutionEnvironment.current
+        @environment = EngineEnvironment.current
         @admissions = @environment.admissions
       end
 

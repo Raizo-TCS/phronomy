@@ -22,18 +22,14 @@ module Phronomy
 
         def load(agent_id)
           Phronomy::Persistence::StorageBoundary.call do
-            value = @records.load(agent_id.to_s) do |entry|
-              decode(entry, agent_id)
-            end
-            value || Phronomy::Persistence::StorageBoundary.missing!("Agent not found: #{agent_id}")
+            @records.fetch(agent_id.to_s, label: "Agent") { |entry| decode(entry, agent_id) }
           end
         end
 
         def save(agent_id, expected_revision:, root:)
           Phronomy::Persistence::StorageBoundary.call do
             expected = Integer(expected_revision)
-            revision = Integer(root.agent_revision)
-            Phronomy::Persistence::StorageBoundary.conflict!("root save must advance revision exactly once") unless revision == expected + 1
+            revision = @records.checked_revision(expected, root.agent_revision, label: "root")
             unless root.agent_id.to_s == agent_id.to_s
               Phronomy::Persistence::StorageBoundary.invalid!("Agent root identity mismatch")
             end

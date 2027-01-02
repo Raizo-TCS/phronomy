@@ -133,7 +133,7 @@ RSpec.describe "Agent ownership shutdown at durable approval" do
     queue = approvals
     agent = agent_class.create(agent_id: "saved-wait", persistence: store,
       on_event: ->(event) { queue << event.payload.fetch(:request) if event.type == :approval_required })
-    ownership = Phronomy::Agent::OwnershipRegistry.current
+    ownership = Phronomy::Agent::EngineEnvironment.current.ownership
     releasing, finish = Queue.new, Queue.new
     # Schedule the caller's return after shutdown has reached its final seal.
     # The synchronous facade holds its own passive lease around the saved job.

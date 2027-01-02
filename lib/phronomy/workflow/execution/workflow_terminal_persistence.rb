@@ -41,7 +41,7 @@ module Phronomy
         record: record,
         expected_pre_revision: operation.expected_revision,
         intended_snapshot: operation.snapshot,
-        intended_post_revision: operation.expected_revision.nil? ? 1 : operation.expected_revision + 1
+        intended_post_revision: Phronomy::Persistence::VersionedRecords.next_revision(operation.expected_revision, initial: 1)
       )
       when :post_state
         revision = Phronomy::Persistence::SnapshotComparison.fetch_value(record, :revision)

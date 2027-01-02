@@ -47,18 +47,17 @@ RSpec.describe "Agent-owned execution boundary" do
     klass = Class.new(Phronomy::Agent::Base) do
       agent_definition id: "environment-owner", version: 1
     end
-    original = Phronomy::Agent::ExecutionEnvironment.current
-    previous = Phronomy::Agent::ExecutionEnvironment.install_provider(->(create:) { original })
     agent = klass.new
+    original = agent.__execution_environment
     other_runtime = Phronomy::Runtime.new
-    other = Phronomy::Agent::EngineEnvironment.new(runtime: other_runtime)
-    Phronomy::Agent::ExecutionEnvironment.install_provider(->(create:) { other })
+    previous = Phronomy::Runtime.replace_default_for_test(other_runtime)
+    other = Phronomy::Agent::EngineEnvironment.existing
     expect(klass.get(agent.agent_id)).to be_nil
     expect(agent.__execution_environment).to be(original)
     expect(other_runtime.__event_loop_if_initialized).to be_nil
     expect(other.existing_ownership).to be_nil
   ensure
-    Phronomy::Agent::ExecutionEnvironment.install_provider(previous) if previous
+    Phronomy::Runtime.restore_default_for_test(previous) if other_runtime
     other_runtime&.shutdown
   end
 
@@ -74,7 +73,7 @@ RSpec.describe "Agent-owned execution boundary" do
     state = double("state", coordinator: coordinator, agent: agent, invocation: invocation)
     allow(registry).to receive(:agent_execution_state).with("execution-1").and_return(state)
     allow(control_receiver).to receive(:post) { |command| command.coordinator.deliver_on_event_loop(command) }
-    expect(Phronomy::Agent::ExecutionEnvironment).not_to receive(:current)
+    expect(Phronomy::Agent::EngineEnvironment).not_to receive(:current)
     Phronomy::Agent::ExecutionCancellation.signal("execution-1", "agent-1", environment: environment)
     expect(token).to be_cancelled
     expect(invocation).to be_cancellation_requested

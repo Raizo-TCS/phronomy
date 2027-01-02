@@ -2,11 +2,18 @@
 
 module Phronomy
   module Agent
-    # Adapts the concrete Engine lifecycle and sessions to Agent's connection.
+    # Owns Agent delivery, session construction and local execution custody.
     # Construction alone starts no Runtime resources and creates no registry.
     # @api private
-    class EngineEnvironment < ExecutionEnvironment
+    class EngineEnvironment
       include Phronomy::EventLoopSessions
+
+      def self.current = new
+
+      def self.existing
+        runtime = Phronomy::Runtime.__default_if_initialized
+        new(runtime: runtime) if runtime
+      end
 
       def initialize(runtime: Phronomy::Runtime.instance, receivers: Phronomy::EventLoopReceiver::Registry.new(runtime: runtime))
         @receivers = receivers
@@ -80,6 +87,48 @@ module Phronomy
         end
         session.register(completion: completion, reader: reader)
       end
+
+      # Coordinated history removal must exclude both new admissions and
+      # accepted work, including when all identified Agents have been unloaded.
+      # The caller supplies the exact executions and validates durable authority
+      # in a separate transaction while these identity reservations remain held.
+      # @api private
+      def with_idle_history_owners(persistence:, executions:, anchor: nil)
+        if Phronomy::WaitPolicy.blocking_forbidden?
+          raise Phronomy::EventLoopReentrancyError, "History release requires a host thread"
+        end
+        assert_custody_query_available!
+        ownership.with_idle_owners(anchor, executions.keys) do |owners|
+          target = existing_receiver
+          owners.each do |id, owner|
+            if owner && !owner.persistence.equal?(persistence)
+              raise Phronomy::Persistence::StateConflictError, "History Agent belongs to another Store"
+            end
+            next unless target
+            if target.registry.agent_execution_admitted?(id) || executions.fetch(id).any? { |execution_id|
+              target.observe_execution_custody(agent_id: id, execution_id: execution_id, environment: self).wait_result
+            }
+              raise Phronomy::AgentBusyError, "Agent #{id.inspect} retains local execution custody"
+            end
+          end
+          assert_custody_query_available!
+          yield
+        end
+      end
+
+      # Route through the original invocation. Sessionless work has its own owner.
+      def publish_save(command, error, &publish)
+        state = registry.agent_execution_state(command.execution_id) if command.state_required
+        boundary = state&.invocation&.save_boundary
+        return publish.call unless boundary&.waiting_for?(command.fsm_session_id)
+        return if boundary.deliver(error, &publish)
+        boundary.delivery_refused(Phronomy::ExecutionRehydrationRequiredError.new(
+          "Terminal result delivery rejected for #{command.execution_id}"
+        ))
+      end
+
+      def registry = receiver.registry
+      def existing_registry = existing_receiver&.registry
     end
   end
 end

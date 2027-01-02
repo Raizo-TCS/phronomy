@@ -1,61 +1,62 @@
-# r8 unit 13: C02 Workflow rules and Engine connections
+# Workflow execution and Engine ownership
 
-Contract placement follows ownership of meaning and invariants, not reuse.
-This unit addresses B04: WorkflowRunner and its registry previously selected
-Runtime, built FSMSession instances and constructed Engine event envelopes.
-The phase compiler also contained Workflow callback rules alongside the
-state_machines translation.
+Workflow owns the meaning of a segment. Engine advances the segment on its
+owning Runtime. The Workflow builder selects the execution environment once
+and passes it to the runner. The compiler, session, receiver and terminal
+policy live in `workflow/execution` alongside the runner.
 
-| Owner | Responsibility |
+## Compiling and running a Workflow
+
+| Owner | Decision or guarantee |
 | --- | --- |
-| Workflow / C02 | Topology, callback rules, segment admission, identity/owner checks, hydration, snapshots, persistence outcome classification and recovery-required retention |
-| Workflow runtime binding | Compile topology into state_machines, build/register sessions, select the owning Runtime and translate classified outcomes into terminal decisions |
-| Execution / C13 | Completion handles and receiver lifecycle/routing protocol |
-| Engine | Serial dispatch, atomic delivery, generic FSM execution and terminal gate |
-| Application | State actions, guards, external event correlation and child operation choices |
+| Workflow::Builder | Create one WorkflowEngineEnvironment for the compiled Workflow. |
+| WorkflowRunner and WorkflowExecutionRegistry | Admit one owner, restore state, route signals and retain responsibility until the outcome is known. |
+| WorkflowPhaseMachineBuilder | Compile the topology into state_machines and translate transition destinations. WorkflowActionRules defines the callback rules. |
+| WorkflowEngineEnvironment | Capture the Runtime, register receivers on demand, and construct sessions and their terminal policies using that owner. |
+| WorkflowEngineReceiver and WorkflowTaskSession | Route control messages to the registered execution and advance task states through Engine protocols. |
+| Engine | Serialize delivery, advance the FSM and apply the terminal decision. |
+| Execution | Define how callers observe completion, results and cancellation. |
 
-WorkflowActionRules owns synchronous entry, transition and exit callback
-constraints, optional event arguments and adoption of returned WorkflowContext
-values. The compiler installs these rules as machine callbacks. Initial entry
-callbacks also pass through the rules before reaching the generic FSM session.
-Application callback order remains exit, transition action, entry.
+Loading the library does not create a default Runtime. Compilation captures
+the Runtime without starting an EventLoop, workers or an execution registry.
+A lookup on an unused Workflow leaves it unused. Starts, durable loads, live
+signals, terminal saves and admission release all use the same owner. Changing
+the default affects future compilations. A stopped owner rejects new work.
 
-WorkflowExecutionEnvironment is a private C02 connection port. Composition
-installs its provider; WorkflowEngineEnvironment implements it. Compiling a
-Workflow captures its environment without starting an EventLoop, workers or
-execution registration. Starts, durable loads, live signals, terminal saves,
-completion and admission release use that same owner. Changing the default
-Runtime does not silently move a compiled Workflow or its continuations to a
-different owner. Recompile the Workflow after replacing/stopping that Runtime.
-Scalar per-call configuration and configured repository resolution retain their
-existing behavior. Tracing keeps its independent existing execution composition.
+The Workflow instance ID, admission token and FSM session ID are distinct.
+The receiver resolves the current target and sends the event under the same
+lifecycle lock. Application callbacks run in exit, transition, entry order.
 
-WorkflowExecutionRegistry remains in C02. workflow_instance_id, opaque owner
-token and fsm_session_id remain distinct. Routing resolves the current target
-under the existing lifecycle lock; ExecutionReceiverBinding constructs the
-Engine event within the same atomic delivery operation. No new registry or
-public extension API is introduced.
+## Completion and durable state
 
-Runner continues to classify terminal persistence results as success, known
-failure or outcome unknown. The binding only translates these outcomes into
-complete, fail or retire instructions. A successful terminal notification still
-requires confirmed persistence. An uncertain outcome still retires the session
-while retaining recovery-required admission; it does not announce success or
-release another owner's segment. Readback/reconciliation does not retry a save.
-Admission is acquired before durable load, and rejected competitors do not load.
+The DSL uses `:__finish__` for a transition destination. The compiler converts
+it to the Engine's internal marker. The Workflow environment separately passes
+`Workflow::Completion::FINISHED_PHASE` to each session. A normal finish,
+including a state with no outgoing transition, supplies `:__end__` to the
+context. A wait supplies the current state name.
 
-## Evidence and remaining scope
+FSMSession calls the context's optional `set_graph_metadata` hook before the
+terminal policy starts. The hook works with application-defined contexts.
+Engine forwards the supplied value without interpreting the Workflow's
+snapshot format. Other session users retain the default Engine marker.
 
-Existing tests cover competing admission, immutable terminal snapshots, lost
-responses, unknown outcomes, shutdown, wait/resume, live event routing and action
-ordering. New tests cover standalone callback rules, resource-free compilation,
-owner retention across blocked load/save and default replacement, and rejection
-on a stopped owner. Ruby AST and Ruby/RBS graph checks reject C02-to-Engine or
-C02-to-binding dependencies while preserving lower-layer restrictions.
+Setting a phase does not confirm persistence. WorkflowTerminalPersistence
+classifies the outcome of a save, including readback after a lost reply.
+WorkflowTerminalPolicy maps success, known failure and unknown outcome to
+complete, fail and retire. Only a confirmed save permits durable success.
+An uncertain outcome retains recovery ownership. Reconciliation does not
+repeat the save.
 
-The targeted C02 execution connection boundary is addressed. This is not proof
-that every logical Contract is complete or that the whole source graph is
-acyclic. F01 durable Workflow children still need an explicit specification for
-identity, reservation, completion persistence and recovery; application actions
-may still launch ordinary asynchronous work. Broader Recovery ownership review
-also remains. No durable child protocol or persistence schema is added here.
+## Boundary checks
+
+The architecture gate records the Workflow-to-Engine edge. It checks each
+Ruby operation and RBS reference against its owner. In particular, the
+runner and the terminal persistence logic cannot select a new Runtime.
+Engine cannot depend on Workflow, and Workflow uses Persistence for durable
+operations. Ownership tests cover replacement and shutdown of the default
+Runtime. Completion tests vary the Engine marker across a saved wait to
+check the result, saved phase and rejection of a stale event.
+
+The former provider registration and Ruby environment base class have been
+removed. The private RBS interface describes the runner's requirements.
+Application entry points and persisted fields retain their existing formats.

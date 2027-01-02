@@ -31,7 +31,7 @@ module Phronomy
         def save(main_agent_id, expected_revision:, state:)
           Phronomy::Persistence::StorageBoundary.call do
             expected = expected_revision.nil? ? nil : Integer(expected_revision)
-            revision = expected.nil? ? 1 : expected + 1
+            revision = Phronomy::Persistence::VersionedRecords.next_revision(expected, initial: 1)
             unless state.main_agent_id == main_agent_id.to_s && state.handoff_revision == revision
               Phronomy::Persistence::StorageBoundary.invalid!("Handoff identity/revision mismatch")
             end

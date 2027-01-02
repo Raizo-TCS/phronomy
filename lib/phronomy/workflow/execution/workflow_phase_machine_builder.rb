@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "state_machines"
-require_relative "../execution/workflow_action_rules"
+require_relative "workflow_action_rules"
 
 module Phronomy
   # Builds the anonymous state-machine Class used by WorkflowRunner.

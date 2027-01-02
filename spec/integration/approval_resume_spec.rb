@@ -128,13 +128,32 @@ RSpec.describe "Group 30: Approval Resume", :integration do
         .to eq(:suspended)
     end
 
+    it "keeps a suspended Agent on its owner when the default Runtime changes" do
+      task = agent.invoke_async("Please use the approval tool")
+      request = approvals.pop(timeout: 5)
+      original = agent.__execution_environment
+      replacement = Phronomy::Runtime.new
+      previous = Phronomy::Runtime.replace_default_for_test(replacement)
+      begin
+        expect(agent_class.get(agent.agent_id)).to be_nil
+        expect(agent.__execution_environment).to equal(original)
+        expect(original.registry.agent_execution_owner(request.execution_id).agent).to equal(agent)
+        expect(replacement.__event_loop_if_initialized).to be_nil
+      ensure
+        Phronomy::Runtime.restore_default_for_test(previous)
+        replacement.shutdown
+      end
+      agent.approve_async(request.execution_id, approval_request_id: request.id, approved: true).wait_result(timeout: 5)
+      expect(task.wait_result(timeout: 5).fetch(:execution_id)).to eq(request.execution_id)
+    end
+
     it "finds the suspended owner and leaves the Runtime unset after reset" do
       task = agent.invoke_async("Please use the approval tool")
       request = approvals.pop(timeout: 5)
       id = request.execution_id
       expect(agent_class.get(agent.agent_id)).to equal(agent)
       expect(agent_class.live_for_execution(id)).to equal(agent)
-      expect(Phronomy::Agent::ExecutionEnvironment.existing.existing_registry)
+      expect(Phronomy::Agent::EngineEnvironment.existing.existing_registry)
         .to equal(agent.__execution_environment.registry)
 
       agent.approve_async(id, approval_request_id: request.id, approved: true).wait_result(timeout: 5)

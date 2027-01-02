@@ -2,8 +2,6 @@
 
 module Phronomy
   module Agent
-    StreamEvent = Data.define(:type, :payload)
-
     # Own Agents acquired by the block, then attempt every release. A returned
     # AsyncResult is awaited and unwrapped; a plain value is returned unchanged.
     # @yield [scope] the Runtime-bound owner of newly materialized Agents

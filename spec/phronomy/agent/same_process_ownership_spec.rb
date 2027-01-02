@@ -291,7 +291,7 @@ RSpec.describe "Agent same-process live ownership" do
     allow(backend).to receive(:read_record).and_raise(interrupted)
     expect { agent_class.load("interrupted-load", persistence: persistence) }.to raise_error(interrupted)
     expect(agent_class.get("interrupted-load")).to be_nil
-    registry = Phronomy::Agent::OwnershipRegistry.current
+    registry = Phronomy::Agent::EngineEnvironment.current.ownership
     expect(registry.wait_until_idle(Process.clock_gettime(Process::CLOCK_MONOTONIC))).to be(true)
     allow(backend).to receive(:read_record).and_call_original
     loaded = agent_class.load("interrupted-load", persistence: persistence)
@@ -345,7 +345,7 @@ RSpec.describe "Agent same-process live ownership" do
     agent = agent_class.create(agent_id: "agent-not-live", persistence: persistence)
     agent.purge!
 
-    registry = Phronomy::Agent::ExecutionEnvironment.current.ownership
+    registry = Phronomy::Agent::EngineEnvironment.current.ownership
     expect {
       registry.begin_purge(agent)
     }.to raise_error(Phronomy::RuntimeShutdownError)

@@ -1,3 +1,12 @@
+## Domain record ownership
+
+In the storage phase, Agent (G04), MultiAgent (G01) and Workflow (G03)
+include their respective record implementations. M36, M37 and M38 remain
+separate directory identifiers for tracing internal dependencies. G21, G22
+and G23 are retired. The shared Persistence framework (G55) and composition
+(G24) keep their own responsibilities. Historical phase configurations
+retain their original groups.
+
 ## r8 unit 21 update
 
 B10 assigns result-length settings to C06 Tool and tracer/recording settings to
@@ -50,14 +59,28 @@ AST and Ruby/RBS graph gates guard this ownership without adding recovery
 behavior. F01 durable Workflow children are deferred feature work, outside this
 refactor. See `docs/architecture/r8-unit14.md`; earlier checkpoints are historical.
 
-## r8 unit 13 update
+## Domain execution and Engine dependencies
 
-C02 Workflow rules no longer select Runtime, FSMSession or Engine event
-envelopes. Its explicit runtime binding owns compilation and connections;
-admission, callback constraints and durable result classification remain C02.
-Ruby AST and Ruby/RBS graph gates reject concrete connection dependencies in
-Workflow domain files. Durable children and broader Recovery review remain.
-See `docs/architecture/r8-unit13.md`; earlier checkpoints below are historical.
+Agent owns Runtime selection and session creation in M56 and M57.
+MultiAgent owns admission and Team registration in M17. M88/G62 and M89/G63
+are retired. The checks limit selection to specific private operations,
+including construction of the Agent client. A registry lookup must preserve
+the distinction between observing and registering. See
+[Agent and MultiAgent execution](../../docs/architecture/domain-execution.md).
+
+The storage phase assigns the former Workflow binding (M90/G64) to Workflow
+execution (M53/G37). Keep the measured Engine edge. For each Ruby reference,
+verify the declaring class, operation and resolved constant. For RBS, verify
+the owner, member and referenced type. A new use needs review even when it
+does not add a directory edge. A superclass reference belongs to the subclass
+and resolves in the enclosing lexical scope.
+
+The Ruby syntax check also inspects the builder's local constructors and
+the compiler's state_machines import. An old binding path confers no exemption.
+The rules in `tools/engine_connections.py` complement runtime tests for
+ownership and completion values. See [Workflow execution](../../docs/architecture/r8-unit13.md).
+
+The following unit notes describe their original checkpoints.
 
 ## r8 unit 12 update
 

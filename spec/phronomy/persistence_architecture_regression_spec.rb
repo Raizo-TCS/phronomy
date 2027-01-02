@@ -71,8 +71,8 @@ RSpec.describe "Unified Persistence architecture regression guards" do
 
     expect(class_api).to include("def live_for_execution")
     expect(class_api).not_to match(/\bdef approve(?:_async)?\b/)
-    expect(lookup).to include("ExecutionEnvironment.existing&.existing_registry&.agent_execution_owner")
-    expect(lookup).not_to include("ExecutionEnvironment.current")
+    expect(lookup).to include("EngineEnvironment.existing&.existing_registry&.agent_execution_owner")
+    expect(lookup).not_to include("EngineEnvironment.current")
     expect(lookup).not_to include("persistence.executions.load")
     expect(lookup).not_to include("persistence.agents.load")
     expect(base).to include("records: _journal_records_snapshot")
@@ -171,7 +171,7 @@ RSpec.describe "Unified Persistence architecture regression guards" do
     runner = File.read(File.join(root, "lib/phronomy/workflow/execution/workflow_runner.rb"))
     registry = File.read(File.join(root, "lib/phronomy/workflow/execution/workflow_execution_registry.rb"))
     fsm = File.read(File.join(root, "lib/phronomy/engine/fsm_session.rb"))
-    policy = File.read(File.join(root, "lib/phronomy/workflow/runtime_binding/workflow_terminal_policy.rb"))
+    policy = File.read(File.join(root, "lib/phronomy/workflow/execution/workflow_terminal_policy.rb"))
 
     expect(runner).to include("workflow_instance_id")
     expect(runner).to include("owner_token: Object.new.freeze")

@@ -10,7 +10,7 @@ RSpec.describe "Workflow durable admission" do
     field :value, type: :replace, default: 0
   end
 
-  let(:registry) { Phronomy::WorkflowExecutionEnvironment.current.registry }
+  let(:registry) { Phronomy::WorkflowEngineEnvironment.new.registry }
 
   after do
     Phronomy.reset_runtime!

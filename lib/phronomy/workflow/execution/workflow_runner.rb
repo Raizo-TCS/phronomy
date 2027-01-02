@@ -69,6 +69,7 @@ module Phronomy
     ResumeLoadReady = Data.define(:runner, :request, :result, :error)
 
     def initialize(
+      environment:,
       state_class:,
       entry_actions:,
       declared_states:,
@@ -92,7 +93,7 @@ module Phronomy
       @task_states = task_states
       @persistence = persistence
       @recovery_identity = Object.new.freeze
-      @environment = WorkflowExecutionEnvironment.current
+      @environment = environment
       @phase_machine_class = @environment.compile_transitions(
         entry_point: @entry_point,
         declared_states: @declared_states,

@@ -95,6 +95,7 @@ module Phronomy
       require_resume_transition: false,
       stable_observer: nil,
       context_metadata: {},
+      finished_context_phase: FSMProtocol::FINISH,
       event_sink: nil,
       identity_reservation: nil,
       terminal_policy: nil
@@ -111,6 +112,8 @@ module Phronomy
       @event_sink = event_sink || EventSink.new(event_loop: event_loop)
       @event_sink.bind!(@id)
       @context_metadata = context_metadata.dup.freeze
+      # A context can expose a stable phase independent of the machine's terminal marker.
+      @finished_context_phase = finished_context_phase
       @ctx = context
       @context = context
       @entry_point = entry_point
@@ -356,7 +359,7 @@ module Phronomy
     def finish!(notify_stable: false)
       request_terminal!(
         :finished,
-        phase: FSMProtocol::FINISH,
+        phase: @finished_context_phase,
         notify_stable: notify_stable
       )
     end

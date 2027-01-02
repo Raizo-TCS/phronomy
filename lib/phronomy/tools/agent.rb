@@ -79,7 +79,7 @@ module Phronomy
 
             persistence = Phronomy::Agent::DefaultPersistence.build
             agent = agent_class.create(persistence: persistence)
-            ownership = Phronomy::Agent::OwnershipRegistry.current
+            ownership = agent.__execution_environment.ownership
             ownership.expect_unload(agent)
             Phronomy::AsyncOperation.finalize(name: "agent-tool-#{name}-release",
               cleanup: -> { agent.unload_async },
