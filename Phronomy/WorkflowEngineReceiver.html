@@ -98,7 +98,7 @@
   
   <dl>
     <dt>Defined in:</dt>
-    <dd>lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb
+    <dd>lib/phronomy/workflow/execution/workflow_engine_receiver.rb
 </dd>
   </dl>
   
@@ -473,7 +473,7 @@
 16</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 12</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 12</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>channel:</span><span class='rparen'>)</span>
   <span class='kw'>super</span>
@@ -525,7 +525,7 @@
 9</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 7</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 7</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_registry'>registry</span>
   <span class='ivar'>@registry</span>
@@ -578,7 +578,7 @@ do not call application code or acquire Runtime again from here.</p>
 63</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 59</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 59</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_begin_draining'>begin_draining</span>
   <span class='kw'>return</span> <span class='kw'>unless</span> <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_begin_draining'>begin_draining</span>
@@ -637,7 +637,7 @@ do not call application code or acquire Runtime again from here.</p>
 39</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 23</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 23</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_deliver'>deliver</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_assert_serial_owner!'>assert_serial_owner!</span>
@@ -705,7 +705,7 @@ do not call application code or acquire Runtime again from here.</p>
 18</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 18</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 18</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_idle?'>idle?</span> <span class='op'>=</span> <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_idle_locked?'>idle_locked?</span></pre>
     </td>
@@ -748,7 +748,7 @@ do not call application code or acquire Runtime again from here.</p>
 45</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 41</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 41</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_post_to_workflow'>post_to_workflow</span><span class='lparen'>(</span><span class='label'>workflow_instance_id:</span><span class='comma'>,</span> <span class='label'>event:</span><span class='comma'>,</span> <span class='label'>payload:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_route_event'>route_event</span><span class='lparen'>(</span><span class='label'>type:</span> <span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_to_sym'>to_sym</span><span class='comma'>,</span> <span class='label'>payload:</span> <span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -793,7 +793,7 @@ do not call application code or acquire Runtime again from here.</p>
 55</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 53</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 53</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_shutdown'>shutdown</span><span class='lparen'>(</span><span class='label'>error:</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="WorkflowExecutionShutdown.html" title="Phronomy::WorkflowExecutionShutdown (module)">WorkflowExecutionShutdown</a></span></span><span class='period'>.</span><span class='id identifier rubyid_call'><span class='object_link'><a href="WorkflowExecutionShutdown.html#call-class_method" title="Phronomy::WorkflowExecutionShutdown.call (method)">call</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_registry'>registry</span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
@@ -847,7 +847,7 @@ do not call application code or acquire Runtime again from here.</p>
 20</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 20</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 20</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_shutdown_cleanup_ready?'>shutdown_cleanup_ready?</span> <span class='op'>=</span> <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_shutdown_cleanup_ready?'>shutdown_cleanup_ready?</span></pre>
     </td>
@@ -899,7 +899,7 @@ do not call application code or acquire Runtime again from here.</p>
 19</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 19</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 19</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_stopped_cleanup_ready_locked?'>stopped_cleanup_ready_locked?</span> <span class='op'>=</span> <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_stopped_cleanup_ready_locked?'>stopped_cleanup_ready_locked?</span></pre>
     </td>
@@ -951,7 +951,7 @@ do not call application code or acquire Runtime again from here.</p>
 21</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 21</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 21</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_stopped_workers_quiescent?'>stopped_workers_quiescent?</span> <span class='op'>=</span> <span class='ivar'>@channel</span><span class='period'>.</span><span class='id identifier rubyid_stopped_workers_quiescent?'>stopped_workers_quiescent?</span></pre>
     </td>
@@ -999,7 +999,7 @@ do not call application code or acquire Runtime again from here.</p>
 79</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 70</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 70</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_task_delivery_failed'>task_delivery_failed</span><span class='lparen'>(</span><span class='id identifier rubyid_reception'>reception</span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>unless</span> <span class='id identifier rubyid_reception'>reception</span><span class='period'>.</span><span class='id identifier rubyid_active?'>active?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_registry'>registry</span><span class='period'>.</span><span class='id identifier rubyid_task_execution_for'>task_execution_for</span><span class='lparen'>(</span><span class='id identifier rubyid_reception'>reception</span><span class='rparen'>)</span>
@@ -1051,7 +1051,7 @@ do not call application code or acquire Runtime again from here.</p>
 51</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 47</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 47</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transfer_stopped_terminal'>transfer_stopped_terminal</span><span class='lparen'>(</span><span class='id identifier rubyid_operation'>operation</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_block'>block</span><span class='rparen'>)</span>
   <span class='ivar'>@channel</span><span class='period'>.</span><span class='id identifier rubyid_transfer_stopped_session'>transfer_stopped_session</span><span class='lparen'>(</span><span class='kw'>self</span><span class='comma'>,</span> <span class='id identifier rubyid_operation'>operation</span><span class='period'>.</span><span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span><span class='comma'>,</span> <span class='id identifier rubyid_operation'>operation</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_stopped_session'>stopped_session</span><span class='op'>|</span>
@@ -1097,7 +1097,7 @@ do not call application code or acquire Runtime again from here.</p>
 68</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_engine_receiver.rb', line 65</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_engine_receiver.rb', line 65</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_wait_until_idle'>wait_until_idle</span><span class='lparen'>(</span><span class='id identifier rubyid__deadline'>_deadline</span><span class='rparen'>)</span>
   <span class='comment'># EventLoop&#39;s existing admission/delivery accounting owns the drain wait.
@@ -1113,7 +1113,7 @@ do not call application code or acquire Runtime again from here.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec 29 01:50:17 2026 by
+  Generated on Sat Jan  2 02:08:50 2027 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-3.3.14).
 </div>

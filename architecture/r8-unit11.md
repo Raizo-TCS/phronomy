@@ -1,5 +1,8 @@
 # r8 unit 11: C04 concrete Policy and LLM connection selection
 
+> Historical checkpoint. See [current domain execution](domain-execution.md)
+> for the private Engine connections that replaced the environment providers.
+
 Contract placement follows ownership of meaning and invariants, not reuse.
 This unit addresses review findings B01 and B02: Agent::Base selected the
 concrete DefaultPolicy, and InvocationActions constructed the concrete LLM

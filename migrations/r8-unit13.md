@@ -1,5 +1,9 @@
 # Migrating to r8 unit 13
 
+> Historical package instructions. The [current execution design](../architecture/r8-unit13.md)
+> places the private connection classes in `workflow/execution` and removes
+> provider registration. Applications continue to use `Workflow.define`.
+
 Apply after core 87685e3544901a3b2b2d6e9841a723f8ce05c6f6 (unit 12).
 This package changes core only. Unit 6 examples at
 ed455c52018338f7c5a4c2948ae0d7db131aa090 require no source changes.
@@ -11,7 +15,7 @@ When replacing/resetting the Runtime in a process, drain/stop existing work and
 compile new Workflow objects for the new Runtime. A Workflow whose owner has
 stopped rejects work; it does not implicitly adopt the replacement Runtime.
 
-| Internal assumption | Current structure |
+| Internal assumption | Structure in the unit 13 package |
 | --- | --- |
 | Runner looks up the global Runtime during each execution step | It retains a private WorkflowExecutionEnvironment |
 | Workflow registry constructs an Engine Event | It supplies an atomic target resolver to the C13 receiver channel |

@@ -70,13 +70,14 @@ still cannot return an AsyncResult. Business signals keep their existing API.
 |---|---|
 | C02 Workflow | Task-state definition; live execution and state-entry reception; once-only consumption; success application, failure/cancellation classification; stale-result and queued-progression rejection; restart policy |
 | C13 Execution | Thread-safe AsyncResult notification and cancellation subscription mechanisms |
-| I07 Workflow runtime binding | Connect C02 decisions to the existing FSM, owner EventLoop and owner Runtime timer/shutdown services |
+| C02 Workflow execution | Connect task-state decisions to the FSM, EventLoop, timers and shutdown services of the owning Runtime |
 | Engine | Generic event/session delivery and lifecycle; no task-state or Agent policy is added |
 | C04 Agent and application | Agent execution, business transformation/fallback, child cancellation policy and producer lifetime |
 
-C02 uses its execution-environment port and receives an injected session
-connection. It does not select Runtime or depend on I07. `WorkflowTaskSession`
-in I07 adapts the generic FSMSession. Engine source is unchanged.
+The Workflow builder creates one execution environment for the runner.
+That environment constructs `WorkflowTaskSession` on the captured Runtime.
+The session adapts the generic FSMSession to Workflow task states. See
+[Workflow execution and Engine ownership](r8-unit13.md).
 
 A revocable C02 reception is created before `start`. Source callbacks retain only
 that reception. Closing it drops source and registry references. Completion is

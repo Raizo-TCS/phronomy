@@ -9,6 +9,20 @@
 
 ## 1. Durable boundary
 
+Agent, MultiAgent and Workflow each include their own record implementation.
+The nested `persistence/` directories separate code for reading and writing
+records from execution decisions within each domain. They are internal parts
+of the domain. Composition selects the concrete classes. Both the execution
+logic and the record implementation can use shared Persistence guarantees.
+
+For example, Workflow specifies the initial checkpoint revision. Saving and
+reconciling a lost reply use the same successor rule in
+`Persistence::VersionedRecords`. Workflow decides whether to finish or retain
+responsibility for recovery. Agent and MultiAgent require existing roots and
+executions, while a missing checkpoint or handoff can be a valid initial state.
+The callers choose between required and optional reads. Each domain still
+checks the identity and meaning of a decoded record.
+
 `Phronomy::Persistence` owns domain-neutral atomic scopes over a `Storage::Backend`.
 `Agent::Store` and `MultiAgent::Store` own domain operations and result queries.
 Workflow consumes its checkpoint repository directly. These roles share a

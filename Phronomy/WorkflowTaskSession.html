@@ -98,7 +98,7 @@
   
   <dl>
     <dt>Defined in:</dt>
-    <dd>lib/phronomy/workflow/runtime_binding/workflow_task_session.rb
+    <dd>lib/phronomy/workflow/execution/workflow_task_session.rb
 </dd>
   </dl>
   
@@ -110,7 +110,7 @@
   <strong>This class is part of a private API.</strong>
   You should avoid using this class if possible, as it may be removed or be changed in the future.
 </p>
-<p>I07 translates C02 task-state decisions to generic FSM progression. Engine
+<p>Workflow translates task-state decisions to generic FSM progression. Engine
 does not learn AsyncResult ownership, cancellation or stale-result policy.</p>
 
   </div>
@@ -311,7 +311,7 @@ does not learn AsyncResult ownership, cancellation or stale-result policy.</p>
 12</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_task_session.rb', line 8</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_task_session.rb', line 8</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>task_execution:</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='kw'>super</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
@@ -370,7 +370,7 @@ does not learn AsyncResult ownership, cancellation or stale-result policy.</p>
 30</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_task_session.rb', line 21</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_task_session.rb', line 21</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_apply_task_context'>apply_task_context</span><span class='lparen'>(</span><span class='id identifier rubyid_context'>context</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>unless</span> <span class='ivar'>@terminal_lifecycle_state</span> <span class='op'>==</span> <span class='symbol'>:running</span>
@@ -420,7 +420,7 @@ does not learn AsyncResult ownership, cancellation or stale-result policy.</p>
 34</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_task_session.rb', line 32</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_task_session.rb', line 32</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fail_task_execution'>fail_task_execution</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_finish_with_error'>finish_with_error</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='ivar'>@terminal_lifecycle_state</span> <span class='op'>==</span> <span class='symbol'>:running</span>
@@ -465,7 +465,7 @@ does not learn AsyncResult ownership, cancellation or stale-result policy.</p>
 40</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_task_session.rb', line 36</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_task_session.rb', line 36</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_handle'>handle</span><span class='lparen'>(</span><span class='id identifier rubyid_event'>event</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>if</span> <span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_type'>type</span> <span class='op'>==</span> <span class='symbol'>:state_completed</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='ivar'>@task_execution</span><span class='period'>.</span><span class='id identifier rubyid_permits_completion?'>permits_completion?</span><span class='lparen'>(</span><span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
@@ -513,7 +513,7 @@ does not learn AsyncResult ownership, cancellation or stale-result policy.</p>
 19</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/runtime_binding/workflow_task_session.rb', line 14</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/workflow/execution/workflow_task_session.rb', line 14</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_start'>start</span>
   <span class='ivar'>@task_execution</span><span class='period'>.</span><span class='id identifier rubyid_activate'>activate</span>
@@ -531,7 +531,7 @@ does not learn AsyncResult ownership, cancellation or stale-result policy.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec 29 01:50:17 2026 by
+  Generated on Sat Jan  2 02:08:49 2027 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-3.3.14).
 </div>

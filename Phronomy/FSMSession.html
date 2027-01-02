@@ -358,7 +358,7 @@ activity tokens, callback correlation, or domain-specific stale-event policy.</p
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(context:, entry_point:, entry_actions:, auto_state_set:, declared_states:, wait_state_names:, external_events:, phase_machine_class:, recursion_limit:, event_loop:, recursion_limit_scope: :session, resume_event: nil, resume_phase: nil, require_resume_transition: false, stable_observer: nil, context_metadata: {}, event_sink: nil, identity_reservation: nil, terminal_policy: nil)  &#x21d2; FSMSession </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(context:, entry_point:, entry_actions:, auto_state_set:, declared_states:, wait_state_names:, external_events:, phase_machine_class:, recursion_limit:, event_loop:, recursion_limit_scope: :session, resume_event: nil, resume_phase: nil, require_resume_transition: false, stable_observer: nil, context_metadata: {}, finished_context_phase: FSMProtocol::FINISH, event_sink: nil, identity_reservation: nil, terminal_policy: nil)  &#x21d2; FSMSession </a>
     
 
     
@@ -462,7 +462,7 @@ activity tokens, callback correlation, or domain-specific stale-event policy.</p
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(context:, entry_point:, entry_actions:, auto_state_set:, declared_states:, wait_state_names:, external_events:, phase_machine_class:, recursion_limit:, event_loop:, recursion_limit_scope: :session, resume_event: nil, resume_phase: nil, require_resume_transition: false, stable_observer: nil, context_metadata: {}, event_sink: nil, identity_reservation: nil, terminal_policy: nil)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::FSMSession (class)">FSMSession</a></span></tt> 
+    #<strong>initialize</strong>(context:, entry_point:, entry_actions:, auto_state_set:, declared_states:, wait_state_names:, external_events:, phase_machine_class:, recursion_limit:, event_loop:, recursion_limit_scope: :session, resume_event: nil, resume_phase: nil, require_resume_transition: false, stable_observer: nil, context_metadata: {}, finished_context_phase: FSMProtocol::FINISH, event_sink: nil, identity_reservation: nil, terminal_policy: nil)  &#x21d2; <tt><span class='object_link'><a href="" title="Phronomy::FSMSession (class)">FSMSession</a></span></tt> 
   
 
   
@@ -544,7 +544,10 @@ activity tokens, callback correlation, or domain-specific stale-event policy.</p
 139
 140
 141
-142</pre>
+142
+143
+144
+145</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 81</span>
@@ -566,6 +569,7 @@ activity tokens, callback correlation, or domain-specific stale-event policy.</p
   <span class='label'>require_resume_transition:</span> <span class='kw'>false</span><span class='comma'>,</span>
   <span class='label'>stable_observer:</span> <span class='kw'>nil</span><span class='comma'>,</span>
   <span class='label'>context_metadata:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span>
+  <span class='label'>finished_context_phase:</span> <span class='const'><span class='object_link'><a href="FSMProtocol.html" title="Phronomy::FSMProtocol (module)">FSMProtocol</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="FSMProtocol.html#FINISH-constant" title="Phronomy::FSMProtocol::FINISH (constant)">FINISH</a></span></span><span class='comma'>,</span>
   <span class='label'>event_sink:</span> <span class='kw'>nil</span><span class='comma'>,</span>
   <span class='label'>identity_reservation:</span> <span class='kw'>nil</span><span class='comma'>,</span>
   <span class='label'>terminal_policy:</span> <span class='kw'>nil</span>
@@ -582,6 +586,8 @@ activity tokens, callback correlation, or domain-specific stale-event policy.</p
   <span class='ivar'>@event_sink</span> <span class='op'>=</span> <span class='id identifier rubyid_event_sink'>event_sink</span> <span class='op'>||</span> <span class='const'><span class='object_link'><a href="FSMSession/EventSink.html" title="Phronomy::FSMSession::EventSink (class)">EventSink</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="FSMSession/EventSink.html#initialize-instance_method" title="Phronomy::FSMSession::EventSink#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>event_loop:</span> <span class='id identifier rubyid_event_loop'>event_loop</span><span class='rparen'>)</span>
   <span class='ivar'>@event_sink</span><span class='period'>.</span><span class='id identifier rubyid_bind!'>bind!</span><span class='lparen'>(</span><span class='ivar'>@id</span><span class='rparen'>)</span>
   <span class='ivar'>@context_metadata</span> <span class='op'>=</span> <span class='id identifier rubyid_context_metadata'>context_metadata</span><span class='period'>.</span><span class='id identifier rubyid_dup'>dup</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span>
+  <span class='comment'># A context can expose a stable phase independent of the machine&#39;s terminal marker.
+</span>  <span class='ivar'>@finished_context_phase</span> <span class='op'>=</span> <span class='id identifier rubyid_finished_context_phase'>finished_context_phase</span>
   <span class='ivar'>@ctx</span> <span class='op'>=</span> <span class='id identifier rubyid_context'>context</span>
   <span class='ivar'>@context</span> <span class='op'>=</span> <span class='id identifier rubyid_context'>context</span>
   <span class='ivar'>@entry_point</span> <span class='op'>=</span> <span class='id identifier rubyid_entry_point'>entry_point</span>
@@ -841,10 +847,10 @@ activity tokens, callback correlation, or domain-specific stale-event policy.</p
       <pre class="lines">
 
 
-150</pre>
+153</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 150</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 153</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_admitted?'>admitted?</span> <span class='op'>=</span> <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid_admitted_session?'>admitted_session?</span><span class='lparen'>(</span><span class='ivar'>@id</span><span class='rparen'>)</span></pre>
     </td>
@@ -923,10 +929,10 @@ its own lifecycle independent of this logical phase.</p>
       <pre class="lines">
 
 
-161</pre>
+164</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 161</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 164</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_dispatch_turn'>dispatch_turn</span> <span class='op'>=</span> <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid___dispatch_turn'>__dispatch_turn</span></pre>
     </td>
@@ -949,9 +955,6 @@ its own lifecycle independent of this logical phase.</p>
       <pre class="lines">
 
 
-192
-193
-194
 195
 196
 197
@@ -975,10 +978,13 @@ its own lifecycle independent of this logical phase.</p>
 215
 216
 217
-218</pre>
+218
+219
+220
+221</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 192</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 195</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_handle'>handle</span><span class='lparen'>(</span><span class='id identifier rubyid_event'>event</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>if</span> <span class='ivar'>@done</span>
@@ -1053,14 +1059,14 @@ its own lifecycle independent of this logical phase.</p>
       <pre class="lines">
 
 
-153
-154
-155
 156
-157</pre>
+157
+158
+159
+160</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 153</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 156</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='id identifier rubyid_type'>type</span><span class='comma'>,</span> <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>failure_message:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_accepted'>accepted</span> <span class='op'>=</span> <span class='ivar'>@event_sink</span><span class='period'>.</span><span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='id identifier rubyid_type'>type</span><span class='comma'>,</span> <span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span>
@@ -1100,12 +1106,12 @@ its own lifecycle independent of this logical phase.</p>
       <pre class="lines">
 
 
-145
-146
-147</pre>
+148
+149
+150</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 145</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 148</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='label'>completion:</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='ivar'>@event_loop</span><span class='period'>.</span><span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='kw'>self</span><span class='comma'>,</span> <span class='label'>completion:</span> <span class='id identifier rubyid_completion'>completion</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
@@ -1130,9 +1136,6 @@ its own lifecycle independent of this logical phase.</p>
       <pre class="lines">
 
 
-163
-164
-165
 166
 167
 168
@@ -1157,10 +1160,13 @@ its own lifecycle independent of this logical phase.</p>
 187
 188
 189
-190</pre>
+190
+191
+192
+193</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 163</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/engine/fsm_session.rb', line 166</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_start'>start</span>
   <span class='kw'>if</span> <span class='ivar'>@resume_event</span>
@@ -1200,7 +1206,7 @@ its own lifecycle independent of this logical phase.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec 29 01:50:08 2026 by
+  Generated on Sat Jan  2 02:08:43 2027 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-3.3.14).
 </div>

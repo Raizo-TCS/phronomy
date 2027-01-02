@@ -96,7 +96,7 @@
   
   <dl>
     <dt>Defined in:</dt>
-    <dd>lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb
+    <dd>lib/phronomy/agent/execution/agent_terminal_policy.rb
 </dd>
   </dl>
   
@@ -459,7 +459,7 @@ Apply the result only after session completion or an accepted transfer.</p>
 11</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 9</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 9</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>environment:</span><span class='rparen'>)</span>
   <span class='ivar'>@environment</span> <span class='op'>=</span> <span class='id identifier rubyid_environment'>environment</span>
@@ -509,7 +509,7 @@ Apply the result only after session completion or an accepted transfer.</p>
 50</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 48</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 48</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_acknowledge'>acknowledge</span><span class='lparen'>(</span><span class='id identifier rubyid_session_id'>session_id</span><span class='comma'>,</span> <span class='id identifier rubyid_retirement'>retirement</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_retirement'>retirement</span><span class='period'>.</span><span class='id identifier rubyid_acceptance'>acceptance</span> <span class='kw'>if</span> <span class='id identifier rubyid_waiting_for?'>waiting_for?</span><span class='lparen'>(</span><span class='id identifier rubyid_session_id'>session_id</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@retirement</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_retirement'>retirement</span><span class='rparen'>)</span>
@@ -566,7 +566,7 @@ Apply the result only after session completion or an accepted transfer.</p>
 34</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 31</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 31</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_decision_for'>decision_for</span><span class='lparen'>(</span><span class='id identifier rubyid_event'>event</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Error.html" title="Phronomy::Error (class)">Error</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Foreign Agent observation</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='ivar'>@publish</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_payload'>payload</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='ivar'>@decision</span><span class='rparen'>)</span>
@@ -626,7 +626,7 @@ Apply the result only after session completion or an accepted transfer.</p>
 61</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 56</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 56</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_deliver'>deliver</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_publish'>publish</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Error.html" title="Phronomy::Error (class)">Error</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Duplicate save observation</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>if</span> <span class='ivar'>@publish</span>
@@ -673,7 +673,7 @@ Apply the result only after session completion or an accepted transfer.</p>
 66</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 63</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 63</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_delivery_refused'>delivery_refused</span><span class='lparen'>(</span><span class='id identifier rubyid_failure'>failure</span><span class='rparen'>)</span>
   <span class='ivar'>@delivery_error</span> <span class='op'>=</span> <span class='id identifier rubyid_failure'>failure</span>
@@ -730,7 +730,7 @@ Apply the result only after session completion or an accepted transfer.</p>
 29</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 27</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 27</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_handles?'>handles?</span><span class='lparen'>(</span><span class='id identifier rubyid_event'>event</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_type'>type</span> <span class='op'>==</span> <span class='symbol'>:agent_save_observed</span>
@@ -774,7 +774,7 @@ Apply the result only after session completion or an accepted transfer.</p>
 17</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 14</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 14</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_observe'>observe</span><span class='lparen'>(</span><span class='id identifier rubyid_finish'>finish</span><span class='rparen'>)</span>
   <span class='ivar'>@prepare</span> <span class='op'>=</span> <span class='id identifier rubyid_finish'>finish</span>
@@ -825,7 +825,7 @@ Transfer uncertain work to the original Agent receiver.</p>
 46</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 38</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 38</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_receive_retirement'>receive_retirement</span><span class='lparen'>(</span><span class='id identifier rubyid_session_id'>session_id</span><span class='comma'>,</span> <span class='id identifier rubyid_retirement'>retirement</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_acknowledge'>acknowledge</span><span class='lparen'>(</span><span class='id identifier rubyid_session_id'>session_id</span><span class='comma'>,</span> <span class='id identifier rubyid_retirement'>retirement</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='ivar'>@retirement</span>
@@ -874,7 +874,7 @@ Transfer uncertain work to the original Agent receiver.</p>
 70</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 68</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 68</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_request_transfer'>request_transfer</span>
   <span class='ivar'>@environment</span><span class='period'>.</span><span class='id identifier rubyid_retire_session'>retire_session</span><span class='lparen'>(</span><span class='label'>fsm_session_id:</span> <span class='ivar'>@sink</span><span class='period'>.</span><span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span><span class='comma'>,</span> <span class='label'>error:</span> <span class='ivar'>@delivery_error</span><span class='rparen'>)</span>
@@ -922,7 +922,7 @@ Transfer uncertain work to the original Agent receiver.</p>
 79</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 72</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 72</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retirement_refused'>retirement_refused</span><span class='lparen'>(</span><span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
   <span class='ivar'>@delivery_error</span> <span class='op'>||=</span> <span class='id identifier rubyid_error'>error</span>
@@ -970,7 +970,7 @@ Transfer uncertain work to the original Agent receiver.</p>
 21</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 19</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 19</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_start'>start</span><span class='lparen'>(</span><span class='label'>terminal_type:</span><span class='comma'>,</span> <span class='label'>context:</span><span class='comma'>,</span> <span class='label'>event_sink:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_begin_save'>begin_save</span><span class='lparen'>(</span><span class='id identifier rubyid_context'>context</span><span class='comma'>,</span> <span class='id identifier rubyid_event_sink'>event_sink</span><span class='comma'>,</span> <span class='kw'>nil</span><span class='rparen'>)</span>
@@ -1013,7 +1013,7 @@ Transfer uncertain work to the original Agent receiver.</p>
 25</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 23</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 23</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_start_failure'>start_failure</span><span class='lparen'>(</span><span class='label'>error:</span><span class='comma'>,</span> <span class='label'>context:</span><span class='comma'>,</span> <span class='label'>event_sink:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_begin_save'>begin_save</span><span class='lparen'>(</span><span class='id identifier rubyid_context'>context</span><span class='comma'>,</span> <span class='id identifier rubyid_event_sink'>event_sink</span><span class='comma'>,</span> <span class='id identifier rubyid_error'>error</span><span class='rparen'>)</span>
@@ -1069,7 +1069,7 @@ Transfer uncertain work to the original Agent receiver.</p>
 54</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/runtime_binding/agent_terminal_policy.rb', line 52</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/agent_terminal_policy.rb', line 52</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_waiting_for?'>waiting_for?</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span>
   <span class='ivar'>@sink</span> <span class='op'>&amp;&amp;</span> <span class='ivar'>@sink</span><span class='period'>.</span><span class='id identifier rubyid_fsm_session_id'>fsm_session_id</span> <span class='op'>==</span> <span class='id identifier rubyid_id'>id</span>
@@ -1084,7 +1084,7 @@ Transfer uncertain work to the original Agent receiver.</p>
 </div>
 
       <div id="footer">
-  Generated on Tue Dec 29 01:50:16 2026 by
+  Generated on Sat Jan  2 02:08:48 2027 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-3.3.14).
 </div>
