@@ -41,7 +41,7 @@ RSpec.describe Phronomy::Agent::InitialPersistenceEvidence do
 
   def proposal(stage, owner_authority: nil, reservation: nil)
     root = agent.agent_root
-    contents = described_class::Contents.new(persistence.contents)
+    contents = Phronomy::ContentStore::StagedContents.new(persistence.contents)
     input_ref = contents.put_text("retained input")
     input = Phronomy::Agent::JournalRecord.new(agent_id: agent.agent_id, execution_id: execution_id,
       kind: :input_received, channel: :external, role: :user, content_ref: input_ref,
@@ -136,7 +136,7 @@ RSpec.describe Phronomy::Agent::InitialPersistenceEvidence do
 
   it "buffers immutable bytes without saving and can read previously stored content" do
     stored = persistence.contents.put_text("existing")
-    contents = described_class::Contents.new(persistence.contents)
+    contents = Phronomy::ContentStore::StagedContents.new(persistence.contents)
     value = +"buffered"
     reference = contents.put_text(value)
     first_writes = contents.writes

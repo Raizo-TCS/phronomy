@@ -24,12 +24,6 @@ module Phronomy
 
     # Private persistence building block; no live-owner lifecycle API.
     class TerminalPersistenceEvidence
-      class ContentWrite < Data
-        attr_reader reference: String
-        attr_reader bytes: String
-        attr_reader canonicalization_version: Integer
-      end
-
       class Outcome < Data
         attr_reader type: :completed | :failed | :coordination_wait | :suspended
         attr_reader execution: AgentExecution
@@ -53,11 +47,11 @@ module Phronomy
       attr_reader before: Array[untyped]
       attr_reader after: Array[untyped]
       attr_reader outcome: Outcome
-      attr_reader content_writes: Array[ContentWrite]
+      attr_reader content_writes: Array[::Phronomy::ContentStore::Write]
       attr_reader attempt_id: String
       attr_reader agent_id: String
       attr_reader execution_id: String
-      def self.capture: (ExecutionChange, Array[ContentWrite], persistence: Store, ?participant: untyped) -> instance?
+      def self.capture: (ExecutionChange, Array[::Phronomy::ContentStore::Write], persistence: Store, ?participant: untyped) -> instance?
       def reconcile: (persistence: Store, ?original_error: Exception?) -> Result
       def retry: (persistence: Store, ?original_error: Exception?) -> Result
     end

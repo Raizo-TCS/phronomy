@@ -1,4 +1,15 @@
 module Phronomy
+  module ContentStore
+    # Private content facts shared by staged and recorded writes.
+    class Write < Data
+      attr_reader reference: String
+      attr_reader bytes: String
+      attr_reader canonicalization_version: Integer
+      def self.persist_all!: (Array[Write], to: _ContentRepository, mismatch: String) -> Array[Write]
+      def self.verify_all!: (Array[Write], from: _ContentRepository, mismatch: String) -> Array[Write]
+    end
+  end
+
   interface _ContentRepository
     def put: (String bytes, canonicalization_version: untyped) -> String
     def fetch: (String content_id) -> String

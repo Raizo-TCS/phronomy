@@ -1,11 +1,7 @@
 # frozen_string_literal: true
 
-require "digest"
-
 module Phronomy
   module ContentStore
-    class IntegrityError < Phronomy::Error; end
-
     class Base
       def put(_bytes, canonicalization_version:) = raise(NotImplementedError)
       def fetch(_content_id) = raise(NotImplementedError)
@@ -48,9 +44,7 @@ module Phronomy
 
       private
 
-      def content_id_for(bytes)
-        "sha256:#{Digest::SHA256.hexdigest(bytes)}"
-      end
+      def content_id_for(bytes) = Identity.for(bytes)
     end
   end
 end

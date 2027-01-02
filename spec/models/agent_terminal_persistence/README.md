@@ -25,7 +25,7 @@ authorize retry or confirm the captured post-state.
 | --- | --- |
 | `capturedBefore`, `capturedAfter` | `TerminalPersistenceEvidence#before` / `#after`, detached from `ExecutionChange#captured_evidence`. |
 | Root, execution, journal and cancellation fields | Complete standalone Agent evidence read by `ExecutionChange.read_agent_evidence`; participant evidence is excluded. The journal symbol includes captured suffix identities/sequences and consistency with the actual journal head. |
-| `Content`, `capturedContent` | `ContentWrite(reference, bytes, canonicalization_version)` captured through `RecordingContents`. |
+| `Content`, `capturedContent` | `ContentStore::Write(reference, bytes, canonicalization_version)` captured through `RecordingContents`. |
 | `Reconcile`, `Classify` | `TerminalPersistenceEvidence#reconcile` / `#classify`: complete comparison and, for post-state, exact referenced content bytes. |
 | `BeginRetry`, `lockHeld` | `#retry` acquires the Agent guard, classifies current complete evidence and stages writes inside the same outer transaction. |
 | `CommitRetry` | `#replay` writes the captured bytes/version, verifies references, appends the exact journal records, and saves captured execution/root with the original guards/CAS. |

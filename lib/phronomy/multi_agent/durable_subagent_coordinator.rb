@@ -119,7 +119,7 @@ module Phronomy
       private def terminal_outcome_plan(change, scope, facts, retentions, &select_approval)
         data, pending = prepare_native_change(change, scope, facts, &select_approval)
         bytes = Phronomy::CanonicalJSON.dump(data)
-        reference = "sha256:#{Digest::SHA256.hexdigest(bytes)}"
+        reference = Phronomy::ContentStore::Identity.for(bytes)
         state = Phronomy::Agent::ExecutionExtensionState.new(binding_key: BINDING_KEY, binding_version: 1, state_ref: reference)
         holds = retentions.dup
         holds |= [parent_retention(change).to_h] unless data.fetch("children").empty?

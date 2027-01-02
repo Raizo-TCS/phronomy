@@ -14,10 +14,7 @@ RSpec.describe Phronomy::Agent::OutcomePreparation do
       kind: :external_message, channel: :llm, role: :user, content_ref: history_ref,
       context_candidate: true).with_sequence(1)
   end
-  let(:buffer) do
-    Phronomy::Agent::OutcomeWritePlan::Contents.new(persistence.contents,
-      write_class: Phronomy::Agent::TerminalPersistenceEvidence::ContentWrite)
-  end
+  let(:buffer) { Phronomy::ContentStore::StagedContents.new(persistence.contents) }
   let(:assistant_ref) { buffer.put_json("role" => "assistant", "content" => "assistant report") }
   let(:assistant_record) do
     Phronomy::Agent::JournalRecord.new(agent_id: agent.agent_id, execution_id: "prepared-transcript-run",

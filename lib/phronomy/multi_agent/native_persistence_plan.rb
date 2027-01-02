@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "digest"
-
 module Phronomy
   module MultiAgent
     # Captured native extension and parent retention writes. Domain adapters
@@ -35,7 +33,7 @@ module Phronomy
         @reference = after_binding.fetch("state_ref").dup.freeze
         @bytes = Phronomy::CanonicalJSON.dump(after_state).b.freeze
         @canonicalization_version = Phronomy::CanonicalJSON::VERSION
-        unless @reference == "sha256:#{Digest::SHA256.hexdigest(@bytes)}"
+        unless Phronomy::ContentStore::Identity.matches?(@reference, @bytes)
           raise Phronomy::Persistence::StateConflictError, "Native persistence content differs from its captured reference"
         end
         before_holds = self.class.retention_facts(before.fetch(1))

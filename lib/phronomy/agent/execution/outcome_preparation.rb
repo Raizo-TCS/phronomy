@@ -15,7 +15,7 @@ module Phronomy
 
         def fetch(reference)
           value = @writes.fetch(reference) { @contents.fetch(reference) }
-          unless content_id_for(value) == reference
+          unless Phronomy::ContentStore::Identity.matches?(reference, value)
             raise Phronomy::ContentStore::IntegrityError, "Prepared transcript content digest mismatch: #{reference}"
           end
           value.dup

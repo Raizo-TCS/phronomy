@@ -39,7 +39,7 @@ module Phronomy
         @persistence.participate(scope) do |records|
           raise Phronomy::Error, "agent is closed: #{agent_id}" if @root.lifecycle_status == :closed
           if @recovery_owner&.capture_supported?
-            contents = InitialPersistenceEvidence::Contents.new(records.contents)
+            contents = Phronomy::ContentStore::StagedContents.new(records.contents)
             execution, next_root = prepare_acceptance(contents)
             authority = @recovery_owner.capture_authority(self, scope)
             evidence = InitialPersistenceEvidence.capture(stage: :admission,

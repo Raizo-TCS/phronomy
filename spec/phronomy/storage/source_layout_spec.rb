@@ -34,6 +34,22 @@ RSpec.describe "Storage and ContentStore source ownership" do
     RUBY
   end
 
+  it "reports a mismatched content reference even when the write is loaded before the repository" do
+    isolated(<<~RUBY)
+      require "phronomy"
+      store = Object.new
+      def store.put(bytes, canonicalization_version:) = "foreign"
+      writes = Phronomy::ContentStore::Write
+      write = writes.new(reference: "original", bytes: "abc", canonicalization_version: 1)
+      begin
+        writes.persist_all!([write], to: store, mismatch: "wrong reference")
+        abort "accepted a different reference"
+      rescue Phronomy::ContentStore::IntegrityError => error
+        abort "unexpected diagnostic" unless error.message == "wrong reference"
+      end
+    RUBY
+  end
+
   ["Phronomy::Storage::AsyncClient", "Phronomy::ContentStore::StoredContents"].each do |first|
     it "keeps public identities and starts no Runtime when #{first} loads first" do
       isolated(<<~RUBY)
