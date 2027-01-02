@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "digest"
-
 module Phronomy
   module Agent
     # Exact persistence facts for one initial admission, activation or failure.
@@ -9,37 +7,11 @@ module Phronomy
     # captured records under the original Store and current domain guards.
     # @api private
     class InitialPersistenceEvidence
-      ContentWrite = Data.define(:reference, :bytes, :canonicalization_version)
       Result = Data.define(:disposition, :evidence, :original_error, :read_error, :continuation_error)
 
-      # Content construction finishes before the first durable proposal write.
-      # The fallback reader belongs to the preparation call and is never retained by the proof.
-      class Contents < Phronomy::ContentStore::Base
-        def initialize(contents)
-          @contents, @values, @writes = contents, {}, []
-        end
-
-        def put(bytes, canonicalization_version:)
-          value = String(bytes).b.dup.freeze
-          version = Integer(canonicalization_version)
-          reference = content_id_for(value).freeze
-          @values[reference] = value
-          @writes << ContentWrite.new(reference: reference, bytes: value, canonicalization_version: version)
-          reference
-        end
-
-        def writes = @writes.dup.freeze
-        def fetch(reference) = (@values[reference] || @contents.fetch(reference)).dup
-        def exist?(reference) = @values.key?(reference) || @contents.exist?(reference)
-
-        def self.persist(writes, to:)
-          writes.each do |write|
-            reference = to.put(write.bytes, canonicalization_version: write.canonicalization_version)
-            unless reference == write.reference
-              raise Phronomy::ContentStore::IntegrityError, "Initial persistence content reference changed during save"
-            end
-          end
-        end
+      def self.persist_contents(writes, to:)
+        Phronomy::ContentStore::Write.persist_all!(writes, to: to,
+          mismatch: "Initial persistence content reference changed during save")
       end
 
       attr_reader :stage, :agent_id, :execution_id, :root, :execution, :next_root,
@@ -63,7 +35,7 @@ module Phronomy
           record.with_sequence(@journal_position + index + 1)
         }.freeze
         @content_writes = content_writes.map do |write|
-          ContentWrite.new(reference: write.reference.dup.freeze, bytes: write.bytes.b.dup.freeze,
+          Phronomy::ContentStore::Write.new(reference: write.reference.dup.freeze, bytes: write.bytes.b.freeze,
             canonicalization_version: write.canonicalization_version)
         end.freeze
         validate_proposal!
@@ -168,7 +140,7 @@ module Phronomy
           raise ArgumentError, "Initial persistence proposal has inconsistent root or journal facts"
         end
         content_writes.each do |write|
-          unless write.reference == "sha256:#{Digest::SHA256.hexdigest(write.bytes)}" && write.canonicalization_version.is_a?(Integer)
+          unless Phronomy::ContentStore::Identity.matches?(write.reference, write.bytes) && write.canonicalization_version.is_a?(Integer)
             raise ArgumentError, "Initial persistence proposal contains invalid content facts"
           end
         end
@@ -220,18 +192,15 @@ module Phronomy
         ) { current.except(:cancellation) }.disposition
         if disposition == :committed
           persistence.participate(scope) do |records|
-            content_writes.each do |write|
-              unless records.contents.fetch(write.reference) == write.bytes
-                raise Phronomy::ContentStore::IntegrityError, "Initial persistence content differs from its captured bytes"
-              end
-            end
+            Phronomy::ContentStore::Write.verify_all!(content_writes, from: records.contents,
+              mismatch: "Initial persistence content differs from its captured bytes")
           end
         end
         disposition
       end
 
       def write_captured(records)
-        Contents.persist(content_writes, to: records.contents)
+        self.class.persist_contents(content_writes, to: records.contents)
         records.journals.append(agent_id, expected_position: @journal_position, records: appended_records) unless appended_records.empty?
         if stage == :admission
           records.executions.create_active(execution)

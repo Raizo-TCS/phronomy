@@ -154,7 +154,7 @@ module Phronomy
           IterationBudget.check!(current_execution, default: @agent.class.max_iterations)
           filtered_input = filter_input(input, config)
           @owner.filtered_input = filtered_input if @owner
-          contents = InitialPersistenceEvidence::Contents.new(@persistence.contents)
+          contents = Phronomy::ContentStore::StagedContents.new(@persistence.contents)
           staged = stage_filtered_input(current_execution, active_root, filtered_input, contents)
           prepared = prepare_context(staged, active_root, filtered_input, config, journal_records, contents)
           active_execution, manifest, manifest_ref = commit_preparation(
@@ -230,7 +230,7 @@ module Phronomy
         active = manifest = manifest_ref = nil
         @persistence.transaction do |tx|
           assert_local_durable_base!(tx, root)
-          InitialPersistenceEvidence::Contents.persist(contents.writes, to: tx.contents)
+          InitialPersistenceEvidence.persist_contents(contents.writes, to: tx.contents)
           manifest, manifest_ref = Phronomy::Context::Assembly.new.store(prepared, contents: tx.contents,
             response_schema_ref: OutputContract.response_schema_ref(staged.metadata))
           active = execution_with_initial_manifest(staged, manifest_ref)
@@ -371,7 +371,7 @@ module Phronomy
 
       def commit_captured_failure(execution, root, error)
         @owner.begin_stage(:failure)
-        contents = InitialPersistenceEvidence::Contents.new(@persistence.contents)
+        contents = Phronomy::ContentStore::StagedContents.new(@persistence.contents)
         error_ref = contents.put_json(Phronomy::Error.diagnostic(error))
         status = ExecutionFailure.status_for(error)
         records = preparation_failure_records(execution, root, status, error_ref)

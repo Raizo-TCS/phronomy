@@ -55,7 +55,7 @@ module Phronomy
         raise ArgumentError, "source resource set differs from unit 3" unless @resources.keys.sort == expected.sort
         @blobs.each do |key, entry|
           bytes = [entry.fetch("hex")].pack("H*")
-          unless entry.fetch("hex").match?(/\A(?:[0-9a-f]{2})*\z/) && "sha256:#{Digest::SHA256.hexdigest(bytes)}" == key
+          unless entry.fetch("hex").match?(/\A(?:[0-9a-f]{2})*\z/) && ContentStore::Identity.matches?(key, bytes)
             raise ArgumentError, "content digest mismatch: #{key}"
           end
         end
@@ -267,7 +267,7 @@ module Phronomy
 
       def put_json(value)
         bytes = Phronomy::CanonicalJSON.dump(value)
-        key = "sha256:#{Digest::SHA256.hexdigest(bytes)}"
+        key = ContentStore::Identity.for(bytes)
         @blobs[key] ||= {"key" => key, "hex" => bytes.unpack1("H*"), "attributes" => {"canonicalization_version" => 1}}
         key
       end

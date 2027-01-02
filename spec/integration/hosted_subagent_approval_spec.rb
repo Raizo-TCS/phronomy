@@ -6,6 +6,32 @@ require_relative "support/hosted_subagent"
 RSpec.describe "Hosted Orchestrator with a child awaiting approval", :integration do
   include_context "a native child requiring approval"
 
+  it "keeps content references stable across a hosted child approval and parent recovery" do
+    recorder = LLMStub.activate(responses: [dispatch, protected_call, "child completed", "parent completed"])
+    handle, request, child = start
+    detach(handle, request)
+    parent_run = stores.agent.executions.load(root_id)
+    reference = parent_run.metadata.fetch("execution_extension").fetch("state_ref")
+    snapshot = stores.multi_agent.contents.fetch(reference)
+    expect(reference).to eq("sha256:#{Digest::SHA256.hexdigest(snapshot)}")
+
+    restored = parent_class.load(parent.agent_id, **options)
+    recovering = restored.resume_async(root_id)
+    expect(Timeout.timeout(8) { events.pop }.id).to eq(request.id)
+    expect { recovering.wait_result(timeout: 8) }.to raise_error(Phronomy::ExecutionRehydrationRequiredError)
+    result = restored.approve_hosted_child(root_id, execution_id: request.execution_id, approval_request_id: request.id)
+    expect(result.wait_result(timeout: 8)).to include(output: "child completed")
+    expect(restored.resume(root_id)).to include(output: "parent completed")
+    decisions = stores.agent.journals.read(child.agent_id).select { |record| record.kind == :approval_decided }
+    expect(decisions.size).to eq(1)
+    bytes = Phronomy::CanonicalJSON.dump("approval_request_id" => request.id, "approved" => true)
+    expect(decisions.first.content_ref).to eq("sha256:#{Digest::SHA256.hexdigest(bytes)}")
+    expect(stores.agent.contents.fetch(decisions.first.content_ref)).to eq(bytes.b)
+    expect(stores.multi_agent.contents.fetch(reference)).to eq(snapshot)
+    expect(recorder.calls.size).to eq(4)
+    expect(restored.unload_with_completed_child!(root_id, execution_id: request.execution_id)).to be(true)
+  end
+
   context "with an aliased native Tool in a derived Orchestrator" do
     let(:parent_class) do
       original = super()

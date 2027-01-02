@@ -35,7 +35,7 @@ module Phronomy
       private
 
       def verify!(blob, id)
-        unless blob.key == id && content_id_for(blob.bytes) == id
+        unless blob.key == id && Identity.matches?(id, blob.bytes)
           raise IntegrityError, "content digest mismatch: #{id}"
         end
       end

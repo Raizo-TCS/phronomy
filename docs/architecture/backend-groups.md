@@ -133,6 +133,19 @@ StorageSchema live in `content_store/`. Base remains shared by StoredContents
 and the Persistence exception facade. The unnecessary `backends/` subdivision
 and Zeitwerk collapse are removed without a forwarding file or alias.
 
+`ContentStore::Identity` owns the content reference format and the comparison
+with the exact bytes. `StagedContents` prepares an ordered sequence of detached
+`Write` values without saving them. During admission and outcome preparation,
+Agent decides when to take a snapshot, persist the writes and verify the bytes.
+Persistence supplies the repository in the caller's transaction.
+
+Agent also decides which evidence is acceptable. For example, reconstructing a
+transcript can read historical content, while publishing a captured observation
+can use only the recorded writes. A mismatch with the pinned output contract
+still raises `ContentStore::IntegrityError`. Agent owns the schema and delivery
+policy checks. MultiAgent reports stale coordination state as a
+`Persistence::StateConflictError`.
+
 M10 belongs to G57 Content Service in the persistence column of display band B3.
 M73 is retired, not reused. G47/G48 contain no ContentStore modules. The real
 M10-to-Storage dependency remains in both the drawing and the full graph.

@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "../../common/managed_object"
-require "digest"
 
 module Phronomy
   module Agent
@@ -141,7 +140,7 @@ module Phronomy
             journal_position: operation.root.journal_position, scope: scope, parent_evidence: parent_evidence)
           validate_retained_before!(operation, before)
           parent_evidence&.assert_child_before!(before)
-          decision_ref = "sha256:#{Digest::SHA256.hexdigest(bytes)}"
+          decision_ref = Phronomy::ContentStore::Identity.for(bytes)
           decision = approval_decision(operation.execution, operation.root, decision_ref)
           execution = stage_recovery_snapshot(operation)
           updated = resumed_execution(execution, request, operation.approved, decision)

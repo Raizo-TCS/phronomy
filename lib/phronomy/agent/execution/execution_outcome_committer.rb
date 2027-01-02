@@ -277,7 +277,7 @@ module Phronomy
       end
 
       def prepare_terminal_outcome(records, operation, state, pending, error, cancellation_requested)
-        contents = OutcomeWritePlan::Contents.new(records.contents, write_class: TerminalPersistenceEvidence::ContentWrite)
+        contents = Phronomy::ContentStore::StagedContents.new(records.contents)
         view = OutcomeWritePlan::ContentView.new(contents: contents)
         outcome = if pending
           waiting = operation.execution.with(metadata: extension_metadata(operation.execution, state).merge(
@@ -429,7 +429,7 @@ module Phronomy
       # Finish the native text suffix from captured records without a transaction,
       # an application output conversion, a policy callback or an external effect.
       def finish_supplied_output(prefix, text)
-        contents = OutcomeWritePlan::Contents.new(nil, write_class: TerminalPersistenceEvidence::ContentWrite)
+        contents = Phronomy::ContentStore::StagedContents.new(nil)
         view = OutcomeWritePlan::ContentView.new(contents: contents)
         operation = prefix.operation.with(terminal_view: prefix.operation.terminal_view.with(output: text))
         records, execution = complete_encoded_records(operation, prefix.records, prefix.calls, contents.put_text(text),

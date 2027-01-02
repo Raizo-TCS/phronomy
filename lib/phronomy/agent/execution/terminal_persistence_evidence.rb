@@ -13,7 +13,6 @@ module Phronomy
     # changes. Later child progress does not invalidate a committed parent fact.
     # @api private
     class TerminalPersistenceEvidence
-      ContentWrite = Data.define(:reference, :bytes, :canonicalization_version)
       # Replay facts and the byte-derived observation do not retain the owner's
       # semantic result, original exception or live approval request.
       Outcome = Data.define(:type, :execution, :root, :appended_records, :execution_observation)
@@ -50,7 +49,7 @@ module Phronomy
         end
       end
 
-      # Transaction-local recorder; only detached ContentWrite values escape.
+      # Transaction-local recorder. Only detached writes escape.
       class RecordingContents < Phronomy::ContentStore::Base
         def initialize(contents, writes)
           @contents, @writes = contents, writes
@@ -60,7 +59,7 @@ module Phronomy
           value = String(bytes).b.dup.freeze
           version = Integer(canonicalization_version)
           reference = @contents.put(value, canonicalization_version: version)
-          @writes << ContentWrite.new(reference: reference.to_s.dup.freeze,
+          @writes << Phronomy::ContentStore::Write.new(reference: reference.to_s.dup.freeze,
             bytes: value, canonicalization_version: version)
           reference
         end
@@ -302,23 +301,16 @@ module Phronomy
         if disposition == :committed
           @participation&.assert_content!(persistence: persistence, scope: scope)
           persistence.participate(scope) do |records|
-            content_writes.each do |write|
-              unless records.contents.fetch(write.reference) == write.bytes
-                raise Phronomy::ContentStore::IntegrityError, "Agent terminal content differs from its captured bytes"
-              end
-            end
+            Phronomy::ContentStore::Write.verify_all!(content_writes, from: records.contents,
+              mismatch: "Agent terminal content differs from its captured bytes")
           end
         end
         disposition
       end
 
       def replay(records)
-        content_writes.each do |write|
-          reference = records.contents.put(write.bytes, canonicalization_version: write.canonicalization_version)
-          unless reference == write.reference
-            raise Phronomy::ContentStore::IntegrityError, "Agent terminal content reference changed during retry"
-          end
-        end
+        Phronomy::ContentStore::Write.persist_all!(content_writes, to: records.contents,
+          mismatch: "Agent terminal content reference changed during retry")
         unless outcome.appended_records.empty?
           records.journals.append(agent_id, expected_position: @journal_position, records: outcome.appended_records)
         end

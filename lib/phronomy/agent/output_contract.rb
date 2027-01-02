@@ -23,7 +23,7 @@ module Phronomy
         @parser = FACTORIES.fetch(:parser).call(schema)
         @schema = @parser.json_schema
         @digest = Digest::SHA256.hexdigest(JSON.generate(@schema, sort_keys: true)).freeze
-        @schema_ref = (schema_ref || "sha256:#{@digest}").dup.freeze
+        @schema_ref = (schema_ref || Phronomy::ContentStore::Identity.from_digest(@digest)).dup.freeze
         freeze
       end
 
