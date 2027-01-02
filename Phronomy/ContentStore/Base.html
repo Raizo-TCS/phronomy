@@ -104,7 +104,7 @@
 
 <div id="subclasses">
   <h2>Direct Known Subclasses</h2>
-  <p class="children"><span class='object_link'><a href="../Agent/InitialPersistenceEvidence/Contents.html" title="Phronomy::Agent::InitialPersistenceEvidence::Contents (class)">Agent::InitialPersistenceEvidence::Contents</a></span>, <span class='object_link'><a href="../Agent/OutcomeWritePlan/Contents.html" title="Phronomy::Agent::OutcomeWritePlan::Contents (class)">Agent::OutcomeWritePlan::Contents</a></span>, <span class='object_link'><a href="StoredContents.html" title="Phronomy::ContentStore::StoredContents (class)">StoredContents</a></span>, <span class='object_link'><a href="../Persistence/ContentRepository.html" title="Phronomy::Persistence::ContentRepository (class)">Persistence::ContentRepository</a></span></p>
+  <p class="children"><span class='object_link'><a href="StagedContents.html" title="Phronomy::ContentStore::StagedContents (class)">StagedContents</a></span>, <span class='object_link'><a href="StoredContents.html" title="Phronomy::ContentStore::StoredContents (class)">StoredContents</a></span>, <span class='object_link'><a href="../Persistence/ContentRepository.html" title="Phronomy::Persistence::ContentRepository (class)">Persistence::ContentRepository</a></span></p>
 </div>
 
 
@@ -357,10 +357,10 @@
       <pre class="lines">
 
 
-12</pre>
+8</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 12</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 8</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_exist?'>exist?</span><span class='lparen'>(</span><span class='id identifier rubyid__content_id'>_content_id</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='id identifier rubyid_raise'>raise</span><span class='lparen'>(</span><span class='const'>NotImplementedError</span><span class='rparen'>)</span></pre>
     </td>
@@ -405,10 +405,10 @@
       <pre class="lines">
 
 
-11</pre>
+7</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 11</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 7</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid__content_id'>_content_id</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='id identifier rubyid_raise'>raise</span><span class='lparen'>(</span><span class='const'>NotImplementedError</span><span class='rparen'>)</span></pre>
     </td>
@@ -431,17 +431,17 @@
       <pre class="lines">
 
 
+32
+33
+34
+35
 36
 37
 38
-39
-40
-41
-42
-43</pre>
+39</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 36</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 32</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fetch_json'>fetch_json</span><span class='lparen'>(</span><span class='id identifier rubyid_content_id'>content_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_bytes'>bytes</span> <span class='op'>=</span> <span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_content_id'>content_id</span><span class='rparen'>)</span>
@@ -471,12 +471,12 @@
       <pre class="lines">
 
 
-45
-46
-47</pre>
+41
+42
+43</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 45</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 41</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fetch_many'>fetch_many</span><span class='lparen'>(</span><span class='id identifier rubyid_content_ids'>content_ids</span><span class='rparen'>)</span>
   <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_content_ids'>content_ids</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_to_h'>to_h</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_content_id'>content_id</span><span class='op'>|</span> <span class='lbracket'>[</span><span class='id identifier rubyid_content_id'>content_id</span><span class='comma'>,</span> <span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_content_id'>content_id</span><span class='rparen'>)</span><span class='rbracket'>]</span> <span class='rbrace'>}</span>
@@ -501,16 +501,16 @@
       <pre class="lines">
 
 
+24
+25
+26
+27
 28
 29
-30
-31
-32
-33
-34</pre>
+30</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 28</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 24</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fetch_text'>fetch_text</span><span class='lparen'>(</span><span class='id identifier rubyid_content_id'>content_id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_value'>value</span> <span class='op'>=</span> <span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_content_id'>content_id</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_force_encoding'>force_encoding</span><span class='lparen'>(</span><span class='const'>Encoding</span><span class='op'>::</span><span class='const'>UTF_8</span><span class='rparen'>)</span>
@@ -561,10 +561,10 @@
       <pre class="lines">
 
 
-10</pre>
+6</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 10</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 6</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_put'>put</span><span class='lparen'>(</span><span class='id identifier rubyid__bytes'>_bytes</span><span class='comma'>,</span> <span class='label'>canonicalization_version:</span><span class='rparen'>)</span> <span class='op'>=</span> <span class='id identifier rubyid_raise'>raise</span><span class='lparen'>(</span><span class='const'>NotImplementedError</span><span class='rparen'>)</span></pre>
     </td>
@@ -587,15 +587,15 @@
       <pre class="lines">
 
 
+17
+18
+19
+20
 21
-22
-23
-24
-25
-26</pre>
+22</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 21</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 17</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_put_json'>put_json</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_put'>put</span><span class='lparen'>(</span>
@@ -645,15 +645,15 @@
       <pre class="lines">
 
 
+10
+11
+12
+13
 14
-15
-16
-17
-18
-19</pre>
+15</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 14</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/content_store/base.rb', line 10</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_put_text'>put_text</span><span class='lparen'>(</span><span class='id identifier rubyid_text'>text</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_value'>value</span> <span class='op'>=</span> <span class='const'>String</span><span class='lparen'>(</span><span class='id identifier rubyid_text'>text</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_encode'>encode</span><span class='lparen'>(</span><span class='const'>Encoding</span><span class='op'>::</span><span class='const'>UTF_8</span><span class='rparen'>)</span>
@@ -671,7 +671,7 @@
 </div>
 
       <div id="footer">
-  Generated on Sat Jan  2 02:08:43 2027 by
+  Generated on Sat Jan  2 04:36:22 2027 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-3.3.14).
 </div>

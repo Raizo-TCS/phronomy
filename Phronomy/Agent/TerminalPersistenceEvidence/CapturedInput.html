@@ -277,6 +277,7 @@ It does not rerun participant commit, encoding or output validation.</p>
       <pre class="lines">
 
 
+33
 34
 35
 36
@@ -284,11 +285,10 @@ It does not rerun participant commit, encoding or output validation.</p>
 38
 39
 40
-41
-42</pre>
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 34</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 33</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='id identifier rubyid_values'>values</span><span class='comma'>,</span> <span class='id identifier rubyid_writes'>writes</span><span class='comma'>,</span> <span class='label'>persistence:</span><span class='comma'>,</span> <span class='label'>participant:</span><span class='rparen'>)</span>
   <span class='ivar'>@values</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='label'>before:</span> <span class='const'><span class='object_link'><a href="../../../Phronomy.html" title="Phronomy (module)">Phronomy</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Values.html" title="Phronomy::Values (module)">Values</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Values/Immutable.html" title="Phronomy::Values::Immutable (module)">Immutable</a></span></span><span class='period'>.</span><span class='id identifier rubyid_copy'><span class='object_link'><a href="../../Values/Immutable.html#copy-class_method" title="Phronomy::Values::Immutable.copy (method)">copy</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:before</span><span class='rparen'>)</span><span class='rparen'>)</span><span class='comma'>,</span>
@@ -339,12 +339,12 @@ It does not rerun participant commit, encoding or output validation.</p>
       <pre class="lines">
 
 
+25
 26
-27
-28</pre>
+27</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 26</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 25</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_values'>values</span>
   <span class='ivar'>@values</span>
@@ -389,14 +389,14 @@ It does not rerun participant commit, encoding or output validation.</p>
       <pre class="lines">
 
 
+27
 28
 29
 30
-31
-32</pre>
+31</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 28</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 27</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_standalone'>standalone</span><span class='lparen'>(</span><span class='id identifier rubyid_plan'>plan</span><span class='comma'>,</span> <span class='label'>before:</span><span class='comma'>,</span> <span class='label'>persistence:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_after'>after</span> <span class='op'>=</span> <span class='id identifier rubyid_plan'>plan</span><span class='period'>.</span><span class='id identifier rubyid_after'>after</span><span class='lparen'>(</span><span class='label'>before:</span> <span class='id identifier rubyid_before'>before</span><span class='comma'>,</span> <span class='label'>state_data:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>participation:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
@@ -442,16 +442,16 @@ It does not rerun participant commit, encoding or output validation.</p>
       <pre class="lines">
 
 
+43
 44
 45
 46
 47
 48
-49
-50</pre>
+49</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 44</span>
+      <pre class="code"><span class="info file"># File 'lib/phronomy/agent/execution/terminal_persistence_evidence.rb', line 43</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_materialize'>materialize</span><span class='lparen'>(</span><span class='label'>persistence:</span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='id identifier rubyid_persistence'>persistence</span><span class='period'>.</span><span class='id identifier rubyid_execution_evidence_identity'>execution_evidence_identity</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='ivar'>@identity</span><span class='rparen'>)</span>
@@ -470,7 +470,7 @@ It does not rerun participant commit, encoding or output validation.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Jan  2 02:08:50 2027 by
+  Generated on Sat Jan  2 04:36:27 2027 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-3.3.14).
 </div>
